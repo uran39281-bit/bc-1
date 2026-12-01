@@ -65,10 +65,17 @@ jobs:
           run-id: ${{ steps.release.outputs.run }}
           github-token: ${{ github.token }}
           path: qualification
-      - name: Install signature verification tools
+      - name: Install signature verification and UI snapshot tools
         run: |
           bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          "$bc1_sdkmanager" --install 'build-tools;35.0.0'
+          "$bc1_sdkmanager" --install 'build-tools;35.0.0' 'platforms;android-36'
+      - name: Compile standalone live UI snapshot helper
+        run: |
+          bc1_platform="$ANDROID_HOME/platforms/android-36"
+          bc1_stubs="$bc1_platform/android.jar:$bc1_platform/uiautomator.jar:$bc1_platform/optional/android.test.base.jar"
+          mkdir -p upgrade-tools/classes
+          javac --release 8 -classpath "$bc1_stubs" -d upgrade-tools/classes .github/scripts/Bc1UiSnapshot.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 21 --lib "$bc1_platform/android.jar" --lib "$bc1_platform/uiautomator.jar" --lib "$bc1_platform/optional/android.test.base.jar" --output upgrade-tools/bc1-ui-snapshot.jar upgrade-tools/classes/Bc1UiSnapshot.class
       - name: Restore and verify retained-key signature
         shell: bash
         run: |

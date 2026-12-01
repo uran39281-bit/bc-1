@@ -69,6 +69,8 @@ The [upgrade script](https://github.com/uran39281-bit/bc-1/blob/3777e63589e9767e
 
 The WorkClock check follows the actual migration contract: the old app preserves the fixture's paused **123456 ms** total; 1.5.6 retains that total, removes the obsolete pause flag, adds foreground work time and stops adding time in the background. This verifies the read-only clock introduced in 1.5.5. The authoritative release state is the status line above; the publisher records the gate outcome in [upgrade-verification.json](https://github.com/uran39281-bit/bc-1/blob/test-apk/preview/v1.5.6/upgrade-verification.json) alongside the signed APK.
 
+The first signed-upgrade attempt, [run 46575515776](https://github.com/uran39281-bit/bc-1/actions/runs/46575515776), successfully installed the update and saved a project whose before/after JSONs were exactly equal. It also passed the preceding effect, easing, original-media and clock-migration assertions. Publication stopped when the UI driver could not obtain a hierarchy for the Add content step; the diagnostic screen visibly contained that control. The revised driver snapshots the live accessibility hierarchy without the CLI global-idle wait and retains the same exact control labels, real taps, six filter assertions and remaining data/clock checks. The signed APK bytes are unchanged.
+
 Once published, install the [verified Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) over the existing Preview through Android's Update flow to retain its projects.
 
 ## Performance and hardware limits

@@ -16,14 +16,18 @@ def private(path,data=None):
     if data is None:return adb('exec-out','run-as',PKG,'cat',path)
     adb('shell','run-as',PKG,'sh','-c',shlex.quote('cat > '+path),data=data)
 def tree():
-    # A freshly started/resized activity can be busy before UIAutomator has a hierarchy.
-    # Treat that as not ready, while the bounded caller keeps waiting for the actual control.
+    # The foreground work clock updates every second, so the CLI dump command's
+    # one-second global idle requirement can time out indefinitely. Snapshot the
+    # live tree instead; callers still wait for and assert the actual controls.
+    dump=b''
     try:
-        adb('shell','rm','-f','/sdcard/v156-ui.xml')
-        dump=adb('shell','uiautomator','dump','--compressed','/sdcard/v156-ui.xml')
-        raw=adb('exec-out','cat','/sdcard/v156-ui.xml')
-    except subprocess.CalledProcessError as error:
-        (OUT/'upgrade-ui-last.txt').write_bytes((error.stdout or b'')+(error.stderr or b''))
+        adb('shell','rm','-f','/data/local/tmp/v156-ui.xml')
+        dump=subprocess.run(['adb','shell','uiautomator','runtest',
+            '/data/local/tmp/bc1-ui-snapshot.jar','-c','Bc1UiSnapshot#testSnapshot'],
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True,timeout=20).stdout
+        raw=adb('exec-out','cat','/data/local/tmp/v156-ui.xml')
+    except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as error:
+        (OUT/'upgrade-ui-last.txt').write_bytes(dump+(error.stdout or b'')+(error.stderr or b''))
         return ET.Element('hierarchy')
     (OUT/'upgrade-ui-last.txt').write_bytes(dump+b'\n'+raw)
     try:return ET.fromstring(raw)
@@ -35,7 +39,8 @@ def diagnostics():
         except Exception:pass
 atexit.register(diagnostics)
 def click(label):
-    for _ in range(30):
+    deadline=time.monotonic()+45
+    while time.monotonic()<deadline:
         for n in tree().iter('node'):
             if n.get('text')==label or n.get('content-desc')==label:
                 x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds')))
@@ -76,6 +81,7 @@ def subset(expected,actual):
     else:assert expected==actual,(expected,actual)
 
 OUT.mkdir(exist_ok=True)
+adb('push','upgrade-tools/bc1-ui-snapshot.jar','/data/local/tmp/bc1-ui-snapshot.jar')
 if not OLD.exists():urllib.request.urlretrieve('https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.4/Black-Ice-Editor-v1.5.4-Preview-build48.apk',OLD)
 assert hashlib.sha256(OLD.read_bytes()).hexdigest()=='5e21fd0f192cbb3967c6e24e61312e0063a4d8f2aa0806691bb2f0452eb4e910'
 print(adb('install','-r',str(OLD)).decode(),flush=True)
