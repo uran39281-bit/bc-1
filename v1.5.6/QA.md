@@ -71,6 +71,8 @@ The WorkClock check follows the actual migration contract: the old app preserves
 
 The first signed-upgrade attempt, [run 46575515776](https://github.com/uran39281-bit/bc-1/actions/runs/46575515776), successfully installed the update and saved a project whose before/after JSONs were exactly equal. It also passed the preceding effect, easing, original-media and clock-migration assertions. Publication stopped when the UI driver could not obtain a hierarchy for the Add content step; the diagnostic screen visibly contained that control. The revised driver snapshots the live accessibility hierarchy without the CLI global-idle wait and retains the same exact control labels, real taps, six filter assertions and remaining data/clock checks. The signed APK bytes are unchanged.
 
+A second harness attempt, [run 46577242280](https://github.com/uran39281-bit/bc-1/actions/runs/46577242280), stopped before opening the old project because the legacy UI test runner could not load `android.test.RepetitiveTest`. The corrected launch explicitly includes the device's official split `android.test.base.jar` and checks runner failure status as well as the fresh hierarchy file. This changes only verification infrastructure; the qualified application and signed APK remain identical.
+
 Once published, install the [verified Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) over the existing Preview through Android's Update flow to retain its projects.
 
 ## Performance and hardware limits

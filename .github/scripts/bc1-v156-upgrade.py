@@ -8,6 +8,7 @@ OLD=OUT/'previous-v154.apk'
 NEW=OUT/'Black-Ice-Editor-v1.5.6-Preview-build50.apk'
 NAME='Upgrade fixture'
 ID='v156-upgrade-fixture'
+BASE_TEST_JAR='/system/framework/android.test.base.jar'
 def run(*args,data=None):
     return subprocess.run(args,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=120).stdout
 
@@ -23,8 +24,13 @@ def tree():
     try:
         adb('shell','rm','-f','/data/local/tmp/v156-ui.xml')
         dump=subprocess.run(['adb','shell','uiautomator','runtest',
-            '/data/local/tmp/bc1-ui-snapshot.jar','-c','Bc1UiSnapshot#testSnapshot'],
+            BASE_TEST_JAR,'/data/local/tmp/bc1-ui-snapshot.jar','-c','Bc1UiSnapshot#testSnapshot'],
             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True,timeout=20).stdout
+        # The legacy runner can print "OK" and exit zero after a runner error.
+        # Per-test negative status is failure; final INSTRUMENTATION_CODE is distinct.
+        if re.search(rb'^INSTRUMENTATION_STATUS_CODE:\s*-\d+\s*$',dump,re.MULTILINE):
+            (OUT/'upgrade-ui-last.txt').write_bytes(dump)
+            raise AssertionError('Live hierarchy helper failed; see upgrade-ui-last.txt')
         raw=adb('exec-out','cat','/data/local/tmp/v156-ui.xml')
     except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as error:
         (OUT/'upgrade-ui-last.txt').write_bytes(dump+(error.stdout or b'')+(error.stderr or b''))
@@ -81,6 +87,8 @@ def subset(expected,actual):
     else:assert expected==actual,(expected,actual)
 
 OUT.mkdir(exist_ok=True)
+# Android split RepetitiveTest into this runtime jar; the legacy launcher omits it.
+adb('shell','test','-r',BASE_TEST_JAR)
 adb('push','upgrade-tools/bc1-ui-snapshot.jar','/data/local/tmp/bc1-ui-snapshot.jar')
 if not OLD.exists():urllib.request.urlretrieve('https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.4/Black-Ice-Editor-v1.5.4-Preview-build48.apk',OLD)
 assert hashlib.sha256(OLD.read_bytes()).hexdigest()=='5e21fd0f192cbb3967c6e24e61312e0063a4d8f2aa0806691bb2f0452eb4e910'
