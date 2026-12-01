@@ -1,6 +1,6 @@
 # Black Ice Editor Preview 1.5.6 — build 50
 
-> **Status: source qualification passed; signed upgrade pending.** The exact source passed unit, lint, Android runtime and independent export checks. The retained-key signed APK is verified; publication requires the saved-project upgrade gate described below.
+> **Status: upgrade verified; signed Preview APK published.** Signed Preview 1.5.4 build 48 was upgraded in place to 1.5.6 build 50, preserving the saved project, effects, custom and legacy easing curves, media and clock total. The complete source qualification and signed-upgrade gate passed. Physical Samsung/DeX validation remains outstanding as described below.
 
 ## Qualified source and APK
 
@@ -10,6 +10,7 @@
 | Application source | [`3777e63589e9767e079a28f67ec52237d796d998`](https://github.com/uran39281-bit/bc-1/commit/3777e63589e9767e079a28f67ec52237d796d998) |
 | Source branch | `feature/effect-previews-playback-polish` |
 | Full source CI | [Run 46571007839](https://github.com/uran39281-bit/bc-1/actions/runs/46571007839) — **success; build and GPU jobs passed** |
+| Signed upgrade and publication | [Run 46580368762](https://github.com/uran39281-bit/bc-1/actions/runs/46580368762) — **success**; driver commit `610647418018c89d58f359da826f0bdd6b22e76f` |
 | CI candidate artifact | `Black-Ice-Editor-v1.5.6-ci-candidate`, ID **15450666515**; **72,452,948 bytes** |
 | CI candidate SHA-256 | `7ca41381c62f9492afb1c047b7f54b4dadbc623852cd049a7a068a141fcc7b99` |
 | Build report artifact | **15449713212** |
@@ -63,9 +64,11 @@ These captures come from the qualified CI artifact. “Wide” and filenames con
 
 ## Retained Preview upgrade gate
 
+**Passed:** [run 46580368762](https://github.com/uran39281-bit/bc-1/actions/runs/46580368762) completed the signed upgrade and immutable publication. The saved project remained equal, all six portrait media filters were available, the retained wide-layout choice survived, and the source media bytes remained unchanged. The clock retained its **123456 ms** starting total, advanced in the foreground, and remained fixed at **142828 ms** during the two-second background observation. [Machine-readable upgrade report](https://github.com/uran39281-bit/bc-1/blob/test-apk/preview/v1.5.6/upgrade-verification.json).
+
 The gate upgrades retained **Preview 1.5.4 / build 48** to **1.5.6 / build 50**. Its pinned baseline APK SHA-256 is `5e21fd0f192cbb3967c6e24e61312e0063a4d8f2aa0806691bb2f0452eb4e910`; [v1.5.4 QA](https://github.com/uran39281-bit/bc-1/blob/3777e63589e9767e079a28f67ec52237d796d998/v1.5.4/QA.md) records that release. The **1.5.5 debug app remains separate** and is not this upgrade baseline.
 
-The [upgrade script](https://github.com/uran39281-bit/bc-1/blob/3777e63589e9767e079a28f67ec52237d796d998/.github/scripts/bc1-v156-upgrade.py) creates private source media and an edited project in the old app on a disposable emulator, requires the old app itself to save schema 12, and installs the exact signed new APK using `adb install -r`, without uninstalling or clearing data. It checks the complete prior saved document, effect-instance identity, keyframes/easing, media bytes, layout preference and portrait media navigation.
+The [upgrade script](https://github.com/uran39281-bit/bc-1/blob/610647418018c89d58f359da826f0bdd6b22e76f/.github/scripts/bc1-v156-upgrade.py) creates private source media and an edited project in the old app on a disposable emulator, requires the old app itself to save schema 12, and installs the exact signed new APK using `adb install -r`, without uninstalling or clearing data. It checks the complete prior saved document, effect-instance identity, keyframes/easing, media bytes, layout preference and portrait media navigation.
 
 The WorkClock check follows the actual migration contract: the old app preserves the fixture's paused **123456 ms** total; 1.5.6 retains that total, removes the obsolete pause flag, adds foreground work time and stops adding time in the background. This verifies the read-only clock introduced in 1.5.5. The authoritative release state is the status line above; the publisher records the gate outcome in [upgrade-verification.json](https://github.com/uran39281-bit/bc-1/blob/test-apk/preview/v1.5.6/upgrade-verification.json) alongside the signed APK.
 
@@ -75,7 +78,7 @@ A second harness attempt, [run 46577242280](https://github.com/uran39281-bit/bc-
 
 The third harness attempt, [run 46577996568](https://github.com/uran39281-bit/bc-1/actions/runs/46577996568), resolved that dependency but failed an immediate fresh-file assertion while the old app was starting. A bounded readiness wait was added. The subsequent [run 46578583264](https://github.com/uran39281-bit/bc-1/actions/runs/46578583264) showed the old Home screen fully loaded and exposed the concrete file-path error: the legacy launcher relocates Android data, so its hierarchy API wrote to `/data/local/tmp/local/tmp/v156-ui.xml`, whose parent did not exist. The helper now derives and creates the actual API output directory and moves a fresh nonempty snapshot to the reader's fixed path. The ten-second readiness bound, exact UI selectors and all data/clock assertions remain required. Neither attempt executed or altered the new APK upgrade. The legacy runner reports a successful test as start `1`, test completion `0`, then summary `-1`; the verifier requires the matching helper/test identity and successful completion, rejects failure records, and never treats an `OK` string or final summary alone as proof.
 
-Once published, install the [verified Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) over the existing Preview through Android's Update flow to retain its projects.
+Install the [verified Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) over the existing Preview through Android's Update flow to retain its projects.
 
 ## Performance and hardware limits
 
