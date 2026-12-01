@@ -1,3 +1,4 @@
+import android.os.SystemClock;
 import com.android.uiautomator.core.Configurator;
 import com.android.uiautomator.testrunner.UiAutomatorTestCase;
 import java.io.File;
@@ -9,10 +10,17 @@ public final class Bc1UiSnapshot extends UiAutomatorTestCase {
         Configurator.getInstance().setWaitForIdleTimeout(0);
         getUiDevice().setCompressedLayoutHeirarchy(true);
         File output = new File("/data/local/tmp/v156-ui.xml");
-        assertTrue("Remove the previous hierarchy", !output.exists() || output.delete());
-        // The legacy UiDevice API resolves relative dump names under /data/local/tmp.
-        // Unlike the CLI dump command, it reads the current root without a global idle wait.
-        getUiDevice().dumpWindowHierarchy(output.getName());
-        assertTrue("Fresh live hierarchy must be nonempty", output.isFile() && output.length() > 0);
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            assertTrue("Remove the previous hierarchy", !output.exists() || output.delete());
+            // Launch/resizing can briefly have no accessibility root. Wait for a fresh
+            // tree, without requiring the foreground work clock to stop updating.
+            // This API resolves relative dump names under /data/local/tmp.
+            getUiDevice().dumpWindowHierarchy(output.getName());
+            if (output.isFile() && output.length() > 0) return;
+            SystemClock.sleep(100);
+        }
+        assertTrue("Fresh live hierarchy must be nonempty within 10 seconds",
+                output.isFile() && output.length() > 0);
     }
 }

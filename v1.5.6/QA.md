@@ -73,6 +73,8 @@ The first signed-upgrade attempt, [run 46575515776](https://github.com/uran39281
 
 A second harness attempt, [run 46577242280](https://github.com/uran39281-bit/bc-1/actions/runs/46577242280), stopped before opening the old project because the legacy UI test runner could not load `android.test.RepetitiveTest`. The corrected launch explicitly includes the device's official split `android.test.base.jar` and checks runner failure status as well as the fresh hierarchy file. This changes only verification infrastructure; the qualified application and signed APK remain identical.
 
+The third harness attempt, [run 46577996568](https://github.com/uran39281-bit/bc-1/actions/runs/46577996568), resolved that dependency but sampled the old app during its launch splash, before a live accessibility root existed. The helper now polls for a fresh nonempty hierarchy for up to ten seconds while retaining zero global-idle wait; runner errors and all substantive UI/data assertions still fail the gate. The old-app startup race did not execute or alter the new APK upgrade.
+
 Once published, install the [verified Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) over the existing Preview through Android's Update flow to retain its projects.
 
 ## Performance and hardware limits
