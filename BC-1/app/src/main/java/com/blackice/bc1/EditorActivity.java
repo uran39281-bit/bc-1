@@ -200,7 +200,7 @@ public final class EditorActivity extends Activity {
             if(ordinary!=null){useSession(ordinary,ordinaryHash);if(error!=null)tell(error);}
             else{openTrace.end("failure");loading=false;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Could not open project").setMessage(error==null?"Project storage is unavailable.":error).setPositiveButton("Back to Projects",(d,w)->returnHome()).setCancelable(false).show();}
         });});}
-    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false)){tab=4;renderInspector();}if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}}
+    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}}
     void offerRecovery(EditProject ordinary,String ordinaryHash,RecoveryStore.Candidate candidate){
         String text=candidate.project.name+"\n"+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(candidate.captured))+"\n\nYour previous editing session ended unexpectedly.\nRestore the last recovery checkpoint? Edits made after this checkpoint may be unavailable.";
         if(!candidate.base.equals(ordinaryHash))text+="\n\nThe saved project also changed. Both versions will remain intact until you explicitly save or discard the recovered edits.";
@@ -407,9 +407,8 @@ public final class EditorActivity extends Activity {
         }
         status=label(message,10,MUTED,false);status.setSingleLine(true);status.setPadding(dp(10),0,dp(10),dp(3));status.setOnClickListener(v->new com.blackice.bc1.TraceDialogBuilder(this).setMessage(status.getText()).setPositiveButton("OK",null).show());root.addView(status,new LinearLayout.LayoutParams(-1,dp(wide&&c.screenHeightDp<450?16:24)));
         if(portraitPhone())status.setVisibility(View.GONE);
-        TextView version=label("v"+appVersion(),10,MUTED,false);version.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);version.setPadding(0,0,dp(12),0);version.setContentDescription("App version "+appVersion());
-        // Version chrome must not consume preview/timeline space on short phones.
-        status.setPadding(dp(10),0,dp(68),dp(3));FrameLayout chrome=new FrameLayout(this);chrome.addView(root,new FrameLayout.LayoutParams(-1,-1));chrome.addView(version,new FrameLayout.LayoutParams(-2,dp(14),Gravity.BOTTOM|Gravity.END));
+        // The version remains in Settings, not a touch-obscuring workspace overlay.
+        FrameLayout chrome=new FrameLayout(this);chrome.addView(root,new FrameLayout.LayoutParams(-1,-1));
         chrome.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
         setContentView(chrome);chrome.requestApplyInsets();if(timelineScroll!=null)timelineScroll.post(()->timeline.syncScroll());if(layerScroll>0&&timelineScroll!=null)timelineScroll.post(()->{if(timelineScroll.getParent() instanceof ScrollView)((ScrollView)timelineScroll.getParent()).scrollTo(0,layerScroll);});if(player!=null)player.setVideoSurfaceView(surface);renderInspector();syncPosition();if(previewPending)previewHint("Preparing preview…\nTap to cancel");mediaImportWindow.reposition();effectCatalog.mount();
     }
@@ -671,6 +670,8 @@ public final class EditorActivity extends Activity {
         try{renderInspectorContents();}finally{
             if(restorePhoneScroll&&LayerToolsPanel.TITLE.equals(panels.title()))phoneState.restoreDrawerScroll=false;
             com.blackice.bc1.menu.InspectorStyle.apply(inspector,wideLayout);if(panels.showing())com.blackice.bc1.menu.InspectorStyle.spacing(inspector);
+            UiGuardian.schedule(inspector,"Editor inspector");
+            if(settingsDialog!=null&&settingsDialog.isShowing()&&settingsContent!=null)refreshSettingsWindow();
             if(scroller!=null&&!LayerToolsPanel.TITLE.equals(panels.title())){LinearLayout rendered=inspector;scroller.post(()->{if(inspector==rendered&&owner.equals(inspectorScrollOwner)){scroller.scrollTo(0,restoreY);if(restorePhoneScroll)phoneState.restoreDrawerScroll=false;}});}
         }
     }
@@ -710,14 +711,14 @@ public final class EditorActivity extends Activity {
         }).setNegativeButton("Back",null).show();
     }
     void settingsPanel(){
-        inspector.addView(button("Open Settings",v->showSettingsWindow()));showSettingsWindow();
+        settingsContents();
     }
     void showSettingsWindow(){
         if(settingsDialog!=null&&settingsDialog.isShowing()){refreshSettingsWindow();return;}
         BlackIceDialog shell=new BlackIceDialog(this,"Settings","Settings",null);settingsDialog=shell.dialog;settingsContent=shell.content;
         LinearLayout oldInspector=inspector;int oldTab=tab;inspector=shell.content;tab=4;
         try{settingsContents();}finally{inspector=oldInspector;tab=oldTab;}
-        shell.footer("Back to editing",false,()->{shell.dialog.dismiss();tab=clip()!=null||overlay()!=null?1:0;renderInspector();});shell.show();
+        shell.footer("Back to editing",false,shell.dialog::dismiss);shell.show();UiGuardian.schedule(shell.root,"Settings");
     }
     void refreshSettingsWindow(){LinearLayout previous=inspector;int previousTab=tab;inspector=settingsContent;tab=4;settingsContent.removeAllViews();try{settingsContents();}finally{inspector=previous;tab=previousTab;}}
     void settingsContents(){
@@ -742,6 +743,7 @@ public final class EditorActivity extends Activity {
             addAction("Keyboard Shortcuts",()->Shortcuts.show(this));
             inspector.addView(note("Project work clock • read only; tracks active time in this project."));
             addAction("Diagnostics → Crash Logs",()->CrashLogs.show(this));
+             if(UiGuardian.enabled(this))addAction("Developer tools → UI Guardian",()->UiGuardian.show(this));
             addAction("Export diagnostics",()->exportDiagnostics());
             addAction("Device video capabilities",()->deviceVideoReport());
             addAction("Speech & captions",()->CaptionPanel.show(this));
@@ -877,7 +879,7 @@ public final class EditorActivity extends Activity {
             header.addView(workClockView());
             TextView save=labelledIcon("Save","Save","Save project",v->{saveNow();tell("Saving project…");});header.addView(save);header.addView(saveStatusView());
         }
-        header.addView(labelledIcon("Settings","Settings","Settings",v->{tab=4;renderInspector();}));
+        header.addView(labelledIcon("Settings","Settings","Settings",v->showSettingsWindow()));
         exportButton=button("Export",v->exportMenu());exportButton.setTextSize(14);exportButton.setTextColor(BlackIceTheme.ON_ACCENT);exportButton.setBackground(BlackIceTheme.primary(getResources().getDisplayMetrics().density));LinearLayout.LayoutParams exportLp=new LinearLayout.LayoutParams(-2,dp(48));exportLp.leftMargin=dp(8);exportButton.setPadding(dp(22),0,dp(22),0);header.addView(exportButton,exportLp);
     }
     TextView workClockView(){TextView work=button(workClock.label==null?"◷ 00:00:00":workClock.label.getText().toString(),null);work.setOnClickListener(null);work.setClickable(false);work.setLongClickable(false);work.setTextSize(11);work.setBackgroundColor(android.graphics.Color.TRANSPARENT);work.setTypeface(android.graphics.Typeface.MONOSPACE);work.setSingleLine(true);work.setPadding(dp(6),0,dp(6),0);work.setContentDescription("Project work clock "+work.getText()+". Read only.");work.setLayoutParams(new LinearLayout.LayoutParams(dp(100),dp(48)));workClock.label=work;return work;}
@@ -1664,7 +1666,7 @@ public final class EditorActivity extends Activity {
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     TextView label(String text,float size,int color,boolean bold){TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
     TextView note(String text){TextView v=label(text,12,MUTED,false);v.setPadding(0,dp(7),0,dp(10));return v;}
-    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(12),dp(6),dp(12),dp(6));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);b.setSelected(title.startsWith("● "));b.setBackground(buttonBackground(b.isSelected()));if(b.isSelected())b.setTextColor(BlackIceTheme.ACCENT);b.setTooltipText(title);b.setOnClickListener(listener);b.setOnHoverListener((v,e)->{v.setAlpha(e.getAction()==MotionEvent.ACTION_HOVER_EXIT?1f:.82f);return false;});return b;}
+    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);UiGuardian.standardAction(b);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);b.setSelected(title.startsWith("● "));b.setBackground(buttonBackground(b.isSelected()));if(b.isSelected())b.setTextColor(BlackIceTheme.ACCENT);b.setTooltipText(title);b.setOnClickListener(listener);b.setOnHoverListener((v,e)->{v.setAlpha(e.getAction()==MotionEvent.ACTION_HOVER_EXIT?1f:.82f);return false;});return b;}
     TextView iconButton(String name,View.OnClickListener action){TextView view=button(name,action);view.setTextSize(10);view.setTypeface(Typeface.DEFAULT);view.setPadding(dp(6),dp(3),dp(6),dp(3));V1Icon icon=new V1Icon(name,TEXT);icon.setBounds(0,0,dp(22),dp(22));view.setCompoundDrawables(null,icon,null,null);view.setCompoundDrawablePadding(dp(3));view.setBackground(navBackground(false));return view;}
     android.graphics.drawable.Drawable navBackground(boolean selected){return BlackIceTheme.tab(getResources().getDisplayMetrics().density,selected);}
     GradientDrawable buttonBackground(boolean selected){return BlackIceTheme.surface(getResources().getDisplayMetrics().density,selected); }

@@ -115,16 +115,18 @@ final class EffectCatalogPanel {
     void render(LinearLayout into){
         if(host==into&&into.getChildCount()>0)return;
         releaseViews();host=into;into.removeAllViews();LinearLayout content=boundedHost(into);
+        if(a.mobile!=null)content.setPadding(a.dp(8),0,a.dp(8),0);
+        content.setClipChildren(true);content.setClipToPadding(true);
         LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));
-        TextView title=a.label("Effect Catalog",15,BlackIceTheme.TEXT,true);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));content.addView(header);
+        header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));
+        TextView title=a.label("Effect Catalog",15,BlackIceTheme.TEXT,true);title.setPadding(a.dp(8),0,a.dp(8),0);title.setGravity(Gravity.CENTER_VERTICAL);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));content.addView(header);
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);
         search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");
         search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);
-        content.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
-        scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");results=a.column();
-        results.setPadding(0,a.dp(8),0,a.dp(8));scroll.addView(results);content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,a.dp(48));searchLp.topMargin=a.dp(4);searchLp.bottomMargin=a.dp(6);content.addView(search,searchLp);
+        scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.setFillViewport(false);results=a.column();
+        results.setPadding(0,a.dp(4),0,a.dp(8));scroll.addView(results,new ScrollView.LayoutParams(-1,-2));content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
@@ -133,7 +135,7 @@ final class EffectCatalogPanel {
         if(results==null)return;
         selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
         if(category<0&&query.trim().isEmpty()){
-            GridLayout grid=new GridLayout(a);grid.setColumnCount(2);
+            GridLayout grid=new GridLayout(a);grid.setColumnCount(a.wideLayout&&a.mediaGridColumns<=1?1:2);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
                 final int c=i;LinearLayout card=a.column();card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));
                 card.setBackground(a.buttonBackground(false));card.setFocusable(true);card.setClickable(true);
@@ -156,6 +158,7 @@ final class EffectCatalogPanel {
         TextView availability=a.note("Up to three effects per video or picture. Previews use example images and settings. Adjust your effect in the Effects panel.");availability.setTextSize(11);results.addView(availability);
         if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
         if(previews!=null)previews.refreshSoon();
+        if(host!=null)UiGuardian.schedule(host,"Effect catalog");
     }
     private View effectCard(EffectGroups.Entry entry,EditProject.Clip clip){
         String targetId=clip==null?null:clip.id;EffectInstance current=clip==null?null:applied(clip,entry);
@@ -168,7 +171,7 @@ final class EffectCatalogPanel {
         LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(-1,-2);cardParams.topMargin=a.dp(6);card.setLayoutParams(cardParams);
         LinearLayout top=a.row();top.setGravity(Gravity.CENTER_VERTICAL);
         EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
-        int width=a.wideLayout?96:120;top.addView(preview,new LinearLayout.LayoutParams(a.dp(width),a.dp(width*9f/16f)));
+        int width=a.wideLayout?88:Math.min(104,Math.max(72,a.getResources().getConfiguration().screenWidthDp/3));top.addView(preview,new LinearLayout.LayoutParams(a.dp(width),a.dp(width*9f/16f)));
         TextView action=a.button("",v->apply(entry,targetId,selectedMode[0]));action.setTextSize(13);
         action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);action.setMinHeight(a.dp(64));action.setPadding(a.dp(10),a.dp(4),a.dp(4),a.dp(4));
         action.setBackgroundColor(Color.TRANSPARENT);action.setSelected(current!=null);
