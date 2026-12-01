@@ -16,6 +16,25 @@ def adb(*args,data=None):return run('adb',*args,data=data)
 def private(path,data=None):
     if data is None:return adb('exec-out','run-as',PKG,'cat',path)
     adb('shell','run-as',PKG,'sh','-c',shlex.quote('cat > '+path),data=data)
+def snapshot_succeeded(dump):
+    # Legacy UiAutomator sends STATUS 1 (start), 0 (test pass), then -1
+    # (run summary). The summary is also emitted after failures, so neither it
+    # nor an "OK" string proves that our helper actually ran successfully.
+    records=[];fields={}
+    for line in dump.decode('utf-8',errors='replace').splitlines():
+        if line.startswith('INSTRUMENTATION_STATUS: '):
+            key,separator,value=line[len('INSTRUMENTATION_STATUS: '):].partition('=')
+            if separator:fields[key]=value
+        elif line.startswith('INSTRUMENTATION_STATUS_CODE: '):
+            try:code=int(line.split(':',1)[1])
+            except ValueError:return False
+            records.append((code,fields));fields={}
+    if fields or [code for code,_ in records]!=[1,0,-1]:return False
+    identity={'class':'Bc1UiSnapshot','test':'testSnapshot','current':'1','numtests':'1'}
+    if any(any(fields.get(k)!=v for k,v in identity.items()) for _,fields in records[:2]):return False
+    if any(k in records[-1][1] for k in identity):return False
+    if any('stack' in fields or 'shortMsg' in fields for _,fields in records):return False
+    return not re.search(rb'(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!|Test run failed|Process crashed)',dump,re.IGNORECASE)
 def tree():
     # The foreground work clock updates every second, so the CLI dump command's
     # one-second global idle requirement can time out indefinitely. Snapshot the
@@ -26,9 +45,7 @@ def tree():
         dump=subprocess.run(['adb','shell','uiautomator','runtest',
             BASE_TEST_JAR,'/data/local/tmp/bc1-ui-snapshot.jar','-c','Bc1UiSnapshot#testSnapshot'],
             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True,timeout=20).stdout
-        # The legacy runner can print "OK" and exit zero after a runner error.
-        # Per-test negative status is failure; final INSTRUMENTATION_CODE is distinct.
-        if re.search(rb'^INSTRUMENTATION_STATUS_CODE:\s*-\d+\s*$',dump,re.MULTILINE):
+        if not snapshot_succeeded(dump):
             (OUT/'upgrade-ui-last.txt').write_bytes(dump)
             raise AssertionError('Live hierarchy helper failed; see upgrade-ui-last.txt')
         raw=adb('exec-out','cat','/data/local/tmp/v156-ui.xml')
