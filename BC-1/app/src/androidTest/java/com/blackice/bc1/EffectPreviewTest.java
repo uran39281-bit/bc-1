@@ -60,11 +60,20 @@ public class EffectPreviewTest {
                     h.waitLoaded(scene);scene.onActivity(a->{a.deselect();a.effectCatalog.open();WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();});
                     waitForAnimation(scene);
                     AtomicReference<EffectPreviewPlayer.Preview> first=new AtomicReference<>();AtomicReference<EffectPreviewPlayer> owner=new AtomicReference<>();
-                    scene.onActivity(a->{owner.set(a.effectCatalog.previews);List<EffectPreviewPlayer.Preview> cards=cards(a.getWindow().getDecorView());assertTrue(cards.size()>6);first.set(cards.get(0));assertTrue(first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().posterBytes()<=EffectPreviewPlayer.POSTER_BUDGET_BYTES);assertTrue("Animations do not require a selected clip",a.selected<0);});
+                    scene.onActivity(a->{owner.set(a.effectCatalog.previews);List<EffectPreviewPlayer.Preview> cards=cards(a.getWindow().getDecorView());assertTrue(cards.size()>6);first.set(cards.get(0));assertTrue(first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().posterBytes()<=EffectPreviewPlayer.POSTER_BUDGET_BYTES);assertTrue("Animations do not require a selected clip",a.selected<0);
+                        ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");
+                        assertTrue("Catalog list has a bounded viewport",list.getHeight()>0&&list.getHeight()<list.getChildAt(0).getHeight());
+                        if(wide){ScrollView outer=(ScrollView)a.mediaBrowser.getParent();assertTrue("Catalog header remains inside the desktop viewport",a.mediaBrowser.getHeight()<=outer.getHeight()-outer.getPaddingTop()-outer.getPaddingBottom());}
+                    });
                     Thread.sleep(1600);
                     h.capture("v156-effects-"+(wide?"wide":"phone"));
                     scene.onActivity(a->((ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list")).fullScroll(View.FOCUS_DOWN));
-                    Thread.sleep(350);scene.onActivity(a->{assertFalse("Offscreen animation released",first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().queuedCount()<=EffectPreviewPlayer.MAX_ANIMATED);});
+                    Thread.sleep(350);scene.onActivity(a->{ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");assertTrue("Bottom scroll moves the inner list",list.getScrollY()>0);assertFalse("Offscreen animation released",first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().queuedCount()<=EffectPreviewPlayer.MAX_ANIMATED);});
+                    if(wide){
+                        int[] position={0};scene.onActivity(a->position[0]=((ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list")).getScrollY());
+                        scene.recreate();h.waitLoaded(scene);waitForAnimation(scene);
+                        scene.onActivity(a->{assertTrue("Recreation closes the old preview owner",owner.get().isClosed());assertEquals("Category survives recreation",0,a.effectCatalog.category);ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");assertEquals("Measured desktop viewport restores its scroll",position[0],list.getScrollY());owner.set(a.effectCatalog.previews);});
+                    }
                     scene.moveToState(Lifecycle.State.CREATED);
                     assertEquals("No animations retained in background",0,owner.get().activeCount());
                     scene.moveToState(Lifecycle.State.RESUMED);waitForAnimation(scene);

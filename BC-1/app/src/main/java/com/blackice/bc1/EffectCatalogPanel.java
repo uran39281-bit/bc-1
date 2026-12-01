@@ -18,6 +18,11 @@ final class EffectCatalogPanel {
     String query="";
     private LinearLayout host,results;
     private ScrollView scroll;
+    private ScrollView outerViewport;
+    private LinearLayout boundedContent;
+    private View.OnLayoutChangeListener viewportBounds,contentBounds;
+    private int originalHostHeight,pendingViewportScroll;
+    private boolean originalFillViewport,pendingViewportRestore,viewportMeasured;
     private EditText search;
     private boolean foreground;
     private String selectionToken="";
@@ -36,9 +41,55 @@ final class EffectCatalogPanel {
         query=b.getString("effect-query","");catalogScroll=b.getInt("effect-scroll");mediaScroll=b.getInt("browser-scroll");
         Bundle modes=b.getBundle("effect-preview-modes");if(modes!=null)for(String key:modes.keySet())try{previewModes.put(Integer.parseInt(key),modes.getInt(key));}catch(NumberFormatException ignored){}
     }
-    void capture(){if(showing&&scroll!=null)catalogScroll=scroll.getScrollY();else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
+    void capture(){if(showing&&scroll!=null){if(!pendingViewportRestore)catalogScroll=scroll.getScrollY();}else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
     void setForeground(boolean value){foreground=value;if(previews!=null)previews.setEnabled(value);}
-    private void releaseViews(){if(previews!=null){previews.close();previews=null;}host=null;results=null;scroll=null;search=null;}
+    private void releaseViews(){if(previews!=null){previews.close();previews=null;}releaseViewportBounds();host=null;results=null;scroll=null;search=null;}
+
+    /** ScrollView measures its direct child without a height limit, regardless of that child's LP. */
+    private LinearLayout boundedHost(LinearLayout into){
+        if(!(into.getParent() instanceof ScrollView))return into;
+        outerViewport=(ScrollView)into.getParent();originalHostHeight=into.getLayoutParams().height;
+        originalFillViewport=outerViewport.isFillViewport();outerViewport.setFillViewport(true);
+        boundedContent=a.column();into.addView(boundedContent,new LinearLayout.LayoutParams(-1,1));
+        pendingViewportScroll=catalogScroll;pendingViewportRestore=true;viewportMeasured=false;
+        // The fixed-height grandchild is measured EXACTLY by LinearLayout. Its weighted list then
+        // receives a real viewport instead of expanding to the height of every effect card.
+        viewportBounds=(v,l,t,r,b,ol,ot,or,ob)->updateViewportBounds();
+        outerViewport.addOnLayoutChangeListener(viewportBounds);
+        contentBounds=(v,l,t,r,b,ol,ot,or,ob)->{
+            if(pendingViewportRestore&&viewportMeasured&&scroll!=null&&scroll.getHeight()>0&&boundedContent!=null&&boundedContent.getHeight()==boundedContent.getLayoutParams().height){
+                scroll.scrollTo(0,pendingViewportScroll);catalogScroll=scroll.getScrollY();pendingViewportRestore=false;
+            }
+        };
+        boundedContent.addOnLayoutChangeListener(contentBounds);
+        updateViewportBounds();outerViewport.scrollTo(0,0);
+        return boundedContent;
+    }
+    private void updateViewportBounds(){
+        if(outerViewport==null||host==null||boundedContent==null)return;
+        int available=outerViewport.getHeight()-outerViewport.getPaddingTop()-outerViewport.getPaddingBottom();
+        ViewGroup.LayoutParams hostParams=host.getLayoutParams();
+        if(hostParams instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)hostParams;available-=margins.topMargin+margins.bottomMargin;}
+        if(available<=0)return;
+        int contentHeight=Math.max(1,available-host.getPaddingTop()-host.getPaddingBottom());
+        ViewGroup.LayoutParams contentParams=boundedContent.getLayoutParams();
+        if(contentParams.height!=contentHeight){
+            if(viewportMeasured&&!pendingViewportRestore&&scroll!=null)pendingViewportScroll=scroll.getScrollY();
+            catalogScroll=pendingViewportScroll;pendingViewportRestore=true;
+        }
+        viewportMeasured=true;
+        if(hostParams.height!=available){hostParams.height=available;host.setLayoutParams(hostParams);}
+        if(contentParams.height!=contentHeight){contentParams.height=contentHeight;boundedContent.setLayoutParams(contentParams);}
+    }
+    private void releaseViewportBounds(){
+        if(outerViewport!=null){
+            if(viewportBounds!=null)outerViewport.removeOnLayoutChangeListener(viewportBounds);
+            if(boundedContent!=null&&contentBounds!=null)boundedContent.removeOnLayoutChangeListener(contentBounds);
+            outerViewport.setFillViewport(originalFillViewport);
+            if(host!=null&&host.getLayoutParams()!=null){ViewGroup.LayoutParams params=host.getLayoutParams();params.height=originalHostHeight;host.setLayoutParams(params);}
+        }
+        outerViewport=null;boundedContent=null;viewportBounds=null;contentBounds=null;pendingViewportRestore=viewportMeasured=false;
+    }
     void destroy(){releaseViews();previewModes.clear();}
     void trimMemory(){if(previews!=null)previews.trim();}
     private String selectionToken(){
@@ -63,25 +114,24 @@ final class EffectCatalogPanel {
     }
     void render(LinearLayout into){
         if(host==into&&into.getChildCount()>0)return;
-        releaseViews();host=into;into.removeAllViews();
+        releaseViews();host=into;into.removeAllViews();LinearLayout content=boundedHost(into);
         LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));
         TextView title=a.label("Effect Catalog",15,BlackIceTheme.TEXT,true);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));into.addView(header);
+        header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));content.addView(header);
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);
         search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");
         search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);
-        into.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
+        content.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
         scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");results=a.column();
-        results.setPadding(0,a.dp(8),0,a.dp(8));scroll.addView(results);into.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        results.setPadding(0,a.dp(8),0,a.dp(8));scroll.addView(results);content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
-        if(into.getParent() instanceof ScrollView)((ScrollView)into.getParent()).setFillViewport(true);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
     }
     private void renderResults(){
         if(results==null)return;
-        selectionToken=selectionToken();int restore=catalogScroll;results.removeAllViews();
+        selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
         if(category<0&&query.trim().isEmpty()){
             GridLayout grid=new GridLayout(a);grid.setColumnCount(2);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
