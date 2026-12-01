@@ -7,54 +7,169 @@ import android.view.*;
 import android.widget.*;
 import com.blackice.bc1.core.*;
 import com.blackice.bc1.editor.*;
+import java.util.*;
 
-/** In-place navigation, separate from imported assets and timeline selection. */
+/** In-place effect browsing; thumbnail playback never mutates the selected clip. */
 final class EffectCatalogPanel {
-    /** Category art per browser category: prism, blur, glitch, pattern, mask. */
     private static final int[] ART={0,1,2,4,5};
-    final EditorActivity a;boolean showing;int category=-1,mediaScroll,catalogScroll;String query="";
-    private LinearLayout host,results;private ScrollView scroll;private EditText search;
+    final EditorActivity a;
+    boolean showing;
+    int category=-1,mediaScroll,catalogScroll;
+    String query="";
+    private LinearLayout host,results;
+    private ScrollView scroll;
+    private EditText search;
+    private boolean foreground;
+    private String selectionToken="";
+    private final Map<Integer,Integer> previewModes=new HashMap<>();
+    EffectPreviewPlayer previews;
+
     EffectCatalogPanel(EditorActivity activity){a=activity;}
-    void save(Bundle b){capture();b.putBoolean("effect-catalog",showing);b.putInt("effect-category",category);b.putString("effect-query",query);b.putInt("effect-scroll",catalogScroll);b.putInt("browser-scroll",mediaScroll);}
-    void restore(Bundle b){if(b==null)return;showing=b.getBoolean("effect-catalog");category=b.getInt("effect-category",-1);query=b.getString("effect-query","");catalogScroll=b.getInt("effect-scroll");mediaScroll=b.getInt("browser-scroll");}
-    void capture(){if(showing&&scroll!=null)catalogScroll=scroll.getScrollY();else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
-    void prepareLayout(){capture();host=null;results=null;scroll=null;search=null;}
-    void open(){if(showing)return;capture();showing=true;category=-1;query="";catalogScroll=0;mount();}
-    void mount(){if(!showing){if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}return;}if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.VISIBLE);LinearLayout panel=a.column();a.mobile.catalogHost.removeAllViews();a.mobile.catalogHost.addView(panel,new FrameLayout.LayoutParams(-1,-1));render(panel);a.mobile.dismissed=false;a.mobile.update();}else if(a.mediaBrowser!=null)render(a.mediaBrowser);}
-    void back(){if(category>=0){category=-1;catalogScroll=0;query="";if(search!=null)search.setText("");renderResults();}else close();}
-    void close(){if(!showing)return;showing=false;host=null;if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.GONE);a.mobile.catalogHost.removeAllViews();}a.renderMediaBrowser();if(a.portraitPhone())a.mobile.update();if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}}
-    void render(LinearLayout into){if(host==into&&into.getChildCount()>0)return;host=into;into.removeAllViews();
-        LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));TextView title=a.label("Effect Catalog",15,BlackIceTheme.TEXT,true);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));into.addView(header);
-        search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);into.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
-        scroll=new ScrollView(a);results=a.column();results.setPadding(0,a.dp(8),0,a.dp(8));scroll.addView(results);into.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        // The outer Project Media scroll view must give this mode a viewport rather than an unbounded height.
-        if(into.getParent() instanceof ScrollView)((ScrollView)into.getParent()).setFillViewport(true);
-        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;renderResults();}public void afterTextChanged(Editable e){}});renderResults();scroll.post(()->scroll.scrollTo(0,catalogScroll));
+    void save(Bundle b){
+        capture();b.putBoolean("effect-catalog",showing);b.putInt("effect-category",category);
+        b.putString("effect-query",query);b.putInt("effect-scroll",catalogScroll);b.putInt("browser-scroll",mediaScroll);
+        Bundle modes=new Bundle();for(Map.Entry<Integer,Integer> e:previewModes.entrySet())modes.putInt(String.valueOf(e.getKey()),e.getValue());
+        b.putBundle("effect-preview-modes",modes);
     }
-    private void renderResults(){if(results==null)return;results.removeAllViews();
+    void restore(Bundle b){
+        if(b==null)return;showing=b.getBoolean("effect-catalog");category=b.getInt("effect-category",-1);
+        query=b.getString("effect-query","");catalogScroll=b.getInt("effect-scroll");mediaScroll=b.getInt("browser-scroll");
+        Bundle modes=b.getBundle("effect-preview-modes");if(modes!=null)for(String key:modes.keySet())try{previewModes.put(Integer.parseInt(key),modes.getInt(key));}catch(NumberFormatException ignored){}
+    }
+    void capture(){if(showing&&scroll!=null)catalogScroll=scroll.getScrollY();else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
+    void setForeground(boolean value){foreground=value;if(previews!=null)previews.setEnabled(value);}
+    private void releaseViews(){if(previews!=null){previews.close();previews=null;}host=null;results=null;scroll=null;search=null;}
+    void destroy(){releaseViews();previewModes.clear();}
+    void trimMemory(){if(previews!=null)previews.trim();}
+    private String selectionToken(){
+        EditProject.Clip clip=a.clip();StringBuilder token=new StringBuilder(a.project.id).append(':').append(a.uiLocked).append(':').append(a.multiCount());
+        if(clip!=null){token.append(':').append(clip.id).append(':').append(a.selectionLocked());for(EffectInstance effect:clip.effects())token.append(':').append(effect.id).append('/').append(effect.type);}
+        return token.toString();
+    }
+    void refreshSelection(){if(showing&&results!=null&&!selectionToken.equals(selectionToken())){capture();renderResults();}}
+    void prepareLayout(){capture();releaseViews();}
+    void open(){if(showing)return;capture();showing=true;category=-1;query="";catalogScroll=0;mount();}
+    void mount(){
+        if(!showing){if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}return;}
+        if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.VISIBLE);LinearLayout panel=a.column();a.mobile.catalogHost.removeAllViews();a.mobile.catalogHost.addView(panel,new FrameLayout.LayoutParams(-1,-1));render(panel);a.mobile.dismissed=false;a.mobile.update();}
+        else if(a.mediaBrowser!=null)render(a.mediaBrowser);
+    }
+    void back(){if(category>=0){category=-1;catalogScroll=0;query="";if(search!=null)search.setText("");renderResults();}else close();}
+    void close(){
+        if(!showing)return;showing=false;releaseViews();
+        if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.GONE);a.mobile.catalogHost.removeAllViews();}
+        a.renderMediaBrowser();if(a.portraitPhone())a.mobile.update();
+        if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}
+    }
+    void render(LinearLayout into){
+        if(host==into&&into.getChildCount()>0)return;
+        releaseViews();host=into;into.removeAllViews();
+        LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));
+        TextView title=a.label("Effect Catalog",15,BlackIceTheme.TEXT,true);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));into.addView(header);
+        search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);
+        search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");
+        search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);
+        into.addView(search,new LinearLayout.LayoutParams(-1,a.dp(48)));
+        scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");results=a.column();
+        results.setPadding(0,a.dp(8),0,a.dp(8));scroll.addView(results);into.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
+        if(into.getParent() instanceof ScrollView)((ScrollView)into.getParent()).setFillViewport(true);
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;renderResults();}public void afterTextChanged(Editable e){}});
+        renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
+    }
+    private void renderResults(){
+        if(results==null)return;
+        selectionToken=selectionToken();int restore=catalogScroll;results.removeAllViews();
         if(category<0&&query.trim().isEmpty()){
-            GridLayout grid=new GridLayout(a);grid.setColumnCount(2);for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){final int c=i;LinearLayout card=a.column();card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));card.setBackground(a.buttonBackground(false));card.setFocusable(true);card.setClickable(true);card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));card.setOnFocusChangeListener((v,focus)->{android.graphics.drawable.GradientDrawable bg=a.buttonBackground(false);bg.setStroke(a.dp(1),focus?BlackIceTheme.ICE:BlackIceTheme.BORDER);v.setBackground(bg);});card.setContentDescription(EffectCatalogBrowser.CATEGORIES[i]);card.setOnClickListener(v->{category=c;catalogScroll=0;renderResults();});card.addView(new Illustration(ART[i]),new LinearLayout.LayoutParams(-1,a.dp(a.mobile==null?84:60)));TextView label=a.label(EffectCatalogBrowser.CATEGORIES[i],12,BlackIceTheme.TEXT,true);label.setGravity(Gravity.CENTER);label.setMinHeight(a.dp(40));card.addView(label,new LinearLayout.LayoutParams(-1,-2));GridLayout.LayoutParams p=new GridLayout.LayoutParams();p.width=0;p.height=-2;p.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);p.setMargins(a.dp(3),a.dp(3),a.dp(3),a.dp(3));grid.addView(card,p);}results.addView(grid);
+            GridLayout grid=new GridLayout(a);grid.setColumnCount(2);
+            for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
+                final int c=i;LinearLayout card=a.column();card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));
+                card.setBackground(a.buttonBackground(false));card.setFocusable(true);card.setClickable(true);
+                card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));
+                card.setOnFocusChangeListener((v,focus)->{android.graphics.drawable.GradientDrawable bg=a.buttonBackground(false);bg.setStroke(a.dp(1),focus?BlackIceTheme.ICE:BlackIceTheme.BORDER);v.setBackground(bg);});
+                card.setContentDescription(EffectCatalogBrowser.CATEGORIES[i]);card.setOnClickListener(v->{category=c;catalogScroll=0;renderResults();});
+                card.addView(new Illustration(ART[i]),new LinearLayout.LayoutParams(-1,a.dp(a.mobile==null?84:60)));
+                TextView label=a.label(EffectCatalogBrowser.CATEGORIES[i],12,BlackIceTheme.TEXT,true);label.setGravity(Gravity.CENTER);label.setMinHeight(a.dp(40));card.addView(label,new LinearLayout.LayoutParams(-1,-2));
+                GridLayout.LayoutParams p=new GridLayout.LayoutParams();p.width=0;p.height=-2;p.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);p.setMargins(a.dp(3),a.dp(3),a.dp(3),a.dp(3));grid.addView(card,p);
+            }
+            results.addView(grid);
         }else{
-            if(category>=0)results.addView(a.label(EffectCatalogBrowser.CATEGORIES[category],14,BlackIceTheme.ICE,true));java.util.List<EffectGroups.Entry> entries=EffectCatalogBrowser.entries(category,query);if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
-            EditProject.Clip clip=a.clip();boolean visual=clip!=null&&clip.track<EditProject.AUDIO_FIRST;
-            for(EffectGroups.Entry entry:entries){final String targetId=visual?clip.id:null;boolean applied=visual&&applied(clip,entry)!=null;String modes=modeSummary(entry);
-                TextView item=a.button((applied?"● ":"")+entry.name+"\n"+(applied?"Applied • tap to remove":visual?(modes.isEmpty()?"Tap to apply":modes):"Select a video or picture"),v->apply(entry,targetId));item.setTextSize(13);item.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);item.setMinHeight(a.dp(64));item.setEnabled(visual&&(applied||clip.effects().size()<EditProject.Clip.MAX_EFFECTS));item.setSelected(applied);if(applied){item.setTextColor(com.blackice.bc1.menu.MenuPalette.GREEN);item.setBackground(com.blackice.bc1.menu.MenuPalette.surfaceGreen(a));}item.setContentDescription(entry.name+(applied?". Applied. Tap to remove.":visual?". Tap to apply.":". Select a video or picture to apply."));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=a.dp(4);results.addView(item,p);}
+            if(category>=0)results.addView(a.label(EffectCatalogBrowser.CATEGORIES[category],14,BlackIceTheme.ICE,true));
+            java.util.List<EffectGroups.Entry> entries=EffectCatalogBrowser.entries(category,query);
+            if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
+            EditProject.Clip clip=a.clip();boolean visual=clip!=null&&a.multiCount()<=1&&clip.track<EditProject.AUDIO_FIRST&&!clip.audioOnly;
+            for(EffectGroups.Entry entry:entries)results.addView(effectCard(entry,visual?clip:null));
         }
         if(!query.isEmpty())results.addView(a.button("Clear search",v->search.setText("")));
-        TextView availability=a.note("Up to three effects per video or picture. Select an effect in the Effects panel to adjust it.");availability.setTextSize(11);results.addView(availability);if(scroll!=null)scroll.scrollTo(0,0);
+        TextView availability=a.note("Up to three effects per video or picture. Previews use example images and settings. Adjust your effect in the Effects panel.");availability.setTextSize(11);results.addView(availability);
+        if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
+        if(previews!=null)previews.refreshSoon();
     }
-    /** The clip's effect that belongs to this entry (any of its modes), or null. */
+    private View effectCard(EffectGroups.Entry entry,EditProject.Clip clip){
+        String targetId=clip==null?null:clip.id;EffectInstance current=clip==null?null:applied(clip,entry);
+        java.util.List<EffectGroups.Mode> modes=entry.choices(current==null?entry.defaultId():current.type);
+        int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):current==null?entry.defaultId():current.type;
+        boolean allowed=false;for(EffectGroups.Mode mode:modes)allowed|=mode.id==initial;if(!allowed)initial=entry.defaultId();
+        final int[] selectedMode={initial};
+        LinearLayout card=a.column();card.setPadding(a.dp(6),a.dp(6),a.dp(6),a.dp(6));
+        card.setBackground(current==null?a.buttonBackground(false):com.blackice.bc1.menu.MenuPalette.surfaceGreen(a));
+        LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(-1,-2);cardParams.topMargin=a.dp(6);card.setLayoutParams(cardParams);
+        LinearLayout top=a.row();top.setGravity(Gravity.CENTER_VERTICAL);
+        EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
+        int width=a.wideLayout?96:120;top.addView(preview,new LinearLayout.LayoutParams(a.dp(width),a.dp(width*9f/16f)));
+        TextView action=a.button("",v->apply(entry,targetId,selectedMode[0]));action.setTextSize(13);
+        action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);action.setMinHeight(a.dp(64));action.setPadding(a.dp(10),a.dp(4),a.dp(4),a.dp(4));
+        action.setBackgroundColor(Color.TRANSPARENT);action.setSelected(current!=null);
+        action.setEnabled(clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.Clip.MAX_EFFECTS));
+        top.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(top,new LinearLayout.LayoutParams(-1,-2));
+        Runnable label=()->{
+            boolean remove=current!=null&&current.type==selectedMode[0];
+            String caption=clip==null?"Select a video or picture":remove?"Applied • tap to remove":current!=null?"Tap to change mode":"Tap to apply";
+            action.setText((remove?"● ":"")+entry.name+"\n"+caption);
+            action.setTextColor(current!=null?com.blackice.bc1.menu.MenuPalette.GREEN:BlackIceTheme.TEXT);
+            action.setContentDescription(entry.name+(clip==null?". Select a video or picture to apply.":remove?". Applied. Tap to remove.":current!=null?". Change mode to "+EffectCatalog.name(selectedMode[0])+".":". Tap to apply."));
+        };label.run();
+        if(modes.size()>1){
+            Spinner chooser=new Spinner(a,Spinner.MODE_DROPDOWN);String[] names=new String[modes.size()];int selectedIndex=0;
+            for(int i=0;i<modes.size();i++){names[i]=modes.get(i).label;if(modes.get(i).id==initial)selectedIndex=i;}
+            ArrayAdapter<String> adapter=new ArrayAdapter<String>(a,android.R.layout.simple_spinner_item,names){
+                private View row(int position,boolean dropdown){TextView text=a.label((dropdown?"":"Preview: ")+getItem(position),12,BlackIceTheme.TEXT,false);text.setGravity(Gravity.CENTER_VERTICAL);text.setPadding(a.dp(8),0,a.dp(8),0);text.setMinHeight(a.dp(44));if(dropdown)text.setBackgroundColor(BlackIceTheme.PRIMARY);return text;}
+                @Override public View getView(int position,View convert,ViewGroup parent){return row(position,false);}
+                @Override public View getDropDownView(int position,View convert,ViewGroup parent){return row(position,true);}
+            };
+            chooser.setAdapter(adapter);chooser.setSelection(selectedIndex);chooser.setContentDescription("Preview mode for "+entry.name);
+            chooser.setPopupBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BlackIceTheme.PRIMARY));
+            chooser.setBackground(a.buttonBackground(false));
+            chooser.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+                public void onItemSelected(AdapterView<?> parent,View view,int position,long id){selectedMode[0]=modes.get(position).id;previewModes.put(entry.defaultId(),selectedMode[0]);preview.setEffect(selectedMode[0]);label.run();}
+                public void onNothingSelected(AdapterView<?> parent){}
+            });
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,a.dp(44));params.topMargin=a.dp(6);card.addView(chooser,params);
+        }
+        return card;
+    }
     private static EffectInstance applied(EditProject.Clip clip,EffectGroups.Entry entry){for(EffectInstance e:clip.effects())if(entry.has(e.type))return e;return null;}
-    /** "Gaussian, Box, Motion…" for entries with several current modes; empty for single-mode entries. */
-    private static String modeSummary(EffectGroups.Entry entry){java.util.List<String> labels=new java.util.ArrayList<>();for(EffectGroups.Mode m:entry.allModes())if(!m.legacy)labels.add(m.label);return labels.size()>1?android.text.TextUtils.join(", ",labels):"";}
-    /** Applies the entry's default mode to the selected clip, or removes the entry's effect when it is already applied (one undo step). */
-    private void apply(EffectGroups.Entry entry,String expectedLayer){
-        EditProject.Clip c=a.clip();if(c==null||!c.id.equals(expectedLayer)||c.track>=EditProject.AUDIO_FIRST||!a.layerEditable())return;
-        EffectInstance existing=applied(c,entry);boolean remove=existing!=null;int id=entry.defaultId();
-        if(!remove&&c.effects().size()>=EditProject.Clip.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
-        String projectId=a.project.id,layerId=c.id;
-        a.edit(remove?"Effect removed":"Effect: "+entry.name,()->{EditProject.Clip target=a.clip();if(target==null||!target.id.equals(layerId)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");if(remove)target.removeEffect(existing.id);else a.transformPanel.menus.selectedEffectId=target.addEffect(id);});
-        a.renderInspector();renderResults();
+    private void apply(EffectGroups.Entry entry,String expectedLayer,int id){
+        EditProject.Clip c=a.clip();if(c==null||!c.id.equals(expectedLayer)||c.track>=EditProject.AUDIO_FIRST||c.audioOnly||!a.layerEditable()||!entry.has(id))return;
+        EffectInstance existing=applied(c,entry);boolean remove=existing!=null&&existing.type==id;
+        if(existing==null&&c.effects().size()>=EditProject.Clip.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
+        if(existing!=null&&!remove&&c.effectType(id)!=null){a.tell(EffectCatalog.name(id)+" is already applied to this layer.");return;}
+        capture();String projectId=a.project.id,layerId=c.id;
+        a.edit(remove?"Effect removed":"Effect: "+EffectGroups.title(id),()->{
+            EditProject.Clip target=a.clip();if(target==null||!target.id.equals(layerId)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");
+            if(remove)target.removeEffect(existing.id);
+            else if(existing==null)a.transformPanel.menus.selectedEffectId=target.addEffect(id);
+            else{
+                EffectInstance effect=target.effect(existing.id);if(effect==null)throw new IllegalArgumentException("The selected effect changed.");
+                boolean sameStrength=EffectCatalog.centered(effect.type)==EffectCatalog.centered(id)&&EffectCatalog.defaultStrength(effect.type)==EffectCatalog.defaultStrength(id);
+                effect.type=id;effect.params=null;
+                if(!sameStrength){effect.intensity=EffectCatalog.defaultStrength(id);effect.motion.curves.get(Motion.INTENSITY).clear();}
+                target.updateEffect(effect);a.transformPanel.menus.selectedEffectId=effect.id;
+            }
+        });
+        a.renderInspector();refreshSelection();
     }
     /** Native vector category art, decorative only. */
     final class Illustration extends View {
