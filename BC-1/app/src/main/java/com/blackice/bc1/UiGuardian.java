@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Rect;
 import android.text.Layout;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,13 +48,13 @@ final class UiGuardian {
         while(reports.size()>MAX_SCREENS)reports.remove(reports.keySet().iterator().next());
     }
     static final class Report {
-        int nodes,issues;
+        int examined,nodes,issues;
         final ArrayList<String> details=new ArrayList<>();
         void issue(String kind,String path){issues++;if(details.size()<MAX_ISSUES)details.add(kind+" — "+path);}
         String summary(){
             StringBuilder b=new StringBuilder().append(nodes).append(" visible nodes; ").append(issues).append(" review warnings");
             for(String detail:details)b.append('\n').append(detail);
-            if(nodes>=MAX_NODES)b.append("\nScan limit reached; coverage is partial.");
+            if(examined>=MAX_NODES)b.append("\nScan limit reached; coverage is partial.");
             if(issues>details.size())b.append("\nAdditional warnings omitted.");
             return b.toString();
         }
@@ -67,7 +66,9 @@ final class UiGuardian {
         return report;
     }
     private static void visit(View v,String path,int tolerance,int target,Report out){
-        if(out.nodes>=MAX_NODES||v.getVisibility()!=View.VISIBLE||v.getAlpha()==0||!v.isShown())return;
+        if(out.examined>=MAX_NODES)return;
+        out.examined++;
+        if(v.getVisibility()!=View.VISIBLE||v.getAlpha()==0||!v.isShown())return;
         Rect visible=new Rect();
         if(!v.getGlobalVisibleRect(visible))return;
         out.nodes++;
@@ -88,7 +89,7 @@ final class UiGuardian {
         boolean ordered=g instanceof LinearLayout||g instanceof GridLayout;
         ArrayList<Rect> occupied=new ArrayList<>();
         ArrayList<Integer> indices=new ArrayList<>();
-        for(int i=0;i<g.getChildCount()&&out.nodes<MAX_NODES;i++){
+        for(int i=0;i<g.getChildCount()&&out.examined<MAX_NODES;i++){
             View child=g.getChildAt(i);
             if(ordered&&child.getVisibility()==View.VISIBLE&&child.getAlpha()>0){
                 Rect bounds=new Rect();
@@ -98,6 +99,12 @@ final class UiGuardian {
                         if(UiGuardianRules.overlap(prior.left,prior.top,prior.right,prior.bottom,
                                 bounds.left,bounds.top,bounds.right,bounds.bottom,tolerance))
                             out.issue("Overlapping sibling bounds",here+"/"+indices.get(k)+","+i);
+                        else if(g instanceof LinearLayout&&child.isClickable()&&g.getChildAt(indices.get(k)).isClickable()){
+                            boolean horizontal=((LinearLayout)g).getOrientation()==LinearLayout.HORIZONTAL;
+                            if(UiGuardianRules.tightGap(prior.left,prior.top,prior.right,prior.bottom,
+                                    bounds.left,bounds.top,bounds.right,bounds.bottom,horizontal,4*tolerance))
+                                out.issue("Tight action spacing (review intentional grouped controls)",here+"/"+indices.get(k)+","+i);
+                        }
                     }
                     occupied.add(bounds);indices.add(i);
                 }

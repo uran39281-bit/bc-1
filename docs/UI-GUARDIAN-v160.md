@@ -16,3 +16,6 @@ This is an initial development branch; version and signed release pipeline inten
 
 ## Remaining scope before 1.6.0 release
 Unified project/device browser, complete shared-component migration (including custom-drawn controls), robust per-screen layout and accessibility assertions with explicit allowlists, screenshot baselines and visual review, wider responsive matrix and signed upgrade gate. Do not use heuristic UI Guardian warnings as a release gate until false positives are resolved. No AI or automatic arbitrary restructuring is implemented.
+
+## Follow-up after first CI run
+Run 46587318782 compiled and packaged successfully; 120/122 Android tests passed. The two failures asserted that legacy tab=4 still opens native Settings. This follow-up restores that compatibility without creating a settings inspector page, preserves prior workspace tab and drawer, defers restored Settings until project loading completes, and retains the modal scroll on refresh. The actual gear and legacy path are tested; diagnostics still exercised through the real gear. Added an explicit catalog search/list gap assertion, tight-action-spacing diagnostics and a real native hierarchy test for overlap, small targets and report privacy. These changes require a new successful CI run; not yet qualified.

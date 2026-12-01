@@ -656,8 +656,16 @@ public final class EditorActivity extends Activity {
         if(emptyPreview!=null&&(project.clips.isEmpty()&&project.overlays.isEmpty()))emptyPreview.setText(browse?"+ Import video or images":"START YOUR FIRST CUT\n\n+ Import video or images");
     }
     private String inspectorScrollOwner="";
+    // Settings is a modal command, never an inspector page. Keep legacy tab=4 callers working.
+    private int lastWorkspaceTab=1;
     String inspectorOwner(){return (portraitPhone()?project.id+":":"")+selected+":"+selectedOverlay+":"+tab+":"+panels.title()+":"+transformPanel.tab;}
     void renderInspector() {
+        if(tab==4){
+            tab=lastWorkspaceTab;
+            if(!loading&&inspector!=null){showSettingsWindow();return;}
+            restoreSettingsForm=true;
+        }
+        lastWorkspaceTab=tab;
         effectCatalog.refreshSelection();
         if(inspector==null)return;
         ScrollView scroller=inspector.getParent() instanceof ScrollView?(ScrollView)inspector.getParent():null;
@@ -686,7 +694,7 @@ public final class EditorActivity extends Activity {
             TextView close=button("Done",v->{tab=1;renderInspector();});close.setContentDescription("Close media browser and return to timeline");title.addView(close,new LinearLayout.LayoutParams(dp(72),dp(44)));inspector.addView(title);
         }else{
         if(!wideLayout){
-        LinearLayout inspectorTabs=row();inspectorTabs.setGravity(Gravity.CENTER_VERTICAL);for(int i=0;i<2;i++){final boolean settings=i==1;boolean on=settings?tab==4:tab!=4;TextView t=button(settings?"Project":"Inspector",v->{tab=settings?4:1;panels.reset();renderInspector();});t.setTextSize(13);t.setTextColor(on?TEXT:MUTED);t.setBackground(navBackground(on));inspectorTabs.addView(t,new LinearLayout.LayoutParams(0,dp(44),1));}LinearLayout.LayoutParams tabsLp=new LinearLayout.LayoutParams(-1,-2);tabsLp.bottomMargin=dp(10);inspector.addView(inspectorTabs,tabsLp);
+        LinearLayout inspectorTabs=row();inspectorTabs.setGravity(Gravity.CENTER_VERTICAL);for(int i=0;i<2;i++){final boolean settings=i==1;boolean on=settings?tab==4:tab!=4;TextView t=button(settings?"Project":"Inspector",v->{if(settings){showSettingsWindow();return;}tab=1;panels.reset();renderInspector();});t.setTextSize(13);t.setTextColor(on?TEXT:MUTED);t.setBackground(navBackground(on));inspectorTabs.addView(t,new LinearLayout.LayoutParams(0,dp(44),1));}LinearLayout.LayoutParams tabsLp=new LinearLayout.LayoutParams(-1,-2);tabsLp.bottomMargin=dp(10);inspector.addView(inspectorTabs,tabsLp);
         }
         }
         if(!reducedMotion&&android.animation.ValueAnimator.areAnimatorsEnabled()){inspector.animate().cancel();inspector.setAlpha(.8f);inspector.animate().alpha(1).setDuration(180).start();}else inspector.setAlpha(1);
@@ -711,16 +719,28 @@ public final class EditorActivity extends Activity {
         }).setNegativeButton("Back",null).show();
     }
     void settingsPanel(){
-        settingsContents();
+        // Defensive compatibility for older routes: never mount a duplicate settings page.
+        showSettingsWindow();
     }
     void showSettingsWindow(){
+        if(isFinishing()||isDestroyed())return;
+        if(loading){restoreSettingsForm=true;return;}
         if(settingsDialog!=null&&settingsDialog.isShowing()){refreshSettingsWindow();return;}
         BlackIceDialog shell=new BlackIceDialog(this,"Settings","Settings",null);settingsDialog=shell.dialog;settingsContent=shell.content;
         LinearLayout oldInspector=inspector;int oldTab=tab;inspector=shell.content;tab=4;
         try{settingsContents();}finally{inspector=oldInspector;tab=oldTab;}
         shell.footer("Back to editing",false,shell.dialog::dismiss);shell.show();UiGuardian.schedule(shell.root,"Settings");
     }
-    void refreshSettingsWindow(){LinearLayout previous=inspector;int previousTab=tab;inspector=settingsContent;tab=4;settingsContent.removeAllViews();try{settingsContents();}finally{inspector=previous;tab=previousTab;}}
+    void refreshSettingsWindow(){
+        final LinearLayout content=settingsContent;
+        if(content==null||settingsDialog==null||!settingsDialog.isShowing())return;
+        final ScrollView scroll=content.getParent() instanceof ScrollView?(ScrollView)content.getParent():null;
+        final int y=scroll==null?0:scroll.getScrollY();
+        LinearLayout previous=inspector;int previousTab=tab;inspector=content;tab=4;
+        try{content.removeAllViews();settingsContents();}finally{inspector=previous;tab=previousTab;}
+        if(scroll!=null)scroll.post(()->{if(settingsContent==content&&settingsDialog!=null&&settingsDialog.isShowing())scroll.scrollTo(0,y);});
+        UiGuardian.schedule(content,"Settings");
+    }
     void settingsContents(){
 
         addAction("Project Settings",this::projectSettingsDialog);
