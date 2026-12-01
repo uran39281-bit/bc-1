@@ -79,7 +79,8 @@ final class V1Icon extends Drawable {
             case "SkipEnd":line(19,5,19,19);path.moveTo(5,5);path.lineTo(16,12);path.lineTo(5,19);path.close();break;
             case "StepBack":path.moveTo(12,6);path.lineTo(4,12);path.lineTo(12,18);path.close();path.moveTo(20,6);path.lineTo(12,12);path.lineTo(20,18);path.close();break;
             case "StepForward":path.moveTo(4,6);path.lineTo(12,12);path.lineTo(4,18);path.close();path.moveTo(12,6);path.lineTo(20,12);path.lineTo(12,18);path.close();break;
-            case "Play":fill=true;path.moveTo(6,4);path.lineTo(20,12);path.lineTo(6,20);path.close();break;
+            // The triangle's visual mass, like the pause bars, is centred at (12,12).
+            case "Play":fill=true;path.moveTo(8,4);path.lineTo(20,12);path.lineTo(8,20);path.close();break;
             case "Pause":fill=true;path.addRoundRect(6,4,10,20,1,1,Path.Direction.CW);path.addRoundRect(14,4,18,20,1,1,Path.Direction.CW);break;
             case "Expand":case "Fullscreen":line(3,9,3,3);line(3,3,9,3);line(15,3,21,3);line(21,3,21,9);line(21,15,21,21);line(21,21,15,21);line(9,21,3,21);line(3,21,3,15);break;
             case "Magnet":path.moveTo(5,3);path.lineTo(5,12);path.cubicTo(5,21,19,21,19,12);path.lineTo(19,3);line(10,3,10,12);path.moveTo(10,12);path.cubicTo(10,15,14,15,14,12);line(14,12,14,3);line(5,7,10,7);line(14,7,19,7);break;
@@ -94,7 +95,7 @@ final class V1Icon extends Drawable {
             default:path.addCircle(12,12,8,Path.Direction.CW);break;
         }
         // Play and Pause read as solid glyphs; everything else stays monoline.
-        if(fill)pen.setStyle(Paint.Style.FILL_AND_STROKE);canvas.drawPath(path,pen);pen.setStyle(Paint.Style.STROKE);canvas.restore();
+        if(fill)pen.setStyle(Paint.Style.FILL);canvas.drawPath(path,pen);pen.setStyle(Paint.Style.STROKE);canvas.restore();
     }
     @Override public void setAlpha(int alpha){pen.setAlpha(alpha);invalidateSelf();}
     @Override public void setColorFilter(ColorFilter filter){pen.setColorFilter(filter);invalidateSelf();}

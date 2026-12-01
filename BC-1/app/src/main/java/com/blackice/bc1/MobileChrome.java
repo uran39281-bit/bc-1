@@ -47,7 +47,7 @@ final class MobileChrome {
     View transport(){LinearLayout row=a.row();row.setGravity(Gravity.CENTER);HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setHorizontalScrollBarEnabled(false);scroll.setFillViewport(true);scroll.addView(row);
 
         row.addView(control("SkipStart","Previous edit point",v->boundary(false)));
-        a.play=control("Play","Play",v->a.togglePlay());GradientDrawable ring=new GradientDrawable();ring.setCornerRadius(dp(12));ring.setColor(EditorActivity.CYAN);a.play.setBackground(ring);row.addView(a.play,new LinearLayout.LayoutParams(dp(50),dp(50)));
+        a.play=a.playbackButton();row.addView(a.play,new LinearLayout.LayoutParams(a.play.diameterPx(),a.play.diameterPx()));
         row.addView(control("SkipEnd","Next edit point",v->boundary(true)));duplicate=control("Duplicate","Duplicate",v->a.duplicateSelected());row.addView(duplicate);
         snap=control("Fit","Snapping",v->{a.snapping=!a.snapping;a.getSharedPreferences(EditorActivity.PREFS,0).edit().putBoolean("snapping",a.snapping).apply();sync();});row.addView(snap);return scroll;
     }

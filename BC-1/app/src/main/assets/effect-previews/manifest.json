@@ -1,0 +1,7121 @@
+{
+  "schemaVersion": 1,
+  "width": 192,
+  "height": 108,
+  "fps": 12,
+  "logicalFrameCount": 36,
+  "durationMs": 3000,
+  "renderWidth": 384,
+  "renderHeight": 216,
+  "uTexel": [
+    0.0026041666666666665,
+    0.004629629629629629
+  ],
+  "paletteColors": 128,
+  "format": "GIF89a",
+  "posterFormat": "WebP",
+  "sourceHashes": {
+    "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
+    "app/src/main/assets/shaders/video.frag": "dcfb376f53b5f160dae947e6e2f68ef527430ba78999788b46b91d88705fecb4",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "becd3394f80a55c72bdf0eb4b75241844b063e609388dd2457e450bdd1cccc72",
+    "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
+  },
+  "renderer": {
+    "vendor": "Mesa",
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1",
+    "glslVersion": "OpenGL ES GLSL ES 3.20",
+    "eglVersion": "1.5"
+  },
+  "pillowVersion": "13.0.0",
+  "defaults": "All effect parameters and strengths come directly from compiled EffectCatalog.",
+  "comparisonSequence": "Labelled original hold, reveal effect, effect hold, restore original, original hold; real effect time always increases.",
+  "alphaBackground": "16px checkerboard at render resolution; straight shader alpha composited only after rendering.",
+  "resolutionNote": "Exact shipping shader at 384x216; uTexel matches that project size; Lanczos output at 192x108.",
+  "sourceArtworkIncludedInApk": false,
+  "effects": [
+    {
+      "id": 1,
+      "name": "Gaussian Blur",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-001.gif",
+      "poster": "effect-001.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.625852,
+        "maxDifferenceRgb255": 78,
+        "fractionPixelsChangedAtLeast2": 0.979456,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5250,
+      "posterSha256": "9ac74e9de10ebe0b3715489518d9fc26f3410a0a59842cd00744caaf16ce27a4",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 61232,
+      "sha256": "1637e587d1cbfb201ae5481ce0bbec57592ee832b5259dc9c7c4dfe080f5e93b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.041903,
+        "fractionPixelsChangedAtLeast2": 0.863222
+      }
+    },
+    {
+      "id": 2,
+      "name": "Glow / Bloom",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.32,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Threshold",
+          "default": 0.32,
+          "angle": false
+        }
+      ],
+      "gif": "effect-002.gif",
+      "poster": "effect-002.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 59.862846,
+        "maxDifferenceRgb255": 158,
+        "fractionPixelsChangedAtLeast2": 0.986738,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3806,
+      "posterSha256": "1351a649c2875b763485d56ba5919289e0755e1cf2d4094c0599737d56d6248b",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47216,
+      "sha256": "76c86752202153962096041741e53647c7adc667e90acbfecdd43d9e259f83ee",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 64.408989,
+        "fractionPixelsChangedAtLeast2": 0.995739
+      }
+    },
+    {
+      "id": 3,
+      "name": "Chroma Key (Green)",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-003.gif",
+      "poster": "effect-003.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "contain_on_key_color",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "keyFieldRgb": [
+          26,
+          214,
+          74
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 42.097881,
+        "maxDifferenceRgb255": 164,
+        "fractionPixelsChangedAtLeast2": 0.673708,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.639612,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1892,
+      "posterSha256": "6ba82bdceb9269d5a567633fa67e5af6cc82524c7564037a4f0468071d3e83d9",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 21724,
+      "sha256": "592548366b50c5c84aaec4bd00c15050b87d9f72e73998a903effaa62d4fbc4b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 40.595524,
+        "fractionPixelsChangedAtLeast2": 0.638554
+      }
+    },
+    {
+      "id": 4,
+      "name": "Grayscale",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Contrast",
+          "default": 0.0,
+          "angle": false
+        }
+      ],
+      "gif": "effect-004.gif",
+      "poster": "effect-004.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 22.932581,
+        "maxDifferenceRgb255": 63,
+        "fractionPixelsChangedAtLeast2": 0.990307,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3256,
+      "posterSha256": "7105593dbcf7868db523a0d729405c46a5437700ea386b961f12e564e73d16c0",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47120,
+      "sha256": "1b7be69890c0de68f61f613c0a5f64ce46922fa271e76bb9e63d04d95326dd7b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 23.112492,
+        "fractionPixelsChangedAtLeast2": 0.976385
+      }
+    },
+    {
+      "id": 5,
+      "name": "Opacity",
+      "category": "Basics",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-005.gif",
+      "poster": "effect-005.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 31.353186,
+        "maxDifferenceRgb255": 81,
+        "fractionPixelsChangedAtLeast2": 0.999614,
+        "alphaMin": 153,
+        "alphaMax": 153,
+        "transparentPixelFraction": 1.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3572,
+      "posterSha256": "c6f687046cb88447864b17bd720857e1bd97fb0b1fc4ff4b376b7bc84218aff6",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47335,
+      "sha256": "90d0f53ff6afbeac460ed49b5428fdfe3fbd5a2658a78bc52a78ba4e25cfb097",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 27.275194,
+        "fractionPixelsChangedAtLeast2": 0.960405
+      }
+    },
+    {
+      "id": 6,
+      "name": "Vignette",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Size",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-006.gif",
+      "poster": "effect-006.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.133552,
+        "maxDifferenceRgb255": 127,
+        "fractionPixelsChangedAtLeast2": 0.838059,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2686,
+      "posterSha256": "8e9bef4886d9cf4cad9f15c6315725420923b65c05fffd9dd0bb4c3529fc3f4e",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45572,
+      "sha256": "eeccdc4991c05268a4f332e67ef504591e536828808d2272a2ac39842744b945",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 11.400134,
+        "fractionPixelsChangedAtLeast2": 0.73041
+      }
+    },
+    {
+      "id": 7,
+      "name": "Sharpen",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-007.gif",
+      "poster": "effect-007.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 7.297084,
+        "maxDifferenceRgb255": 78,
+        "fractionPixelsChangedAtLeast2": 0.826389,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8778,
+      "posterSha256": "3cad181ed83c3a921806f83b513397f66dfe889d0430e7cb11cec074e6c239df",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 63308,
+      "sha256": "4b101930a33fa7685c3b66f303f16b2b3fb021d3d83c441ff7a027d769b4ceb4",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 8.017085,
+        "fractionPixelsChangedAtLeast2": 0.738814
+      }
+    },
+    {
+      "id": 8,
+      "name": "Pixelate",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Cell size",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-008.gif",
+      "poster": "effect-008.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 34.364006,
+        "maxDifferenceRgb255": 217,
+        "fractionPixelsChangedAtLeast2": 0.992236,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1888,
+      "posterSha256": "7e8ef52883c1c11540cec3a49989cc0beb194cf706fde5021a2ead3889fefb7b",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 51926,
+      "sha256": "78a308a8e01b339b4ae5e1b5c0942454d488853f37e404498675303e6038efb2",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 36.34444,
+        "fractionPixelsChangedAtLeast2": 0.940814
+      }
+    },
+    {
+      "id": 9,
+      "name": "Exposure",
+      "category": "Color & Light",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-009.gif",
+      "poster": "effect-009.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 21.96777,
+        "maxDifferenceRgb255": 64,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3952,
+      "posterSha256": "01f0a67e0c0309d76334984fc08248e13cbe2e34179a17dab7cbc4a96520770f",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50078,
+      "sha256": "5d1949f6450fc7e885481fbcbb2051beefdfd7dafe057b3550642ef36a29d037",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 22.177734,
+        "fractionPixelsChangedAtLeast2": 0.997514
+      }
+    },
+    {
+      "id": 10,
+      "name": "Saturation",
+      "category": "Color & Light",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-010.gif",
+      "poster": "effect-010.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 7.640802,
+        "maxDifferenceRgb255": 21,
+        "fractionPixelsChangedAtLeast2": 0.970004,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4058,
+      "posterSha256": "19d0fdedaaf610326ab9a971ea63246278e34af6035937c6b13ef2ac402f4739",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50781,
+      "sha256": "80bff57adef5489f8850ae73c954cc9d8d6b8fd37a83d1e0b4c8dfdce111020d",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 7.374527,
+        "fractionPixelsChangedAtLeast2": 0.872573
+      }
+    },
+    {
+      "id": 11,
+      "name": "Ice Grade",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Tint",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-011.gif",
+      "poster": "effect-011.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 8.205713,
+        "maxDifferenceRgb255": 21,
+        "fractionPixelsChangedAtLeast2": 0.999711,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5046,
+      "posterSha256": "00db0f8f7c222236e7da8e1ed6c6b9471d47e8e55b510e6401ac24374556505b",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 48010,
+      "sha256": "543711f6a3631a42a5d802062fe312531f10a78c2d91f2aea77089558c677b7e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 7.240195,
+        "fractionPixelsChangedAtLeast2": 0.823035
+      }
+    },
+    {
+      "id": 12,
+      "name": "Box Blur",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-012.gif",
+      "poster": "effect-012.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 23.17824,
+        "maxDifferenceRgb255": 139,
+        "fractionPixelsChangedAtLeast2": 0.961082,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1764,
+      "posterSha256": "2628fcd86ac994461109b35a1abe13f0be473da106957d0b5158725d3ff2ab30",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 58850,
+      "sha256": "7b32212de2390fb292570e18755e49c8ab830e39466b9ad0923c8aaca3cf281e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 26.206301,
+        "fractionPixelsChangedAtLeast2": 0.93312
+      }
+    },
+    {
+      "id": 13,
+      "name": "Motion Blur",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Angle",
+          "default": 0.0,
+          "angle": true
+        },
+        {
+          "name": "Length",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-013.gif",
+      "poster": "effect-013.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 14.60137,
+        "maxDifferenceRgb255": 138,
+        "fractionPixelsChangedAtLeast2": 0.89675,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3104,
+      "posterSha256": "bf8cdb0a253672e9a04c18ba4882d3364881bed7278c3efabacd549e2f4f7c61",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 60031,
+      "sha256": "55f14988a8321ae91032ad2240bf6c253a18a5b59df49fd3abfeaa79a0980dd1",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 16.323488,
+        "fractionPixelsChangedAtLeast2": 0.850083
+      }
+    },
+    {
+      "id": 14,
+      "name": "Spin Blur",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-014.gif",
+      "poster": "effect-014.webp",
+      "source": {
+        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
+        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
+        "originalWidth": 3840,
+        "originalHeight": 3785,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.4
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 14.757073,
+        "maxDifferenceRgb255": 157,
+        "fractionPixelsChangedAtLeast2": 0.906443,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4344,
+      "posterSha256": "3c5fbe9a047be1b7b03f88e5e3183b972f349c974ab3794596e68ada10dc7c9d",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 60807,
+      "sha256": "e3f300d1fd63b10541ec7991cb6fcdc6a444812df42b5465cfea056984a26324",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 14.884884,
+        "fractionPixelsChangedAtLeast2": 0.785748
+      }
+    },
+    {
+      "id": 15,
+      "name": "Zoom Blur",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-015.gif",
+      "poster": "effect-015.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 23.564156,
+        "maxDifferenceRgb255": 164,
+        "fractionPixelsChangedAtLeast2": 0.980806,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4414,
+      "posterSha256": "d21bcb42a1aac5ffcb7c26f5ced587288b87a518a86d32dd21e2133fb2ca2767",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 60985,
+      "sha256": "201cd3a3b8470ded7435e1152d00be2911215af8a548735f09e40d24242e5e92",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 24.249073,
+        "fractionPixelsChangedAtLeast2": 0.888731
+      }
+    },
+    {
+      "id": 16,
+      "name": "Unsharp Mask",
+      "category": "Blur & Sharpen",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-016.gif",
+      "poster": "effect-016.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.363956,
+        "maxDifferenceRgb255": 95,
+        "fractionPixelsChangedAtLeast2": 0.918451,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 9858,
+      "posterSha256": "a1d1cfa80f1592f3ae8246054641f5a2fe59f8c2e3b9efb07ae304c240d45c92",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 64617,
+      "sha256": "9868c98e931fb134a7b4f1a41eaffb52b83e043627add57099e02c91b7b62fda",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.542732,
+        "fractionPixelsChangedAtLeast2": 0.834813
+      }
+    },
+    {
+      "id": 17,
+      "name": "Contrast",
+      "category": "Color & Light",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-017.gif",
+      "poster": "effect-017.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.158822,
+        "maxDifferenceRgb255": 26,
+        "fractionPixelsChangedAtLeast2": 0.996287,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5272,
+      "posterSha256": "04ed26e487a2d498154d566f10bbe0a715e9874e4c9d7254a3302daa06668860",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 52132,
+      "sha256": "94e79751baca5af85b6dede7c41190e03dd17cb726db2fba538ec03d15cc2c74",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 10.034604,
+        "fractionPixelsChangedAtLeast2": 0.811139
+      }
+    },
+    {
+      "id": 18,
+      "name": "Brightness",
+      "category": "Color & Light",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-018.gif",
+      "poster": "effect-018.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 19.863459,
+        "maxDifferenceRgb255": 22,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3182,
+      "posterSha256": "b3c6c2c2b2a1e9556a6ed49386f203e2911253c96bfa3345ed15a8e84688ea14",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 49508,
+      "sha256": "8a257358351ecad71ded707bb1421a730d2b8f669820738c7080a1847143c707",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 19.56761,
+        "fractionPixelsChangedAtLeast2": 0.993786
+      }
+    },
+    {
+      "id": 19,
+      "name": "Gamma",
+      "category": "Color & Light",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-019.gif",
+      "poster": "effect-019.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.942145,
+        "maxDifferenceRgb255": 15,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3230,
+      "posterSha256": "c1b3fd3a1adc8a1c1953356556f399116d48336cec9d7af564e2f7a486e89f56",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50525,
+      "sha256": "9ddc9aaa553e7b11e0a3799adb2c3c776e1dfa77fd72e30d3aa1b47bc3334f57",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 10.551492,
+        "fractionPixelsChangedAtLeast2": 0.971887
+      }
+    },
+    {
+      "id": 20,
+      "name": "Levels",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "White point",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-020.gif",
+      "poster": "effect-020.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 20.226562,
+        "maxDifferenceRgb255": 41,
+        "fractionPixelsChangedAtLeast2": 0.997492,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5554,
+      "posterSha256": "8001b7117bd39c086b7a4e7c02fcf307a8ffdf8b77df31869313b8ab6157baf5",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45927,
+      "sha256": "6aa5a60b0261860081e1a921d897ec41eb9d92d34aa9c64112643ec6ec28a6ce",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 19.423355,
+        "fractionPixelsChangedAtLeast2": 0.935902
+      }
+    },
+    {
+      "id": 21,
+      "name": "Hue Shift",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-021.gif",
+      "poster": "effect-021.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 73.96701,
+        "maxDifferenceRgb255": 171,
+        "fractionPixelsChangedAtLeast2": 0.996094,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2604,
+      "posterSha256": "5fa9aacdf2c3f4ddc59034f8c44b512bf5e0f1672efda4241eca2efdcf98bcd6",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 44621,
+      "sha256": "87bc4ca78d16816fcc4a8f954393c38d8c9680e38e749cd2695adad87aaf288e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 73.628456,
+        "fractionPixelsChangedAtLeast2": 0.986387
+      }
+    },
+    {
+      "id": 22,
+      "name": "Warm",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-022.gif",
+      "poster": "effect-022.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.224408,
+        "maxDifferenceRgb255": 26,
+        "fractionPixelsChangedAtLeast2": 0.999904,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7994,
+      "posterSha256": "e4383de415bea75e76bda62e0c98881cc3218d7addcf53c6e9f531db4644c9e7",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 59101,
+      "sha256": "8c3f8373791d6e9cf7d3e7d76329db6baddbb212313a07c1713b6ff53e2ca795",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.807174,
+        "fractionPixelsChangedAtLeast2": 0.887725
+      }
+    },
+    {
+      "id": 23,
+      "name": "Cool",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-023.gif",
+      "poster": "effect-023.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.434783,
+        "maxDifferenceRgb255": 24,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7844,
+      "posterSha256": "73df51aeec08d10d6ff50dc4a8b9e661034c5b34ccc50c3d798c54723bb0d4a9",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 58840,
+      "sha256": "53d80823d704e44f07b68ef08a456a49809d0f71701b22b661636528daba7708",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 10.172289,
+        "fractionPixelsChangedAtLeast2": 0.884943
+      }
+    },
+    {
+      "id": 24,
+      "name": "Posterize",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-024.gif",
+      "poster": "effect-024.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 6.670412,
+        "maxDifferenceRgb255": 25,
+        "fractionPixelsChangedAtLeast2": 0.996094,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4748,
+      "posterSha256": "084f53d9a325aa1449c6c181858035568c6042952913083241d7b59cfa22f434",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 49984,
+      "sha256": "a99ef584ee57055950120fcd741f179615e33685c85e108f86a9304c60939e58",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 6.003117,
+        "fractionPixelsChangedAtLeast2": 0.898615
+      }
+    },
+    {
+      "id": 25,
+      "name": "Invert",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-025.gif",
+      "poster": "effect-025.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 70.145576,
+        "maxDifferenceRgb255": 154,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1888,
+      "posterSha256": "24ec3691452c1d8e485270079ad663fd5953c94941af0e2d13b4b94117987753",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50312,
+      "sha256": "799ea56cedca77dd8eac9d108758ac0e97a26803b043f1ab342078ab3bdf838e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 66.209633,
+        "fractionPixelsChangedAtLeast2": 1.0
+      }
+    },
+    {
+      "id": 26,
+      "name": "Sepia",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-026.gif",
+      "poster": "effect-026.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.08224,
+        "maxDifferenceRgb255": 54,
+        "fractionPixelsChangedAtLeast2": 0.999904,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3358,
+      "posterSha256": "86e339d3c1b4773686b6e94ee01547db54f934f5f7ee1b1b168db50ddc748648",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50117,
+      "sha256": "d7d916bf765760ea0670f929812df5727f9d0466db443b4e913005425430562f",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.944148,
+        "fractionPixelsChangedAtLeast2": 0.975438
+      }
+    },
+    {
+      "id": 27,
+      "name": "Ice Duotone",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-027.gif",
+      "poster": "effect-027.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 20.300604,
+        "maxDifferenceRgb255": 63,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2736,
+      "posterSha256": "6dfe3b88f2264e8d4b0aeb69de4ab02ace62f16ce02f18cf969b160f3a246126",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 44079,
+      "sha256": "077d3cc209416f5c324c7e7cea7ea581f929c310d95188749e99c63210bcbb54",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 20.272629,
+        "fractionPixelsChangedAtLeast2": 0.999882
+      }
+    },
+    {
+      "id": 28,
+      "name": "Light Leak",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        1.0,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Position X",
+          "default": 0.0,
+          "angle": false
+        },
+        {
+          "name": "Position Y",
+          "default": 1.0,
+          "angle": false
+        },
+        {
+          "name": "Size",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-028.gif",
+      "poster": "effect-028.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 8.112108,
+        "maxDifferenceRgb255": 136,
+        "fractionPixelsChangedAtLeast2": 0.308787,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3274,
+      "posterSha256": "d6bce5bdcc661d9e4e323988f93a6a3f78f07594089273b6d44a08600ac4c38d",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 68675,
+      "sha256": "bbd794a43edf84d9f3b6969924a282cca7c80a63ab5e33c32c3e2d4157240897",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 6.258661,
+        "fractionPixelsChangedAtLeast2": 0.269946
+      }
+    },
+    {
+      "id": 29,
+      "name": "Swirl",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-029.gif",
+      "poster": "effect-029.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 15.830521,
+        "maxDifferenceRgb255": 210,
+        "fractionPixelsChangedAtLeast2": 0.409915,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6796,
+      "posterSha256": "d4dbdd0d9716a0ec55de5b14c18426fdb6a4f76a9caecd1822c480e54f6a0e71",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45783,
+      "sha256": "16196b413498725e64710cfe5121f39a4d544cd2ebb700c02823ed0d41295024",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 18.355745,
+        "fractionPixelsChangedAtLeast2": 0.428326
+      }
+    },
+    {
+      "id": 30,
+      "name": "Bulge",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-030.gif",
+      "poster": "effect-030.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 11.745402,
+        "maxDifferenceRgb255": 205,
+        "fractionPixelsChangedAtLeast2": 0.354697,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7744,
+      "posterSha256": "cdc39d728552c58ed4dbe76f4896c74634d146d467dd11f95935864cb09ee4fe",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 43600,
+      "sha256": "9a0d404e21d89f8bf4ea3c0b1410d6ee32c36c5716332c5359b20de80fc78ef5",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.156507,
+        "fractionPixelsChangedAtLeast2": 0.364761
+      }
+    },
+    {
+      "id": 31,
+      "name": "Pinch",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-031.gif",
+      "poster": "effect-031.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.510931,
+        "maxDifferenceRgb255": 198,
+        "fractionPixelsChangedAtLeast2": 0.346788,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7958,
+      "posterSha256": "ea32acdc1c258b2b61180df64840269a12b6f8005c19db6d21b8cf7d9d15dda4",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 43345,
+      "sha256": "e6b793174ca61727051e56a20893c830a914a8c262e32d4e708cb20b1ece0d12",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 11.763021,
+        "fractionPixelsChangedAtLeast2": 0.346532
+      }
+    },
+    {
+      "id": 32,
+      "name": "Ripple",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Frequency",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-032.gif",
+      "poster": "effect-032.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 8.644049,
+        "maxDifferenceRgb255": 138,
+        "fractionPixelsChangedAtLeast2": 0.790365,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6624,
+      "posterSha256": "f9a841d32c6a641e7c249a66e9386e110888e0ace5f2a6809625a67796edfbf8",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 368683,
+      "sha256": "a7979c9ca02818337b3418d57cd831a4ea608b5d9eecbb1955d06eb571863cca",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.57268,
+        "fractionPixelsChangedAtLeast2": 0.731357
+      }
+    },
+    {
+      "id": 33,
+      "name": "Wave",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Frequency",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-033.gif",
+      "poster": "effect-033.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 15.899997,
+        "maxDifferenceRgb255": 199,
+        "fractionPixelsChangedAtLeast2": 0.883825,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6704,
+      "posterSha256": "2fcaa5c3abcb1041960c754a196019fc94f6c2ad3ada56731658d52120cb27d2",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 381729,
+      "sha256": "5d51b28d1b2b37bc452179cd093d59390f18d7d70c1e271570ece47375b77f69",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 17.55818,
+        "fractionPixelsChangedAtLeast2": 0.822857
+      }
+    },
+    {
+      "id": 34,
+      "name": "Fisheye",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Curvature",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-034.gif",
+      "poster": "effect-034.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 47.071133,
+        "maxDifferenceRgb255": 232,
+        "fractionPixelsChangedAtLeast2": 0.972512,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3594,
+      "posterSha256": "85119c0b3637bdc778308ec4ebbcbdb2d0daf0a5ad058c1a97c13a5eb1686abb",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47746,
+      "sha256": "7ff69dbe44bb3dead729f4958222da642370db053044e7e6958d756c97e55bd7",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 43.826054,
+        "fractionPixelsChangedAtLeast2": 0.888909
+      }
+    },
+    {
+      "id": 35,
+      "name": "Mirror",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Mirror line",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-035.gif",
+      "poster": "effect-035.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 24.045267,
+        "maxDifferenceRgb255": 206,
+        "fractionPixelsChangedAtLeast2": 0.50082,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8136,
+      "posterSha256": "5e634854b3a74a87d06b06c37c2ee3f40fb098d5e7fb0331d7573608e067a285",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 48250,
+      "sha256": "135a461bcf966208a4c55f401667b4248c426eadeaafe66fb62132812dde8fb3",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 25.532907,
+        "fractionPixelsChangedAtLeast2": 0.49053
+      }
+    },
+    {
+      "id": 36,
+      "name": "Kaleidoscope",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Rotation",
+          "default": 0.0,
+          "angle": true
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-036.gif",
+      "poster": "effect-036.webp",
+      "source": {
+        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
+        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
+        "originalWidth": 3840,
+        "originalHeight": 3785,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.4
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 53.442867,
+        "maxDifferenceRgb255": 224,
+        "fractionPixelsChangedAtLeast2": 0.936873,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8584,
+      "posterSha256": "6e70bcd408669292144958bdeeb79175cc0a41d50a0b54f9b1b28d20c1a217ce",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 62161,
+      "sha256": "7ab6eab578d6a1ae714db7121455c6b58e739432bebb1a93f723643631730f31",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 51.001301,
+        "fractionPixelsChangedAtLeast2": 0.940814
+      }
+    },
+    {
+      "id": 37,
+      "name": "Shake",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-037.gif",
+      "poster": "effect-037.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 21.68144,
+        "maxDifferenceRgb255": 207,
+        "fractionPixelsChangedAtLeast2": 0.98587,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7322,
+      "posterSha256": "4e9033bc872fadacc81c601247a87486a51269967e02517abd0f5838f6d6ecb2",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 413982,
+      "sha256": "3b278504d5bbb2270b74b09a4b5d06c672a6f7cc60ce19e7592b4982e886a4a8",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 22.636679,
+        "fractionPixelsChangedAtLeast2": 0.875414
+      }
+    },
+    {
+      "id": 38,
+      "name": "Threshold",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-038.gif",
+      "poster": "effect-038.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 50.98473,
+        "maxDifferenceRgb255": 191,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2662,
+      "posterSha256": "064b3482f849206b08f6d781b244ec7ac0730cec3254e74f56be7113ecd57ff3",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 39967,
+      "sha256": "c9047b61a99ebbd33e070a7b02df7257be7dc95f80f5402b2e4a4a3ba72dcfb1",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 51.495068,
+        "fractionPixelsChangedAtLeast2": 0.999586
+      }
+    },
+    {
+      "id": 39,
+      "name": "Edge Detect",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Thickness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-039.gif",
+      "poster": "effect-039.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 69.476303,
+        "maxDifferenceRgb255": 166,
+        "fractionPixelsChangedAtLeast2": 0.999855,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8290,
+      "posterSha256": "1e9d0b2fb9cf6f242fbf213b8215466b217686c54490e074908017f847ef4b96",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 60950,
+      "sha256": "a37f49159979e445c645fb531fcd6bcc85e95ec8d90a602d7cc038837c2f5952",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 63.988144,
+        "fractionPixelsChangedAtLeast2": 0.992365
+      }
+    },
+    {
+      "id": 40,
+      "name": "Emboss",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.125,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Depth",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Light angle",
+          "default": 0.125,
+          "angle": true
+        }
+      ],
+      "gif": "effect-040.gif",
+      "poster": "effect-040.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 46.110226,
+        "maxDifferenceRgb255": 227,
+        "fractionPixelsChangedAtLeast2": 0.999711,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7628,
+      "posterSha256": "ec134f31865f3bf65afec7bbecee85688fb982f7ec34678d8a030356a2f9d63f",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 61155,
+      "sha256": "2fb63f9b499190ad9413378d7b4dc652632d0f1029037e44cf3a586e5c4a0d34",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 46.466736,
+        "fractionPixelsChangedAtLeast2": 0.990057
+      }
+    },
+    {
+      "id": 41,
+      "name": "Luma Key",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-041.gif",
+      "poster": "effect-041.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 30.129436,
+        "maxDifferenceRgb255": 135,
+        "fractionPixelsChangedAtLeast2": 0.9674,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.944698,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1944,
+      "posterSha256": "2bc3d1390258d33c997090cdc345e3addbd0b6c2141b63fcd51b18324a133599",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 41668,
+      "sha256": "d3338c6ed7d693fd3d94381c115d454c85c29b7aa8ae106516d53ea856531e3f",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 30.034071,
+        "fractionPixelsChangedAtLeast2": 0.94916
+      }
+    },
+    {
+      "id": 42,
+      "name": "Film Grain",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Grain size",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-042.gif",
+      "poster": "effect-042.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 5.500707,
+        "maxDifferenceRgb255": 26,
+        "fractionPixelsChangedAtLeast2": 0.8845,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5924,
+      "posterSha256": "4829db0521e5164da3656b512076c534ff23e0d44097099aaa993c3e6a2c3ab5",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 382059,
+      "sha256": "b0eaca7790dbddc98a2fdee8d8b59d329ad8e9e0c16256c34e0f88d2158e7739",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 5.379616,
+        "fractionPixelsChangedAtLeast2": 0.711648
+      }
+    },
+    {
+      "id": 43,
+      "name": "Scanlines",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Line density",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-043.gif",
+      "poster": "effect-043.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 25.242445,
+        "maxDifferenceRgb255": 67,
+        "fractionPixelsChangedAtLeast2": 0.998891,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7976,
+      "posterSha256": "61cad1e799d98fe3cc0f11ca50ff59955c672e808271328bed6cd8496afef815",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 60939,
+      "sha256": "2bde3dcefe317f3fb430eea30739745ae9c90c69472603e052279e96f0536aed",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 24.669804,
+        "fractionPixelsChangedAtLeast2": 0.950343
+      }
+    },
+    {
+      "id": 44,
+      "name": "Glitch",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Blocks",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-044.gif",
+      "poster": "effect-044.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 22.925186,
+        "maxDifferenceRgb255": 224,
+        "fractionPixelsChangedAtLeast2": 0.99185,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8002,
+      "posterSha256": "8d1e1c5ca4c126bce6908fc97adf1be989d1023d519a9bdf0df991e4f903194b",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 298641,
+      "sha256": "85c98f93c8b9a61de3c63ad7c73ef182029b46b69ba7dd8f64a9fd0aa15a12e1",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 24.203638,
+        "fractionPixelsChangedAtLeast2": 0.861446
+      }
+    },
+    {
+      "id": 45,
+      "name": "VHS",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Wobble",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Noise",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-045.gif",
+      "poster": "effect-045.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.18787,
+        "maxDifferenceRgb255": 158,
+        "fractionPixelsChangedAtLeast2": 0.986883,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5306,
+      "posterSha256": "d4d1b33d28b92cf5114df8a90eff3d64ce96a92169c17ce0dae34541f1f55c43",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 287269,
+      "sha256": "2d190b9445a260a2b8fc75777b28c413f35499e2a99676323f7fb72db9a4905c",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 11.151002,
+        "fractionPixelsChangedAtLeast2": 0.802083
+      }
+    },
+    {
+      "id": 46,
+      "name": "RGB Split",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Angle",
+          "default": 0.0,
+          "angle": true
+        }
+      ],
+      "gif": "effect-046.gif",
+      "poster": "effect-046.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.495467,
+        "maxDifferenceRgb255": 206,
+        "fractionPixelsChangedAtLeast2": 0.951871,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6462,
+      "posterSha256": "50d1387bcba382592f7ed0079385e78c41b74d086bd05497ee6bf6d5b562c559",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 59511,
+      "sha256": "068e13a85f62ff61c749d176be0d3479d1b918c39ca745e5dff766dc732977f3",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.215199,
+        "fractionPixelsChangedAtLeast2": 0.822917
+      }
+    },
+    {
+      "id": 47,
+      "name": "Halftone",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.125,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Dot angle",
+          "default": 0.125,
+          "angle": true
+        },
+        {
+          "name": "Dot size",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-047.gif",
+      "poster": "effect-047.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 62.297325,
+        "maxDifferenceRgb255": 242,
+        "fractionPixelsChangedAtLeast2": 0.999759,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 13032,
+      "posterSha256": "6234adf0e0354ec33ddf6ab459974803704ba85504aebf351ed6bb1f4eba789d",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 61066,
+      "sha256": "9614868c899347f156c3043dc0270cb3c8b3772d0d15ddd0f6450225b0dd785e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 61.106159,
+        "fractionPixelsChangedAtLeast2": 0.995857
+      }
+    },
+    {
+      "id": 48,
+      "name": "Highlights",
+      "category": "Grade & Detail",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Range",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-048.gif",
+      "poster": "effect-048.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 6.553418,
+        "maxDifferenceRgb255": 41,
+        "fractionPixelsChangedAtLeast2": 0.393711,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4858,
+      "posterSha256": "e5b2bd8867ef5affcb2afc2431553d082ea6226207d9f4402fc50940f08a7cfa",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 39356,
+      "sha256": "6f1da99527ab004305733e174018a62311b534ca4e0a0f40d0222ab7fae1d6ab",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 8.101523,
+        "fractionPixelsChangedAtLeast2": 0.416489
+      }
+    },
+    {
+      "id": 49,
+      "name": "Shadows",
+      "category": "Grade & Detail",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Range",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-049.gif",
+      "poster": "effect-049.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 14.569412,
+        "maxDifferenceRgb255": 34,
+        "fractionPixelsChangedAtLeast2": 0.87553,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2760,
+      "posterSha256": "619d71187f532dc88337140a1046877bef6f42ba5b7f552f4ae1f55b49135bd7",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45872,
+      "sha256": "ebbf1b8d75df742dc7c0b1158f3ddf6a0e624ed50da3e70cb172ed4ece3af98e",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.844283,
+        "fractionPixelsChangedAtLeast2": 0.815282
+      }
+    },
+    {
+      "id": 50,
+      "name": "Fade",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Black lift",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Desaturate",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-050.gif",
+      "poster": "effect-050.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 23.156652,
+        "maxDifferenceRgb255": 51,
+        "fractionPixelsChangedAtLeast2": 0.997685,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4002,
+      "posterSha256": "06ae2db4ba09db0d92eda87d7d851c8405f9a4316ef743fc3a74bf35fb0cfab5",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47751,
+      "sha256": "ee51c68cf4cfdd69c54a36865a603e58d54f3f33ff499fcf53faf219983108c6",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 25.718533,
+        "fractionPixelsChangedAtLeast2": 0.972301
+      }
+    },
+    {
+      "id": 51,
+      "name": "Temperature",
+      "category": "Grade & Detail",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-051.gif",
+      "poster": "effect-051.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 7.889371,
+        "maxDifferenceRgb255": 20,
+        "fractionPixelsChangedAtLeast2": 0.994792,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7970,
+      "posterSha256": "9d878485ffa9eccd2d92b7435b04ab9a63a935c161610510d60b2f85b5caee42",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 58272,
+      "sha256": "4c71e5916c55e8ba53e43fde5b9b998e914d596d18c1383c970f8e9e86ceb085",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 7.575442,
+        "fractionPixelsChangedAtLeast2": 0.811198
+      }
+    },
+    {
+      "id": 52,
+      "name": "Tint",
+      "category": "Grade & Detail",
+      "centered": true,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-052.gif",
+      "poster": "effect-052.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 5.700617,
+        "maxDifferenceRgb255": 18,
+        "fractionPixelsChangedAtLeast2": 0.98288,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4420,
+      "posterSha256": "baf1f52b5bb3136a998aac169699ff10e88d32852b69903301c5804bef6beb8b",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 46787,
+      "sha256": "cb807a3e1409c8c8f69dc6a2db29838341e9f80a611437511b57654590248165",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 5.223051,
+        "fractionPixelsChangedAtLeast2": 0.69188
+      }
+    },
+    {
+      "id": 53,
+      "name": "Vibrance",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [],
+      "gif": "effect-053.gif",
+      "poster": "effect-053.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 9.574894,
+        "maxDifferenceRgb255": 43,
+        "fractionPixelsChangedAtLeast2": 0.962336,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5348,
+      "posterSha256": "1605cb3fc4ef085f14d878e85f7185ef59362c079461617336c0f2205fe43dbc",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45568,
+      "sha256": "39b47dc1986d9270855a18f010f7278713cacdc169be2d4f518ce59f0b63fc65",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.215988,
+        "fractionPixelsChangedAtLeast2": 0.718099
+      }
+    },
+    {
+      "id": 54,
+      "name": "Clarity",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Radius",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-054.gif",
+      "poster": "effect-054.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.584523,
+        "maxDifferenceRgb255": 99,
+        "fractionPixelsChangedAtLeast2": 0.873698,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 9054,
+      "posterSha256": "ba27b0871b927b220f305b58d2721063e9d98101db6768b3d7f7810eff95a6da",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 62864,
+      "sha256": "ce90d6dc29a3f358ca6acf772077bf9d179eac25d808fb3327cde5f7236ee7e4",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 14.005761,
+        "fractionPixelsChangedAtLeast2": 0.834872
+      }
+    },
+    {
+      "id": 55,
+      "name": "Dehaze",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Recovery",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-055.gif",
+      "poster": "effect-055.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 19.763937,
+        "maxDifferenceRgb255": 48,
+        "fractionPixelsChangedAtLeast2": 0.991319,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5140,
+      "posterSha256": "74d28ded8a36842e55068821f4f22ca2e2fb25c2d88a3efbee2ab6b409d80670",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 48577,
+      "sha256": "66501c68357534b1660ad0e9d8fd629b6d0b57446df2b5e8acb9d36f798bb8ff",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 18.947443,
+        "fractionPixelsChangedAtLeast2": 0.950402
+      }
+    },
+    {
+      "id": 56,
+      "name": "S-Curve",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Midpoint",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-056.gif",
+      "poster": "effect-056.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 17.208462,
+        "maxDifferenceRgb255": 34,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5526,
+      "posterSha256": "752dd6bf691cfd1224d9f9d10fdd37de4faad811d6b8737292b26d28791539ab",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 52444,
+      "sha256": "94818a81bca2adfdeffd136d8f85f95683d9acf49a07f131bf83bd4b639963db",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 16.669823,
+        "fractionPixelsChangedAtLeast2": 0.970052
+      }
+    },
+    {
+      "id": 57,
+      "name": "Color Balance",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.6,
+        0.08,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Shadow hue",
+          "default": 0.6,
+          "angle": true
+        },
+        {
+          "name": "Highlight hue",
+          "default": 0.08,
+          "angle": true
+        },
+        {
+          "name": "Balance",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-057.gif",
+      "poster": "effect-057.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 15.202241,
+        "maxDifferenceRgb255": 68,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5244,
+      "posterSha256": "0ef1a9c955e2daa213a0fc79884a00e443c56ed7d8184e5d517a38264170850f",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 46169,
+      "sha256": "a3996aee7ffcab317e9782810bacbbb235a872c6fce1a4e3e6a2beb1a47e6e10",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 12.497258,
+        "fractionPixelsChangedAtLeast2": 0.828835
+      }
+    },
+    {
+      "id": 58,
+      "name": "Selective Color",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.0,
+        0.65,
+        0.6,
+        0.5
+      ],
+      "controls": [
+        {
+          "name": "Target hue",
+          "default": 0.0,
+          "angle": true
+        },
+        {
+          "name": "Hue shift",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.6,
+          "angle": false
+        },
+        {
+          "name": "Brightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-058.gif",
+      "poster": "effect-058.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 20.053835,
+        "maxDifferenceRgb255": 72,
+        "fractionPixelsChangedAtLeast2": 0.987751,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4586,
+      "posterSha256": "91c466e4e4417ddd826ef6c86fa359ad9d425a58ccc52954b39754854483f483",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 44772,
+      "sha256": "cfbeed8779b384e1c479a3ff04ad81eb4f876a8c9f3824f7b219f1051a6ddf32",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 20.741693,
+        "fractionPixelsChangedAtLeast2": 0.954486
+      }
+    },
+    {
+      "id": 59,
+      "name": "Night Boost",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Blue tint",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-059.gif",
+      "poster": "effect-059.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 41.652214,
+        "maxDifferenceRgb255": 54,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3228,
+      "posterSha256": "c8881416aab3ec1620a01b56e28d4d6e3d8a82342269ef93caac1c74b0d7a97d",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 46876,
+      "sha256": "ff183cadc45c8e2aef82789ee6f190e4a2054225bff276946610574e0a84330d",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 40.984356,
+        "fractionPixelsChangedAtLeast2": 0.999231
+      }
+    },
+    {
+      "id": 60,
+      "name": "Auto Enhance",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Pop",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-060.gif",
+      "poster": "effect-060.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.463558,
+        "maxDifferenceRgb255": 37,
+        "fractionPixelsChangedAtLeast2": 0.99783,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5552,
+      "posterSha256": "ee3419cfa0660370a2be0cf6e7f196b7e406e8cb864ad1264b4d41d8313e1cfe",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47289,
+      "sha256": "94115127bc7d03cb509811583e41b9dc87817a659c674f60d0d81e4a7ea87623",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 11.23402,
+        "fractionPixelsChangedAtLeast2": 0.868549
+      }
+    },
+    {
+      "id": 61,
+      "name": "B&W Mix",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Reds",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Greens",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Blues",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-061.gif",
+      "poster": "effect-061.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 22.932581,
+        "maxDifferenceRgb255": 63,
+        "fractionPixelsChangedAtLeast2": 0.990307,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3256,
+      "posterSha256": "7105593dbcf7868db523a0d729405c46a5437700ea386b961f12e564e73d16c0",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 47120,
+      "sha256": "1b7be69890c0de68f61f613c0a5f64ce46922fa271e76bb9e63d04d95326dd7b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 23.112492,
+        "fractionPixelsChangedAtLeast2": 0.976385
+      }
+    },
+    {
+      "id": 62,
+      "name": "Particles",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Size",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Speed",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Density",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-062.gif",
+      "poster": "effect-062.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 4.444734,
+        "maxDifferenceRgb255": 181,
+        "fractionPixelsChangedAtLeast2": 0.420718,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6240,
+      "posterSha256": "f785b50dc306f59dcc9f2d0eedaeea6f0eab920044fa1d101cf2f717e75eb3e5",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 221773,
+      "sha256": "1531eb1a7095f25f48dc1fca26a78daafd22d1718edfcb1fffa2b5e235db544f",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 4.375552,
+        "fractionPixelsChangedAtLeast2": 0.372514
+      }
+    },
+    {
+      "id": 63,
+      "name": "Tinted Vignette",
+      "category": "Stylize",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.62,
+        0.5,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Tint hue",
+          "default": 0.62,
+          "angle": true
+        },
+        {
+          "name": "Size",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-063.gif",
+      "poster": "effect-063.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 14.831324,
+        "maxDifferenceRgb255": 102,
+        "fractionPixelsChangedAtLeast2": 0.830247,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2740,
+      "posterSha256": "6206061b7c99eb41c4e046b7d1c6750b4f8c25e2b8d0755295eef9f3121cd9be",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 43802,
+      "sha256": "57d0ca4afa48244d978405665d6b4841205b2740dcb77601292d0bcc19efc491",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 13.589015,
+        "fractionPixelsChangedAtLeast2": 0.713838
+      }
+    },
+    {
+      "id": 64,
+      "name": "Filmic Tone",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Exposure",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-064.gif",
+      "poster": "effect-064.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 27.164143,
+        "maxDifferenceRgb255": 44,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3932,
+      "posterSha256": "fc44afc0a9037ffc76b46b8582e483d82f8b709bd71c3131d5026cc27e143801",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 49894,
+      "sha256": "8c86cfab8774f1078046485a49a6452639f17734fc8177078a3b67b158c70bfa",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 26.149897,
+        "fractionPixelsChangedAtLeast2": 1.0
+      }
+    },
+    {
+      "id": 65,
+      "name": "Chroma Key (Blue)",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 0.6,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-065.gif",
+      "poster": "effect-065.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "contain_on_key_color",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "keyFieldRgb": [
+          18,
+          69,
+          217
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 43.15583,
+        "maxDifferenceRgb255": 161,
+        "fractionPixelsChangedAtLeast2": 0.673466,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.639648,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1892,
+      "posterSha256": "6ba82bdceb9269d5a567633fa67e5af6cc82524c7564037a4f0468071d3e83d9",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 21721,
+      "sha256": "fea905eabaa499539ab2219e45d34268b0a3ed87f27dc0ea6750327847e655db",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 41.68322,
+        "fractionPixelsChangedAtLeast2": 0.638494
+      }
+    },
+    {
+      "id": 66,
+      "name": "Light",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.5,
+        0.35,
+        0.75
+      ],
+      "controls": [
+        {
+          "name": "Exposure",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Brightness",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Highlights",
+          "default": 0.35,
+          "angle": false
+        },
+        {
+          "name": "Shadows",
+          "default": 0.75,
+          "angle": false
+        }
+      ],
+      "gif": "effect-066.gif",
+      "poster": "effect-066.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 22.488153,
+        "maxDifferenceRgb255": 80,
+        "fractionPixelsChangedAtLeast2": 0.835214,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2712,
+      "posterSha256": "84f5e4da1eb2281beafed37aed7f6483f62cf4f7d8f0c9c8c5f0b7aa49b5e0c4",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 46961,
+      "sha256": "7c2a4f43274914bb20133e9fa1f564295e46fcd1923bb00f9104717a915c12e4",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 21.246981,
+        "fractionPixelsChangedAtLeast2": 0.767164
+      }
+    },
+    {
+      "id": 67,
+      "name": "White Balance",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.7,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Temperature",
+          "default": 0.7,
+          "angle": false
+        },
+        {
+          "name": "Tint",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-067.gif",
+      "poster": "effect-067.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 15.474264,
+        "maxDifferenceRgb255": 38,
+        "fractionPixelsChangedAtLeast2": 0.999566,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8142,
+      "posterSha256": "c170287db5bbc3ceeeaac76cbaef7de147ad67d724ecbcf0d3bfc16d1b8468aa",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 58247,
+      "sha256": "a0816e24827b589713854f32e648a8991661ffd1a5e8f0738f63899e1774bdd9",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 14.72086,
+        "fractionPixelsChangedAtLeast2": 0.925012
+      }
+    },
+    {
+      "id": 68,
+      "name": "Color Intensity",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.6,
+        0.65,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Saturation",
+          "default": 0.6,
+          "angle": false
+        },
+        {
+          "name": "Vibrance",
+          "default": 0.65,
+          "angle": false
+        }
+      ],
+      "gif": "effect-068.gif",
+      "poster": "effect-068.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 17.195553,
+        "maxDifferenceRgb255": 39,
+        "fractionPixelsChangedAtLeast2": 0.992814,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4032,
+      "posterSha256": "d9c574ae8d4736460657a75064b5161d8e794fdd198d70da385c1c96e036d242",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 48716,
+      "sha256": "05e9f6b44b963bce851ba279979a345e720fdd2c2d33df949b9a31a0c2064337",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 16.592192,
+        "fractionPixelsChangedAtLeast2": 0.968691
+      }
+    },
+    {
+      "id": 69,
+      "name": "Chroma Key",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.33333334,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "controls": [
+        {
+          "name": "Key hue",
+          "default": 0.33333334,
+          "angle": true
+        },
+        {
+          "name": "Tolerance",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Softness",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Spill suppression",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-069.gif",
+      "poster": "effect-069.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "contain_on_key_color",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "keyFieldRgb": [
+          0,
+          255,
+          0
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 70.643585,
+        "maxDifferenceRgb255": 198,
+        "fractionPixelsChangedAtLeast2": 0.752315,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.639612,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1892,
+      "posterSha256": "059717619aafe8b33180b1a6defb1227720482d672c7994d91e144d5a9c80557",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 25112,
+      "sha256": "ebe440e3d01fb45aaabef9eb031749aaa3cf857fd4ad48396a0007e96da88676",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 67.834435,
+        "fractionPixelsChangedAtLeast2": 0.704072
+      }
+    },
+    {
+      "id": 70,
+      "name": "HSL Reds",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-070.gif",
+      "poster": "effect-070.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 0,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              230,
+              172,
+              172
+            ]
+          },
+          {
+            "hueDegrees": 0,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              230,
+              138,
+              138
+            ]
+          },
+          {
+            "hueDegrees": 0,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              230,
+              103,
+              103
+            ]
+          },
+          {
+            "hueDegrees": 0,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              230,
+              69,
+              69
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 9.440972,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.866416,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3584,
+      "posterSha256": "97c6d5102c3a83b2f3bc21487e9d3afffb6987bcfb0280c0983b139ece7ad21c",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 40045,
+      "sha256": "df5bba145e813d06c633c93e15faaf1290c79fa642cc1ea6321a06a733119396",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 10.82268,
+        "fractionPixelsChangedAtLeast2": 0.814098
+      }
+    },
+    {
+      "id": 71,
+      "name": "HSL Oranges",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-071.gif",
+      "poster": "effect-071.webp",
+      "source": {
+        "file": "05_Flaming_June_Leighton.jpg",
+        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
+        "originalWidth": 3840,
+        "originalHeight": 3877,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.51
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 30,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              230,
+              201,
+              172
+            ]
+          },
+          {
+            "hueDegrees": 30,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              230,
+              184,
+              138
+            ]
+          },
+          {
+            "hueDegrees": 30,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              230,
+              166,
+              103
+            ]
+          },
+          {
+            "hueDegrees": 30,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              230,
+              149,
+              69
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.145061,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.862799,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3178,
+      "posterSha256": "75e8c35cfc841ad5fd1b8677b2164d33aadf6224d6188fec93a2ec63d04a7bbd",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 39703,
+      "sha256": "b5d22356ffb274d18972496380e38dff0766d2bed5c6729bcf93b0c61901cb91",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.545258,
+        "fractionPixelsChangedAtLeast2": 0.787109
+      }
+    },
+    {
+      "id": 72,
+      "name": "HSL Yellows",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-072.gif",
+      "poster": "effect-072.webp",
+      "source": {
+        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
+        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
+        "originalWidth": 3840,
+        "originalHeight": 4548,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.51,
+          0.26
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 60,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              230,
+              230,
+              172
+            ]
+          },
+          {
+            "hueDegrees": 60,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              230,
+              230,
+              138
+            ]
+          },
+          {
+            "hueDegrees": 60,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              230,
+              230,
+              103
+            ]
+          },
+          {
+            "hueDegrees": 60,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              230,
+              230,
+              69
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 1.988587,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.431472,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2886,
+      "posterSha256": "234fe9189859cc561dc9f51582f081fb5bbc74564e98bd53163a00f18492e992",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 30649,
+      "sha256": "2bbbe05e9adc5d112db33327852631f6b9fcb0665610fb5165e48870b7a6879b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 2.381057,
+        "fractionPixelsChangedAtLeast2": 0.318892
+      }
+    },
+    {
+      "id": 73,
+      "name": "HSL Greens",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-073.gif",
+      "poster": "effect-073.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 120,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              172,
+              230,
+              172
+            ]
+          },
+          {
+            "hueDegrees": 120,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              138,
+              230,
+              138
+            ]
+          },
+          {
+            "hueDegrees": 120,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              103,
+              230,
+              103
+            ]
+          },
+          {
+            "hueDegrees": 120,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              69,
+              230,
+              69
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 3.281588,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.171441,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4320,
+      "posterSha256": "48d7d5691a9fcb79d443bf3e22767953e63a5753fda79479a3a8832472e750ea",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 24280,
+      "sha256": "2dbcc7a123ba726f61dab0248b2c6702b01852bd1b7056c34935a3e5ed6adc91",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 4.084675,
+        "fractionPixelsChangedAtLeast2": 0.197917
+      }
+    },
+    {
+      "id": 74,
+      "name": "HSL Aquas",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-074.gif",
+      "poster": "effect-074.webp",
+      "source": {
+        "file": "01_Fallen_Angel_Cabanel.jpg",
+        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
+        "originalWidth": 3732,
+        "originalHeight": 2550,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.42
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 180,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              172,
+              230,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 180,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              138,
+              230,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 180,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              103,
+              230,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 180,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              69,
+              230,
+              230
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 2.475582,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.483989,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4318,
+      "posterSha256": "56181fa5479d69f7e42123b215b33574a029b161afdd5640551c2600c1bb916c",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 28627,
+      "sha256": "14599f2d9716fa8a7e2bedefeaa69b38b8c57bb01e772cfc3041e5e16acf7aa4",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 2.865392,
+        "fractionPixelsChangedAtLeast2": 0.281072
+      }
+    },
+    {
+      "id": 75,
+      "name": "HSL Blues",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-075.gif",
+      "poster": "effect-075.webp",
+      "source": {
+        "file": "04_Great_Wave_Hokusai.jpg",
+        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
+        "originalWidth": 3840,
+        "originalHeight": 2545,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.48
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 240,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              172,
+              172,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 240,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              138,
+              138,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 240,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              103,
+              103,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 240,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              69,
+              69,
+              230
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 3.525126,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.278983,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5634,
+      "posterSha256": "0864dd7a1cb627ec3d67b66a02636d78ca69a6e1fb513d5de544040ae33c733e",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 29545,
+      "sha256": "cfac4af5592cb684196a4ed0e9d001f3be5a5e82198b542c13a5b797e34f7acc",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 4.612591,
+        "fractionPixelsChangedAtLeast2": 0.233073
+      }
+    },
+    {
+      "id": 76,
+      "name": "HSL Purples",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-076.gif",
+      "poster": "effect-076.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 270,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              201,
+              172,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 270,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              184,
+              138,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 270,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              166,
+              103,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 270,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              149,
+              69,
+              230
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 2.435957,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.152778,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3712,
+      "posterSha256": "a6177fdebff58f171040792e3f80048e0a21edd0f378aecf2389fec4a3784bda",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 24519,
+      "sha256": "314db8c004ec1cd131ecb91db21bc239eb0b0b782aaac7d5b3b6ed5f514ab34d",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 3.153883,
+        "fractionPixelsChangedAtLeast2": 0.190518
+      }
+    },
+    {
+      "id": 77,
+      "name": "HSL Magentas",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Lightness",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-077.gif",
+      "poster": "effect-077.webp",
+      "source": {
+        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
+        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
+        "originalWidth": 3840,
+        "originalHeight": 3785,
+        "fit": "painting_with_labelled_color_reference_strip",
+        "cropCenter": [
+          0.5,
+          0.4
+        ],
+        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "colorSamples": [
+          {
+            "hueDegrees": 300,
+            "saturation": 0.25,
+            "value": 0.9,
+            "rgb": [
+              230,
+              172,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 300,
+            "saturation": 0.4,
+            "value": 0.9,
+            "rgb": [
+              230,
+              138,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 300,
+            "saturation": 0.55,
+            "value": 0.9,
+            "rgb": [
+              230,
+              103,
+              230
+            ]
+          },
+          {
+            "hueDegrees": 300,
+            "saturation": 0.7,
+            "value": 0.9,
+            "rgb": [
+              230,
+              69,
+              230
+            ]
+          }
+        ]
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 1.627106,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.155189,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6536,
+      "posterSha256": "972095911a76e0ba58ab541940567ee1b9762709206817a0ee0577d7be596cb2",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 27661,
+      "sha256": "0885f48885144278cced9efa9fb99a4c5134ab055c2b533dc7b45e9553ca8c0a",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 2.016059,
+        "fractionPixelsChangedAtLeast2": 0.18892
+      }
+    },
+    {
+      "id": 78,
+      "name": "Shadows Wheel",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.55,
+        0.35,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.55,
+          "angle": true
+        },
+        {
+          "name": "Amount",
+          "default": 0.35,
+          "angle": false
+        },
+        {
+          "name": "Luma",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-078.gif",
+      "poster": "effect-078.webp",
+      "source": {
+        "file": "07_Madame_X_Sargent.jpg",
+        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
+        "originalWidth": 2194,
+        "originalHeight": 3722,
+        "fit": "cover",
+        "cropCenter": [
+          0.52,
+          0.23
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 10.372139,
+        "maxDifferenceRgb255": 26,
+        "fractionPixelsChangedAtLeast2": 0.987413,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3374,
+      "posterSha256": "2f755d5f8a745278549653e91ab387a061b44b806085e47deb925348ebd8e839",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 45899,
+      "sha256": "b4fa7005780227f51239314bf242e606b613d8db9cd72c5665096c0c932c20f2",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 9.525845,
+        "fractionPixelsChangedAtLeast2": 0.869377
+      }
+    },
+    {
+      "id": 79,
+      "name": "Midtones Wheel",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.08,
+        0.2,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.08,
+          "angle": true
+        },
+        {
+          "name": "Amount",
+          "default": 0.2,
+          "angle": false
+        },
+        {
+          "name": "Luma",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-079.gif",
+      "poster": "effect-079.webp",
+      "source": {
+        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
+        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
+        "originalWidth": 1672,
+        "originalHeight": 941,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 9.016798,
+        "maxDifferenceRgb255": 19,
+        "fractionPixelsChangedAtLeast2": 0.999855,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7938,
+      "posterSha256": "7cca0ded3511703f3940839c7275c8ac61b8c5e6010efc43b41459994bfae564",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 59875,
+      "sha256": "437185e1839bb142afffc6daf70bd756067d32fee5c47ac1836d5538bdba5ad6",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 8.510239,
+        "fractionPixelsChangedAtLeast2": 0.88009
+      }
+    },
+    {
+      "id": 80,
+      "name": "Highlights Wheel",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.09,
+        0.35,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Hue",
+          "default": 0.09,
+          "angle": true
+        },
+        {
+          "name": "Amount",
+          "default": 0.35,
+          "angle": false
+        },
+        {
+          "name": "Luma",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-080.gif",
+      "poster": "effect-080.webp",
+      "source": {
+        "file": "06_Lady_Agnew_Sargent.jpg",
+        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
+        "originalWidth": 3840,
+        "originalHeight": 4875,
+        "fit": "cover",
+        "cropCenter": [
+          0.51,
+          0.24
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 5.87426,
+        "maxDifferenceRgb255": 33,
+        "fractionPixelsChangedAtLeast2": 0.917776,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 4600,
+      "posterSha256": "175bca4604db0d73b638d4b3d4081f06955dee4ac7b3374322aeafbcc1e514ae",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 49048,
+      "sha256": "2b0cb0d549c62ba9db236299a6d2c3e02724fdf7b91d8cf31c03e0863df7f953",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 6.347044,
+        "fractionPixelsChangedAtLeast2": 0.732244
+      }
+    }
+  ]
+}

@@ -53,13 +53,13 @@ final class PortraitChrome {
         m.stage.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)update();});
     }
     private View makeTransport(boolean selected){
-        transport=a.row();transport.setGravity(Gravity.CENTER);transport.setPadding(0,selected?0:dp(4),0,0);int gap=dp(selected?4:8);
+        transport=a.row();transport.setGravity(Gravity.CENTER);int gap=dp(selected?4:8);
         a.jumpStart=a.jumpEnd=null;if(selected)a.jumpStart=addTransport("SkipStart","Jump to beginning of selected clip",()->a.jump(false),gap);
         addTransport(selected?"StepBack":"SkipStart",selected?"Previous frame":"Previous edit point",()->{if(selected)a.seek(Math.max(0,a.project.playheadMs-Math.round(1000d/a.project.frameRate)));else m.boundary(false);},gap);
-        a.play=m.control("Play","Play",v->a.togglePlay());a.play.setMinHeight(0);a.play.setMinimumHeight(0);a.play.setMinWidth(0);a.play.setMinimumWidth(0);GradientDrawable playBg=new GradientDrawable();playBg.setCornerRadius(dp(selected?24:12));playBg.setColor(selected?0xFF0B1721:EditorActivity.CYAN);if(selected)playBg.setStroke(dp(2),EditorActivity.CYAN);a.play.setBackground(playBg);transport.addView(a.play,new LinearLayout.LayoutParams(dp(selected?44:50),dp(selected?44:50)));
+        a.play=a.playbackButton();transport.addView(a.play,new LinearLayout.LayoutParams(a.play.diameterPx(),a.play.diameterPx()));
         addTransport(selected?"StepForward":"SkipEnd",selected?"Next frame":"Next edit point",()->{if(selected)a.seek(a.project.playheadMs+Math.round(1000d/a.project.frameRate));else m.boundary(true);},gap);
         if(selected)a.jumpEnd=addTransport("SkipEnd","Jump to end of selected clip",()->a.jump(true),gap);
-        a.play.setTag(null);a.syncPlayButton();if(selected)a.play.setCompoundDrawables(a.icon(a.player!=null&&a.player.isPlaying()?"Pause":"Play",EditorActivity.TEXT),null,null,null);
+        a.syncPlayButton();
         return transport;
     }
     private TextView addTransport(String icon,String label,Runnable run,int gap){TextView b=m.control(icon,label,v->run.run());b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setBackground(null);b.setPadding(dp(10),0,dp(10),0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(44),dp(48));p.setMargins(gap/2,0,gap/2,0);transport.addView(b,p);return b;}
@@ -117,7 +117,7 @@ final class PortraitChrome {
         if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();
     }finally{updating=false;}}
     void resizeTo(float pixels){int h=m.stage.getHeight();int minimumTop=dp(4)+a.phonePreview.getHeight()+dp(54+30);int max=Math.max(1,h-minimumTop),min=Math.min(dp(180),max);state.drawerHeightDp=Math.max(min,Math.min(max,pixels))/a.getResources().getDisplayMetrics().density;update();}
-    void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(a.play!=null){EditorActivity.dim(a.play,a.project.durationMs()>0);if(selectedTransport){boolean playing=a.player!=null&&a.player.isPlaying();a.play.setCompoundDrawables(a.icon(playing?"Pause":"Play",EditorActivity.TEXT),null,null,null);}}}
+    void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(a.play!=null){EditorActivity.dim(a.play,a.project.durationMs()>0);a.syncPlayButton();}}
     void render(LinearLayout into){mediaList=null;adapter=null;filters.clear();
         if(a.tab==0&&(a.addDrawer.category==0||a.addDrawer.category==1||a.addDrawer.category==3)){library(into);return;}
         if(a.tab==0){a.addDrawer.render(into);return;}

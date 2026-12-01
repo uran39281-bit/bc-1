@@ -1,0 +1,150 @@
+name: Publish retained-key Black Ice 1.5.6 Preview
+on:
+  push:
+    branches: [main, feature/effect-previews-playback-polish]
+    paths: [v1.5.6/release.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bc1-v156-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require qualified source run
+        id: release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const release = JSON.parse(fs.readFileSync('v1.5.6/release.json'));
+            const certificate = '3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d';
+            if (release.version !== '1.5.6' || release.version_code !== 50 || release.package !== 'com.blackice.bc1.preview' || release.certificate_sha256 !== certificate) {
+              throw new Error('Release identity does not match retained-key Preview 1.5.6 build 50');
+            }
+            for (const field of ['workflow_run', 'candidate_artifact_id', 'qa_artifact_id']) {
+              if (!Number.isSafeInteger(release[field]) || release[field] <= 0) throw new Error('Invalid release reference: ' + field);
+            }
+            if (!/^[0-9a-f]{40}$/.test(release.source_commit) || !/^[0-9a-f]{64}$/.test(release.ci_apk_sha256) || !/^[0-9a-f]{64}$/.test(release.signed_apk_sha256)) {
+              throw new Error('Release source and APK hashes are required');
+            }
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: release.workflow_run});
+            if (run.head_sha !== release.source_commit || run.status !== 'completed' || run.conclusion !== 'success' || run.path !== '.github/workflows/bc-1-android.yml' || run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) {
+              throw new Error('Exact source has not passed the full BC-1 qualification workflow');
+            }
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {...context.repo, run_id: release.workflow_run, filter: 'latest', per_page: 100});
+            for (const name of ['build', 'gpu-tests']) {
+              if (!jobs.some(job => job.name === name && job.status === 'completed' && job.conclusion === 'success' && job.head_sha === release.source_commit)) {
+                throw new Error('Required source qualification job did not pass: ' + name);
+              }
+            }
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {...context.repo, run_id: release.workflow_run, per_page: 100});
+            for (const [key, name] of [['candidate_artifact_id','Black-Ice-Editor-v1.5.6-ci-candidate'],['qa_artifact_id','BC-1-GPU-test-reports']]) {
+              if (!artifacts.some(a => a.id === release[key] && a.name === name && !a.expired && a.size_in_bytes > 0 && a.workflow_run?.head_sha === release.source_commit)) {
+                throw new Error('Qualified artifact unavailable or mismatched: ' + key);
+              }
+              core.setOutput(key, release[key]);
+            }
+            core.setOutput('run', release.workflow_run);
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.release.outputs.candidate_artifact_id }}
+          merge-multiple: true
+          run-id: ${{ steps.release.outputs.run }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.release.outputs.qa_artifact_id }}
+          merge-multiple: true
+          run-id: ${{ steps.release.outputs.run }}
+          github-token: ${{ github.token }}
+          path: qualification
+      - name: Install signature verification and UI snapshot tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$bc1_sdkmanager" --install 'build-tools;35.0.0' 'platforms;android-36'
+      - name: Compile standalone live UI snapshot helper
+        run: |
+          bc1_platform="$ANDROID_HOME/platforms/android-36"
+          bc1_stubs="$bc1_platform/android.jar:$bc1_platform/uiautomator.jar:$bc1_platform/optional/android.test.base.jar"
+          mkdir -p upgrade-tools/classes
+          javac --release 8 -classpath "$bc1_stubs" -d upgrade-tools/classes .github/scripts/Bc1UiSnapshot.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 21 --lib "$bc1_platform/android.jar" --lib "$bc1_platform/uiautomator.jar" --lib "$bc1_platform/optional/android.test.base.jar" --output upgrade-tools/bc1-ui-snapshot.jar upgrade-tools/classes/Bc1UiSnapshot.class
+      - name: Restore and verify retained-key signature
+        shell: bash
+        run: |
+          mkdir -p publish
+          python .github/scripts/bc1-restore-signed-apk.py v1.5.6/release.json candidate/app-debug.apk publish/Black-Ice-Editor-v1.5.6-Preview-build50.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs publish/Black-Ice-Editor-v1.5.6-Preview-build50.apk | tee publish/SIGNATURE-VERIFICATION.txt
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 publish/Black-Ice-Editor-v1.5.6-Preview-build50.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging publish/Black-Ice-Editor-v1.5.6-Preview-build50.apk > publish/APK-METADATA.txt
+          python - <<'PY'
+          import json, pathlib, re
+          release = json.loads(pathlib.Path('v1.5.6/release.json').read_text())
+          certificate = '3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d'
+          signatures = pathlib.Path('publish/SIGNATURE-VERIFICATION.txt').read_text()
+          assert re.findall(r'^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]+)$', signatures, re.MULTILINE) == [certificate], 'Unexpected APK signer'
+          assert release['certificate_sha256'] == certificate
+          metadata = pathlib.Path('publish/APK-METADATA.txt').read_text()
+          assert re.search(r"^package: name='com\.blackice\.bc1\.preview' versionCode='50' versionName='1\.5\.6'\s", metadata), 'Unexpected APK identity'
+          PY
+          mkdir -p publish/screenshots
+          # Actual preview/playback phone and wide captures from the exact qualified run.
+          cp qualification/qa/v156*.png publish/screenshots/
+          cp v1.5.6/QA.md publish/QA.md
+          cp v1.5.6/SHA256SUMS.txt publish/SHA256SUMS.txt
+          cd publish
+          sha256sum -c SHA256SUMS.txt
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Upgrade retained Preview 1.5.4 without clearing its projects
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python .github/scripts/bc1-v156-upgrade.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Black-Ice-v156-upgrade-verification
+          path: publish/upgrade-*
+      - name: Publish immutable version download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd publish
+          python - <<'PY'
+          import json, pathlib, re
+          report = json.loads(pathlib.Path('upgrade-verification.json').read_text())
+          assert report['result'] == 'PASS' and report['from_version'] == '1.5.4 (48)' and report['to_version'] == '1.5.6 (50)'
+          p = pathlib.Path('QA.md')
+          note = '> **Status: upgrade verified. The retained-key signed APK is published with this record.** Signed Preview 1.5.4 build 48 was upgraded in place to 1.5.6 build 50; the fixture, edits, saved effect, custom and legacy easing curves, source media and work-clock total were preserved. The old paused clock flag migrated to automatic foreground-only tracking.'
+          text, count = re.subn(r'^> \*\*Status:.*$', note, p.read_text(), count=1, flags=re.MULTILINE)
+          assert count == 1, 'QA record must contain one status line to update'
+          p.write_text(text.replace('Once published, install', 'Install'))
+          PY
+          git init -q
+          git checkout -q -b release
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code origin refs/heads/test-apk/preview/v1.5.6 >/dev/null; then
+            git fetch -q origin refs/heads/test-apk/preview/v1.5.6
+            git show FETCH_HEAD:SHA256SUMS.txt > /tmp/bc1-v156-published-sha256
+            cmp SHA256SUMS.txt /tmp/bc1-v156-published-sha256
+            echo 'Identical version already published.'
+            exit 0
+          fi
+          git add .
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm 'Retained-key Black Ice Preview 1.5.6 build 50'
+          git push -q origin release:refs/heads/test-apk/preview/v1.5.6

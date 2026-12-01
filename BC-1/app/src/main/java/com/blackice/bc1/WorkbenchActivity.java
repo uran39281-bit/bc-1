@@ -69,7 +69,8 @@ public final class WorkbenchActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private GLSurfaceView glView;
     private BcRenderer renderer;
-    private TextView status, play, progressText, modeText;
+    private TextView status, progressText, modeText;
+    private PlaybackButton play;
     private SeekBar progressBar;
     private TimelineView timeline;
     private LinearLayout panelContent;
@@ -380,18 +381,14 @@ public final class WorkbenchActivity extends Activity {
         progressText=text("00:00.0 / 00:03.5",11,MUTED,false);
         strip.addView(progressText);
         strip.addView(gapHorizontal(6));
-        play=text(playing ? "Ⅱ PAUSE" : "▶ PLAY",13,CYAN,true);
-        play.setGravity(Gravity.CENTER);
-        play.setMinHeight(dp(48)); play.setFocusable(true);
-        play.setContentDescription("Play or pause transition");
-        play.setPadding(dp(12),dp(8),dp(12),dp(8));
-        play.setBackground(makeBackground(PANEL_LIGHT,PANEL,10,0xFF254965));
+        play=new PlaybackButton(this);play.setPlaying(playing);
+        play.setContentDescription(playing?"Pause transition":"Play transition");
         play.setOnClickListener(v -> {
             playing = !playing;
             lastFrameNs = System.nanoTime();
             updatePlayText();
         });
-        strip.addView(play);
+        strip.addView(play,new LinearLayout.LayoutParams(play.diameterPx(),play.diameterPx()));
         strip.addView(gapHorizontal(6));
         TextView reset=text("↺",22,CYAN,true);
         reset.setMinWidth(dp(48));reset.setMinHeight(dp(48));reset.setGravity(Gravity.CENTER);
@@ -515,7 +512,7 @@ public final class WorkbenchActivity extends Activity {
         if (timeline != null) timeline.invalidate();
     }
     private void updatePlayText(){
-        if(play!=null)play.setText(playing?"Ⅱ PAUSE":"▶ PLAY");
+        if(play!=null){play.setPlaying(playing);play.setContentDescription(playing?"Pause transition":"Play transition");}
         if(!playing && status!=null) status.setText(lastStatus.replaceAll("[0-9]+ FPS","paused"));
         handler.removeCallbacks(playback);
         if(playing && resumed) handler.post(playback);
