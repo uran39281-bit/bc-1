@@ -70,6 +70,7 @@ jobs:
           bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           "$bc1_sdkmanager" --install 'build-tools;35.0.0'
       - name: Restore and verify retained-key signature
+        shell: bash
         run: |
           mkdir -p publish
           python .github/scripts/bc1-restore-signed-apk.py v1.5.6/release.json candidate/app-debug.apk publish/Black-Ice-Editor-v1.5.6-Preview-build50.apk
