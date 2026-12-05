@@ -18,6 +18,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -26,13 +28,20 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class CatalogLayoutTest {
     private final WorkspaceV2Test h=new WorkspaceV2Test();
+    private ProjectFixtureScope fixtures;
+
+    @Before public void keepPriorState()throws Exception{
+        fixtures=new ProjectFixtureScope(h.inst.getTargetContext(),EditorActivity.PREFS);
+    }
+
+    @After public void removeFixtureProjects()throws Exception{
+        if(fixtures!=null)fixtures.close();
+    }
 
     @Test public void catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows()throws Exception {
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         String font=h.shell("settings get system font_scale").trim();
         Context context=h.inst.getTargetContext();SharedPreferences prefs=context.getSharedPreferences(EditorActivity.PREFS,0);
-        String last=prefs.getString("last-project",null),mode=prefs.getString("mode","AUTO");
-        boolean reduced=prefs.getBoolean("reduced-motion",false),locked=prefs.getBoolean("ui-locked",false);
         String[][] configurations={
             {"phone","720x1280","320","PHONE","1.0"},
             {"phone-large-text","824x1784","320","PHONE","1.3"},
@@ -83,7 +92,6 @@ public final class CatalogLayoutTest {
         }finally{
             h.shell("wm size "+size);h.shell("wm density "+density);
             h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
-            prefs.edit().putString("last-project",last).putString("mode",mode).putBoolean("reduced-motion",reduced).putBoolean("ui-locked",locked).commit();
         }
     }
 
@@ -125,9 +133,9 @@ public final class CatalogLayoutTest {
 
     private static List<EffectCardGrid> grids(View view){List<EffectCardGrid> out=new ArrayList<>();collect(view,out);return out;}
     private static void collect(View view,List<EffectCardGrid> out){if(view instanceof EffectCardGrid)out.add((EffectCardGrid)view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)collect(((ViewGroup)view).getChildAt(i),out);}
-    private static EditProject fixture(Context context)throws Exception{
+    private EditProject fixture(Context context)throws Exception{
         File file=new File(context.getFilesDir(),"v160-catalog.png");Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);image.eraseColor(0xff347990);
         try(FileOutputStream out=new FileOutputStream(file)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
-        EditProject p=new EditProject();p.name="BLACK ICE catalog QC";EditProject.Clip c=new EditProject.Clip();c.image=true;c.name="Catalog fixture";c.uri=android.net.Uri.fromFile(file).toString();c.outMs=c.sourceDurationMs=4000;p.clips.add(c);new ProjectStore(context).save(p);return p;
+        EditProject p=fixtures.track(new EditProject());p.name="BLACK ICE catalog QC";EditProject.Clip c=new EditProject.Clip();c.image=true;c.name="Catalog fixture";c.uri=android.net.Uri.fromFile(file).toString();c.outMs=c.sourceDurationMs=4000;p.clips.add(c);new ProjectStore(context).save(p);return p;
     }
 }

@@ -9,8 +9,11 @@ import android.widget.EditText;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.ProjectStore;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import java.util.concurrent.CountDownLatch;
@@ -19,8 +22,13 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class InputMappingTest {
-    private static void fixture(Context context)throws Exception{
-        EditProject project=new EditProject();project.name="Input mapping QA";EditProject.Overlay shape=new EditProject.Overlay();shape.shape=1;shape.endMs=5000;project.overlays.add(shape);
+    private ProjectFixtureScope fixtures;
+    @Before public void preserveFixtureState()throws Exception{
+        fixtures=new ProjectFixtureScope(InstrumentationRegistry.getInstrumentation().getTargetContext(),EditorActivity.PREFS,"keyboard-shortcuts");
+    }
+    @After public void removeFixturesAndRestorePreferences()throws Exception{if(fixtures!=null)fixtures.close();}
+    private void fixture(Context context)throws Exception{
+        EditProject project=fixtures.track(new EditProject());project.name="Input mapping QA";EditProject.Overlay shape=new EditProject.Overlay();shape.shape=1;shape.endMs=5000;project.overlays.add(shape);
         new ProjectStore(context).save(project);context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","AUTO").putBoolean("ui-locked",false).commit();Shortcuts.prefs(context).edit().clear().commit();
     }
     private static KeyEvent key(int action,int code,int repeats,int modifiers){long now=SystemClock.uptimeMillis();return new KeyEvent(now,now,action,code,repeats,modifiers,0,0,0,InputDevice.SOURCE_KEYBOARD);}
@@ -92,7 +100,7 @@ public final class InputMappingTest {
             });
             scenario.recreate();h.waitLoaded(scenario);
             scenario.onActivity(a->{assertEquals(Shortcuts.Command.MARKER,Shortcuts.resolve(a,key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_K,0,Shortcuts.CTRL|Shortcuts.ALT)));assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.WHEEL_UP,0)));assertEquals(Shortcuts.Command.PREVIOUS,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.WHEEL_DOWN,0)));assertNull(Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertEquals(2,a.project.landmarks.size());});
-        }finally{Shortcuts.prefs(context).edit().clear().commit();}
+        }
     }
     @Test public void completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();Context context=h.inst.getTargetContext();String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
@@ -109,7 +117,7 @@ public final class InputMappingTest {
                 scenario.onActivity(a->{WorkspaceV2Test.text(ui[0].root,"Ctrl").performClick();WorkspaceV2Test.text(ui[0].root,"Alt").performClick();WorkspaceV2Test.text(ui[0].root,"Mouse").performClick();WorkspaceV2Test.text(ui[0].root,"Middle").performClick();ui[0].assignButton.performClick();});WorkflowControlsTest.click(h,"Next frame");waitForMappingFrame(h,ui[0]);
                 scenario.onActivity(a->{assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertTrue(ui[0].selectedLabel.getText().toString().contains("Next frame"));assertNotNull(findDescription(ui[0].root,"Wheel up:"));assertNotNull(findDescription(ui[0].root,"Mouse back button:"));assertNotNull(findDescription(ui[0].root,"Mouse forward button:"));TextView middle=WorkspaceV2Test.text(ui[0].root,"Middle");assertEquals("Middle mouse label stays readable on one line",1,middle.getLineCount());assertTrue(middle.getWidth()>=a.dp(48)&&middle.getHeight()>=a.dp(48));});h.capture(wide?"v160-input-wide-mouse":"v160-input-phone-mouse");scenario.onActivity(a->ui[0].dialog.dismiss());
             }
-        }}finally{h.shell("wm size "+size);h.shell("wm density "+density);Shortcuts.prefs(context).edit().clear().commit();context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();}
+        }}finally{h.shell("wm size "+size);h.shell("wm density "+density);}
     }
     @Test public void synthesizedMouseBackAndForwardKeysDoNotNavigateOrExecuteTwice()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();Context context=h.inst.getTargetContext();fixture(context);
@@ -128,7 +136,7 @@ public final class InputMappingTest {
                 assertTrue(a.dispatchKeyEvent(new KeyEvent(now+2,now+2,KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_FORWARD,0,0,0,0,0,InputDevice.SOURCE_MOUSE)));assertEquals(0,a.project.playheadMs);
                 assertTrue(a.dispatchKeyEvent(new KeyEvent(now+2,now+3,KeyEvent.ACTION_UP,KeyEvent.KEYCODE_FORWARD,0,0,0,0,0,InputDevice.SOURCE_MOUSE)));
             });
-        }finally{Shortcuts.prefs(context).edit().clear().commit();}
+        }
     }
     private static View findDescription(View view,String prefix){if(view.getContentDescription()!=null&&view.getContentDescription().toString().startsWith(prefix))return view;if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){View found=findDescription(((ViewGroup)view).getChildAt(i),prefix);if(found!=null)return found;}return null;}
 }

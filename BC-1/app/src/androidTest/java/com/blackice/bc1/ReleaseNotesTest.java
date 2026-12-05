@@ -23,18 +23,14 @@ import static org.junit.Assert.*;
 public class ReleaseNotesTest {
     private final android.app.Instrumentation inst = InstrumentationRegistry.getInstrumentation();
     private final Context context = inst.getTargetContext();
-    private long previous;
-    @Before public void unreadNotes() {
+    private ProjectFixtureScope fixtures;
+    @Before public void unreadNotes() throws Exception {
+        fixtures = new ProjectFixtureScope(context, ReleaseNotes.PREFS);
         SharedPreferences prefs = context.getSharedPreferences(ReleaseNotes.PREFS, 0);
-        previous = prefs.getLong(ReleaseNotes.ACK, -1);
         prefs.edit().remove(ReleaseNotes.ACK).commit();
         inst.runOnMainSync(HomeActivity::deferRecovery);
     }
-    @After public void restoreAcknowledgement() {
-        SharedPreferences.Editor editor = context.getSharedPreferences(ReleaseNotes.PREFS, 0).edit();
-        if (previous < 0) editor.remove(ReleaseNotes.ACK); else editor.putLong(ReleaseNotes.ACK, previous);
-        editor.commit();
-    }
+    @After public void restoreAcknowledgement() throws Exception { if (fixtures != null) fixtures.close(); }
 
     /** Existing Home tests explicitly read/dismiss the new real screen, without production test flags. */
     static void dismissStartup(Activity activity) {

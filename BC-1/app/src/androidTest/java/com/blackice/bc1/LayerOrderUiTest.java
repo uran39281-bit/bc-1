@@ -9,6 +9,8 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.*;
 import java.util.*;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -17,9 +19,18 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class LayerOrderUiTest {
     private final WorkspaceV2Test h = new WorkspaceV2Test();
+    private ProjectFixtureScope fixtures;
+
+    @Before public void keepPriorState() throws Exception {
+        fixtures = new ProjectFixtureScope(h.inst.getTargetContext(), EditorActivity.PREFS);
+    }
+
+    @After public void removeFixtureProjects() throws Exception {
+        if (fixtures != null) fixtures.close();
+    }
 
     private void fixture() throws Exception {
-        EditProject p = new Workspace144Test().fixture();
+        EditProject p = fixtures.track(new Workspace144Test().fixture());
         p.overlays.clear();
         for (int i = 0; i < 3; i++) {
             EditProject.Overlay shape = ShapeCatalog.create(14, 0);
