@@ -1,0 +1,111 @@
+package com.blackice.bc1;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.ProjectStore;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+/** Measured, native layout checks: dense columns, complete names, balanced cards and fixed chrome. */
+@RunWith(AndroidJUnit4.class)
+public final class CatalogLayoutTest {
+    private final WorkspaceV2Test h=new WorkspaceV2Test();
+
+    @Test public void catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows()throws Exception {
+        String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
+        String font=h.shell("settings get system font_scale").trim();
+        Context context=h.inst.getTargetContext();SharedPreferences prefs=context.getSharedPreferences(EditorActivity.PREFS,0);
+        String last=prefs.getString("last-project",null),mode=prefs.getString("mode","AUTO");
+        boolean reduced=prefs.getBoolean("reduced-motion",false),locked=prefs.getBoolean("ui-locked",false);
+        String[][] configurations={
+            {"phone","720x1280","320","PHONE","1.0"},
+            {"phone-large-text","824x1784","320","PHONE","1.3"},
+            {"landscape","1472x824","320","PHONE","1.0"},
+            {"tablet","1600x2560","320","AUTO","1.0"},
+            {"desktop","1920x1080","160","WIDE","1.0"},
+            {"compact-desktop","1366x768","240","WIDE","1.0"}
+        };
+        try {
+            for(String[] config:configurations){
+                h.shell("wm size "+config[1]);h.shell("wm density "+config[2]);h.shell("settings put system font_scale "+config[4]);
+                EditProject p=fixture(context);prefs.edit().putString("last-project",p.id).putString("mode",config[3]).putBoolean("reduced-motion",true).putBoolean("ui-locked",false).commit();
+                try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                    h.waitLoaded(scene);int[] original=new int[3];
+                    scene.onActivity(a->{
+                        if(a.wideLayout){original[0]=((View)a.mediaBrowser.getParent()).getWidth();original[1]=((View)a.inspector.getParent()).getWidth();original[2]=a.timeline.getHeight();}
+                        a.selectClip(0,false);a.effectCatalog.open();
+                        WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();
+                    });
+                    h.inst.waitForIdleSync();Thread.sleep(200);
+                    scene.onActivity(a->{
+                        View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
+                        EffectCardGrid grid=grids.get(0);assertEquals(13,grid.getChildCount());auditGrid(grid);
+                        assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
+                        ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
+                        if(a.wideLayout){
+                            int actual=((View)a.mediaBrowser.getParent()).getWidth();
+                            assertTrue("Exactly ten percent of original panel",Math.abs(actual-Math.round(original[0]*1.1f))<=1);
+                            assertEquals("Right inspector width retained",original[1],((View)a.inspector.getParent()).getWidth());
+                            assertEquals("Timeline height retained",original[2],a.timeline.getHeight());
+                        }
+                        assertTrue("Preview keeps its project aspect",Math.abs(a.liveView.getWidth()/(float)Math.max(1,a.liveView.getHeight())-a.project.canvasAspect())<.03f);
+                        TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
+                        BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
+                    });
+                    h.capture("v160-catalog-"+config[0]);
+                    scene.onActivity(a->{
+                        EffectCardGrid grid=grids(a.getWindow().getDecorView()).get(0);View card=grid.getChildAt(0);assertTrue("The complete card is actionable",card.isClickable()&&card.isEnabled());
+                        int undo=a.undo.size();card.performClick();assertEquals(1,a.clip().effects().size());assertEquals(undo+1,a.undo.size());a.undo(false);assertTrue(a.clip().effects().isEmpty());
+                        a.effectCatalog.close();
+                    });
+                    h.inst.waitForIdleSync();
+                    scene.onActivity(a->{if(a.wideLayout)assertEquals("Closing restores original library width",original[0],((View)a.mediaBrowser.getParent()).getWidth());});
+                }
+            }
+        }finally{
+            h.shell("wm size "+size);h.shell("wm density "+density);
+            h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
+            prefs.edit().putString("last-project",last).putString("mode",mode).putBoolean("reduced-motion",reduced).putBoolean("ui-locked",locked).commit();
+        }
+    }
+
+    private static void auditGrid(EffectCardGrid grid){
+        View first=grid.getChildAt(0);assertTrue(first.getWidth()>0&&first.getHeight()>0);
+        for(int i=0;i<grid.getChildCount();i++){
+            View card=grid.getChildAt(i);assertEquals(first.getWidth(),card.getWidth());assertEquals(first.getHeight(),card.getHeight());
+            assertTrue("Card contained in grid",card.getLeft()>=0&&card.getRight()<=grid.getWidth());
+            Rect bounds=new Rect(card.getLeft(),card.getTop(),card.getRight(),card.getBottom());
+            for(int j=0;j<i;j++){View earlier=grid.getChildAt(j);assertFalse("Cards do not overlap",Rect.intersects(bounds,new Rect(earlier.getLeft(),earlier.getTop(),earlier.getRight(),earlier.getBottom())));}
+            LinearLayout line=(LinearLayout)((LinearLayout)card).getChildAt(0);View preview=line.getChildAt(0);TextView label=(TextView)line.getChildAt(1);
+            assertTrue("Preview stays left of name",preview.getRight()<=label.getLeft());
+            assertTrue("Name vertically centered with preview",Math.abs(preview.getTop()+preview.getHeight()/2f-label.getTop()-label.getHeight()/2f)<=1.5f);
+            assertTrue("Thumbnail remains 16:9",Math.abs(preview.getWidth()/(float)preview.getHeight()-16f/9f)<.08f);
+            assertNotNull(label.getLayout());assertTrue("Complete wrapped name fits",label.getLayout().getHeight()<=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom());
+            for(int lineIndex=0;lineIndex<label.getLineCount();lineIndex++)assertEquals("Effect name is never truncated",0,label.getLayout().getEllipsisCount(lineIndex));
+        }
+    }
+
+    private static List<EffectCardGrid> grids(View view){List<EffectCardGrid> out=new ArrayList<>();collect(view,out);return out;}
+    private static void collect(View view,List<EffectCardGrid> out){if(view instanceof EffectCardGrid)out.add((EffectCardGrid)view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)collect(((ViewGroup)view).getChildAt(i),out);}
+    private static EditProject fixture(Context context)throws Exception{
+        File file=new File(context.getFilesDir(),"v160-catalog.png");Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);image.eraseColor(0xff347990);
+        try(FileOutputStream out=new FileOutputStream(file)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
+        EditProject p=new EditProject();p.name="BLACK ICE catalog QC";EditProject.Clip c=new EditProject.Clip();c.image=true;c.name="Catalog fixture";c.uri=android.net.Uri.fromFile(file).toString();c.outMs=c.sourceDurationMs=4000;p.clips.add(c);new ProjectStore(context).save(p);return p;
+    }
+}

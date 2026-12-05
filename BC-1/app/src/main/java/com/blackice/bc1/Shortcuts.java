@@ -1,25 +1,64 @@
 package com.blackice.bc1;
-import android.app.*;
-import android.content.*;
-import android.view.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.view.KeyEvent;
+import android.view.View;
 import android.widget.*;
-import android.text.*;
 import java.util.*;
-/** One binding registry drives dispatch, the guide and customization. */
+
+/** One persistent registry drives the visual map, conflict handling and live input dispatch. */
 final class Shortcuts {
     static final int CTRL=KeyEvent.META_CTRL_ON,SHIFT=KeyEvent.META_SHIFT_ON,ALT=KeyEvent.META_ALT_ON;
     enum Command {
-        PLAY("Play / Pause",KeyEvent.KEYCODE_SPACE,0),SAVE("Save project",KeyEvent.KEYCODE_S,CTRL),UNDO("Undo",KeyEvent.KEYCODE_Z,CTRL),REDO("Redo",KeyEvent.KEYCODE_Z,CTRL|SHIFT),IMPORT("Import media",KeyEvent.KEYCODE_I,CTRL),DUPLICATE("Duplicate selection",KeyEvent.KEYCODE_D,CTRL),SPLIT("Split selection",KeyEvent.KEYCODE_B,CTRL),DELETE("Delete timeline selection",KeyEvent.KEYCODE_FORWARD_DEL,0),PREVIOUS("Previous frame",KeyEvent.KEYCODE_DPAD_LEFT,0),NEXT("Next frame",KeyEvent.KEYCODE_DPAD_RIGHT,0),BACK_TEN("Back ten frames",KeyEvent.KEYCODE_DPAD_LEFT,SHIFT),FORWARD_TEN("Forward ten frames",KeyEvent.KEYCODE_DPAD_RIGHT,SHIFT),START("Timeline start",KeyEvent.KEYCODE_MOVE_HOME,0),END("Timeline end",KeyEvent.KEYCODE_MOVE_END,0),MARKER("Add timeline marker",KeyEvent.KEYCODE_M,0),ESCAPE("Cancel / Dismiss",KeyEvent.KEYCODE_ESCAPE,0),COPY("Copy attributes",KeyEvent.KEYCODE_C,CTRL),PASTE("Paste attributes",KeyEvent.KEYCODE_V,CTRL),ZOOM_IN("Zoom timeline in",KeyEvent.KEYCODE_EQUALS,CTRL),ZOOM_OUT("Zoom timeline out",KeyEvent.KEYCODE_MINUS,CTRL),PREVIOUS_MARKER("Previous timeline marker",KeyEvent.KEYCODE_COMMA,0),NEXT_MARKER("Next timeline marker",KeyEvent.KEYCODE_PERIOD,0);
+        PLAY("Play / Pause",KeyEvent.KEYCODE_SPACE,0),SAVE("Save project",KeyEvent.KEYCODE_S,CTRL),UNDO("Undo",KeyEvent.KEYCODE_Z,CTRL),REDO("Redo",KeyEvent.KEYCODE_Z,CTRL|SHIFT),IMPORT("Import media",KeyEvent.KEYCODE_I,CTRL),DUPLICATE("Duplicate selection",KeyEvent.KEYCODE_D,CTRL),SPLIT("Split selection",KeyEvent.KEYCODE_B,CTRL),DELETE("Delete timeline selection",KeyEvent.KEYCODE_FORWARD_DEL,0),PREVIOUS("Previous frame",KeyEvent.KEYCODE_DPAD_LEFT,0),NEXT("Next frame",KeyEvent.KEYCODE_DPAD_RIGHT,0),BACK_TEN("Back ten frames",KeyEvent.KEYCODE_DPAD_LEFT,SHIFT),FORWARD_TEN("Forward ten frames",KeyEvent.KEYCODE_DPAD_RIGHT,SHIFT),START("Timeline start",KeyEvent.KEYCODE_MOVE_HOME,0),END("Timeline end",KeyEvent.KEYCODE_MOVE_END,0),MARKER("Add timeline marker",KeyEvent.KEYCODE_M,0),ESCAPE("Cancel / Dismiss",KeyEvent.KEYCODE_ESCAPE,0),COPY("Copy attributes",KeyEvent.KEYCODE_C,CTRL),PASTE("Paste attributes",KeyEvent.KEYCODE_V,CTRL),ZOOM_IN("Zoom timeline in",KeyEvent.KEYCODE_EQUALS,CTRL),ZOOM_OUT("Zoom timeline out",KeyEvent.KEYCODE_MINUS,CTRL),PREVIOUS_MARKER("Previous timeline marker",KeyEvent.KEYCODE_COMMA,0),NEXT_MARKER("Next timeline marker",KeyEvent.KEYCODE_PERIOD,0),MOVE_LAYER_UP("Move Layer Up",KeyEvent.KEYCODE_PAGE_UP,CTRL),MOVE_LAYER_DOWN("Move Layer Down",KeyEvent.KEYCODE_PAGE_DOWN,CTRL);
         final String title;final int key,mod;Command(String title,int key,int mod){this.title=title;this.key=key;this.mod=mod;}
     }
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("keyboard-shortcuts",0);}
-    static String defaultBinding(Command c){String s=c.key+":"+c.mod;if(c==Command.REDO)s+=","+KeyEvent.KEYCODE_Y+":"+CTRL;if(c==Command.DELETE)s+=","+KeyEvent.KEYCODE_DEL+":0";return s;}
-    static String binding(Context context,Command c){return prefs(context).getString(c.name(),defaultBinding(c));}
-    static String label(String bindings){if(bindings.isEmpty())return "Unassigned";ArrayList<String> parts=new ArrayList<>();for(String b:bindings.split(",")){String[] p=b.split(":");try{int key=Integer.parseInt(p[0]),mod=Integer.parseInt(p[1]);parts.add(((mod&CTRL)!=0?"Ctrl+":"")+((mod&SHIFT)!=0?"Shift+":"")+((mod&ALT)!=0?"Alt+":"")+KeyEvent.keyCodeToString(key).replace("KEYCODE_","").replace('_',' '));}catch(RuntimeException ignored){parts.add("Invalid binding");}}return String.join(" / ",parts);}
-    static int modifiers(KeyEvent e){int m=KeyEvent.normalizeMetaState(e.getMetaState());return m&(CTRL|SHIFT|ALT|KeyEvent.META_META_ON);}
-    static Command resolve(Context context,KeyEvent e){String wanted=e.getKeyCode()+":"+modifiers(e);for(Command c:Command.values())if(Arrays.asList(binding(context,c).split(",")).contains(wanted))return c;return null;}
-    static boolean dispatch(EditorActivity a,KeyEvent e){if(a.loading||(a.getCurrentFocus() instanceof EditText||a.getCurrentFocus() instanceof NumberRuler||a.getCurrentFocus() instanceof com.blackice.bc1.menu.RulerView||a.getCurrentFocus() instanceof com.blackice.bc1.menu.CurveEditorView||a.getCurrentFocus() instanceof com.blackice.bc1.menu.RotationDialView||a.getCurrentFocus() instanceof com.blackice.bc1.menu.PositionTrackpadView))return false;Command command=resolve(a,e);if(command==null)return false;
+    static String defaultBinding(Command c){String s=InputBindings.key(c.key,c.mod);if(c==Command.REDO)s+=","+InputBindings.key(KeyEvent.KEYCODE_Y,CTRL);if(c==Command.DELETE)s+=","+InputBindings.key(KeyEvent.KEYCODE_DEL,0);return s;}
+    static String binding(Context context,Command c){
+        try{return InputBindings.clean(prefs(context).getString(c.name(),defaultBinding(c)));}
+        catch(ClassCastException invalid){return defaultBinding(c);}
+    }
+    static Map<String,String> bindings(Context context){Map<String,String> map=new LinkedHashMap<>();for(Command c:Command.values())map.put(c.name(),binding(context,c));return map;}
+    static Map<String,String> defaults(){Map<String,String> map=new LinkedHashMap<>();for(Command c:Command.values())map.put(c.name(),defaultBinding(c));return map;}
+    static void save(Context context,Map<String,String> values){SharedPreferences.Editor editor=prefs(context).edit();for(Map.Entry<String,String> entry:values.entrySet())editor.putString(entry.getKey(),entry.getValue());editor.apply();}
+    static String mouseLabel(int code){switch(code){case InputBindings.PRIMARY:return "Left mouse button";case InputBindings.SECONDARY:return "Right mouse button";case InputBindings.MIDDLE:return "Middle mouse button";case InputBindings.WHEEL_UP:return "Wheel up";case InputBindings.WHEEL_DOWN:return "Wheel down";case InputBindings.BACK:return "Mouse back button";case InputBindings.FORWARD:return "Mouse forward button";default:return "Mouse input";}}
+    static String label(String bindings){
+        ArrayList<String> parts=new ArrayList<>();for(String token:InputBindings.tokens(bindings)){
+            int code=InputBindings.code(token),mod=InputBindings.modifiers(token);
+            String name=InputBindings.isMouse(token)?mouseLabel(code):keyLabel(code);
+            parts.add(((mod&CTRL)!=0?"Ctrl+":"")+((mod&SHIFT)!=0?"Shift+":"")+((mod&ALT)!=0?"Alt+":"")+((mod&KeyEvent.META_META_ON)!=0?"Meta+":"")+name);
+        }
+        return parts.isEmpty()?"Unassigned":String.join(" / ",parts);
+    }
+    static String keyLabel(int code){switch(code){case KeyEvent.KEYCODE_DEL:return "Backspace";case KeyEvent.KEYCODE_FORWARD_DEL:return "Delete";case KeyEvent.KEYCODE_MOVE_HOME:return "Home";case KeyEvent.KEYCODE_MOVE_END:return "End";case KeyEvent.KEYCODE_DPAD_LEFT:return "Left";case KeyEvent.KEYCODE_DPAD_RIGHT:return "Right";case KeyEvent.KEYCODE_DPAD_UP:return "Up";case KeyEvent.KEYCODE_DPAD_DOWN:return "Down";default:return KeyEvent.keyCodeToString(code).replace("KEYCODE_","").replace('_',' ');}}
+    static int modifiers(KeyEvent e){return modifiers(e.getMetaState());}
+    static int modifiers(int meta){return KeyEvent.normalizeMetaState(meta)&(CTRL|SHIFT|ALT|KeyEvent.META_META_ON);}
+    static Map<String,Command> owners(Context context){Map<String,Command> owners=new LinkedHashMap<>();for(Command c:Command.values())for(String token:InputBindings.tokens(binding(context,c)))if(!owners.containsKey(token))owners.put(token,c);return owners;}
+    static Command resolve(Context context,String token){for(Command c:Command.values())if(InputBindings.contains(binding(context,c),token))return c;return null;}
+    static Command resolve(Context context,KeyEvent e){return resolve(context,InputBindings.key(e.getKeyCode(),modifiers(e)));}
+    static boolean reserved(int key,int mod){
+        if(KeyEvent.isModifierKey(key)||(mod&KeyEvent.META_META_ON)!=0)return true;
+        if(key==KeyEvent.KEYCODE_HOME||key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_POWER||key==KeyEvent.KEYCODE_APP_SWITCH||key==KeyEvent.KEYCODE_SLEEP||key==KeyEvent.KEYCODE_WAKEUP)return true;
+        if((mod&ALT)!=0&&(key==KeyEvent.KEYCODE_TAB||key==KeyEvent.KEYCODE_ESCAPE||key==KeyEvent.KEYCODE_F4))return true;
+        return (mod&CTRL)!=0&&(key==KeyEvent.KEYCODE_SPACE||key==KeyEvent.KEYCODE_ESCAPE);
+    }
+    static boolean editingField(View focus){return focus instanceof EditText||focus instanceof NumberRuler||focus instanceof SeekBar||focus instanceof Spinner||focus instanceof CompoundButton||focus instanceof com.blackice.bc1.menu.RulerView||focus instanceof com.blackice.bc1.menu.CurveEditorView||focus instanceof com.blackice.bc1.menu.RotationDialView||focus instanceof com.blackice.bc1.menu.PositionTrackpadView;}
+    private static boolean nativeNavigation(View focus,KeyEvent event){
+        if(focus==null||!focus.isClickable()||modifiers(event)!=0)return false;
+        int key=event.getKeyCode();return key==KeyEvent.KEYCODE_SPACE||key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_NUMPAD_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_TAB||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT;
+    }
+    static boolean dispatch(EditorActivity a,KeyEvent e){
+        if(e.getAction()!=KeyEvent.ACTION_DOWN||a.loading||editingField(a.getCurrentFocus())||nativeNavigation(a.getCurrentFocus(),e))return false;
+        Command command=resolve(a,e);if(command==null)return false;
         if(e.getRepeatCount()>0&&command!=Command.PREVIOUS&&command!=Command.NEXT&&command!=Command.BACK_TEN&&command!=Command.FORWARD_TEN)return true;
+        return execute(a,command);
+    }
+    static boolean execute(EditorActivity a,Command command){
+        if(a.loading||command==null)return false;
         switch(command){
             case PLAY:a.togglePlay();break;case SAVE:a.saveNow();break;case UNDO:a.undo(false);break;case REDO:a.undo(true);break;
             case IMPORT:a.openMediaBrowser();break;case DUPLICATE:a.duplicateSelected();break;case SPLIT:a.splitSelected();break;
@@ -28,32 +67,41 @@ final class Shortcuts {
                 int count=command==Command.BACK_TEN||command==Command.FORWARD_TEN?10:1;int direction=command==Command.PREVIOUS||command==Command.BACK_TEN?-1:1;a.pausePlayback();long frame=Math.round(a.project.playheadMs*a.project.frameRate/1000.0);a.seek(Math.round((frame+direction*count)*1000.0/a.project.frameRate));break;
             case START:a.pausePlayback();a.seek(0);break;case END:a.pausePlayback();a.seek(a.project.durationMs());break;case MARKER:a.toggleMarker();break;
             case PREVIOUS_MARKER:a.pausePlayback();a.jumpMarker(false);break;case NEXT_MARKER:a.pausePlayback();a.jumpMarker(true);break;case COPY:a.copyAttributes();break;case PASTE:a.pasteAttributes();break;case ZOOM_IN:a.zoomTimeline(1.5f,Float.NaN);break;case ZOOM_OUT:a.zoomTimeline(1/1.5f,Float.NaN);break;
-            case ESCAPE:a.cancelLiveAdjust();if(a.panels.showing())a.panels.back();else if(a.mobile==null||!a.mobile.dismiss())a.deselect();break;
+            case MOVE_LAYER_UP:case MOVE_LAYER_DOWN:if(a.multiCount()<=1){if(a.overlay()!=null)a.moveRow(new int[]{1,a.selectedOverlay},command==Command.MOVE_LAYER_UP);else if(a.clip()!=null)a.moveRow(new int[]{0,a.clip().track},command==Command.MOVE_LAYER_UP);}break;
+            case ESCAPE:if(a.effectCatalog.showing)a.effectCatalog.back();else if(a.mediaImportWindow.showing())a.mediaImportWindow.close();else{a.cancelLiveAdjust();if(a.panels.showing())a.panels.back();else if(a.mobile==null||!a.mobile.dismiss())a.deselect();}break;
         }return true;
     }
-    static String category(Command c){switch(c){case SAVE:case IMPORT:return "Project";case UNDO:case REDO:case DUPLICATE:case SPLIT:case DELETE:case COPY:case PASTE:return "Editing";case ZOOM_IN:case ZOOM_OUT:case MARKER:case PREVIOUS_MARKER:case NEXT_MARKER:return "Timeline";case ESCAPE:return "Navigation";default:return "Playback";}}
-    static String context(Command c){switch(c){case DELETE:return "Timeline or preview focused; selected unlocked layer";case DUPLICATE:case SPLIT:case COPY:case PASTE:return "Editor; selected layer";case ESCAPE:return "Editor; gesture or panel";default:return "Editor; outside text entry";}}
-    static void show(Activity a){
-        LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);int pad=(int)(16*a.getResources().getDisplayMetrics().density);body.setPadding(pad,pad,pad,pad);
-        EditText search=new EditText(a);search.setSingleLine(true);search.setHint("Search keyboard shortcuts");body.addView(search);
-        ScrollView scroll=new ScrollView(a);LinearLayout rows=new LinearLayout(a);rows.setOrientation(LinearLayout.VERTICAL);scroll.addView(rows);body.addView(scroll,new LinearLayout.LayoutParams(-1,(int)(Math.min(320,Math.max(96,a.getResources().getConfiguration().screenHeightDp-210))*a.getResources().getDisplayMetrics().density)));
-        final AlertDialog[] guideRef=new AlertDialog[1];
-        Runnable render=()->{rows.removeAllViews();String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);for(Command c:Command.values()){String text=c.title+" • "+label(binding(a,c))+"\n"+category(c)+" · "+context(c);if(!text.toLowerCase(Locale.ROOT).contains(q))continue;Button b=new Button(a);b.setText(text);rows.addView(b);b.setOnClickListener(v->{if(guideRef[0]!=null)guideRef[0].dismiss();edit(a,c,()->show(a));});}};
-        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int n,int af){}public void onTextChanged(CharSequence s,int st,int before,int count){render.run();}public void afterTextChanged(Editable e){}});render.run();
-        AlertDialog guide=new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Keyboard shortcuts").setView(body).setNegativeButton("Close",null).setNeutralButton("Restore defaults",(d,w)->new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Restore all default bindings?").setNegativeButton("Cancel",null).setPositiveButton("Restore",(x,y)->{prefs(a).edit().clear().apply();show(a);}).show()).create();
-        // Refresh this same guide after a binding edit instead of accumulating dialogs.
-        for(int i=0;i<rows.getChildCount();i++){final Button button=(Button)rows.getChildAt(i);button.setOnClickListener(v->{for(Command c:Command.values())if(button.getText().toString().startsWith(c.title+" •")){guide.dismiss();edit(a,c,()->show(a));break;}});}
-        guideRef[0]=guide;guide.show();
-    }
-    static void edit(Activity a,Command command,Runnable refresh){new com.blackice.bc1.TraceDialogBuilder(a).setTitle(command.title).setItems(new String[]{"Record shortcut","Remove binding","Restore this default"},(d,i)->{
-        if(i==1){prefs(a).edit().putString(command.name(),"").apply();refresh.run();return;}if(i==2){assign(a,command,defaultBinding(command),refresh);return;}
-        AlertDialog record=new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Press a shortcut").setMessage("Use a key with optional Ctrl or Shift. System and Alt/Meta combinations are reserved.").setNegativeButton("Cancel",(x,y)->refresh.run()).create();
-        record.setOnKeyListener((dialog,key,event)->{if(event.getAction()!=KeyEvent.ACTION_DOWN||KeyEvent.isModifierKey(key))return false;if(key==KeyEvent.KEYCODE_BACK)return false;int mod=modifiers(event);
-            if((mod&(ALT|KeyEvent.META_META_ON))!=0||key==KeyEvent.KEYCODE_HOME||key==KeyEvent.KEYCODE_POWER||key==KeyEvent.KEYCODE_APP_SWITCH||((mod&CTRL)!=0&&(key==KeyEvent.KEYCODE_SPACE||key==KeyEvent.KEYCODE_ESCAPE))){Toast.makeText(a,"This combination is reserved by the system",Toast.LENGTH_SHORT).show();return true;}
-            record.dismiss();assign(a,command,key+":"+mod,refresh);return true;});record.show();
+    static String category(Command c){switch(c){case SAVE:case IMPORT:return "Project";case UNDO:case REDO:case DUPLICATE:case SPLIT:case DELETE:case COPY:case PASTE:case MOVE_LAYER_UP:case MOVE_LAYER_DOWN:return "Editing";case ZOOM_IN:case ZOOM_OUT:case MARKER:case PREVIOUS_MARKER:case NEXT_MARKER:return "Timeline";case ESCAPE:return "Navigation";default:return "Playback";}}
+    static String context(Command c){switch(c){case DELETE:return "Timeline or preview focused; selected unlocked layer";case DUPLICATE:case SPLIT:case COPY:case PASTE:case MOVE_LAYER_UP:case MOVE_LAYER_DOWN:return "Editor; selected layer";case ESCAPE:return "Editor; gesture or panel";default:return "Editor; outside text entry";}}
+    static void show(Activity a){new InputMappingDialog(a).show();}
+    static void edit(Activity a,Command command,Runnable refresh){new TraceDialogBuilder(a).setTitle(command.title).setItems(new String[]{"Record another shortcut","Remove mappings","Restore this default"},(d,i)->{
+        if(i==1){prefs(a).edit().putString(command.name(),"").apply();refresh.run();return;}
+        if(i==2){assign(a,command,defaultBinding(command),refresh);return;}
+        record(a,token->assignControl(a,command,token,refresh),refresh);
     }).setNegativeButton("Cancel",(d,w)->refresh.run()).show();}
-    static void assign(Activity a,Command target,String value,Runnable refresh){List<Command> conflicts=new ArrayList<>();for(Command c:Command.values())if(c!=target)for(String b:value.split(","))if(Arrays.asList(binding(a,c).split(",")).contains(b)){conflicts.add(c);break;}
-        Runnable save=()->{SharedPreferences.Editor editor=prefs(a).edit();for(Command conflict:conflicts){ArrayList<String> remaining=new ArrayList<>(Arrays.asList(binding(a,conflict).split(",")));remaining.removeAll(Arrays.asList(value.split(",")));editor.putString(conflict.name(),String.join(",",remaining));}editor.putString(target.name(),value).apply();refresh.run();};
-        if(conflicts.isEmpty())save.run();else new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Shortcut conflict").setMessage("Reassign "+label(value)+" from "+conflicts.stream().map(c->c.title).collect(java.util.stream.Collectors.joining(", "))+"?").setNegativeButton("Cancel",(d,w)->refresh.run()).setPositiveButton("Reassign",(d,w)->save.run()).show();
+    interface Recorded {void input(String token);}
+    static void record(Activity a,Recorded selected,Runnable cancel){
+        AlertDialog record=new TraceDialogBuilder(a).setTitle("Press a shortcut").setMessage("Press a key with optional Ctrl, Shift or Alt. System shortcuts stay reserved. To map mouse buttons or the wheel, select them in the mouse diagram.").setNegativeButton("Cancel",(x,y)->cancel.run()).create();
+        record.setOnCancelListener(d->cancel.run());
+        record.setOnKeyListener((dialog,key,event)->{
+            if(event.getAction()!=KeyEvent.ACTION_DOWN||KeyEvent.isModifierKey(key))return false;
+            if(key==KeyEvent.KEYCODE_BACK)return false;
+            int mod=modifiers(event);if(reserved(key,mod)){Toast.makeText(a,"This input is reserved by Android or DeX",Toast.LENGTH_SHORT).show();return true;}
+            record.dismiss();selected.input(InputBindings.key(key,mod));return true;
+        });record.show();
     }
+    /** Legacy replace operation retained for command reset and earlier project versions. */
+    static void assign(Activity a,Command target,String value,Runnable refresh){assign(a,target,value,false,refresh);}
+    /** The visual map changes one selected input while preserving the command's other bindings. */
+    static void assignControl(Activity a,Command target,String value,Runnable refresh){assign(a,target,value,true,refresh);}
+    private static void assign(Activity a,Command target,String value,boolean append,Runnable refresh){
+        Map<String,String> existing=bindings(a);List<String> conflicts=InputBindings.conflicts(existing,target.name(),value);
+        Runnable save=()->{save(a,InputBindings.reassign(bindings(a),target.name(),value,append));refresh.run();};
+        if(conflicts.isEmpty())save.run();else{
+            List<String> titles=new ArrayList<>();for(String conflict:conflicts)titles.add(Command.valueOf(conflict).title);
+            new TraceDialogBuilder(a).setTitle("Shortcut conflict").setMessage("Reassign "+label(value)+" from "+String.join(", ",titles)+"?").setNegativeButton("Cancel",(d,w)->refresh.run()).setPositiveButton("Reassign",(d,w)->save.run()).show();
+        }
+    }
+    static void removeInput(Context context,String token){Map<String,String> values=bindings(context);for(Map.Entry<String,String> entry:values.entrySet())entry.setValue(InputBindings.remove(entry.getValue(),token));save(context,values);}
+    static void resetInput(Context context,String token){save(context,InputBindings.resetInput(bindings(context),defaults(),token));}
 }

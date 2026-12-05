@@ -3,10 +3,10 @@ package com.blackice.bc1.core;
 /** Which backend renders an export. Stored by name, so new engines can be appended safely. */
 public enum ExportEngine {
     /** Google Media3 Transformer with BC-1 GLES effects (the shipping pipeline). */
-    MEDIA3("Media3 (stable)"),
+    MEDIA3("Media3 (compatibility)"),
     /** ICE Lite: BC-1's own frame scheduler, compositor, mixer and muxer. The constant keeps its original
      * name because it is stored in preferences; only the label is user-visible. */
-    BC_CORE("ICE Lite (experimental)");
+    BC_CORE("ICE Lite (default)");
 
     public static final String PREF_KEY = "engine";
     public final String label;
@@ -15,12 +15,12 @@ public enum ExportEngine {
 
     public static ExportEngine parse(String name) {
         if (name != null) for (ExportEngine e : values()) if (e.name().equals(name)) return e;
-        return MEDIA3;
+        return BC_CORE;
     }
 
-    /** The stored choice, or the build's default: ICE Lite test builds (package *.icelite) default to ICE Lite. */
+    /** All packages default to ICE Lite. Valid explicit choices survive upgrades and restarts.
+     * The package argument remains for source compatibility with existing callers. */
     public static ExportEngine resolve(String stored, String packageName) {
-        if (stored == null) return packageName != null && packageName.endsWith(".icelite") ? BC_CORE : MEDIA3;
         return parse(stored);
     }
 
