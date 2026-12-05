@@ -69,6 +69,8 @@ public final class CatalogLayoutTest {
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
                         ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
                         if(a.wideLayout){
+                            assertNotNull("Current BLACK ICE wordmark",WorkspaceV2Test.text(root,"BLACK ICE"));
+                            assertNull("Retired editor subtitle is absent",WorkspaceV2Test.text(root,"EDITOR"));
                             int actual=((View)a.mediaBrowser.getParent()).getWidth();
                             assertTrue("Exactly ten percent of original panel",Math.abs(actual-Math.round(original[0]*1.1f))<=1);
                             assertEquals("Right inspector width retained",original[1],((View)a.inspector.getParent()).getWidth());
