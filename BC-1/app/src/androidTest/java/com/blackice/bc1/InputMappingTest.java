@@ -2,6 +2,7 @@ package com.blackice.bc1;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.*;
 import android.widget.EditText;
@@ -12,6 +13,8 @@ import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.ProjectStore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
@@ -30,6 +33,26 @@ public final class InputMappingTest {
     private static void mouseClick(EditorActivity a,int button){
         MotionEvent press=mouse(a,MotionEvent.ACTION_DOWN,button,0,0);try{assertTrue("Mapped button press is consumed",a.dispatchTouchEvent(press));}finally{press.recycle();}
         MotionEvent release=mouse(a,MotionEvent.ACTION_UP,0,0,0);try{assertTrue("Mapped button release must not trigger native clicking",a.dispatchTouchEvent(release));}finally{release.recycle();}
+    }
+    private static void waitForMappingFrame(WorkspaceV2Test h,InputMappingDialog ui)throws Exception{
+        CountDownLatch rendered=new CountDownLatch(1);View root=ui.root;
+        ViewTreeObserver.OnWindowFocusChangeListener[] focus=new ViewTreeObserver.OnWindowFocusChangeListener[1];
+        h.inst.runOnMainSync(()->{
+            Runnable awaitFrame=()->{
+                root.getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
+                // Idle alone can precede the nested assignment window's removal.
+                // Capture only after the mapping window has focus and a fresh rendered frame.
+                if(Build.VERSION.SDK_INT>=29&&root.isHardwareAccelerated()){
+                    root.getViewTreeObserver().registerFrameCommitCallback(()->root.postOnAnimation(rendered::countDown));root.invalidate();
+                }else root.postOnAnimation(()->{root.invalidate();root.postOnAnimation(rendered::countDown);});
+            };
+            focus[0]=hasFocus->{if(hasFocus)awaitFrame.run();};
+            root.getViewTreeObserver().addOnWindowFocusChangeListener(focus[0]);
+            if(root.hasWindowFocus())awaitFrame.run();
+        });
+        try{assertTrue("Mapping dialog must regain focus and render after assignment",rendered.await(5,TimeUnit.SECONDS));}
+        finally{h.inst.runOnMainSync(()->root.getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]));}
+        h.inst.waitForIdleSync();h.inst.runOnMainSync(()->{assertTrue(ui.dialog.isShowing());assertTrue("Mapping dialog owns the captured window",root.hasWindowFocus());});
     }
     @Test public void customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();Context context=h.inst.getTargetContext();fixture(context);
@@ -81,10 +104,10 @@ public final class InputMappingTest {
                     assertTrue(ui[0].root.getWidth()>0);TextView numpad=WorkspaceV2Test.startsWith(ui[0].root,"F12");assertNotNull(numpad);assertTrue("Physical keys retain 48dp targets",numpad.getWidth()>=a.dp(48));
                     assertNotNull(findDescription(ui[0].root,"NUMPAD ENTER:"));assertNotNull(findDescription(ui[0].root,"PAGE UP:"));assertNotNull(findDescription(ui[0].root,"INSERT:"));
                     WorkspaceV2Test.text(ui[0].root,"Ctrl").performClick();WorkspaceV2Test.text(ui[0].root,"Alt").performClick();WorkspaceV2Test.text(ui[0].root,"F9").performClick();assertTrue(ui[0].selectedLabel.getText().toString().startsWith("Ctrl+Alt+F9"));ui[0].assignButton.performClick();
-                });WorkflowControlsTest.click(h,"Save project");
+                });WorkflowControlsTest.click(h,"Save project");waitForMappingFrame(h,ui[0]);
                 scenario.onActivity(a->{assertEquals(Shortcuts.Command.SAVE,Shortcuts.resolve(a,InputBindings.key(KeyEvent.KEYCODE_F9,Shortcuts.CTRL|Shortcuts.ALT)));assertTrue(Shortcuts.binding(a,Shortcuts.Command.SAVE).contains(Shortcuts.defaultBinding(Shortcuts.Command.SAVE)));});h.capture(wide?"v160-input-wide-keyboard":"v160-input-phone-keyboard");
-                scenario.onActivity(a->{WorkspaceV2Test.text(ui[0].root,"Ctrl").performClick();WorkspaceV2Test.text(ui[0].root,"Alt").performClick();WorkspaceV2Test.text(ui[0].root,"Mouse").performClick();WorkspaceV2Test.text(ui[0].root,"Middle").performClick();ui[0].assignButton.performClick();});WorkflowControlsTest.click(h,"Next frame");
-                scenario.onActivity(a->{assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertTrue(ui[0].selectedLabel.getText().toString().contains("Next frame"));assertNotNull(findDescription(ui[0].root,"Wheel up:"));assertNotNull(findDescription(ui[0].root,"Mouse back button:"));assertNotNull(findDescription(ui[0].root,"Mouse forward button:"));});h.capture(wide?"v160-input-wide-mouse":"v160-input-phone-mouse");scenario.onActivity(a->ui[0].dialog.dismiss());
+                scenario.onActivity(a->{WorkspaceV2Test.text(ui[0].root,"Ctrl").performClick();WorkspaceV2Test.text(ui[0].root,"Alt").performClick();WorkspaceV2Test.text(ui[0].root,"Mouse").performClick();WorkspaceV2Test.text(ui[0].root,"Middle").performClick();ui[0].assignButton.performClick();});WorkflowControlsTest.click(h,"Next frame");waitForMappingFrame(h,ui[0]);
+                scenario.onActivity(a->{assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertTrue(ui[0].selectedLabel.getText().toString().contains("Next frame"));assertNotNull(findDescription(ui[0].root,"Wheel up:"));assertNotNull(findDescription(ui[0].root,"Mouse back button:"));assertNotNull(findDescription(ui[0].root,"Mouse forward button:"));TextView middle=WorkspaceV2Test.text(ui[0].root,"Middle");assertEquals("Middle mouse label stays readable on one line",1,middle.getLineCount());assertTrue(middle.getWidth()>=a.dp(48)&&middle.getHeight()>=a.dp(48));});h.capture(wide?"v160-input-wide-mouse":"v160-input-phone-mouse");scenario.onActivity(a->ui[0].dialog.dismiss());
             }
         }}finally{h.shell("wm size "+size);h.shell("wm density "+density);Shortcuts.prefs(context).edit().clear().commit();context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();}
     }

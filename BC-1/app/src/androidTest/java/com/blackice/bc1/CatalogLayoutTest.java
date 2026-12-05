@@ -56,6 +56,7 @@ public final class CatalogLayoutTest {
                     scene.onActivity(a->{
                         View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
                         EffectCardGrid grid=grids.get(0);assertEquals(13,grid.getChildCount());auditGrid(grid);
+                        for(int i=0;i<2;i++){View name=((ViewGroup)((ViewGroup)grid.getChildAt(i)).getChildAt(0)).getChildAt(1);Rect nameBounds=new Rect();assertTrue("First row effect names are immediately visible",name.getGlobalVisibleRect(nameBounds));assertEquals("First row effect names fit the usable viewport",name.getHeight(),nameBounds.height());}
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
                         ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
                         if(a.wideLayout){
@@ -68,6 +69,7 @@ public final class CatalogLayoutTest {
                         TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
                         BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
+                    awaitFixtureFrame(scene);
                     h.capture("v160-catalog-"+config[0]);
                     scene.onActivity(a->{
                         EffectCardGrid grid=grids(a.getWindow().getDecorView()).get(0);View card=grid.getChildAt(0);assertTrue("The complete card is actionable",card.isClickable()&&card.isEnabled());
@@ -83,6 +85,26 @@ public final class CatalogLayoutTest {
             h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
             prefs.edit().putString("last-project",last).putString("mode",mode).putBoolean("reduced-motion",reduced).putBoolean("ui-locked",locked).commit();
         }
+    }
+
+    /** Capture the finished preview after a window resize, not its initial black surface. */
+    private void awaitFixtureFrame(ActivityScenario<EditorActivity> scene)throws Exception{
+        long deadline=android.os.SystemClock.elapsedRealtime()+20000;boolean presented=false;
+        while(!presented&&android.os.SystemClock.elapsedRealtime()<deadline){
+            boolean[] ready={false};int[] point=new int[2];
+            scene.onActivity(a->{ready[0]=a.live!=null&&a.live.lastError()==null&&a.live.lastFrameMs()==a.project.playheadMs&&a.liveView.isAvailable();a.liveView.getLocationOnScreen(point);point[0]+=a.liveView.getWidth()/3;point[1]+=a.liveView.getHeight()/3;});
+            if(ready[0]){
+                Bitmap screen=h.inst.getUiAutomation().takeScreenshot();
+                if(screen!=null){
+                    if(point[0]>=0&&point[1]>=0&&point[0]<screen.getWidth()&&point[1]<screen.getHeight()){
+                        int pixel=screen.getPixel(point[0],point[1]);presented=Math.abs(android.graphics.Color.red(pixel)-52)<12&&Math.abs(android.graphics.Color.green(pixel)-121)<12&&Math.abs(android.graphics.Color.blue(pixel)-144)<12;
+                    }
+                    screen.recycle();
+                }
+            }
+            if(!presented)Thread.sleep(100);
+        }
+        assertTrue("The actual catalog preview presents the saved image after resizing",presented);
     }
 
     private static void auditGrid(EffectCardGrid grid){

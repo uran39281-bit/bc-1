@@ -97,13 +97,13 @@ final class InputMappingDialog {
         HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setContentDescription("Interactive mouse diagram");FrameLayout diagram=new FrameLayout(a);
         View body=new View(a);GradientDrawable shape=new GradientDrawable();shape.setColor(BlackIceTheme.PRIMARY);shape.setStroke(dp(2),BlackIceTheme.BORDER);shape.setCornerRadii(new float[]{dp(76),dp(76),dp(76),dp(76),dp(54),dp(54),dp(54),dp(54)});body.setBackground(shape);FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(216),dp(264));bp.leftMargin=dp(88);bp.topMargin=dp(8);diagram.addView(body,bp);
         mouseCap(diagram,InputBindings.PRIMARY,"Left",96,24,64,112);mouseCap(diagram,InputBindings.SECONDARY,"Right",232,24,64,112);
-        mouseCap(diagram,InputBindings.WHEEL_UP,"↑",168,24,56,48);mouseCap(diagram,InputBindings.MIDDLE,"Middle",168,80,56,56);mouseCap(diagram,InputBindings.WHEEL_DOWN,"↓",168,144,56,48);
+        mouseCap(diagram,InputBindings.WHEEL_UP,"↑",168,24,56,48);mouseCap(diagram,InputBindings.MIDDLE,"Middle",164,80,64,56);mouseCap(diagram,InputBindings.WHEEL_DOWN,"↓",168,144,56,48);
         mouseCap(diagram,InputBindings.BACK,"Back",8,64,72,48);mouseCap(diagram,InputBindings.FORWARD,"Forward",8,120,72,48);
         TextView label=text("MOUSE",14,true);label.setGravity(Gravity.CENTER);label.setTextColor(BlackIceTheme.MUTED);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(176),dp(48));lp.leftMargin=dp(108);lp.topMargin=dp(208);diagram.addView(label,lp);
         scroll.addView(diagram,new ViewGroup.LayoutParams(dp(320),dp(288)));bank.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
         TextView note=text("Select a button or wheel direction to see and change its command. Back and Forward work when your mouse driver exposes them to Android.",13,false);note.setTextColor(BlackIceTheme.MUTED);note.setPadding(dp(4),dp(8),dp(4),dp(8));bank.addView(note);
     }
-    private void mouseCap(FrameLayout into,int code,String label,int x,int y,int width,int height){String token=InputBindings.mouse(code,0);TextView view=action(label,()->select(token));inputs.put(view,token);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(width),dp(height));p.leftMargin=dp(x);p.topMargin=dp(y);into.addView(view,p);}
+    private void mouseCap(FrameLayout into,int code,String label,int x,int y,int width,int height){String token=InputBindings.mouse(code,0);TextView view=action(label,()->select(token));view.setPadding(dp(4),dp(6),dp(4),dp(6));inputs.put(view,token);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(width),dp(height));p.leftMargin=dp(x);p.topMargin=dp(y);into.addView(view,p);}
     private void commands(){
         EditText search=new EditText(a);search.setTextSize(14);search.setSingleLine(true);search.setHint("Search commands or mappings");search.setContentDescription("Search commands or mappings");search.setTextColor(BlackIceTheme.TEXT);search.setHintTextColor(BlackIceTheme.MUTED);search.setText(commandSearch);search.setMinHeight(dp(48));bank.addView(search);
         LinearLayout rows=column();bank.addView(rows);Runnable render=()->{

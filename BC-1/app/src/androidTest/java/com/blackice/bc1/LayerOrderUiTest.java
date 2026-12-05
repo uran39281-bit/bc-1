@@ -34,6 +34,14 @@ public class LayerOrderUiTest {
         List<String> names = new ArrayList<>(); for (EditProject.Overlay o : p.overlays) names.add(o.name); return names;
     }
 
+    private static void assertLayerToolsOpen(EditorActivity a, String after) {
+        String message = "Layer Tools must remain open after " + after;
+        assertTrue(message, a.panels.showing());
+        assertEquals(message, LayerToolsPanel.TITLE, a.panels.title());
+        assertNotNull(message + " with Move Layer Up available", WorkspaceV2Test.described(a.inspector, "Move Layer Up"));
+        assertNotNull(message + " with Move Layer Down available", WorkspaceV2Test.described(a.inspector, "Move Layer Down"));
+    }
+
     @Test public void buttonsKeepLayerIdentityAndCreateOneUndoStepWithPersistentOrder() throws Exception {
         String size = h.override(h.shell("wm size")), density = h.override(h.shell("wm density"));
         try {
@@ -46,6 +54,7 @@ public class LayerOrderUiTest {
                     View down = WorkspaceV2Test.described(a.inspector, "Move Layer Down");
                     assertNotNull(up); assertTrue(up.isEnabled()); assertNotNull(down); assertFalse(down.isEnabled());
                     int history = a.undo.size(); long revision = a.editRevision; up.performClick();
+                    assertLayerToolsOpen(a, "moving the selected layer");
                     assertEquals(List.of("Shape 2", "Shape 1", "Shape 3"), order(a.project));
                     assertEquals(selected, a.overlay().id); assertEquals(history + 1, a.undo.size());
                     assertEquals("Preview graph invalidated immediately", revision + 1, a.editRevision);
@@ -53,11 +62,14 @@ public class LayerOrderUiTest {
                     assertEquals(1, a.overlay().motion.curves.get(Motion.OPACITY).size());
                     try { assertEquals(order(a.project), order(ProjectStore.decode(ProjectStore.encode(a.project)))); }
                     catch (Exception e) { throw new AssertionError(e); }
-                    a.undo(false); assertEquals(List.of("Shape 1", "Shape 2", "Shape 3"), order(a.project));
+                    a.undo(false); assertLayerToolsOpen(a, "Undo");
+                    assertEquals(List.of("Shape 1", "Shape 2", "Shape 3"), order(a.project));
                     assertEquals("Undo retains the same selected shape", selected, a.overlay().id);
-                    a.undo(true); assertEquals(List.of("Shape 2", "Shape 1", "Shape 3"), order(a.project));
+                    a.undo(true); assertLayerToolsOpen(a, "Redo");
+                    assertEquals(List.of("Shape 2", "Shape 1", "Shape 3"), order(a.project));
                     assertEquals(selected, a.overlay().id);
                     a.project.overlays.get(2).locked = true; a.renderInspector();
+                    assertLayerToolsOpen(a, "locking the destination layer");
                     assertFalse("Locked destination disables the action", WorkspaceV2Test.described(a.inspector, "Move Layer Up").isEnabled());
                 });
                 h.capture("v160-layer-order-controls");
