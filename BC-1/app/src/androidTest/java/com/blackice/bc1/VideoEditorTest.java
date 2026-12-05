@@ -12,6 +12,7 @@ import androidx.media3.transformer.*;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.blackice.bc1.core.ExportEngine;
 import com.blackice.bc1.editor.*;
 import java.io.*;
 import java.util.concurrent.*;
@@ -91,19 +92,40 @@ public class VideoEditorTest {
         File file=serviceExport(project(0),true);assertFalse(file.exists());
     }
     @Test public void missingMediaRecordsRedactedCauseAndNextExportRecovers() throws Exception {
-        EditProject broken=project(0);
-        broken.clips.get(0).uri=Uri.fromFile(new File(context.getCacheDir(),"private-missing-video.mp4")).toString();
-        serviceExport(broken,false,true);
         android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
-        String report=prefs.getString(ExportService.LAST_FAILURE,"");
-        assertTrue(report.contains("ExportException"));assertTrue(report.contains("Stage: encoding"));
-        assertFalse(report.contains("private-missing-video"));assertFalse(report.contains("file://"));
-        File[] leftovers=context.getCacheDir().listFiles((d,n)->n.startsWith("bc1-export-")&&n.endsWith(".mp4"));
-        assertNotNull(leftovers);assertEquals("Failed temporary export removed",0,leftovers.length);
-        File recovered=serviceExport(project(0),false);
-        assertEquals("Success preserves last failure for support",report,prefs.getString(ExportService.LAST_FAILURE,""));
-        File qa=new File(context.getFilesDir(),"qa");qa.mkdirs();
-        java.nio.file.Files.copy(recovered.toPath(),new File(qa,"recovery-1080p.mp4").toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);recovered.delete();
+        String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
+        try{
+            for(ExportEngine engine:new ExportEngine[]{ExportEngine.BC_CORE,ExportEngine.MEDIA3}){
+                // Exercise the missing preference/default route, then a deliberate compatibility choice.
+                android.content.SharedPreferences.Editor setup=prefs.edit().remove(ExportService.LAST_FAILURE);
+                if(engine==ExportEngine.BC_CORE)setup.remove(ExportEngine.PREF_KEY);else setup.putString(ExportEngine.PREF_KEY,engine.name());
+                assertTrue(setup.commit());assertEquals(engine,ExportEngine.resolve(prefs.getString(ExportEngine.PREF_KEY,null),context.getPackageName()));
+                EditProject broken=project(0);File missing=new File(context.getCacheDir(),"private-missing-video.mp4");assertFalse(missing.exists());
+                broken.clips.get(0).uri=Uri.fromFile(missing).toString();serviceExport(broken,false,true);
+                String report=prefs.getString(ExportService.LAST_FAILURE,"");
+                assertTrue(report,report.contains("Stage: encoding"));
+                if(engine==ExportEngine.BC_CORE){
+                    assertTrue("ICE retains the extractor's IOException: "+report,report.contains("\nCauses:\n- java.io.IOException"));
+                    assertTrue(report,report.contains("\nMedia3 error code: n/a\n"));assertFalse(report.contains("ExportException"));
+                }else{
+                    assertTrue(report,report.contains("\nCauses:\n- androidx.media3.transformer.ExportException"));
+                    assertTrue("Media3 retains the missing-file cause: "+report,report.contains("\n- java.io.FileNotFoundException"));
+                }
+                assertFalse(report.contains("private-missing-video"));assertFalse(report.contains("file://"));
+                File[] leftovers=context.getCacheDir().listFiles((d,n)->n.startsWith("bc1-export-")&&n.endsWith(".mp4"));
+                assertNotNull(leftovers);assertEquals("Failed temporary export removed",0,leftovers.length);
+                File recovered=serviceExport(project(0),false);
+                try{
+                    assertEquals("Success preserves last failure for support",report,prefs.getString(ExportService.LAST_FAILURE,""));
+                    File qa=new File(context.getFilesDir(),"qa");qa.mkdirs();
+                    java.nio.file.Files.copy(recovered.toPath(),new File(qa,engine==ExportEngine.BC_CORE?"recovery-1080p.mp4":"recovery-media3-1080p.mp4").toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }finally{recovered.delete();}
+            }
+        }finally{
+            android.content.SharedPreferences.Editor restore=prefs.edit();
+            if(previousEngine==null)restore.remove(ExportEngine.PREF_KEY);else restore.putString(ExportEngine.PREF_KEY,previousEngine);
+            assertTrue("Engine preference restored",restore.commit());
+        }
     }
     @Test public void videoEffectsAndTimedImageOverlayReachTheExport() throws Exception {
         EditProject p=project(-1);p.clips.get(0).effect=4;p.clips.get(0).intensity=1;p.clips.get(1).opacity=0;
