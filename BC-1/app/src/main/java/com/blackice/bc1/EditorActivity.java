@@ -522,7 +522,20 @@ public final class EditorActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar slider){scrubbing=false;seek(slider.getProgress()*project.durationMs()/1000);}
             });transport.addView(previewScrubber,new LinearLayout.LayoutParams(-1,dp(26)));
         }
-        if(wideLayout){HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));}
+        if(wideLayout){
+            HorizontalScrollView strip=new HorizontalScrollView(this){
+                @Override protected void measureChildWithMargins(View child,int widthSpec,int widthUsed,int heightSpec,int heightUsed){
+                    // The scroller normally passes UNSPECIFIED width, even for MATCH_PARENT children.
+                    // Give the weighted time/control slots the actual viewport instead of intrinsic text width.
+                    // Keep the existing scroll fallback only when the pane is narrower than 360 dp.
+                    ViewGroup.MarginLayoutParams lp=(ViewGroup.MarginLayoutParams)child.getLayoutParams();
+                    int width=Math.max(dp(360),View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()-lp.leftMargin-lp.rightMargin-widthUsed);
+                    int childHeightSpec=getChildMeasureSpec(heightSpec,getPaddingTop()+getPaddingBottom()+lp.topMargin+lp.bottomMargin+heightUsed,lp.height);
+                    child.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),childHeightSpec);
+                }
+            };
+            strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));
+        }
         else transport.addView(controls);return transport;
     }
     TextView transportIcon(String icon,String description,View.OnClickListener l){TextView b=compactButton("",description,l);b.setBackground(null);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setMinWidth(dp(44));b.setMinHeight(dp(44));return b;}

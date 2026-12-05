@@ -5,14 +5,33 @@ import os
 import pathlib
 import re
 
+
+def verified_certificate_sha256(signature):
+    """Read pinned apksigner --verbose --print-certs output after verification succeeds."""
+    lines = signature.splitlines()
+    if lines.count("Verifies") != 1 or "DOES NOT VERIFY" in lines:
+        raise ValueError("Expected successful verbose apksigner verification")
+    counts = [line for line in lines if line.startswith("Number of signers:")]
+    if counts != ["Number of signers: 1"]:
+        raise ValueError(f"Expected exactly one APK signer; received {counts!r}")
+    # Keep the ordinary AOSP signer format strict. Public-key and source-stamp
+    # digests are not APK certificate identities; rotated/multiple signers fail closed.
+    certificates = [line for line in lines if line.startswith("Signer ")
+                    and " certificate SHA-256 digest:" in line]
+    match = re.fullmatch(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})",
+                         certificates[0]) if len(certificates) == 1 else None
+    if match is None:
+        raise ValueError(f"Expected one signer #1 SHA-256 certificate; received {certificates!r}")
+    return match.group(1)
+
+
 output = pathlib.Path("publish")
 apk = output / "BLACK-ICE-v1.6.0-Test-build51.apk"
 metadata = (output / "APK-METADATA.txt").read_text()
 assert re.search(r"^package: name='com\.blackice\.bc1\.candidate' versionCode='51' versionName='1\.6\.0'\s", metadata)
 assert "application-label:'BLACK ICE'" in metadata
 signature = (output / "SIGNATURE.txt").read_text()
-certificates = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]+)$", signature, re.M)
-assert len(certificates) == 1
+certificate_sha256 = verified_certificate_sha256(signature)
 build = json.loads(pathlib.Path("qualification/build/qualification.json").read_text())
 assert build["tests"] > 0 and build["failures"] == build["errors"] == build["lint_errors"] == 0
 device = pathlib.Path("qualification/device/instrumentation.txt").read_text()
@@ -29,7 +48,7 @@ record = {
     "version": "1.6.0", "version_code": 51, "package": "com.blackice.bc1.candidate",
     "source_commit": os.environ["SOURCE_SHA"], "workflow_run": int(os.environ["RUN_ID"]),
     "workflow_url": f"https://github.com/{os.environ['SOURCE_REPO']}/actions/runs/{os.environ['RUN_ID']}",
-    "apk_sha256": digest, "certificate_sha256": certificates[0], "jvm": build,
+    "apk_sha256": digest, "certificate_sha256": certificate_sha256, "jvm": build,
     "android_tests": int(passed[0]), "android_package_under_test": "com.blackice.bc1.preview",
     "candidate_installed_in_emulator": False, "physical_device_tested": False,
     "screenshots": required_screenshots, "retained_preview_upgrade": False,
@@ -59,6 +78,6 @@ Shape reordering retains the existing text/shape/image overlay stack. Video/main
 
 APK SHA-256: `{digest}`
 
-Certificate SHA-256: `{certificates[0]}`
+Certificate SHA-256: `{certificate_sha256}`
 """)
 print(json.dumps(record, indent=2))

@@ -163,6 +163,13 @@ jobs:
         with:
           name: BC-1-GPU-test-reports
           path: qualification/device
+      - name: Install pinned APK verification tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$bc1_sdkmanager" --install "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
       - name: Prepare verified isolated download
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -171,7 +178,7 @@ jobs:
         run: |
           mkdir -p publish/screenshots
           cp candidate/app-debug.apk publish/BLACK-ICE-v1.6.0-Test-build51.apk
-          bc1_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
           "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.6.0-Test-build51.apk > publish/SIGNATURE.txt
           "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.6.0-Test-build51.apk > publish/APK-METADATA.txt
           "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.6.0-Test-build51.apk
@@ -180,6 +187,14 @@ jobs:
           for bc1_shot in qualification/device/qa/v160-*.png; do
             [ ! -f "$bc1_shot" ] || cp "$bc1_shot" publish/screenshots/
           done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-v1.6.0-package-verification
+          path: |
+            publish/SIGNATURE.txt
+            publish/APK-METADATA.txt
+            publish/release.json
       - name: Publish versioned test APK after all qualification gates
         env:
           GH_TOKEN: ${{ github.token }}

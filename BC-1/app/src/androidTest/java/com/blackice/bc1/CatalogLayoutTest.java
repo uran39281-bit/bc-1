@@ -81,7 +81,7 @@ public final class CatalogLayoutTest {
                         BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
                     awaitFixtureFrame(scene);
-                    scene.onActivity(a->{if(a.wideLayout)auditTransportTime(a);});
+                    scene.onActivity(a->{auditFullscreenControl(a,config[0]);if(a.wideLayout)auditTransportTime(a);});
                     h.capture("v160-catalog-"+config[0]);
                     scene.onActivity(a->{
                         EffectCardGrid grid=grids(a.getWindow().getDecorView()).get(0);View card=grid.getChildAt(0);assertTrue("The complete card is actionable",card.isClickable()&&card.isEnabled());
@@ -95,6 +95,25 @@ public final class CatalogLayoutTest {
         }finally{
             h.shell("wm size "+size);h.shell("wm density "+density);
             h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
+        }
+    }
+
+    private static void auditFullscreenControl(EditorActivity a,String configuration){
+        View fullscreen=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Fullscreen preview");
+        assertNotNull(configuration+": fullscreen control is present",fullscreen);
+        assertTrue(configuration+": fullscreen action remains available",fullscreen.isEnabled()&&fullscreen.hasOnClickListeners());
+        int[] location=new int[2];fullscreen.getLocationOnScreen(location);
+        Rect entire=new Rect(location[0],location[1],location[0]+fullscreen.getWidth(),location[1]+fullscreen.getHeight());
+        Rect visible=new Rect();assertTrue(configuration+": fullscreen control is visible",fullscreen.getGlobalVisibleRect(visible));
+        assertEquals(configuration+": the entire fullscreen control is visible",entire,visible);
+        View pane=a.wideLayout?(View)a.monitor.getParent():a.monitor;
+        Rect paneBounds=new Rect();assertTrue(pane.getGlobalVisibleRect(paneBounds));
+        assertTrue(configuration+": fullscreen control stays inside the preview pane",paneBounds.contains(entire));
+        if(a.wideLayout){
+            View row=(View)a.time.getParent();Rect rowBounds=new Rect();assertTrue(row.getGlobalVisibleRect(rowBounds));
+            assertTrue(configuration+": fullscreen control stays inside the transport row",rowBounds.contains(entire));
+            assertEquals("Transport time slot retains its height",a.dp(48),a.time.getHeight());
+            assertEquals("Fullscreen slot retains its height",a.dp(48),((View)fullscreen.getParent()).getHeight());
         }
     }
 
