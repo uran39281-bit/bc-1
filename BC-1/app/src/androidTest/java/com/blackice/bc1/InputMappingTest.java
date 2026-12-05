@@ -27,6 +27,10 @@ public final class InputMappingTest {
         MotionEvent.PointerCoords point=new MotionEvent.PointerCoords();point.x=location[0]+visible.centerX();point.y=location[1]+visible.centerY();point.pressure=1;point.setAxisValue(MotionEvent.AXIS_VSCROLL,wheel);
         long now=SystemClock.uptimeMillis();return MotionEvent.obtain(now,now,action,1,new MotionEvent.PointerProperties[]{pointer},new MotionEvent.PointerCoords[]{point},modifiers,buttons,1,1,0,0,InputDevice.SOURCE_MOUSE,0);
     }
+    private static void mouseClick(EditorActivity a,int button){
+        MotionEvent press=mouse(a,MotionEvent.ACTION_DOWN,button,0,0);try{assertTrue("Mapped button press is consumed",a.dispatchTouchEvent(press));}finally{press.recycle();}
+        MotionEvent release=mouse(a,MotionEvent.ACTION_UP,0,0,0);try{assertTrue("Mapped button release must not trigger native clicking",a.dispatchTouchEvent(release));}finally{release.recycle();}
+    }
     @Test public void customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();Context context=h.inst.getTargetContext();fixture(context);
         try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
@@ -35,6 +39,9 @@ public final class InputMappingTest {
                 Shortcuts.assignControl(a,Shortcuts.Command.MARKER,InputBindings.key(KeyEvent.KEYCODE_K,Shortcuts.CTRL|Shortcuts.ALT),()->{});
                 Shortcuts.assignControl(a,Shortcuts.Command.MARKER,InputBindings.mouse(InputBindings.MIDDLE,0),()->{});
                 Shortcuts.assignControl(a,Shortcuts.Command.NEXT,InputBindings.mouse(InputBindings.WHEEL_UP,0),()->{});
+                Shortcuts.assignControl(a,Shortcuts.Command.NEXT,InputBindings.mouse(InputBindings.PRIMARY,0),()->{});
+                Shortcuts.assignControl(a,Shortcuts.Command.PREVIOUS,InputBindings.mouse(InputBindings.SECONDARY,0),()->{});
+                Shortcuts.assignControl(a,Shortcuts.Command.PREVIOUS,InputBindings.mouse(InputBindings.WHEEL_DOWN,0),()->{});
                 assertTrue("Default key remains an alias",InputBindings.contains(Shortcuts.binding(a,Shortcuts.Command.MARKER),Shortcuts.defaultBinding(Shortcuts.Command.MARKER)));
                 a.timeline.requestFocus();a.seek(333);
                 assertTrue(a.dispatchKeyEvent(key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_K,0,Shortcuts.CTRL|Shortcuts.ALT)));
@@ -52,12 +59,16 @@ public final class InputMappingTest {
                 a.seek(0);EditText wheelSearch=new EditText(a);a.inspector.addView(wheelSearch);wheelSearch.requestFocus();assertSame(wheelSearch,a.getCurrentFocus());for(int i=0;i<4;i++){MotionEvent wheel=mouse(a,MotionEvent.ACTION_SCROLL,0,0,.25f);try{assertTrue("Wheel mapping uses pointer target, not stale text focus",a.dispatchGenericMotionEvent(wheel));}finally{wheel.recycle();}}
                 assertEquals("High resolution wheel accumulates to one frame",Math.round(1000d/a.project.frameRate),a.project.playheadMs);
                 assertTrue(a.timeline.hasFocus());a.inspector.removeView(wheelSearch);
+                mouseClick(a,MotionEvent.BUTTON_PRIMARY);assertEquals("Mapped left click advances exactly one frame",Math.round(2000d/a.project.frameRate),a.project.playheadMs);
+                mouseClick(a,MotionEvent.BUTTON_SECONDARY);assertEquals("Mapped right click goes back one frame",Math.round(1000d/a.project.frameRate),a.project.playheadMs);
+                MotionEvent wheelDown=mouse(a,MotionEvent.ACTION_SCROLL,0,0,-1);try{assertTrue(a.dispatchGenericMotionEvent(wheelDown));}finally{wheelDown.recycle();}
+                assertEquals("Mapped wheel down goes back one frame",0,a.project.playheadMs);
                 Shortcuts.resetInput(a,InputBindings.mouse(InputBindings.MIDDLE,0));assertNull(Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));
                 assertNotNull("Reset of one mouse input keeps other bindings",Shortcuts.resolve(a,InputBindings.key(KeyEvent.KEYCODE_K,Shortcuts.CTRL|Shortcuts.ALT)));
                 a.saveNow();
             });
             scenario.recreate();h.waitLoaded(scenario);
-            scenario.onActivity(a->{assertEquals(Shortcuts.Command.MARKER,Shortcuts.resolve(a,key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_K,0,Shortcuts.CTRL|Shortcuts.ALT)));assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.WHEEL_UP,0)));assertNull(Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertEquals(2,a.project.landmarks.size());});
+            scenario.onActivity(a->{assertEquals(Shortcuts.Command.MARKER,Shortcuts.resolve(a,key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_K,0,Shortcuts.CTRL|Shortcuts.ALT)));assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.WHEEL_UP,0)));assertEquals(Shortcuts.Command.PREVIOUS,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.WHEEL_DOWN,0)));assertNull(Shortcuts.resolve(a,InputBindings.mouse(InputBindings.MIDDLE,0)));assertEquals(2,a.project.landmarks.size());});
         }finally{Shortcuts.prefs(context).edit().clear().commit();}
     }
     @Test public void completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows()throws Exception{

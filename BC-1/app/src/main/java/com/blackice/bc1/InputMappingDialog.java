@@ -108,8 +108,9 @@ final class InputMappingDialog {
         EditText search=new EditText(a);search.setTextSize(14);search.setSingleLine(true);search.setHint("Search commands or mappings");search.setContentDescription("Search commands or mappings");search.setTextColor(BlackIceTheme.TEXT);search.setHintTextColor(BlackIceTheme.MUTED);search.setText(commandSearch);search.setMinHeight(dp(48));bank.addView(search);
         LinearLayout rows=column();bank.addView(rows);Runnable render=()->{
             rows.removeAllViews();String query=commandSearch.toLowerCase(Locale.ROOT).trim();
+            Map<String,String> bindings=Shortcuts.bindings(a);
             for(Shortcuts.Command command:Shortcuts.Command.values()){
-                String caption=command.title+"\n"+Shortcuts.label(Shortcuts.binding(a,command))+" · "+Shortcuts.category(command);if(!caption.toLowerCase(Locale.ROOT).contains(query))continue;
+                String caption=command.title+"\n"+Shortcuts.label(bindings.get(command.name()))+" · "+Shortcuts.category(command);if(!caption.toLowerCase(Locale.ROOT).contains(query))continue;
                 TextView item=action(caption,()->Shortcuts.edit(a,command,this::renderBank));item.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);item.setPadding(dp(10),dp(8),dp(10),dp(8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(4);rows.addView(item,p);
             }
             if(rows.getChildCount()==0)rows.addView(text("No matching commands",13,false));
@@ -119,7 +120,7 @@ final class InputMappingDialog {
     private boolean reserved(){return !InputBindings.isMouse(selected)&&Shortcuts.reserved(InputBindings.code(selected),activeModifiers);}
     void refresh(){
         Map<String,Shortcuts.Command> owners=Shortcuts.owners(a);Shortcuts.Command selectedCommand=owners.get(selected);boolean reserved=reserved();
-        selectedLabel.setText(Shortcuts.label(selected)+"\n"+(reserved?"Reserved by Android / DeX":selectedCommand==null?InputBindings.isMouse(selected)?"Unassigned · normal pointer behavior":"Unassigned":selectedCommand.title));
+        selectedLabel.setText(a.getString(R.string.input_mapping_selection,Shortcuts.label(selected),reserved?"Reserved by Android / DeX":selectedCommand==null?InputBindings.isMouse(selected)?"Unassigned · normal pointer behavior":"Unassigned":selectedCommand.title));
         assignButton.setEnabled(!reserved);resetButton.setEnabled(!reserved);assignButton.setAlpha(reserved?.45f:1);resetButton.setAlpha(reserved?.45f:1);
         for(int i=0;i<tabs.size();i++){TextView item=tabs.get(i);item.setSelected(tab==i);item.setTextColor(BlackIceTheme.ACCENT);item.setBackground(BlackIceTheme.tab(a.getResources().getDisplayMetrics().density,tab==i));}
         for(Map.Entry<View,Integer> entry:modifiers.entrySet()){TextView item=(TextView)entry.getKey();boolean on=(activeModifiers&entry.getValue())!=0;item.setSelected(on);item.setBackground(surface(on,on));item.setTextColor(on?BlackIceTheme.ON_ACCENT:BlackIceTheme.TEXT);}

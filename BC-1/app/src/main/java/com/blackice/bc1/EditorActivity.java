@@ -1039,7 +1039,7 @@ public final class EditorActivity extends Activity {
         LinearLayout f=form();EditText in=field(f,"Loop start (seconds)",seconds(start)),out=field(f,"Loop end (seconds)",seconds(end));f.addView(note("Playback repeats this range in the preview. Export is unaffected."));
         dialog("Loop range",f,()->{long a=parseMs(in.getText().toString().trim()),b=parseMs(out.getText().toString().trim());edit("Loop range set",()->{project.loopInMs=a;project.loopOutMs=b;});},null);
     }
-    void openAppSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null)));}catch(ActivityNotFoundException e){tell("Open Android Settings → Apps → Black Ice to manage media access.");}}
+    void openAppSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null)));}catch(ActivityNotFoundException e){tell("Open Android Settings → Apps → BLACK ICE to manage media access.");}}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==MEDIA_ACCESS){addDrawer.refresh();renderInspector();}}
     /** Replaces media, keeping timing, transforms, effects and animation; explains source-length conflicts. */
     void replaceMedia(Uri uri){

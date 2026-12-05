@@ -38,6 +38,18 @@ final class InputBindings {
     static String append(String value,String token){List<String> all=tokens(value);for(String entry:tokens(token))if(!all.contains(entry))all.add(entry);return String.join(",",all);}
     static String remove(String value,String removed){List<String> all=tokens(value);all.removeAll(tokens(removed));return String.join(",",all);}
 
+    /** New defaults cannot claim an input already customized in an older app version. */
+    static Map<String,String> withDefaults(Map<String,String> defaults,Map<String,String> customized){
+        LinkedHashSet<String> claimed=new LinkedHashSet<>();
+        for(String command:defaults.keySet())if(customized.containsKey(command))claimed.addAll(tokens(customized.get(command)));
+        Map<String,String> effective=new LinkedHashMap<>();
+        for(Map.Entry<String,String> entry:defaults.entrySet()){
+            if(customized.containsKey(entry.getKey()))effective.put(entry.getKey(),clean(customized.get(entry.getKey())));
+            else{List<String> available=tokens(entry.getValue());available.removeAll(claimed);effective.put(entry.getKey(),String.join(",",available));}
+        }
+        return effective;
+    }
+
     static List<String> conflicts(Map<String,String> bindings,String target,String wanted){
         List<String> result=new ArrayList<>(),inputs=tokens(wanted);
         for(Map.Entry<String,String> entry:bindings.entrySet())if(!entry.getKey().equals(target)){

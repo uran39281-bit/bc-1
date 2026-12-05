@@ -18,11 +18,12 @@ final class Shortcuts {
     }
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("keyboard-shortcuts",0);}
     static String defaultBinding(Command c){String s=InputBindings.key(c.key,c.mod);if(c==Command.REDO)s+=","+InputBindings.key(KeyEvent.KEYCODE_Y,CTRL);if(c==Command.DELETE)s+=","+InputBindings.key(KeyEvent.KEYCODE_DEL,0);return s;}
-    static String binding(Context context,Command c){
-        try{return InputBindings.clean(prefs(context).getString(c.name(),defaultBinding(c)));}
-        catch(ClassCastException invalid){return defaultBinding(c);}
+    static String binding(Context context,Command c){return bindings(context).get(c.name());}
+    static Map<String,String> bindings(Context context){
+        Map<String,?> stored=prefs(context).getAll();Map<String,String> customized=new LinkedHashMap<>();
+        for(Command command:Command.values()){Object value=stored.get(command.name());if(value instanceof String)customized.put(command.name(),(String)value);}
+        return InputBindings.withDefaults(defaults(),customized);
     }
-    static Map<String,String> bindings(Context context){Map<String,String> map=new LinkedHashMap<>();for(Command c:Command.values())map.put(c.name(),binding(context,c));return map;}
     static Map<String,String> defaults(){Map<String,String> map=new LinkedHashMap<>();for(Command c:Command.values())map.put(c.name(),defaultBinding(c));return map;}
     static void save(Context context,Map<String,String> values){SharedPreferences.Editor editor=prefs(context).edit();for(Map.Entry<String,String> entry:values.entrySet())editor.putString(entry.getKey(),entry.getValue());editor.apply();}
     static String mouseLabel(int code){switch(code){case InputBindings.PRIMARY:return "Left mouse button";case InputBindings.SECONDARY:return "Right mouse button";case InputBindings.MIDDLE:return "Middle mouse button";case InputBindings.WHEEL_UP:return "Wheel up";case InputBindings.WHEEL_DOWN:return "Wheel down";case InputBindings.BACK:return "Mouse back button";case InputBindings.FORWARD:return "Mouse forward button";default:return "Mouse input";}}
@@ -37,8 +38,8 @@ final class Shortcuts {
     static String keyLabel(int code){switch(code){case KeyEvent.KEYCODE_DEL:return "Backspace";case KeyEvent.KEYCODE_FORWARD_DEL:return "Delete";case KeyEvent.KEYCODE_MOVE_HOME:return "Home";case KeyEvent.KEYCODE_MOVE_END:return "End";case KeyEvent.KEYCODE_DPAD_LEFT:return "Left";case KeyEvent.KEYCODE_DPAD_RIGHT:return "Right";case KeyEvent.KEYCODE_DPAD_UP:return "Up";case KeyEvent.KEYCODE_DPAD_DOWN:return "Down";default:return KeyEvent.keyCodeToString(code).replace("KEYCODE_","").replace('_',' ');}}
     static int modifiers(KeyEvent e){return modifiers(e.getMetaState());}
     static int modifiers(int meta){return KeyEvent.normalizeMetaState(meta)&(CTRL|SHIFT|ALT|KeyEvent.META_META_ON);}
-    static Map<String,Command> owners(Context context){Map<String,Command> owners=new LinkedHashMap<>();for(Command c:Command.values())for(String token:InputBindings.tokens(binding(context,c)))if(!owners.containsKey(token))owners.put(token,c);return owners;}
-    static Command resolve(Context context,String token){for(Command c:Command.values())if(InputBindings.contains(binding(context,c),token))return c;return null;}
+    static Map<String,Command> owners(Context context){Map<String,String> bindings=bindings(context);Map<String,Command> owners=new LinkedHashMap<>();for(Command c:Command.values())for(String token:InputBindings.tokens(bindings.get(c.name())))if(!owners.containsKey(token))owners.put(token,c);return owners;}
+    static Command resolve(Context context,String token){Map<String,String> bindings=bindings(context);for(Command c:Command.values())if(InputBindings.contains(bindings.get(c.name()),token))return c;return null;}
     static Command resolve(Context context,KeyEvent e){return resolve(context,InputBindings.key(e.getKeyCode(),modifiers(e)));}
     static boolean reserved(int key,int mod){
         if(KeyEvent.isModifierKey(key)||(mod&KeyEvent.META_META_ON)!=0)return true;

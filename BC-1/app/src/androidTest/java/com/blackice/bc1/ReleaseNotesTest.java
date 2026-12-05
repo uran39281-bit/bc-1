@@ -58,6 +58,8 @@ public class ReleaseNotesTest {
         assertTrue(ReleaseNotes.needsAcknowledgement(context));
         try (ActivityScenario<HomeActivity> scenario = ActivityScenario.launch(HomeActivity.class)) {
             awaitNotes(scenario);
+            inst.waitForIdleSync();
+            new WorkspaceV2Test().capture("v160-patch-notes");
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
                 assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "ICE Lite by default"));

@@ -27,6 +27,19 @@ public final class InputBindingsTest {
         assertEquals("m4:0,40:4098,62:0",reset.get("PLAY"));assertEquals("54:4096,m32:1",reset.get("UNDO"));
         assertEquals("40:4098,62:0",InputBindings.resetInput(reset,defaults,"m4:0").get("PLAY"));
     }
+    @Test public void legacyPageKeyCustomizationsKeepOwnershipWhenLayerDefaultsAreIntroduced(){
+        String up=InputBindings.key(KeyEvent.KEYCODE_PAGE_UP,InputBindings.CTRL),down=InputBindings.key(KeyEvent.KEYCODE_PAGE_DOWN,InputBindings.CTRL);
+        Map<String,String> defaults=new LinkedHashMap<>();defaults.put("PLAY","62:0");defaults.put("SAVE","47:4096");defaults.put("UNDO","54:4096");defaults.put("MOVE_LAYER_UP",up);defaults.put("MOVE_LAYER_DOWN",down);
+        Map<String,String> legacy=new LinkedHashMap<>();legacy.put("PLAY",up+",m4:0");legacy.put("SAVE",down);
+        Map<String,String> upgraded=InputBindings.withDefaults(defaults,legacy);
+        assertEquals(up+",m4:0",upgraded.get("PLAY"));assertEquals(down,upgraded.get("SAVE"));
+        assertEquals("A new default must not display a duplicate assignment", "",upgraded.get("MOVE_LAYER_UP"));assertEquals("",upgraded.get("MOVE_LAYER_DOWN"));
+        assertEquals("Unrelated defaults stay available","54:4096",upgraded.get("UNDO"));
+        assertFalse("Reading migrated defaults does not modify saved preferences",legacy.containsKey("MOVE_LAYER_UP"));
+        Map<String,String> reset=InputBindings.resetInput(upgraded,defaults,up);
+        assertEquals("An explicit per-input reset restores the declared default",up,reset.get("MOVE_LAYER_UP"));assertEquals("m4:0",reset.get("PLAY"));assertEquals(down,reset.get("SAVE"));
+        assertEquals(up,InputBindings.withDefaults(defaults,Collections.emptyMap()).get("MOVE_LAYER_UP"));
+    }
     @Test public void keyboardHasAll104UniquePhysicalKeysIncludingNumericAndNavigationBanks(){
         List<InputKeyLayout.Key> keys=InputKeyLayout.standard();Set<Integer> codes=new HashSet<>();for(InputKeyLayout.Key key:keys){assertTrue("Duplicate key "+key.title,codes.add(key.code));assertTrue(key.width>=1);assertTrue(key.height>=1);}
         assertEquals(104,keys.size());

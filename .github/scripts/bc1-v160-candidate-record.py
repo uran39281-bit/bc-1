@@ -19,14 +19,20 @@ device = pathlib.Path("qualification/device/instrumentation.txt").read_text()
 passed = re.findall(r"^OK \(([0-9]+) tests?\)", device, re.M)
 assert len(passed) == 1 and int(passed[0]) > 0
 assert not re.search(r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed", device)
+screenshots = pathlib.Path("qualification/device/qa")
+required_screenshots = ["v160-catalog-" + size + ".png" for size in ["phone", "phone-large-text", "landscape", "tablet", "desktop", "compact-desktop"]]
+required_screenshots += ["v160-input-" + size + "-" + control + ".png" for size in ["phone", "wide"] for control in ["keyboard", "mouse"]]
+required_screenshots += ["v160-patch-notes.png", "v160-layer-order-controls.png", "v160-phone-layer-order.png", "v160-wide-layer-order.png"]
+assert all((screenshots / name).is_file() for name in required_screenshots), "Required actual-app screenshots are missing"
 digest = hashlib.file_digest(apk.open("rb"), "sha256").hexdigest()
 record = {
     "version": "1.6.0", "version_code": 51, "package": "com.blackice.bc1.candidate",
     "source_commit": os.environ["SOURCE_SHA"], "workflow_run": int(os.environ["RUN_ID"]),
     "workflow_url": f"https://github.com/{os.environ['SOURCE_REPO']}/actions/runs/{os.environ['RUN_ID']}",
     "apk_sha256": digest, "certificate_sha256": certificates[0], "jvm": build,
-    "android_tests": int(passed[0]), "physical_device_tested": False,
-    "retained_preview_upgrade": False,
+    "android_tests": int(passed[0]), "android_package_under_test": "com.blackice.bc1.preview",
+    "candidate_installed_in_emulator": False, "physical_device_tested": False,
+    "screenshots": required_screenshots, "retained_preview_upgrade": False,
 }
 (output / "release.json").write_text(json.dumps(record, indent=2) + "\n")
 (output / "SHA256SUMS.txt").write_text(f"{digest}  {apk.name}\n")
@@ -37,7 +43,7 @@ record = {
 - Source commit: `{record['source_commit']}`
 - [Exact successful workflow]({record['workflow_url']})
 - JVM tests: {build['tests']}; failures: {build['failures']}; errors: {build['errors']}; skipped: {build['skipped']}.
-- Android API 35 emulator tests: {record['android_tests']}.
+- Android API 35 emulator tests: {record['android_tests']} against the same-source Preview package. The isolated candidate is assembled separately; it has not itself been installed in the emulator.
 - Android lint: {build['lint_errors']} errors, {build['lint_warnings']} warnings.
 - The existing independent FFmpeg/FFprobe export checks passed in the device job.
 - APK package/version/label, signature and 16 KiB ZIP alignment were verified before publication.

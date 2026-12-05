@@ -3,7 +3,7 @@ on:
   # Builds and tests the app whenever its source, this workflow or its scripts change; never for APK-only commits.
   push:
     branches-ignore: ['qa-screenshots/**', 'test-apk/**']
-    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh']
+    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py']
   workflow_dispatch:
 permissions:
   contents: read
