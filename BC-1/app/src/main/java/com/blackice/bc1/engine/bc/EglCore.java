@@ -20,6 +20,7 @@ final class EglCore implements AutoCloseable {
     static EglCore offscreen() { return new EglCore(); }
 
     private EglCore() {
+        try {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         if (display == EGL14.EGL_NO_DISPLAY) throw new IllegalStateException("No EGL display");
         int[] version = new int[2];
@@ -40,6 +41,11 @@ final class EglCore implements AutoCloseable {
         surface = EGL14.eglCreatePbufferSurface(display, configs[0], new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
         check("eglCreatePbufferSurface");
         if (!EGL14.eglMakeCurrent(display, surface, surface, context)) throw new IllegalStateException("eglMakeCurrent failed");
+        } catch (RuntimeException failure) {
+            // Startup checks must not leak a partially created context when a driver rejects a config.
+            close();
+            throw failure;
+        }
     }
 
     EglCore(Surface window) {
