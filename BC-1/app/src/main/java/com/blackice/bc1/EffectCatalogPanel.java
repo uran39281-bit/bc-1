@@ -191,7 +191,6 @@ final class EffectCatalogPanel {
         top.addView(preview,new LinearLayout.LayoutParams(a.dp(48),a.dp(27)));
         TextView action=a.label("",12,BlackIceTheme.TEXT,true);
         action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);action.setPadding(a.dp(6),a.dp(4),0,a.dp(4));
-        action.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
         action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         top.addView(action,new LinearLayout.LayoutParams(0,-2,1));card.addView(top,new LinearLayout.LayoutParams(-1,-2));
         Runnable label=()->{
