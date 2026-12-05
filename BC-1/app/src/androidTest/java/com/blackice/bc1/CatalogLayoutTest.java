@@ -79,6 +79,7 @@ public final class CatalogLayoutTest {
                         BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
                     awaitFixtureFrame(scene);
+                    scene.onActivity(a->{if(a.wideLayout)auditTransportTime(a);});
                     h.capture("v160-catalog-"+config[0]);
                     scene.onActivity(a->{
                         EffectCardGrid grid=grids(a.getWindow().getDecorView()).get(0);View card=grid.getChildAt(0);assertTrue("The complete card is actionable",card.isClickable()&&card.isEnabled());
@@ -93,6 +94,20 @@ public final class CatalogLayoutTest {
             h.shell("wm size "+size);h.shell("wm density "+density);
             h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
         }
+    }
+
+    private static void auditTransportTime(EditorActivity a){
+        TextView time=a.time;assertNotNull(time);assertTrue(time.isShown());
+        assertEquals(EditorActivity.clock(a.project.playheadMs)+"  /  "+EditorActivity.clock(a.project.durationMs()),time.getText().toString());
+        android.text.Layout layout=time.getLayout();assertNotNull(layout);
+        assertTrue("Timecodes fit the permitted lines",layout.getLineCount()>0&&layout.getLineCount()<=time.getMaxLines());
+        int available=time.getWidth()-time.getCompoundPaddingLeft()-time.getCompoundPaddingRight();
+        for(int line=0;line<layout.getLineCount();line++){
+            assertEquals("No timecode is ellipsized",0,layout.getEllipsisCount(line));
+            assertTrue("Complete position and duration fit horizontally",layout.getLineMax(line)<=available+1f);
+        }
+        assertEquals("The complete duration is laid out",time.getText().length(),layout.getLineEnd(layout.getLineCount()-1));
+        assertTrue("Both timecodes fit vertically",layout.getLineBottom(layout.getLineCount()-1)<=time.getHeight()-time.getCompoundPaddingTop()-time.getCompoundPaddingBottom());
     }
 
     /** Capture the finished preview after a window resize, not its initial black surface. */
