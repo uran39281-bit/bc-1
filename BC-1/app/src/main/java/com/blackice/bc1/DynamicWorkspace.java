@@ -165,7 +165,9 @@ final class DynamicWorkspace {
             int available=toDp(body.getHeight()+timelineArea.getHeight());
             if(available>0){
                 int wanted=requestedTimeline>0?requestedTimeline:defaultTimeline;
-                int minimumWorkspace=Math.max(Math.min(180,Math.max(100,available-88)),toDp(a.transportMinimumHeight(a.dp(sizes.center)))+80);
+                // Fit ends at 42dp and Compare needs 40dp below it; keep separation
+                // even when a stacked transport and maximized timeline reach the limit.
+                int minimumWorkspace=Math.max(Math.min(180,Math.max(100,available-88)),toDp(a.transportMinimumHeight(a.dp(sizes.center)))+96);
                 int height=WorkspaceGeometry.timeline(wanted,available,minimumWorkspace);
                 height(timelineArea,a.dp(height));
             }

@@ -243,7 +243,7 @@ public final class DynamicWorkspaceVisualTest {
                         assertTrue("The catalog stays open",a.effectCatalog.showing);
                     });
                     captureAndAudit(scene,"desktop-live-window-resize");
-                    scene.onActivity(a->{a.workspace.resizeLeftDp(640);a.workspace.resizeRightDp(640);});
+                    scene.onActivity(a->{a.workspace.resizeLeftDp(640);a.workspace.resizeRightDp(640);a.workspace.resizeTimelineDp(10000);});
                     settled();
                     scene.onActivity(a->{
                         assertTrue("The fixture reaches the supported minimum center width",a.transportControls.getWidth()<=a.dp(162));
@@ -403,6 +403,10 @@ public final class DynamicWorkspaceVisualTest {
                     assertEquals(name+": preview Fit label stays on one line",1,fit.getLineCount());
                     assertEquals(name+": preview Fit label remains complete",fit.getText().length(),fit.getLayout().getLineEnd(0));
                     assertEquals(name+": preview Fit label is not ellipsized",0,fit.getLayout().getEllipsisCount(0));
+                    View compare=WorkspaceV2Test.described(a.monitor,"Hold to compare with the layer before the current adjustments");
+                    assertNotNull(name+": preview Compare control is available",compare);assertFullyVisible(compare);
+                    assertTrue(name+": preview Compare stays inside the monitor",monitor.contains(rect(compare)));
+                    assertTrue(name+": preview Fit and Compare remain separate",rect(fit).bottom<=rect(compare).top);
                     assertFullyVisible(a.workspace.leftHandle);assertFullyVisible(a.workspace.rightHandle);assertFullyVisible(a.workspace.timelineHandle);
                     TextView effects=WorkspaceV2Test.text(a.inspector,"Effects");assertNotNull("Inspector keeps Effects title",effects);
                     assertEquals("Inspector title uses BLACK ICE green",BlackIceTheme.ACCENT,effects.getCurrentTextColor());
