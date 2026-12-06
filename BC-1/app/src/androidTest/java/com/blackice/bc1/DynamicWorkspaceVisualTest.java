@@ -11,6 +11,7 @@ import android.view.MotionEvent;
 import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -122,6 +123,54 @@ public final class DynamicWorkspaceVisualTest {
                     a.getSharedPreferences(DynamicWorkspace.PREFS,0).getInt("desktop.left",0));
             });
             settled();captureAndAudit(scene,"desktop-resized");
+            int[] catalogState=new int[3];
+            AtomicReference<EffectPreviewPlayer> previewOwner=new AtomicReference<>();
+            AtomicReference<View> catalogView=new AtomicReference<>();
+            scene.onActivity(a->{
+                TextView search=(TextView)WorkspaceV2Test.described(a.workspace.leftPanel,"Search effects...");
+                assertNotNull("The open catalog has its real search field",search);search.setText("a");
+            });
+            settled();
+            scene.onActivity(a->{
+                ScrollView viewport=(ScrollView)WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list");
+                assertNotNull(viewport);viewport.scrollTo(0,a.dp(48));
+            });
+            settled();
+            scene.onActivity(a->{
+                catalogState[0]=a.effectCatalog.category;catalogState[1]=a.workspace.leftWidthDp();
+                catalogState[2]=WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list").getScrollY();
+                assertTrue("The fixture retains a selected category",catalogState[0]>=0);
+                assertTrue("The fixture has a nonzero catalog scroll position",catalogState[2]>0);
+                previewOwner.set(a.effectCatalog.previews);
+                catalogView.set(a.workspace.leftPanel.findViewWithTag("effect-catalog-surface"));
+                a.workspace.leftHandle.performClick();
+                assertTrue("Left boundary collapses the already-open catalog",a.workspace.leftCollapsed());
+                a.panels.category("Blending & Opacity");a.panels.category("Effects");
+                assertTrue("Switching editing tools preserves the collapsed catalog",a.workspace.leftCollapsed());
+            });
+            settled();
+            scene.onActivity(a->{
+                assertEquals(View.GONE,a.workspace.leftPanel.getVisibility());
+                assertFalse("The Effects inspector remains open",a.workspace.rightCollapsed());
+                TextView add=WorkspaceV2Test.text(a.inspector,"Add Effects");
+                assertNotNull("Effects retains the real Add Effects action",add);assertFullyVisible(add);assertTrue(add.isEnabled());
+                assertTrue("The actual Add Effects button handles the click",add.performClick());
+            });
+            settled();
+            scene.onActivity(a->{
+                assertFalse("Add Effects restores an already-open collapsed catalog",a.workspace.leftCollapsed());
+                assertEquals(View.VISIBLE,a.workspace.leftPanel.getVisibility());assertFullyVisible(a.workspace.leftPanel);
+                assertEquals("Reopening retains the customized catalog width",catalogState[1],a.workspace.leftWidthDp());
+                assertTrue("Restored catalog has a usable width",a.workspace.leftWidthDp()>=WorkspaceGeometry.minimumLeft(a.getResources().getConfiguration().fontScale));
+                assertEquals("Reopening retains the category",catalogState[0],a.effectCatalog.category);
+                assertEquals("Reopening retains the search query","a",a.effectCatalog.query);
+                assertEquals("Reopening retains the scroll position",catalogState[2],WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list").getScrollY());
+                assertSame("Reopening retains the rendered catalog",catalogView.get(),a.workspace.leftPanel.findViewWithTag("effect-catalog-surface"));
+                assertSame("Reopening retains the preview scheduler",previewOwner.get(),a.effectCatalog.previews);
+                assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());
+                ((TextView)WorkspaceV2Test.described(a.workspace.leftPanel,"Search effects...")).setText("");
+            });
+            settled();
             int[] previewWidth={0};
             scene.onActivity(a->{
                 assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());

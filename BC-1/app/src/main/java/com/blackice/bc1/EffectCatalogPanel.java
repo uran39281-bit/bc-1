@@ -100,7 +100,14 @@ final class EffectCatalogPanel {
     }
     void refreshSelection(){if(showing&&results!=null&&!selectionToken.equals(selectionToken())){capture();renderResults();}}
     void prepareLayout(){capture();releaseViews();}
-    void open(){if(showing)return;capture();showing=true;category=-1;query="";catalogScroll=0;a.updateCatalogWidth();mount();}
+    void open(){
+        if(showing){
+            // Add Effects should reveal the retained catalog without resetting its browser state.
+            if(a.workspace.leftCollapsed())a.workspace.setCollapsed(true,false);
+            return;
+        }
+        capture();showing=true;category=-1;query="";catalogScroll=0;a.updateCatalogWidth();mount();
+    }
     void mount(){
         if(!showing){if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}return;}
         if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.VISIBLE);LinearLayout panel=a.column();a.mobile.catalogHost.removeAllViews();a.mobile.catalogHost.addView(panel,new FrameLayout.LayoutParams(-1,-1));render(panel);a.mobile.dismissed=false;a.mobile.update();}
