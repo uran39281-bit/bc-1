@@ -185,8 +185,14 @@ public final class CatalogLayoutTest {
         if(a.wideLayout){
             View row=(View)a.time.getParent();Rect rowBounds=new Rect();assertTrue(row.getGlobalVisibleRect(rowBounds));
             assertTrue(configuration+": fullscreen control stays inside the transport row",rowBounds.contains(entire));
-            assertEquals("Transport time slot retains its height",a.dp(48),a.time.getHeight());
-            assertEquals("Fullscreen slot retains its height",a.dp(48),((View)fullscreen.getParent()).getHeight());
+            assertEquals("Fullscreen action retains its width",a.dp(44),fullscreen.getWidth());
+            assertEquals("Fullscreen action retains its height",a.dp(44),fullscreen.getHeight());
+            Rect timeBounds=new Rect();assertTrue("Transport time remains visible",a.time.getGlobalVisibleRect(timeBounds));
+            assertEquals("Transport time is fully visible horizontally",a.time.getWidth(),timeBounds.width());
+            assertEquals("Transport time is fully visible vertically",a.time.getHeight(),timeBounds.height());
+            int[] playbackLocation=new int[2];a.jumpStart.getLocationOnScreen(playbackLocation);
+            // Narrow centers move the complete timecode above the playback actions.
+            if(timeBounds.bottom>playbackLocation[1])assertEquals("Single-row transport time retains its height",a.dp(48),a.time.getHeight());
         }
     }
 
