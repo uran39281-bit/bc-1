@@ -1,0 +1,6 @@
+Black Ice Editor 1.5.8 build 51 — exact CI debug candidate
+Source: f1ef20c0988d9ddd11833f03788e9332bc3466e8
+CI run: 47609723450
+Artifact: 15970827237
+Not a retained-key signed upgrade. Do not uninstall your existing Preview.
+Android/GPU status: see the linked source run.
