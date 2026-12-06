@@ -296,6 +296,8 @@ public final class DynamicWorkspaceVisualTest {
                     settled();
                     scene.onActivity(a->{
                         assertTrue("The fixture reaches the supported minimum center width",a.transportControls.getWidth()<=a.dp(162));
+                        assertTrue("Maximizing the timeline reaches the protected monitor height",
+                            Math.abs(a.monitor.getHeight()-a.dp(96))<=Math.max(1,a.dp(1)));
                         assertEquals("Minimum-width layout preserves the document",document.get(),PortraitWorkspaceTest.document(a.project));
                     });
                     captureAndAudit(scene,"desktop-minimum-center");
@@ -440,6 +442,13 @@ public final class DynamicWorkspaceVisualTest {
                 }
                 if(a.wideLayout){
                     Rect left=rect(a.workspace.leftPanel),right=rect(a.workspace.rightPanel),monitor=rect(a.monitor);
+                    View viewport=WorkspaceV2Test.described(surface,"Effect preview list");
+                    assertNotNull(name+": catalog has its native scrolling viewport",viewport);
+                    int tolerance=Math.max(1,a.dp(1));
+                    assertTrue(name+": catalog content fills the current panel height",
+                        Math.abs(rect(surface).bottom-(left.bottom-a.workspace.leftPanel.getPaddingBottom()-a.mediaBrowser.getPaddingBottom()))<=tolerance);
+                    assertTrue(name+": catalog viewport fills the bounded content",
+                        Math.abs(rect(viewport).bottom-(rect(surface).bottom-surface.getPaddingBottom()))<=tolerance);
                     assertTrue(name+": left panel cannot overlap preview",left.right<=monitor.left+1);
                     assertTrue(name+": right panel cannot overlap preview",right.left>=monitor.right-1);
                     assertTrue(name+": timeline stays below preview",rect(a.workspace.timelineArea).top>=monitor.bottom);
@@ -474,6 +483,8 @@ public final class DynamicWorkspaceVisualTest {
                 .put("font_scale",a.getResources().getConfiguration().fontScale).put("wide",a.wideLayout)
                 .put("guardian_issues",report.issues).put("guardian",report.summary()).put("preview",rectJson(preview))
                 .put("preview_surface",preview==a.liveView?"live":"playback");
+            if(a.wideLayout)entry.put("monitor",rectJson(a.monitor)).put("timeline",rectJson(a.workspace.timelineArea))
+                .put("catalog_viewport",rectJson(WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list")));
             JSONArray cells=new JSONArray();
             for(EffectCardGrid grid:grids){JSONObject item=new JSONObject().put("columns",grid.columnCount()).put("bounds",rectJson(grid));
                 if(grid.getChildCount()>0)item.put("first_card",rectJson(grid.getChildAt(0)));cells.put(item);}

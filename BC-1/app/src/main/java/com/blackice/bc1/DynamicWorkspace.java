@@ -162,7 +162,16 @@ final class DynamicWorkspace {
             width(leftHandle,a.dp(hiddenLeft?24:3));width(rightHandle,a.dp(hiddenRight?24:8));
             leftHandle.collapsed(hiddenLeft,hiddenLeft?"Restore Media Browser and Effect Catalog":"Resize Media Browser and Effect Catalog");
             rightHandle.collapsed(hiddenRight,hiddenRight?"Restore Inspector":"Resize Inspector");
-            int available=toDp(body.getHeight()+timelineArea.getHeight());
+            // This callback can run while the parent is still laying out its children.
+            // Use the stable root budget and current measured fixed siblings, rather than
+            // combining the new body bounds with the timeline's previous layout bounds.
+            int availablePixels=root.getHeight()-root.getPaddingTop()-root.getPaddingBottom();
+            for(int i=0;i<root.getChildCount();i++){
+                View view=root.getChildAt(i);if(view.getVisibility()==View.GONE)continue;
+                if(view!=body&&view!=timelineArea)availablePixels-=view.getMeasuredHeight();
+                if(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)view.getLayoutParams();availablePixels-=margins.topMargin+margins.bottomMargin;}
+            }
+            int available=toDp(Math.max(0,availablePixels));
             if(available>0){
                 int wanted=requestedTimeline>0?requestedTimeline:defaultTimeline;
                 // Fit ends at 42dp and Compare needs 40dp below it; keep separation

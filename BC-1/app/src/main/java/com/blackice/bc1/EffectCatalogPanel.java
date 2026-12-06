@@ -205,15 +205,21 @@ final class EffectCatalogPanel {
         final EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
         FrameLayout picture=new FrameLayout(a);picture.setTag("effect-preview-frame");
         picture.addView(preview,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        TextView action=a.label("",12,BlackIceTheme.TEXT,true);
         LinearLayout card=new LinearLayout(a){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int width=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-                int thumbnail=width;
+                int thumbnail=width,nameMinimumHeight=a.dp(32);
                 int viewport=results==null?0:results.viewportHeight();
                 if(viewport>0){
-                    int maxHeight=Math.max(a.dp(48),viewport-a.dp(72*Math.max(1f,a.getResources().getConfiguration().fontScale)));
+                    int previewRoom=viewport-a.dp(72*Math.max(1f,a.getResources().getConfiguration().fontScale));
+                    int maxHeight=Math.max(a.dp(48),previewRoom);
                     thumbnail=Math.min(thumbnail,Math.round(maxHeight*16f/9f));
+                    // Once the preview reaches its touch-target floor, release only unused
+                    // name-slot height. Text, wrapping and padding still measure naturally.
+                    if(previewRoom<a.dp(48))nameMinimumHeight=0;
                 }
+                if(action.getMinHeight()!=nameMinimumHeight)action.setMinHeight(nameMinimumHeight);
                 int thumbnailHeight=Math.round(thumbnail*9f/16f);
                 ViewGroup.LayoutParams p=picture.getLayoutParams();
                 if(p!=null){p.width=thumbnail;p.height=Math.max(a.dp(48),thumbnailHeight);}
@@ -229,7 +235,6 @@ final class EffectCatalogPanel {
         boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.Clip.MAX_EFFECTS);
         card.setEnabled(canApply);
         card.addView(picture,new LinearLayout.LayoutParams(-1,a.dp(64)));
-        TextView action=a.label("",12,BlackIceTheme.TEXT,true);
         action.setTag("effect-name");action.setGravity(Gravity.CENTER);action.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(4));
         action.setMinHeight(a.dp(32));
         action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
