@@ -1,0 +1,132 @@
+name: Publish direct Black Ice 1.5.8 debug APK
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/bc1-v158-debug-publish.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bc1-v158-debug-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SOURCE_SHA: f1ef20c0988d9ddd11833f03788e9332bc3466e8
+      SOURCE_RUN: '47609723450'
+      APK_ARTIFACT: '15970827237'
+      APK_NAME: Black-Ice-Editor-v1.5.8-build51-debug.apk
+      DOWNLOAD_REF: test-apk/debug/v1.5.8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify exact source, passing build and artifact identity
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run_id = Number(process.env.SOURCE_RUN);
+            const source = process.env.SOURCE_SHA;
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo, run_id});
+            if (run.head_sha !== source || run.path !== '.github/workflows/bc-1-android.yml' ||
+                run.head_repository?.full_name !== context.repo.owner + '/' + context.repo.repo) {
+              throw new Error('Unexpected CI run identity');
+            }
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
+                {...context.repo, run_id, filter: 'latest', per_page: 100});
+            if (!jobs.some(j => j.name === 'build' && j.status === 'completed' &&
+                j.conclusion === 'success' && j.head_sha === source)) {
+              throw new Error('Exact-source build has not passed');
+            }
+            if (run.status === 'completed' && run.conclusion !== 'success') {
+              throw new Error('Full CI has failed; do not publish this candidate');
+            }
+            const {data: artifact} = await github.rest.actions.getArtifact(
+                {...context.repo, artifact_id: Number(process.env.APK_ARTIFACT)});
+            if (artifact.expired || artifact.name !== 'Black-Ice-Editor-v1.5.8-ci-candidate' ||
+                artifact.workflow_run?.id !== run_id || artifact.workflow_run?.head_sha !== source ||
+                artifact.size_in_bytes <= 0) {
+              throw new Error('Wrong or expired APK artifact');
+            }
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '15970827237'
+          merge-multiple: true
+          run-id: '47609723450'
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify actual APK and prepare direct download
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$sdkmanager" --install 'build-tools;35.0.0'
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p "$RUNNER_TEMP/bc1-v158-direct"
+          dst="$RUNNER_TEMP/bc1-v158-direct"
+          test -s candidate/app-debug.apk
+          cp candidate/app-debug.apk "$dst/$APK_NAME"
+          cmp candidate/app-debug.apk "$dst/$APK_NAME"
+          "$bt/apksigner" verify --verbose --print-certs "$dst/$APK_NAME" > "$dst/SIGNATURE-VERIFICATION.txt"
+          "$bt/zipalign" -c -P 16 4 "$dst/$APK_NAME"
+          "$bt/aapt2" dump badging "$dst/$APK_NAME" > "$dst/APK-METADATA.txt"
+          grep -E "^package: name='com\.blackice\.bc1\.preview' versionCode='51' versionName='1\.5\.8' " "$dst/APK-METADATA.txt"
+          grep -q '^application-debuggable' "$dst/APK-METADATA.txt"
+          cd "$dst"
+          sha256sum "$APK_NAME" > SHA256SUMS.txt
+          printf '%s\n' 'Black Ice Editor 1.5.8 build 51 — exact CI debug candidate' \
+            "Source: $SOURCE_SHA" "CI run: $SOURCE_RUN" "Artifact: $APK_ARTIFACT" \
+            'Not a retained-key signed upgrade. Do not uninstall your existing Preview.' \
+            'Android/GPU status: see the linked source run.' > QA.txt
+      - name: Publish standalone APK without replacing stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bc1-v158-direct"
+          git init -q -b direct-apk
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          if git ls-remote --exit-code origin "refs/heads/$DOWNLOAD_REF" >/dev/null; then
+            git fetch -q origin "refs/heads/$DOWNLOAD_REF"
+            git show FETCH_HEAD:SHA256SUMS.txt > "$RUNNER_TEMP/v158-existing-sha.txt"
+            cmp SHA256SUMS.txt "$RUNNER_TEMP/v158-existing-sha.txt"
+            echo 'Identical APK already published.'
+          else
+            git add .
+            git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm 'Publish Black Ice Editor 1.5.8 build 51 direct debug APK'
+            git push origin "HEAD:refs/heads/$DOWNLOAD_REF"
+          fi
+          git fetch -q origin "refs/heads/$DOWNLOAD_REF"
+          git show "FETCH_HEAD:$APK_NAME" | sha256sum > "$RUNNER_TEMP/v158-remote-sha.txt"
+          test "$(cut -d ' ' -f 1 SHA256SUMS.txt)" = "$(cut -d ' ' -f 1 "$RUNNER_TEMP/v158-remote-sha.txt")"
+      - name: Switch main download table to direct APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B main origin/main
+          python - <<'PY'
+          import os, pathlib
+          p = pathlib.Path("README.md")
+          source = p.read_text()
+          old = "[Test APK (ZIP)](https://github.com/uran39281-bit/bc-1/actions/runs/47609723450/artifacts/15970827237)"
+          url = "https://raw.githubusercontent.com/" + os.environ["GITHUB_REPOSITORY"] + "/" + os.environ["DOWNLOAD_REF"] + "/" + os.environ["APK_NAME"]
+          new = "[APK](%s)" % url
+          lines = source.splitlines(keepends=True)
+          matches = [i for i,line in enumerate(lines) if line.startswith("| v1.5.8 (build 51)")]
+          assert len(matches) == 1, "Expected one 1.5.8 table entry"
+          i = matches[0]
+          if new not in lines[i]:
+              assert old in lines[i], "Unexpected download link; refusing overwrite"
+              lines[i] = lines[i].replace(old, new)
+          p.write_text("".join(lines))
+          PY
+          if git diff --quiet -- README.md; then exit 0; fi
+          git add README.md
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -m 'Link direct 1.5.8 APK in download table'
+          git push origin HEAD:main
