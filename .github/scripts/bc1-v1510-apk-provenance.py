@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path("BC-1/app/build")
 APKS = {
@@ -57,10 +58,31 @@ def verify(path):
     print("Exact application and instrumentation APK bytes verified for", result["source_commit"])
 
 
+def installed():
+    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview")
+    assert package in ["com.blackice.bc1.preview", "com.blackice.bc1.candidate"]
+    paths = subprocess.check_output(["adb", "shell", "pm", "path", package], text=True)
+    paths = [line.removeprefix("package:").strip() for line in paths.splitlines()
+             if line.startswith("package:")]
+    assert len(paths) == 1, "Expected one installed base APK"
+    with tempfile.TemporaryDirectory() as folder:
+        pulled = Path(folder) / "installed.apk"
+        subprocess.run(["adb", "pull", paths[0], str(pulled)], check=True, capture_output=True)
+        actual, expected = sha256(pulled), sha256(APKS["application"])
+        assert actual == expected, "Installed APK differs from the qualified/downloadable bytes"
+    output = ROOT / "reports/androidTests/installed-apk-check.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"package": package, "installed_apk_sha256": actual,
+                                 "input_apk_sha256": expected, "result": "PASS"}, indent=2) + "\n")
+    print("Installed APK bytes match the tested artifact:", actual)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "record":
         record()
     elif sys.argv[1] == "verify":
         verify(sys.argv[2])
+    elif sys.argv[1] == "installed":
+        installed()
     else:
         raise SystemExit("Use record or verify <provenance.json>")

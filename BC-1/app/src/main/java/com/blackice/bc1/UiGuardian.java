@@ -200,6 +200,7 @@ final class UiGuardian {
         }
         View reference=null;
         ArrayList<Rect> occupied=new ArrayList<>();
+        Integer horizontalGap=null,verticalGap=null;
         for(int i=0;i<grid.getChildCount()&&i<MAX_NODES;i++){
             View card=grid.getChildAt(i);Rect visible=new Rect();
             if(!"effect-card".equals(card.getTag()))continue;
@@ -211,9 +212,26 @@ final class UiGuardian {
             if(UiGuardianRules.outside(card.getLeft(),card.getTop(),card.getRight(),card.getBottom(),0,0,grid.getWidth(),grid.getHeight(),tolerance))
                 out.issue("Effect card escapes grid boundary",cardPath);
             Rect cardBounds=screenBounds(card);
-            for(Rect prior:occupied)if(UiGuardianRules.overlap(prior.left,prior.top,prior.right,prior.bottom,
-                    cardBounds.left,cardBounds.top,cardBounds.right,cardBounds.bottom,tolerance))
-                out.issue("Overlapping effect cards",cardPath);
+            int nearestAbove=Integer.MIN_VALUE;
+            for(Rect prior:occupied){
+                if(UiGuardianRules.overlap(prior.left,prior.top,prior.right,prior.bottom,
+                        cardBounds.left,cardBounds.top,cardBounds.right,cardBounds.bottom,tolerance))
+                    out.issue("Overlapping effect cards",cardPath);
+                if(Math.abs(prior.top-cardBounds.top)<=tolerance){
+                    int gap=Math.max(prior.left,cardBounds.left)-Math.min(prior.right,cardBounds.right);
+                    if(gap>=0){
+                        if(horizontalGap!=null&&Math.abs(gap-horizontalGap)>tolerance)out.issue("Inconsistent horizontal card spacing",cardPath);
+                        horizontalGap=gap;
+                    }
+                }
+                if(Math.abs(prior.left-cardBounds.left)<=tolerance&&prior.bottom<=cardBounds.top)
+                    nearestAbove=Math.max(nearestAbove,prior.bottom);
+            }
+            if(nearestAbove!=Integer.MIN_VALUE){
+                int gap=cardBounds.top-nearestAbove;
+                if(verticalGap!=null&&Math.abs(gap-verticalGap)>tolerance)out.issue("Inconsistent vertical card spacing",cardPath);
+                verticalGap=gap;
+            }
             occupied.add(cardBounds);
             View preview=findPreview(card),name=card.findViewWithTag("effect-name");
             if(preview==null||name==null){out.issue("Effect preview or name missing from card",cardPath);continue;}

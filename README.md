@@ -1,6 +1,6 @@
 # BC-1 — Black Ice editor
 
-**Next continuation: BLACK ICE v1.5.9 (build 53).** Starts from the exact v1.5.8 source, retains the 1.5.8 interface and UI Guardian, and introduces only the requested feature areas. [Development and QC](v1.5.9/QA.md). A direct APK is not listed until its exact-source build and tests pass.
+**Next continuation: BLACK ICE v1.5.10 (build 54).** Based on the exact v1.5.9 commit `51cb04015448034d6bc949772ab1a19d3d7dd603`, preserving the editor, ICE Lite and UI Guardian. Adds the approved vertical Effect Catalog and a persistent resizable workspace. [Changelog](docs/CHANGELOG-v1.5.10.md) · [QC contract](docs/QA-v1.5.10.md). The direct APK will be listed after exact-source and signed-package qualification pass.
 
 **Current retained-key Preview update: v1.5.6 (build 50) — animated effect previews and consistent playback controls.** [Download Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) · [QA, screenshots and limitations](v1.5.6/QA.md) · [Checksum](v1.5.6/SHA256SUMS.txt) · [Changelog](docs/CHANGELOG-v1.5.6.md). Individual loops use the supplied paintings to demonstrate all 80 effect modes inside the existing 35 catalog entries. At most six visible cards animate at once; caching is bounded and reduced motion shows still posters. A shared 48 dp circular Play/Pause button keeps its shape and centered icon across editing menus, portrait, landscape, wide layouts and fullscreen. Existing projects, effect stacks and undo remain supported.
 

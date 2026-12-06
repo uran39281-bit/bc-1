@@ -16,6 +16,8 @@ final class WorkspaceDivider extends View {
         int size();
         void change(int dp);
         void finish();
+        default void begin() { }
+        default void cancel(int initial) { change(initial); finish(); }
     }
     private final EditorActivity a;
     final boolean vertical;
@@ -59,7 +61,7 @@ final class WorkspaceDivider extends View {
         float coordinate = vertical ? event.getRawX() : event.getRawY();
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                requestFocus(); origin = coordinate; initial = resize.size(); moved = false;
+                requestFocus(); origin = coordinate; initial = resize.size(); moved = false;resize.begin();
                 getParent().requestDisallowInterceptTouchEvent(true); return true;
             case MotionEvent.ACTION_MOVE:
                 float delta = coordinate-origin;
@@ -72,7 +74,7 @@ final class WorkspaceDivider extends View {
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 getParent().requestDisallowInterceptTouchEvent(false);
-                if (moved) { resize.change(initial); resize.finish(); }
+                if (moved) resize.cancel(initial);
                 return true;
             default: return super.onTouchEvent(event);
         }

@@ -116,6 +116,9 @@ final class MappedInputDispatcher {
     }
     private static View target(EditorActivity a,float x,float y){
         if(a.loading||a.getWindow()==null)return null;
+        // Splitter hit regions extend into neighboring canvases. Layout gestures must win
+        // over custom mouse commands there, including before the parent's DOWN dispatch.
+        if(a.workspace.blocksMappedPointer(x,y))return null;
         View hit=hit(a.getWindow().getDecorView(),x,y);
         for(View view=hit;view!=null;view=view.getParent() instanceof View?(View)view.getParent():null){
             if(view==a.timeline||view==a.previewControls)return view;

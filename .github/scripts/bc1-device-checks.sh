@@ -19,6 +19,7 @@ collect_qa() {
 }
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+python3 .github/scripts/bc1-v1510-apk-provenance.py installed
 adb logcat -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
 bc1_logcat_pid=

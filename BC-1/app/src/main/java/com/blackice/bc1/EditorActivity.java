@@ -375,12 +375,12 @@ public final class EditorActivity extends Activity {
         Configuration c=getResources().getConfiguration();android.view.Display display=getWindowManager().getDefaultDisplay();
         boolean wide=LayoutPolicy.resolve(mode,c.screenWidthDp,c.screenHeightDp,c.smallestScreenWidthDp,display!=null&&display.getDisplayId()!=0)==LayoutPolicy.Workspace.WIDE;
         workspace.begin(wide);
-        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;scrubbing=false;LinearLayout root=column();root.setBackground(BlackIceTheme.backdrop());
+        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;scrubbing=false;LinearLayout root=new WorkspaceLayout(this,LinearLayout.VERTICAL);root.setBackground(BlackIceTheme.backdrop());
         wideLayout=wide;reducedMotion=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduced-motion",false);favoriteMedia.clear();favoriteMedia.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("favorite-media",java.util.Collections.emptySet()));header=row();header.setPadding(dp(10),0,dp(8),0);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(BlackIceTheme.backdrop());headerKey="";
         root.addView(header,new LinearLayout.LayoutParams(-1,dp(wide?56:Math.max(64,Math.min(88,64*c.fontScale)))));renderHeader();
         if(fullscreenPreview){root.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));root.addView(transport(true));root.addView(button("Exit fullscreen",v->{fullscreenPreview=false;buildWorkspace();}));inspector=column();}
         else if(wide) {
-            LinearLayout body=row();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout body=new WorkspaceLayout(this,LinearLayout.HORIZONTAL);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
             // Narrower wide windows have no section tabs in the top bar, so the rail carries them instead.
             if(!topTabs()){LinearLayout rail=column();rail.setPadding(dp(4),dp(6),dp(4),0);
                 String[] names=NAV;
@@ -390,7 +390,9 @@ public final class EditorActivity extends Activity {
             mediaGridColumns=libraryWidth>=240?2:1;mediaColumns=mediaList?1:mediaGridColumns;
             ScrollView library=new ScrollView(this);mediaBrowser=column();mediaBrowser.setPadding(dp(8),dp(6),dp(8),dp(6));library.addView(mediaBrowser);library.setBackground(panelBackground());
             body.addView(library,new LinearLayout.LayoutParams(dp(libraryWidth),-1));renderMediaBrowser();
-            body.addView(workspace.makeLeftHandle(),new LinearLayout.LayoutParams(dp(8),-1));
+            // The new draggable boundary occupies the original 3dp gutter; its transparent
+            // touch delegate supplies a wider hit target without changing default geometry.
+            body.addView(workspace.makeLeftHandle(),new LinearLayout.LayoutParams(dp(3),-1));
             LinearLayout center=column();center.setPadding(0,0,0,0);body.addView(center,new LinearLayout.LayoutParams(0,-1,1));
             center.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));center.addView(transport(c.screenHeightDp<550));
             ScrollView tools=new ScrollView(this);tools.setFillViewport(false);inspector=column();inspector.setPadding(dp(10),dp(10),dp(10),dp(12));tools.addView(inspector);tools.setBackground(panelBackground());
@@ -625,7 +627,7 @@ public final class EditorActivity extends Activity {
     void jump(boolean end){EditProject.Clip c=clip();EditProject.Overlay o=overlay();long target=o!=null?(end?o.endMs:o.startMs):c==null?(end?project.durationMs():0):(end?project.placements().get(selected).endMs:project.placements().get(selected).startMs);seek(target);}
     void updateJumpLabels(){String noun=clip()==null&&overlay()==null?"project":"selected clip";if(jumpStart!=null&&jumpEnd!=null){jumpStart.setContentDescription("Jump to beginning of "+noun);jumpStart.setTooltipText(jumpStart.getContentDescription());jumpEnd.setContentDescription("Jump to end of "+noun);jumpEnd.setTooltipText(jumpEnd.getContentDescription());}}
     int timelineHeight(Configuration c,boolean wide){int normal=wide?(c.screenHeightDp<450?88:c.screenHeightDp<550?120:Math.min(280,Math.round(c.screenHeightDp*.28f))):(c.screenHeightDp>=780?200:160);return workspaceFocus==1?Math.min(normal+100,Math.round(c.screenHeightDp*.45f)):workspaceFocus==2?100:normal;}
-    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();buildWorkspace();}).setNegativeButton("Back",null).show();}
+    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;workspace.useTimelinePreset();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();buildWorkspace();}).setNegativeButton("Back",null).show();}
     /** Display scale only; media timing never changes. The time under the anchor (viewport x, or the
      * playhead when NaN) stays in place. */
     void zoomTimeline(float factor,float anchor){

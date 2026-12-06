@@ -1,0 +1,137 @@
+name: Publish retained-key BLACK ICE 1.5.10
+on:
+  push:
+    branches: [black-ice-v1.5.10-dynamic-workspace]
+    paths: [v1.5.10/release.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bc1-v1510-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require exact source, successful regression and reviewed screenshots
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const cp = require('child_process');
+            const release = JSON.parse(fs.readFileSync('v1.5.10/release.json'));
+            const test = JSON.parse(fs.readFileSync('v1.5.10/test-signature.json'));
+            const review = JSON.parse(fs.readFileSync('v1.5.10/visual-review.json'));
+            const certificate = '3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d';
+            if (release.version !== '1.5.10' || release.version_code !== 54 || release.package !== 'com.blackice.bc1.preview' || release.certificate_sha256 !== certificate) throw new Error('Wrong release identity');
+            if (test.source_commit !== release.source_commit || test.workflow_run !== release.workflow_run || test.certificate_sha256 !== certificate || test.package !== 'com.blackice.bc1.preview.test') throw new Error('Test APK signing/source mismatch');
+            if (review.source_commit !== release.source_commit || review.result !== 'PASS' || !review.screenshots?.length) throw new Error('Exact-source screenshot review is required');
+            for (const key of ['workflow_run','candidate_artifact_id','qa_artifact_id']) if (!Number.isSafeInteger(release[key]) || release[key] <= 0) throw new Error('Invalid artifact reference ' + key);
+            if (!/^[0-9a-f]{40}$/.test(release.source_commit)) throw new Error('Invalid source SHA');
+            cp.execFileSync('git',['merge-base','--is-ancestor','51cb04015448034d6bc949772ab1a19d3d7dd603',release.source_commit]);
+            const appTree = ref => cp.execFileSync('git',['rev-parse',ref+':BC-1'],{encoding:'utf8'}).trim();
+            if (appTree('HEAD') !== appTree(release.source_commit)) throw new Error('Application changed after qualification');
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo,run_id:release.workflow_run});
+            if (run.head_sha !== release.source_commit || run.status !== 'completed' || run.conclusion !== 'success' || run.path !== '.github/workflows/bc-1-android.yml') throw new Error('Exact-source workflow has not passed');
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...context.repo,run_id:release.workflow_run,filter:'latest',per_page:100});
+            for (const name of ['build','gpu-tests']) if (!jobs.some(job=>job.name===name && job.conclusion==='success' && job.head_sha===release.source_commit)) throw new Error('Missing successful job: '+name);
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:release.workflow_run,per_page:100});
+            for (const [key,name] of [['candidate_artifact_id','BLACK-ICE-v1.5.10-test-bundle'],['qa_artifact_id','BC-1-GPU-test-reports']]) {
+              if (!artifacts.some(a=>a.id===release[key] && a.name===name && !a.expired && a.workflow_run?.head_sha===release.source_commit)) throw new Error('Wrong artifact: '+key);
+              core.setOutput(key,release[key]);
+            }
+            core.setOutput('run',release.workflow_run);
+            core.setOutput('sha',release.source_commit);
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.candidate_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.qa_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: qualification/device
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: qualification/build
+      - name: Install verification and snapshot tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$bc1_sdkmanager" --install 'build-tools;35.0.0' 'platforms;android-36'
+          bc1_platform="$ANDROID_HOME/platforms/android-36"
+          bc1_stubs="$bc1_platform/android.jar:$bc1_platform/uiautomator.jar:$bc1_platform/optional/android.test.base.jar"
+          mkdir -p upgrade-tools/classes
+          javac --release 8 -classpath "$bc1_stubs" -d upgrade-tools/classes .github/scripts/Bc1UiSnapshot.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 21 --lib "$bc1_platform/android.jar" --lib "$bc1_platform/uiautomator.jar" --lib "$bc1_platform/optional/android.test.base.jar" --output upgrade-tools/bc1-ui-snapshot.jar upgrade-tools/classes/Bc1UiSnapshot.class
+      - name: Restore and verify exact signed application and instrumentation APKs
+        run: |
+          mkdir -p publish BC-1/app/build/outputs/apk/debug BC-1/app/build/outputs/apk/androidTest/debug
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.10/release.json candidate/debug/app-debug.apk publish/BLACK-ICE-v1.5.10-Preview-build54.apk
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.10/test-signature.json candidate/androidTest/debug/app-debug-androidTest.apk BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cp publish/BLACK-ICE-v1.5.10-Preview-build54.apk BC-1/app/build/outputs/apk/debug/app-debug.apk
+          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.5.10-Preview-build54.apk > publish/SIGNATURE.txt
+          "$bc1_tools/apksigner" verify --verbose --print-certs BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-SIGNATURE.txt
+          "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.5.10-Preview-build54.apk
+          "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.5.10-Preview-build54.apk > publish/APK-METADATA.txt
+          "$bc1_tools/aapt2" dump badging BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-METADATA.txt
+          python3 .github/scripts/bc1-v1510-release-record.py prepare
+      - name: Install independent media verification tools
+        run: bash .github/scripts/bc1-install-media-tools.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Upgrade existing projects, then test the final signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/bc1-v1510-signed-checks.sh
+      - name: Record signed qualification and direct download contents
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+        run: python3 .github/scripts/bc1-v1510-release-record.py complete
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-v1.5.10-signed-qualification
+          path: |
+            publish/
+            BC-1/app/build/reports/androidTests/
+      - name: Publish direct APK only after all signed gates pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+        run: |
+          cd publish
+          git init -q
+          git checkout -q -b release
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add BLACK-ICE-v1.5.10-Preview-build54.apk SIGNATURE.txt APK-METADATA.txt SHA256SUMS.txt release.json QA.md CHANGELOG.md screenshots upgrade-verification.json
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "BLACK ICE 1.5.10: signed APK, regression, upgrade and screenshot evidence"
+          git push -q origin "release:refs/heads/test-apk/preview/v1.5.10-run${SOURCE_RUN}"

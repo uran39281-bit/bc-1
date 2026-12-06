@@ -78,8 +78,8 @@ public final class DynamicWorkspaceVisualTest {
                 assertTrue("Inspector grows",a.workspace.rightWidthDp()>defaults[1]);
                 assertTrue("Timeline grows",a.workspace.timelineHeightDp()>defaults[2]);
                 assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());
-                assertEquals(PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW,a.workspace.leftHandle.getPointerIcon().getType());
-                assertEquals(PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW,a.workspace.timelineHandle.getPointerIcon().getType());
+                assertEquals(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW),a.workspace.leftHandle.getPointerIcon());
+                assertEquals(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW),a.workspace.timelineHandle.getPointerIcon());
                 int before=a.workspace.leftWidthDp();
                 drag(a.workspace.leftHandle,a.dp(36),0,InputDevice.SOURCE_MOUSE);
                 assertTrue("Mouse drag changes the requested panel width",a.workspace.leftPanel.getLayoutParams().width>a.dp(before));
@@ -93,6 +93,28 @@ public final class DynamicWorkspaceVisualTest {
                 a.workspace.timelineHandle.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_UP));
                 a.workspace.timelineHandle.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_DPAD_UP));
                 assertTrue("Keyboard adjustment changes timeline height",a.workspace.timelineArea.getLayoutParams().height>a.dp(height));
+            });
+            settled();
+            AtomicReference<ViewGroup> boundaryParent=new AtomicReference<>();
+            float[] start=new float[2];long[] down={0};int[] intermediate={0};
+            scene.onActivity(a->{
+                ViewGroup parent=(ViewGroup)a.workspace.leftHandle.getParent();boundaryParent.set(parent);
+                start[0]=a.workspace.leftHandle.getLeft()-a.dp(8);start[1]=parent.getHeight()/2f;down[0]=SystemClock.uptimeMillis();
+                assertTrue("Fixture starts outside the visible divider",start[0]<a.workspace.leftHandle.getLeft());
+                parentTouch(parent,down[0],MotionEvent.ACTION_DOWN,start[0],start[1]);
+                parentTouch(parent,down[0],MotionEvent.ACTION_MOVE,start[0]+a.dp(24),start[1]);
+            });
+            settled();
+            scene.onActivity(a->{
+                intermediate[0]=a.workspace.leftWidthDp();
+                parentTouch(boundaryParent.get(),down[0],MotionEvent.ACTION_MOVE,start[0]+a.dp(56),start[1]);
+            });
+            settled();
+            scene.onActivity(a->{
+                assertTrue("Expanded hit target retains the active drag across layout",a.workspace.leftWidthDp()>intermediate[0]);
+                parentTouch(boundaryParent.get(),down[0],MotionEvent.ACTION_UP,start[0]+a.dp(56),start[1]);
+                assertEquals("The final expanded-target drag size is persisted",a.workspace.leftWidthDp(),
+                    a.getSharedPreferences(DynamicWorkspace.PREFS,0).getInt("desktop.left",0));
             });
             settled();captureAndAudit(scene,"desktop-resized");
             int[] previewWidth={0};
@@ -138,6 +160,20 @@ public final class DynamicWorkspaceVisualTest {
                 a.pausePlayback();
             });
             settled();captureAndAudit(scene,"desktop-restored");
+            int[] presetWidths=new int[2];
+            scene.onActivity(a->{a.workspace.resizeTimelineDp(300);presetWidths[0]=a.workspace.leftWidthDp();presetWidths[1]=a.workspace.rightWidthDp();});
+            settled();
+            scene.onActivity(a->{
+                android.app.AlertDialog choices=a.chooseSpace();
+                choices.getListView().performItemClick(null,2,2);
+            });
+            settled();
+            scene.onActivity(a->{
+                assertEquals("A workspace preset supersedes the customized timeline",0,a.workspace.savedTimelineDp());
+                assertEquals("Expand preview preserves its established 100dp timeline",100,a.workspace.timelineHeightDp());
+                assertEquals("Timeline preset keeps custom left width",presetWidths[0],a.workspace.leftWidthDp());
+                assertEquals("Timeline preset keeps custom right width",presetWidths[1],a.workspace.rightWidthDp());
+            });
             scene.onActivity(a->{
                 a.showSettingsWindow();
                 TextView reset=WorkspaceV2Test.text(a.settingsContent,"Reset Workspace");
@@ -184,6 +220,72 @@ public final class DynamicWorkspaceVisualTest {
                     });
                     captureAndAudit(scene,"desktop-live-window-resize");
                 }
+            }
+        }
+    }
+
+    @Test public void phoneResizeGesturesPersistPerOrientationWithoutEditingProjects()throws Exception{
+        fixture("PHONE");int[] portraitSaved={0};
+        for(boolean portrait:new boolean[]{true,false}){
+            configure(portrait?"824x1784":"1472x824","320","1.0");
+            AtomicReference<String> document=new AtomicReference<>();
+            AtomicReference<Object> engine=new AtomicReference<>(),surface=new AtomicReference<>(),texture=new AtomicReference<>();
+            int[] original=new int[3],saved=new int[2],undo={0};
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);
+                if(portrait){scene.onActivity(a->{a.deselect();a.mobile.dismiss();});settled();}
+                else openCatalog(scene);
+                scene.onActivity(a->{
+                    assertFalse("Phone resize uses the existing mobile workspace",a.wideLayout);
+                    assertEquals(portrait,a.portraitPhone());
+                    original[0]=a.workspace.timelineHeightDp();original[1]=a.phonePreview.getHeight();original[2]=a.mobile.sheet.getWidth();
+                    document.set(PortraitWorkspaceTest.document(a.project));undo[0]=a.undo.size();
+                    engine.set(a.live);surface.set(a.surface);texture.set(a.liveView);
+                    if(!portrait){
+                        assertEquals("Landscape starts with its own timeline preference",0,a.workspace.savedTimelineDp());
+                        assertEquals("Portrait preference survives switching orientation",portraitSaved[0],
+                            a.getSharedPreferences(DynamicWorkspace.PREFS,0).getInt("mobile-portrait.timeline",0));
+                        View panel=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Resize mobile editing panel");
+                        assertNotNull("Landscape phone exposes its panel resize boundary",panel);
+                        assertFullyVisible(panel);drag(panel,-a.dp(40),0,InputDevice.SOURCE_MOUSE);
+                    }
+                    assertNotNull(a.workspace.timelineHandle);
+                    drag(a.workspace.timelineHandle,0,-a.dp(36),InputDevice.SOURCE_TOUCHSCREEN);
+                });
+                settled();
+                scene.onActivity(a->{
+                    saved[0]=a.workspace.timelineHeightDp();saved[1]=a.mobile.sheet.getWidth();
+                    if(portrait){
+                        assertTrue("Portrait drag increases timeline height",saved[0]>original[0]);
+                        assertTrue("Portrait preview gives space to the larger timeline",a.phonePreview.getHeight()<original[1]);
+                    }else{
+                        assertTrue("Landscape bottom boundary reduces timeline height",saved[0]<original[0]);
+                        assertTrue("Landscape mouse drag expands the catalog panel",saved[1]>original[2]);
+                    }
+                    assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());assertPreview(a);
+                    String profile=portrait?"mobile-portrait":"mobile-landscape";
+                    assertEquals("Phone timeline dimension is persisted",saved[0],a.getSharedPreferences(DynamicWorkspace.PREFS,0).getInt(profile+".timeline",0));
+                    a.saveNow();
+                });
+                h.capture("v1510-workspace-phone-"+(portrait?"portrait":"landscape")+"-gesture");
+                scene.recreate();h.waitLoaded(scene);settled();
+                scene.onActivity(a->{
+                    assertEquals("Phone timeline restores after recreation",saved[0],a.workspace.timelineHeightDp());
+                    if(!portrait)assertEquals("Landscape panel width restores after recreation",saved[1],a.mobile.sheet.getWidth());
+                    assertEquals("Recreated phone retains its project",document.get(),PortraitWorkspaceTest.document(a.project));
+                    assertEquals("Recreation does not create an edit",undo[0],a.undo.size());
+                    a.workspace.reset();
+                });
+                settled();
+                scene.onActivity(a->{
+                    assertEquals("Phone reset restores original timeline height",original[0],a.workspace.timelineHeightDp());
+                    assertEquals("Phone reset clears customized dimensions",0,a.workspace.savedTimelineDp());
+                    if(portrait)assertEquals("Phone reset restores original preview height",original[1],a.phonePreview.getHeight());
+                    else assertEquals("Landscape reset restores original panel width",original[2],a.mobile.sheet.getWidth());
+                    assertEquals("Phone reset never changes project data",document.get(),PortraitWorkspaceTest.document(a.project));
+                    assertEquals(undo[0],a.undo.size());
+                    if(portrait){a.workspace.resizeTimelineDp(saved[0]);portraitSaved[0]=saved[0];}
+                });
             }
         }
     }
@@ -297,5 +399,10 @@ public final class DynamicWorkspaceVisualTest {
                 source==InputDevice.SOURCE_MOUSE&&step<2?MotionEvent.BUTTON_PRIMARY:0,1,1,0,0,source,0);
             try{assertTrue("Resize boundary handles input",handle.dispatchTouchEvent(event));}finally{event.recycle();}
         }
+    }
+    private static void parentTouch(ViewGroup parent,long down,int action,float x,float y){
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,x,y,0);
+        event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try{assertTrue("Expanded divider target consumes the gesture",parent.dispatchTouchEvent(event));}finally{event.recycle();}
     }
 }

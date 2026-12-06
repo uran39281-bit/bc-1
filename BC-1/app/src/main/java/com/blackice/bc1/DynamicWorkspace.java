@@ -2,9 +2,6 @@ package com.blackice.bc1;
 
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.graphics.Rect;
-import android.view.MotionEvent;
-import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -54,6 +51,7 @@ final class DynamicWorkspace {
     }
 
     int savedTimelineDp() { return requestedTimeline; }
+    void useTimelinePreset(){requestedTimeline=0;a.customTimelineHeight=0;preferences().edit().remove(key("timeline")).apply();}
     boolean leftCollapsed() { return hiddenLeft; }
     boolean rightCollapsed() { return hiddenRight; }
     int leftWidthDp() { return leftPanel != null && leftPanel.getWidth()>0 ? toDp(leftPanel.getWidth()) : requestedLeft>0?requestedLeft:defaultLeft(); }
@@ -71,6 +69,9 @@ final class DynamicWorkspace {
 
     WorkspaceDivider makeLeftHandle() {
         return leftHandle = new WorkspaceDivider(a,true,1,"Resize Media Browser and Effect Catalog",new WorkspaceDivider.Resize(){
+            int before;boolean collapsed,priority;
+            public void begin(){before=requestedLeft;collapsed=hiddenLeft;priority=resizingRight;}
+            public void cancel(int initial){requestedLeft=before;hiddenLeft=collapsed;resizingRight=priority;apply();}
             public int size(){return leftWidthDp();} public void change(int size){resizeLeft(size,false);} public void finish(){save();}
         },()->setCollapsed(true,!hiddenLeft));
     }
@@ -78,12 +79,17 @@ final class DynamicWorkspace {
     WorkspaceDivider makeRightHandle() {
         float direction = a.getSharedPreferences(EditorActivity.PREFS,0).getBoolean("panel-left",false)?1:-1;
         return rightHandle = new WorkspaceDivider(a,true,direction,"Resize Inspector",new WorkspaceDivider.Resize(){
+            int before;boolean collapsed,priority;
+            public void begin(){before=requestedRight;collapsed=hiddenRight;priority=resizingRight;}
+            public void cancel(int initial){requestedRight=before;hiddenRight=collapsed;resizingRight=priority;apply();}
             public int size(){return rightWidthDp();} public void change(int size){resizeRight(size,false);} public void finish(){save();}
         },()->setCollapsed(false,!hiddenRight));
     }
 
     WorkspaceDivider makeTimelineHandle() {
         return timelineHandle = new WorkspaceDivider(a,false,-1,"Resize timeline height",new WorkspaceDivider.Resize(){
+            int before;public void begin(){before=requestedTimeline;}
+            public void cancel(int initial){requestedTimeline=before;apply();}
             public int size(){return timelineHeightDp();} public void change(int size){resizeTimeline(size,false);} public void finish(){save();}
         },null);
     }
@@ -128,6 +134,10 @@ final class DynamicWorkspace {
         apply();save();
     }
     void inspectorMoved(boolean left){if(rightHandle!=null)rightHandle.direction(left?1:-1);apply();}
+    boolean blocksMappedPointer(float screenX,float screenY){
+        return root instanceof WorkspaceLayout&&((WorkspaceLayout)root).hasResizeTarget(screenX,screenY)
+            ||body instanceof WorkspaceLayout&&((WorkspaceLayout)body).hasResizeTarget(screenX,screenY);
+    }
 
     /** The only desktop resize path: retains the views, render engine, playback and edited document. */
     void apply() {
@@ -143,13 +153,13 @@ final class DynamicWorkspace {
                 if(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)view.getLayoutParams();fixed+=margins.leftMargin+margins.rightMargin;}
             }
             // Collapsed rails are always reachable, including after an Android window resize.
-            fixed+=a.dp((hiddenLeft?24:8)+(hiddenRight?24:8))-leftHandle.getLayoutParams().width-rightHandle.getLayoutParams().width;
+            fixed+=a.dp((hiddenLeft?24:3)+(hiddenRight?24:8))-leftHandle.getLayoutParams().width-rightHandle.getLayoutParams().width;
             WorkspaceGeometry.Columns sizes=WorkspaceGeometry.columns(toDp(body.getWidth()),toDp(fixed),
                 requestedLeft>0?requestedLeft:defaultLeft(),requestedRight>0?requestedRight:defaultRight(),
                 hiddenLeft,hiddenRight,a.getResources().getConfiguration().fontScale,resizingRight);
             visibility(leftPanel,!hiddenLeft);visibility(rightPanel,!hiddenRight);
             width(leftPanel,a.dp(sizes.left));width(rightPanel,a.dp(sizes.right));
-            width(leftHandle,a.dp(hiddenLeft?24:8));width(rightHandle,a.dp(hiddenRight?24:8));
+            width(leftHandle,a.dp(hiddenLeft?24:3));width(rightHandle,a.dp(hiddenRight?24:8));
             leftHandle.collapsed(hiddenLeft,hiddenLeft?"Restore Media Browser and Effect Catalog":"Resize Media Browser and Effect Catalog");
             rightHandle.collapsed(hiddenRight,hiddenRight?"Restore Inspector":"Resize Inspector");
             int available=toDp(body.getHeight()+timelineArea.getHeight());
@@ -169,20 +179,9 @@ final class DynamicWorkspace {
     private static void height(View view,int value){ViewGroup.LayoutParams p=view.getLayoutParams();if(p.height!=value){p.height=value;view.setLayoutParams(p);}}
     private static void visibility(View view,boolean visible){int value=visible?View.VISIBLE:View.GONE;if(view.getVisibility()!=value)view.setVisibility(value);}
 
-    /** Enlarged transparent touch targets preserve the original thin desktop boundaries. */
+    /** Capture enlarged targets before neighboring ScrollViews, retaining one target through UP. */
     private void installTouchTargets(ViewGroup parent,WorkspaceDivider... dividers){
-        parent.post(()->{
-            if(!parent.isAttachedToWindow())return;
-            TouchDelegate[] delegates=new TouchDelegate[dividers.length];
-            for(int i=0;i<dividers.length;i++){
-                WorkspaceDivider divider=dividers[i];Rect bounds=new Rect();divider.getHitRect(bounds);
-                if(divider.vertical)bounds.inset(-a.dp(10),0);else bounds.inset(0,-a.dp(10));
-                delegates[i]=new TouchDelegate(bounds,divider);
-            }
-            parent.setTouchDelegate(new TouchDelegate(new Rect(),parent){
-                @Override public boolean onTouchEvent(MotionEvent event){for(TouchDelegate delegate:delegates)if(delegate.onTouchEvent(event))return true;return false;}
-            });
-        });
+        if(parent instanceof WorkspaceLayout)((WorkspaceLayout)parent).setDividers(dividers);
     }
 
     void reset() {
@@ -222,6 +221,8 @@ final class DynamicWorkspace {
         mobile.stage.addView(timelineHandle,new FrameLayout.LayoutParams(1,a.dp(8)));
         if(mobile.portrait==null){
             mobilePanelHandle=new WorkspaceDivider(a,true,-1,"Resize mobile editing panel",new WorkspaceDivider.Resize(){
+                int beforeLeft,beforeRight;public void begin(){beforeLeft=requestedLeft;beforeRight=requestedRight;}
+                public void cancel(int initial){requestedLeft=beforeLeft;requestedRight=beforeRight;mobile.update();}
                 public int size(){return toDp(mobile.sheet.getWidth());}
                 public void change(int size){if(a.effectCatalog.showing||a.tab==0)requestedLeft=Math.max(1,size);else requestedRight=Math.max(1,size);mobile.update();}
                 public void finish(){save();}
