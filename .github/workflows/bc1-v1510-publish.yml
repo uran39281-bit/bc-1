@@ -94,6 +94,7 @@ jobs:
           "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.5.10-Preview-build54.apk
           "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.5.10-Preview-build54.apk > publish/APK-METADATA.txt
           "$bc1_tools/aapt2" dump badging BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-METADATA.txt
+          "$bc1_tools/aapt2" dump xmltree --file AndroidManifest.xml BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-MANIFEST.txt
           python3 .github/scripts/bc1-v1510-release-record.py prepare
       - name: Install independent media verification tools
         run: bash .github/scripts/bc1-install-media-tools.sh

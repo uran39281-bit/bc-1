@@ -123,6 +123,7 @@ public final class EditorActivity extends Activity {
     TextView markerCount;
     TextView status,time,projectLabel,exportButton,emptyPreview,monitorInfo;
     PlaybackButton play;
+    AdaptiveTransportLayout transportControls;
     MobileChrome mobile;
     final PhoneWorkspaceState phoneState=new PhoneWorkspaceState();
     final DynamicWorkspace workspace=new DynamicWorkspace(this);
@@ -375,7 +376,7 @@ public final class EditorActivity extends Activity {
         Configuration c=getResources().getConfiguration();android.view.Display display=getWindowManager().getDefaultDisplay();
         boolean wide=LayoutPolicy.resolve(mode,c.screenWidthDp,c.screenHeightDp,c.smallestScreenWidthDp,display!=null&&display.getDisplayId()!=0)==LayoutPolicy.Workspace.WIDE;
         workspace.begin(wide);
-        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;scrubbing=false;LinearLayout root=new WorkspaceLayout(this,LinearLayout.VERTICAL);root.setBackground(BlackIceTheme.backdrop());
+        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;transportControls=null;scrubbing=false;LinearLayout root=new WorkspaceLayout(this,LinearLayout.VERTICAL);root.setBackground(BlackIceTheme.backdrop());
         wideLayout=wide;reducedMotion=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduced-motion",false);favoriteMedia.clear();favoriteMedia.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("favorite-media",java.util.Collections.emptySet()));header=row();header.setPadding(dp(10),0,dp(8),0);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(BlackIceTheme.backdrop());headerKey="";
         root.addView(header,new LinearLayout.LayoutParams(-1,dp(wide?56:Math.max(64,Math.min(88,64*c.fontScale)))));renderHeader();
         if(fullscreenPreview){root.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));root.addView(transport(true));root.addView(button("Exit fullscreen",v->{fullscreenPreview=false;buildWorkspace();}));inspector=column();}
@@ -499,22 +500,16 @@ public final class EditorActivity extends Activity {
     static void dim(View v,boolean enabled){v.setEnabled(enabled);v.setAlpha(enabled?1f:.38f);}
     View transport(boolean singleRow) {
         // Time on the left, playback in the centre; Undo / Redo only where the top bar has none.
-        LinearLayout controls=row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(dp(6),0,dp(6),0);
         time=label("",singleRow?11:13,TEXT,false);time.setTypeface(Typeface.MONOSPACE);time.setGravity(Gravity.CENTER_VERTICAL);
-        // Keep both timecodes visible when side panels leave a narrow transport row.
-        time.setMaxLines(2);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);controls.addView(time,new LinearLayout.LayoutParams(0,dp(48),1));
-        LinearLayout center=row();center.setGravity(Gravity.CENTER);
-        jumpStart=transportIcon("SkipStart","Jump to beginning",v->jump(false));center.addView(jumpStart);
-        center.addView(transportIcon("StepBack","Previous frame",v->seek(project.playheadMs-Math.round(1000d/project.frameRate))));
+        time.setMaxLines(2);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        jumpStart=transportIcon("SkipStart","Jump to beginning",v->jump(false));
+        TextView previous=transportIcon("StepBack","Previous frame",v->seek(project.playheadMs-Math.round(1000d/project.frameRate)));
         play=playbackButton();
-        LinearLayout.LayoutParams playLp=new LinearLayout.LayoutParams(play.diameterPx(),play.diameterPx());playLp.setMargins(dp(8),0,dp(8),0);center.addView(play,playLp);
-        center.addView(transportIcon("StepForward","Next frame",v->seek(project.playheadMs+Math.round(1000d/project.frameRate))));
-        jumpEnd=transportIcon("SkipEnd","Jump to end",v->jump(true));center.addView(jumpEnd);
-        controls.addView(center,new LinearLayout.LayoutParams(-2,dp(56)));
-        LinearLayout end=row();end.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-        end.addView(transportIcon("Fullscreen","Fullscreen preview",v->{fullscreenPreview=!fullscreenPreview;buildWorkspace();}));
-        controls.addView(end,new LinearLayout.LayoutParams(0,dp(48),1));
-        LinearLayout transport=column();
+        TextView next=transportIcon("StepForward","Next frame",v->seek(project.playheadMs+Math.round(1000d/project.frameRate)));
+        jumpEnd=transportIcon("SkipEnd","Jump to end",v->jump(true));
+        TextView fullscreen=transportIcon("Fullscreen","Fullscreen preview",v->{fullscreenPreview=!fullscreenPreview;buildWorkspace();});
+        transportControls=new AdaptiveTransportLayout(this,time,new View[]{jumpStart,previous,play,next,jumpEnd},fullscreen,singleRow?11:13);
+        LinearLayout transport=column();transport.setTag("workspace-transport");
         if(getResources().getConfiguration().screenHeightDp>=780){
             previewScrubber=new SeekBar(this);previewScrubber.setMax(1000);previewScrubber.setContentDescription("Preview scrubber");
             previewScrubber.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -523,22 +518,9 @@ public final class EditorActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar slider){scrubbing=false;seek(slider.getProgress()*project.durationMs()/1000);}
             });transport.addView(previewScrubber,new LinearLayout.LayoutParams(-1,dp(26)));
         }
-        if(wideLayout){
-            HorizontalScrollView strip=new HorizontalScrollView(this){
-                @Override protected void measureChildWithMargins(View child,int widthSpec,int widthUsed,int heightSpec,int heightUsed){
-                    // The scroller normally passes UNSPECIFIED width, even for MATCH_PARENT children.
-                    // Give the weighted time/control slots the actual viewport instead of intrinsic text width.
-                    // Keep the existing scroll fallback only when the pane is narrower than 360 dp.
-                    ViewGroup.MarginLayoutParams lp=(ViewGroup.MarginLayoutParams)child.getLayoutParams();
-                    int width=Math.max(dp(360),View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()-lp.leftMargin-lp.rightMargin-widthUsed);
-                    int childHeightSpec=getChildMeasureSpec(heightSpec,getPaddingTop()+getPaddingBottom()+lp.topMargin+lp.bottomMargin+heightUsed,lp.height);
-                    child.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),childHeightSpec);
-                }
-            };
-            strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));
-        }
-        else transport.addView(controls);return transport;
+        transport.addView(transportControls,new LinearLayout.LayoutParams(-1,-2));return transport;
     }
+    int transportMinimumHeight(int width){return transportControls==null?0:transportControls.requiredHeightForWidth(width)+(previewScrubber==null?0:dp(26));}
     TextView transportIcon(String icon,String description,View.OnClickListener l){TextView b=compactButton("",description,l);b.setBackground(null);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setMinWidth(dp(44));b.setMinHeight(dp(44));return b;}
     PlaybackButton playbackButton(){PlaybackButton button=new PlaybackButton(this);button.setPlaying(player!=null&&player.isPlaying());button.setOnClickListener(v->togglePlay());return button;}
     void syncPlayButton(){if(play!=null)play.setPlaying(player!=null&&player.isPlaying());}

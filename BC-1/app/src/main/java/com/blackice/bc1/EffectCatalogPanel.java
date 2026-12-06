@@ -16,7 +16,8 @@ final class EffectCatalogPanel {
     boolean showing;
     int category=-1,mediaScroll,catalogScroll;
     String query="";
-    private LinearLayout host,results;
+    private LinearLayout host;
+    private EffectResultsLayout results;
     private ScrollView scroll;
     private ScrollView outerViewport;
     private LinearLayout boundedContent;
@@ -128,13 +129,17 @@ final class EffectCatalogPanel {
         search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);
         LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,a.dp(48));// Preserve a real 4dp search/list separation in a bounded, short drawer.
         searchLp.topMargin=0;searchLp.bottomMargin=a.dp(4);content.addView(search,searchLp);
-        scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.setFillViewport(false);results=new EffectResultsLayout(a);
+        scroll=new ScrollView(a){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED?0:
+                    Math.max(0,View.MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom());
+                if(results!=null)results.setViewportHeight(available);
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };scroll.setContentDescription("Effect preview list");scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.setFillViewport(false);results=new EffectResultsLayout(a);
         results.setPadding(0,a.dp(4),0,a.dp(8));scroll.addView(results,new ScrollView.LayoutParams(-1,-2));content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(r-l!=or-ol||b-t!=ob-ot){
-                // A short phone drawer still shows the first names; a wider desktop panel
-                // expands its previews in place without rebuilding any decoder or editor.
-                if(results!=null)results.requestLayout();
                 if(previews!=null)previews.refreshSoon();
                 if(host!=null)UiGuardian.schedule(host,"Effect catalog resize");
             }
@@ -191,17 +196,22 @@ final class EffectCatalogPanel {
         boolean allowed=false;for(EffectGroups.Mode mode:modes)allowed|=mode.id==initial;if(!allowed)initial=entry.defaultId();
         final int[] selectedMode={initial};
         final EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
+        FrameLayout picture=new FrameLayout(a);picture.setTag("effect-preview-frame");
+        picture.addView(preview,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         LinearLayout card=new LinearLayout(a){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int width=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
                 int thumbnail=width;
-                int viewport=scroll==null?0:scroll.getHeight();
+                int viewport=results==null?0:results.viewportHeight();
                 if(viewport>0){
-                    int maxHeight=Math.max(a.dp(32),viewport-a.dp(72*Math.max(1f,a.getResources().getConfiguration().fontScale)));
+                    int maxHeight=Math.max(a.dp(48),viewport-a.dp(72*Math.max(1f,a.getResources().getConfiguration().fontScale)));
                     thumbnail=Math.min(thumbnail,Math.round(maxHeight*16f/9f));
                 }
-                ViewGroup.LayoutParams p=preview.getLayoutParams();
-                if(p!=null){p.width=thumbnail;p.height=Math.round(thumbnail*9f/16f);}
+                int thumbnailHeight=Math.round(thumbnail*9f/16f);
+                ViewGroup.LayoutParams p=picture.getLayoutParams();
+                if(p!=null){p.width=thumbnail;p.height=Math.max(a.dp(48),thumbnailHeight);}
+                ViewGroup.LayoutParams image=preview.getLayoutParams();
+                image.width=thumbnail;image.height=thumbnailHeight;
                 super.onMeasure(widthSpec,heightSpec);
             }
         };card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);card.setPadding(a.dp(6),a.dp(6),a.dp(6),a.dp(6));card.setTag("effect-card");
@@ -211,7 +221,7 @@ final class EffectCatalogPanel {
         card.setOnClickListener(v->apply(entry,targetId,selectedMode[0]));
         boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.Clip.MAX_EFFECTS);
         card.setEnabled(canApply);
-        card.addView(preview,new LinearLayout.LayoutParams(-1,a.dp(64)));
+        card.addView(picture,new LinearLayout.LayoutParams(-1,a.dp(64)));
         TextView action=a.label("",12,BlackIceTheme.TEXT,true);
         action.setTag("effect-name");action.setGravity(Gravity.CENTER);action.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(4));
         action.setMinHeight(a.dp(32));
@@ -225,22 +235,40 @@ final class EffectCatalogPanel {
             if(android.os.Build.VERSION.SDK_INT>=30)card.setStateDescription(remove?"Applied":canApply?"Available":"Unavailable");
         };label.run();
         if(modes.size()>1){
-            Spinner chooser=new Spinner(a,Spinner.MODE_DROPDOWN);String[] names=new String[modes.size()];int selectedIndex=0;
+            Spinner chooser=new Spinner(a,Spinner.MODE_DROPDOWN){
+                @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(info);
+                    if(getSelectedItem()!=null)info.setText(getSelectedItem().toString());
+                }
+            };String[] names=new String[modes.size()];int selectedIndex=0;
             for(int i=0;i<modes.size();i++){names[i]=modes.get(i).label;if(modes.get(i).id==initial)selectedIndex=i;}
             ArrayAdapter<String> adapter=new ArrayAdapter<String>(a,android.R.layout.simple_spinner_item,names){
-                private View row(int position,boolean dropdown){TextView text=a.label(getItem(position),11,BlackIceTheme.TEXT,false);text.setGravity(Gravity.CENTER);text.setPadding(a.dp(4),a.dp(4),a.dp(4),a.dp(4));text.setMinHeight(a.dp(48));text.setTooltipText(getItem(position));if(dropdown)text.setBackgroundColor(BlackIceTheme.PRIMARY);return text;}
-                @Override public View getView(int position,View convert,ViewGroup parent){return row(position,false);}
-                @Override public View getDropDownView(int position,View convert,ViewGroup parent){return row(position,true);}
+                @Override public View getView(int position,View convert,ViewGroup parent){
+                    FrameLayout target=new FrameLayout(a);target.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                    TextView badge=a.label("\u22ef",18,BlackIceTheme.TEXT,true);badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,18);
+                    badge.setGravity(Gravity.CENTER);badge.setIncludeFontPadding(false);badge.setBackground(a.buttonBackground(false));
+                    FrameLayout.LayoutParams mark=new FrameLayout.LayoutParams(a.dp(28),a.dp(18),Gravity.TOP|Gravity.START);mark.topMargin=a.dp(2);mark.setMarginStart(a.dp(2));
+                    target.addView(badge,mark);return target;
+                }
+                @Override public View getDropDownView(int position,View convert,ViewGroup parent){
+                    TextView text=a.label(getItem(position),11,BlackIceTheme.TEXT,false);text.setGravity(Gravity.CENTER);
+                    text.setPadding(a.dp(8),a.dp(4),a.dp(8),a.dp(4));text.setMinHeight(a.dp(48));text.setBackgroundColor(BlackIceTheme.PRIMARY);return text;
+                }
             };
             chooser.setAdapter(adapter);chooser.setSelection(selectedIndex);chooser.setContentDescription("Preview mode for "+entry.name);
+            chooser.setTag("effect-preview-mode");chooser.setPadding(0,0,0,0);chooser.setTooltipText("Preview mode: "+names[selectedIndex]);
             chooser.setDropDownWidth(Math.min(a.dp(240),a.dp(a.getResources().getConfiguration().screenWidthDp-24)));
             chooser.setPopupBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BlackIceTheme.PRIMARY));
-            chooser.setBackground(a.buttonBackground(false));
+            chooser.setBackground(com.blackice.bc1.menu.MenuPalette.interaction(a));
             chooser.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-                public void onItemSelected(AdapterView<?> parent,View view,int position,long id){selectedMode[0]=modes.get(position).id;previewModes.put(entry.defaultId(),selectedMode[0]);preview.setEffect(selectedMode[0]);label.run();}
+                public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                    selectedMode[0]=modes.get(position).id;previewModes.put(entry.defaultId(),selectedMode[0]);preview.setEffect(selectedMode[0]);label.run();
+                    chooser.setTooltipText("Preview mode: "+names[position]);
+                    if(android.os.Build.VERSION.SDK_INT>=30)chooser.setStateDescription(names[position]);
+                }
                 public void onNothingSelected(AdapterView<?> parent){}
             });
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=a.dp(4);card.addView(chooser,params);
+            picture.addView(chooser,new FrameLayout.LayoutParams(a.dp(48),a.dp(48),Gravity.TOP|Gravity.START));
         }
         return card;
     }

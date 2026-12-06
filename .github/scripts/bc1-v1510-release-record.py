@@ -45,7 +45,7 @@ def matrix(directory=FINAL / "qa"):
     required = {
         "desktop": {"desktop-default", "desktop-resized", "desktop-restored", "desktop-reset"},
         "matrix": {"phone-portrait", "phone-landscape", "tablet-large-font", "desktop-large-font",
-                   "compact-desktop", "desktop-large-font-custom", "desktop-live-window-resize"},
+                   "compact-desktop", "desktop-large-font-custom", "desktop-live-window-resize", "desktop-minimum-center"},
     }
     for name, configurations in required.items():
         report = read(directory / f"v1510-workspace-{name}-geometry.json")
@@ -53,6 +53,7 @@ def matrix(directory=FINAL / "qa"):
         observations = report["observations"]
         assert configurations <= {item["name"] for item in observations}
         assert all(item["guardian_issues"] == 0 for item in observations)
+        assert all(item["package"] == PACKAGE and item["version_code"] == CODE for item in observations)
         for item in observations:
             assert (directory / f"v1510-workspace-{item['name']}.png").stat().st_size > 1000
     for name in ["phone", "phone-large-text", "landscape", "tablet", "desktop", "compact-desktop"]:
@@ -77,7 +78,8 @@ def prepare():
     assert "application-label:'BLACK ICE'" in metadata
     test_metadata = (OUT / "TEST-APK-METADATA.txt").read_text()
     assert "package: name='com.blackice.bc1.preview.test'" in test_metadata
-    assert "targetPackage='com.blackice.bc1.preview'" in test_metadata
+    test_manifest = (OUT / "TEST-APK-MANIFEST.txt").read_text()
+    assert re.search(r'android:targetPackage\([^)]*\)="com\.blackice\.bc1\.preview"', test_manifest)
     build = read("qualification/build/qualification.json")
     assert build["tests"] >= 314 and build["failures"] == build["errors"] == build["lint_errors"] == build["skipped"] == 0
     passed("qualification/device/instrumentation.txt", 137)
@@ -87,6 +89,15 @@ def prepare():
     matrix("qualification/device/qa")
     review = read("v1.5.10/visual-review.json")
     assert review["source_commit"] == release["source_commit"] and review["result"] == "PASS"
+    required_review = {f"v1510-catalog-{name}.png" for name in [
+        "phone", "phone-large-text", "landscape", "tablet", "tablet-large-text", "desktop", "desktop-large-text",
+        "compact-desktop", "search-180", "search-420", "search-250", "search-short-viewport"]}
+    required_review |= {f"v1510-workspace-{name}.png" for name in [
+        "desktop-default", "desktop-resized", "desktop-collapsed", "desktop-restored", "desktop-reset", "phone-portrait",
+        "phone-landscape", "tablet-large-font", "desktop-large-font", "compact-desktop",
+        "desktop-large-font-custom", "desktop-live-window-resize", "desktop-minimum-center", "phone-portrait-gesture",
+        "phone-landscape-gesture"]}
+    assert required_review <= {item["filename"] for item in review["screenshots"]}
     for item in review["screenshots"]:
         assert "/" not in item["filename"] and "\\" not in item["filename"]
         assert sha(Path("qualification/device/qa") / item["filename"]) == item["sha256"]
@@ -99,6 +110,8 @@ def complete():
     release = read("v1.5.10/release.json")
     upgrade = read(OUT / "upgrade-verification.json")
     assert upgrade["result"] == "PASS" and upgrade["package"] == PACKAGE
+    assert upgrade["from_version"] == "1.5.6 (50)" and upgrade["to_version"] == "1.5.10 (54)"
+    assert upgrade["physical_device_tested"] is False
     assert upgrade["certificate_sha256"] == CERT
     assert upgrade["signed_apk_sha256"] == sha(APK)
     count = passed(FINAL / "instrumentation.txt", 137)

@@ -165,7 +165,8 @@ final class DynamicWorkspace {
             int available=toDp(body.getHeight()+timelineArea.getHeight());
             if(available>0){
                 int wanted=requestedTimeline>0?requestedTimeline:defaultTimeline;
-                int height=WorkspaceGeometry.timeline(wanted,available,Math.min(180,Math.max(100,available-88)));
+                int minimumWorkspace=Math.max(Math.min(180,Math.max(100,available-88)),toDp(a.transportMinimumHeight(a.dp(sizes.center)))+80);
+                int height=WorkspaceGeometry.timeline(wanted,available,minimumWorkspace);
                 height(timelineArea,a.dp(height));
             }
             if(a.mediaBrowser!=null&&!a.effectCatalog.showing){int columns=sizes.left>=240?2:1;if(a.mediaGridColumns!=columns){a.mediaGridColumns=columns;a.mediaColumns=a.mediaList?1:columns;a.renderMediaGrid();}}

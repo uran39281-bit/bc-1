@@ -20,14 +20,23 @@ the native views, and rescans to verify the corrections. Pure geometry edge case
 ## Resizing and persistence
 
 `DynamicWorkspaceVisualTest` exercises the actual desktop splitter handlers with simulated
-mouse/touch events and keyboard input. It verifies minimum supported behavior without
-altering project data or undo, retained ICE Lite and surface objects, active player retention,
+mouse/touch events and keyboard input. It verifies resizing without altering project data
+or undo, retained ICE Lite and surface objects, active player retention,
 collapse/restore, recreation persistence, and the Settings **Reset Workspace** action.
+An Activity-dispatched primary mouse drag, with that button mapped to an editing command,
+checks that the expanded splitter target takes precedence without editing the project.
+Phone portrait and landscape timeline drags, a landscape panel mouse drag, recreation and
+reset verify saved dimensions and separate orientation preferences against native views.
+`WorkspaceGeometryTest` separately covers extreme widths, font scales, and minimum/maximum
+dimension arithmetic.
 
 The native visual matrix includes phone portrait and landscape, a tablet at 1.5× font scale,
 a desktop at 1.5× font scale, a compact desktop at 240 dpi, and a window resize performed
 while the same ActivityScenario remains open. `CatalogLayoutTest` retains additional
 standard phone/tablet/desktop configurations and tests applying/undoing an effect.
+It also checks grouped search sizing after a height-only viewport resize and the real named
+mode dropdown. Wide workspace captures check the Effects Back label and complete transport
+timecode/control visibility after resizing and at enlarged font scales.
 
 `EffectPreviewTest` retains actual animated-asset decoding, visible-only animation,
 offscreen/background/close cleanup, mode selection, and project/undo checks. Existing

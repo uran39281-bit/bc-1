@@ -11,9 +11,22 @@ import android.view.ViewGroup;
 final class EffectCardGrid extends ViewGroup {
     private final int gap;
     private int cardWidth, cardHeight, columns=2;
-    int minimumCardHeight;
+    private int minimumCardHeight;
     int cardHeight(){return cardHeight;}
     int columnCount(){return columns;}
+
+    void setMinimumCardHeight(int height) {
+        if(minimumCardHeight==height)return;
+        minimumCardHeight=height;
+        // The parent's equalization pass deliberately uses identical measure specs.
+        // Invalidate View's cached measurement when this additional input changes.
+        forceLayout();
+    }
+
+    void invalidateCardMeasurements() {
+        for(int i=0;i<getChildCount();i++)getChildAt(i).forceLayout();
+        forceLayout();
+    }
 
     EffectCardGrid(Context context) {
         super(context);

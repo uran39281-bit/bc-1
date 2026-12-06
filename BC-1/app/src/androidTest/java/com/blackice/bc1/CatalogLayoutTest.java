@@ -56,7 +56,7 @@ public final class CatalogLayoutTest {
                 h.inst.waitForIdleSync();
                 for(int width:new int[]{180,420,250}){
                     scene.onActivity(a->a.workspace.resizeLeftDp(width));h.inst.waitForIdleSync();Thread.sleep(100);
-                    scene.onActivity(a->{
+                    try{scene.onActivity(a->{
                         List<EffectCardGrid> rendered=grids(a.getWindow().getDecorView());assertTrue("Search preserves its category groups",rendered.size()>2);
                         View reference=rendered.get(0).getChildAt(0);int count=0;
                         for(EffectCardGrid grid:rendered){
@@ -68,9 +68,31 @@ public final class CatalogLayoutTest {
                         android.widget.Spinner modes=(android.widget.Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertEquals(2,modes.getSelectedItemPosition());
                         assertEquals(document[0],PortraitWorkspaceTest.document(a.project));assertEquals(undo[0],a.undo.size());
                         UiGuardian.Report report=UiGuardian.scanCatalog(a.getWindow().getDecorView());assertEquals(report.summary(),0,report.issues);
-                    });
-                    h.capture("v1510-catalog-search-"+width);
+                    });}finally{h.capture("v1510-catalog-search-"+width);}
                 }
+                // Changing only the viewport height must invalidate cached card measurements.
+                scene.onActivity(a->a.workspace.resizeLeftDp(420));h.inst.waitForIdleSync();Thread.sleep(100);
+                int[] original=new int[2];
+                scene.onActivity(a->{
+                    View picture=((ViewGroup)grids(a.getWindow().getDecorView()).get(0).getChildAt(0)).getChildAt(0);
+                    original[0]=picture.getWidth();original[1]=picture.getHeight();
+                    View viewport=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");
+                    int viewportDp=Math.round(viewport.getHeight()/a.getResources().getDisplayMetrics().density);
+                    a.workspace.resizeTimelineDp(a.workspace.timelineHeightDp()+viewportDp-128);
+                });h.inst.waitForIdleSync();Thread.sleep(100);
+                try{scene.onActivity(a->{
+                    List<EffectCardGrid> rendered=grids(a.getWindow().getDecorView());
+                    View first=rendered.get(0).getChildAt(0),picture=((ViewGroup)first).getChildAt(0);
+                    assertTrue("A height-only resize reduces the preview",picture.getHeight()<original[1]);
+                    assertTrue("A capped preview stays proportionate",picture.getWidth()<original[0]);
+                    for(EffectCardGrid grid:rendered){
+                        auditGrid(grid);
+                        for(int i=0;i<grid.getChildCount();i++)assertEquals("Height-only resize keeps every category equal",first.getHeight(),grid.getChildAt(i).getHeight());
+                    }
+                    auditFirstRowNames(rendered.get(0),"height-only resize");
+                    assertSame(owner[0],a.effectCatalog.previews);assertEquals(document[0],PortraitWorkspaceTest.document(a.project));assertEquals(undo[0],a.undo.size());
+                    UiGuardian.Report report=UiGuardian.scanCatalog(a.getWindow().getDecorView());assertEquals(report.summary(),0,report.issues);
+                });}finally{h.capture("v1510-catalog-search-short-viewport");}
             }
         }finally{
             h.shell("wm size "+size);h.shell("wm density "+density);
@@ -91,6 +113,7 @@ public final class CatalogLayoutTest {
             {"phone-large-text","824x1784","320","PHONE","1.3"},
             {"landscape","1472x824","320","PHONE","1.0"},
             {"tablet","1600x2560","320","AUTO","1.0"},
+            {"tablet-large-text","1600x2560","320","AUTO","1.5"},
             {"desktop","1920x1080","160","WIDE","1.0"},
             {"desktop-large-text","1920x1080","160","WIDE","2.0"},
             {"compact-desktop","1366x768","240","WIDE","1.0"}
@@ -101,7 +124,7 @@ public final class CatalogLayoutTest {
                 EditProject p=fixture(context);prefs.edit().putString("last-project",p.id).putString("mode",config[3]).putBoolean("reduced-motion",true).putBoolean("ui-locked",false).commit();
                 try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
                     h.waitLoaded(scene);int[] original=new int[3];
-                    scene.onActivity(a->{
+                    try{scene.onActivity(a->{
                         if(a.wideLayout){original[0]=((View)a.mediaBrowser.getParent()).getWidth();original[1]=((View)a.inspector.getParent()).getWidth();original[2]=a.timeline.getHeight();}
                         a.selectClip(0,false);a.effectCatalog.open();
                         WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();
@@ -111,7 +134,7 @@ public final class CatalogLayoutTest {
                         View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
                         EffectCardGrid grid=grids.get(0);assertEquals(13,grid.getChildCount());auditGrid(grid);
                         assertEquals("Default catalog adapts to accessible font size",config[0].equals("desktop-large-text")?1:2,grid.columnCount());
-                        for(int i=0;i<grid.columnCount();i++){View name=grid.getChildAt(i).findViewWithTag("effect-name");Rect nameBounds=new Rect();assertNotNull(name);assertTrue(config[0]+": first row effect names are immediately visible",name.getGlobalVisibleRect(nameBounds));assertEquals(config[0]+": first row effect names fit the usable viewport",name.getHeight(),nameBounds.height());}
+                        auditFirstRowNames(grid,config[0]);
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
                         ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
                         View search=WorkspaceV2Test.described(root,"Search effects...");Rect searchBounds=new Rect();assertNotNull(search);
@@ -132,7 +155,7 @@ public final class CatalogLayoutTest {
                     });
                     awaitFixtureFrame(scene);
                     scene.onActivity(a->{auditFullscreenControl(a,config[0]);if(a.wideLayout)auditTransportTime(a);});
-                    h.capture("v1510-catalog-"+config[0]);
+                    }finally{h.capture("v1510-catalog-"+config[0]);}
                     scene.onActivity(a->{
                         EffectCardGrid grid=grids(a.getWindow().getDecorView()).get(0);View card=grid.getChildAt(0);assertTrue("The complete card is actionable",card.isClickable()&&card.isEnabled());
                         int undo=a.undo.size();card.performClick();assertEquals(1,a.clip().effects().size());assertEquals(undo+1,a.undo.size());a.undo(false);assertTrue(a.clip().effects().isEmpty());
@@ -208,9 +231,11 @@ public final class CatalogLayoutTest {
             assertTrue("Card contained in grid",card.getLeft()>=0&&card.getRight()<=grid.getWidth());
             Rect bounds=new Rect(card.getLeft(),card.getTop(),card.getRight(),card.getBottom());
             for(int j=0;j<i;j++){View earlier=grid.getChildAt(j);assertFalse("Cards do not overlap",Rect.intersects(bounds,new Rect(earlier.getLeft(),earlier.getTop(),earlier.getRight(),earlier.getBottom())));}
-            LinearLayout content=(LinearLayout)card;View preview=content.getChildAt(0);TextView label=(TextView)content.getChildAt(1);
-            assertTrue("Preview appears above its name",preview.getBottom()<=label.getTop());
-            assertTrue("Preview and name share a horizontal center",Math.abs(preview.getLeft()+preview.getWidth()/2f-label.getLeft()-label.getWidth()/2f)<=1.5f);
+            LinearLayout content=(LinearLayout)card;assertEquals("Cards reserve no extra mode row",2,content.getChildCount());
+            ViewGroup picture=(ViewGroup)content.getChildAt(0);View preview=picture.getChildAt(0);TextView label=(TextView)content.getChildAt(1);
+            assertTrue("The real effect preview is rendered",preview instanceof EffectPreviewPlayer.Preview);
+            assertTrue("Preview appears above its name",picture.getTop()+preview.getBottom()<=label.getTop());
+            assertTrue("Preview and name share a horizontal center",Math.abs(picture.getLeft()+preview.getLeft()+preview.getWidth()/2f-label.getLeft()-label.getWidth()/2f)<=1.5f);
             assertEquals("Effect names are centered",android.view.Gravity.CENTER,label.getGravity());
             assertTrue("Thumbnail remains 16:9",Math.abs(preview.getWidth()/(float)preview.getHeight()-16f/9f)<.08f);
             assertNotNull(label.getLayout());assertTrue("Complete wrapped name fits",label.getLayout().getHeight()<=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom());
@@ -218,6 +243,21 @@ public final class CatalogLayoutTest {
             assertEquals("The complete effect name is laid out",label.getText().length(),label.getLayout().getLineEnd(label.getLineCount()-1));
             int available=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight();
             for(int lineIndex=0;lineIndex<label.getLineCount();lineIndex++)assertTrue("Wrapped name fits the card width",label.getLayout().getLineMax(lineIndex)<=available+1);
+            View mode=card.findViewWithTag("effect-preview-mode");
+            if(mode!=null){
+                int target=Math.round(48*grid.getResources().getDisplayMetrics().density);
+                assertTrue("Preview modes retain a 48dp input target",mode.getWidth()>=target&&mode.getHeight()>=target);
+                assertTrue("Mode selector remains within the preview area",mode.getLeft()>=0&&mode.getTop()>=0&&mode.getRight()<=picture.getWidth()&&mode.getBottom()<=picture.getHeight());
+                assertTrue("Mode selector is actionable",mode.isEnabled()&&mode.isClickable());
+            }
+        }
+    }
+
+    private static void auditFirstRowNames(EffectCardGrid grid,String configuration){
+        for(int i=0;i<Math.min(grid.columnCount(),grid.getChildCount());i++){
+            View name=grid.getChildAt(i).findViewWithTag("effect-name");Rect visible=new Rect();assertNotNull(name);
+            assertTrue(configuration+": first row effect names are immediately visible",name.getGlobalVisibleRect(visible));
+            assertEquals(configuration+": first row effect names fit the usable viewport",name.getHeight(),visible.height());
         }
     }
 

@@ -41,7 +41,7 @@ public final class DynamicWorkspaceVisualTest {
 
     @Before public void preserveProjectPreferencesAndDisplay()throws Exception{
         Context context=h.inst.getTargetContext();
-        fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS);
+        fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS,"keyboard-shortcuts");
         originalSize=h.override(h.shell("wm size"));originalDensity=h.override(h.shell("wm density"));
         originalFont=h.shell("settings get system font_scale").trim();
         context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
@@ -80,9 +80,14 @@ public final class DynamicWorkspaceVisualTest {
                 assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());
                 assertEquals(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW),a.workspace.leftHandle.getPointerIcon());
                 assertEquals(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW),a.workspace.timelineHandle.getPointerIcon());
+                Shortcuts.prefs(a).edit().clear().commit();
+                Shortcuts.assignControl(a,Shortcuts.Command.MARKER,InputBindings.mouse(InputBindings.PRIMARY,0),()->{});
+                assertEquals(Shortcuts.Command.MARKER,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.PRIMARY,0)));
                 int before=a.workspace.leftWidthDp();
-                drag(a.workspace.leftHandle,a.dp(36),0,InputDevice.SOURCE_MOUSE);
-                assertTrue("Mouse drag changes the requested panel width",a.workspace.leftPanel.getLayoutParams().width>a.dp(before));
+                activityMouseDrag(a,a.dp(36));
+                assertTrue("Activity-dispatched mouse drag changes panel width despite a primary-click mapping",a.workspace.leftPanel.getLayoutParams().width>a.dp(before));
+                assertUnchanged(a,document.get(),undo[0],engine.get(),surface.get(),texture.get());
+                Shortcuts.resetInput(a,InputBindings.mouse(InputBindings.PRIMARY,0));
             });
             settled();
             scene.onActivity(a->{
@@ -143,20 +148,39 @@ public final class DynamicWorkspaceVisualTest {
                 a.workspace.leftHandle.performClick();a.workspace.rightHandle.performClick();
             });
             settled();
+            AtomicReference<EditorActivity> playingActivity=new AtomicReference<>();
             scene.onActivity(a->{
                 assertEquals(saved[0],a.workspace.leftWidthDp());assertEquals(saved[1],a.workspace.rightWidthDp());
                 assertEquals(saved[2],a.workspace.timelineHeightDp());assertTrue(a.effectCatalog.showing);
-                a.togglePlay();
+                playingActivity.set(a);
             });
-            awaitPlayback(scene);
-            scene.onActivity(a->{
-                Object player=a.player,live=a.live;int entries=a.undo.size();
+            // ActivityScenario waits for UI idleness, which can arrive after short playback
+            // ends. Follow PreviewScrubTest's main-thread sampling for the actual player.
+            h.inst.runOnMainSync(()->playingActivity.get().togglePlay());
+            awaitPlayback(playingActivity);
+            Object[] playingObjects=new Object[4];int[] playingUndo={0},playingDimensions=new int[2];long[] position={0};
+            h.inst.runOnMainSync(()->{
+                EditorActivity a=playingActivity.get();
+                playingObjects[0]=a.player;playingObjects[1]=a.live;playingObjects[2]=a.surface;playingObjects[3]=a.liveView;
+                playingUndo[0]=a.undo.size();position[0]=a.player.getCurrentPosition();
+                playingDimensions[0]=a.workspace.leftWidthDp();playingDimensions[1]=a.workspace.timelineHeightDp();
                 a.workspace.resizeLeftDp(a.workspace.leftWidthDp()-24);
                 a.workspace.resizeTimelineDp(a.workspace.timelineHeightDp()-16);
-                assertSame("Resizing retains the active playback instance",player,a.player);
-                assertSame("Resizing retains ICE Lite",live,a.live);
+                assertSame("Resizing retains the active playback instance",playingObjects[0],a.player);
                 assertTrue("Playback is not paused by resizing",a.player.getPlayWhenReady());
-                assertEquals("Resizing does not create undo entries",entries,a.undo.size());
+            });
+            Thread.sleep(250); // Let the resize traverse and the real player advance without waiting for idle.
+            h.inst.runOnMainSync(()->{
+                EditorActivity a=playingActivity.get();
+                assertSame("Playback instance survives the completed layout",playingObjects[0],a.player);
+                assertSame("Resizing retains ICE Lite",playingObjects[1],a.live);
+                assertSame("Resizing retains the video surface",playingObjects[2],a.surface);
+                assertSame("Resizing retains the live texture",playingObjects[3],a.liveView);
+                assertTrue("Playback continues after resizing",a.player.getPlayWhenReady()&&a.player.isPlaying());
+                assertTrue("Playback position advances after resizing",a.player.getCurrentPosition()>position[0]);
+                assertTrue("Left panel completes its resize during playback",a.workspace.leftWidthDp()<playingDimensions[0]);
+                assertTrue("Timeline completes its resize during playback",a.workspace.timelineHeightDp()<playingDimensions[1]);
+                assertEquals("Resizing does not create undo entries",playingUndo[0],a.undo.size());
                 a.pausePlayback();
             });
             settled();captureAndAudit(scene,"desktop-restored");
@@ -219,6 +243,13 @@ public final class DynamicWorkspaceVisualTest {
                         assertTrue("The catalog stays open",a.effectCatalog.showing);
                     });
                     captureAndAudit(scene,"desktop-live-window-resize");
+                    scene.onActivity(a->{a.workspace.resizeLeftDp(640);a.workspace.resizeRightDp(640);});
+                    settled();
+                    scene.onActivity(a->{
+                        assertTrue("The fixture reaches the supported minimum center width",a.transportControls.getWidth()<=a.dp(162));
+                        assertEquals("Minimum-width layout preserves the document",document.get(),PortraitWorkspaceTest.document(a.project));
+                    });
+                    captureAndAudit(scene,"desktop-minimum-center");
                 }
             }
         }
@@ -301,7 +332,9 @@ public final class DynamicWorkspaceVisualTest {
         try(FileOutputStream out=new FileOutputStream(file)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
         EditProject project=fixtures.track(new EditProject());project.name="Workspace visual regression";
         EditProject.Clip clip=new EditProject.Clip();clip.image=true;clip.name="Workspace fixture";
-        clip.uri=android.net.Uri.fromFile(file).toString();clip.outMs=clip.sourceDurationMs=30_000;project.clips.add(clip);
+        // A still image needs a rendered playback proxy. Four seconds matches the existing
+        // transport fixture and tests resizing without requiring 900 software-encoded frames.
+        clip.uri=android.net.Uri.fromFile(file).toString();clip.outMs=clip.sourceDurationMs=4000;project.clips.add(clip);
         new ProjectStore(context).save(project);
         context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
             .putString("mode",mode).putBoolean("ui-locked",false).putBoolean("reduced-motion",true)
@@ -316,13 +349,13 @@ public final class DynamicWorkspaceVisualTest {
         });settled();
     }
     private void settled()throws Exception{h.inst.waitForIdleSync();Thread.sleep(250);h.inst.waitForIdleSync();}
-    private void awaitPlayback(ActivityScenario<EditorActivity> scene)throws Exception{
-        long until=SystemClock.elapsedRealtime()+30_000;
+    private void awaitPlayback(AtomicReference<EditorActivity> activity)throws Exception{
+        long until=SystemClock.elapsedRealtime()+60_000;
         while(SystemClock.elapsedRealtime()<until){
-            boolean[] ready={false};scene.onActivity(a->ready[0]=a.player!=null&&a.player.getPlayWhenReady()&&a.player.isPlaying());
-            if(ready[0])return;Thread.sleep(100);
+            boolean[] ready={false};h.inst.runOnMainSync(()->{EditorActivity a=activity.get();ready[0]=a.player!=null&&a.player.getPlayWhenReady()&&a.player.isPlaying();});
+            if(ready[0])return;Thread.sleep(50);
         }
-        scene.onActivity(a->fail("Fixture playback did not start: "+a.previewDebug()));
+        h.inst.runOnMainSync(()->fail("Fixture playback did not start: "+activity.get().previewDebug()));
     }
     private static void assertUnchanged(EditorActivity a,String document,int undo,Object engine,Object surface,Object texture){
         assertEquals("Layout changes cannot edit project data",document,PortraitWorkspaceTest.document(a.project));
@@ -344,6 +377,18 @@ public final class DynamicWorkspaceVisualTest {
                 TextView title=(TextView)surface.findViewWithTag("effect-catalog-title");assertNotNull(title);assertFullyVisible(title);
                 assertNull("Obsolete apply instruction is absent",WorkspaceV2Test.text(surface,"Tap to apply"));
                 assertPreview(a);
+                TextView effectsBack=(TextView)a.inspector.findViewWithTag("effects-back");
+                if(a.wideLayout)assertNotNull("Effects inspector retains its Back button",effectsBack);
+                if(effectsBack!=null&&effectsBack.isShown()&&effectsBack.getGlobalVisibleRect(new Rect())){
+                    assertFullyVisible(effectsBack);
+                    assertNotNull("Effects Back text has a measured layout",effectsBack.getLayout());
+                    assertEquals("Effects Back stays on one line at the active font scale",1,effectsBack.getLineCount());
+                    assertEquals("Effects Back displays its complete label",effectsBack.getText().length(),effectsBack.getLayout().getLineEnd(0));
+                    assertEquals("Effects Back is not ellipsized",0,effectsBack.getLayout().getEllipsisCount(0));
+                    assertFalse("Effects Back text fits beside its icon",UiGuardianRules.clippedTextWidth(
+                        effectsBack.getLayout().getLineMax(0),effectsBack.getWidth()-effectsBack.getCompoundPaddingLeft()-effectsBack.getCompoundPaddingRight(),1));
+                    assertTrue("Effects Back remains inside its header",rect((View)effectsBack.getParent()).contains(rect(effectsBack)));
+                }
                 if(a.wideLayout){
                     Rect left=rect(a.workspace.leftPanel),right=rect(a.workspace.rightPanel),monitor=rect(a.monitor);
                     assertTrue(name+": left panel cannot overlap preview",left.right<=monitor.left+1);
@@ -353,6 +398,7 @@ public final class DynamicWorkspaceVisualTest {
                     TextView effects=WorkspaceV2Test.text(a.inspector,"Effects");assertNotNull("Inspector keeps Effects title",effects);
                     assertEquals("Inspector title uses BLACK ICE green",BlackIceTheme.ACCENT,effects.getCurrentTextColor());
                     assertNotNull("Add Effects remains reachable",WorkspaceV2Test.text(a.inspector,"Add Effects"));
+                    assertTransport(a,name);
                 }
             });
         }finally{h.capture("v1510-workspace-"+name);}
@@ -383,6 +429,31 @@ public final class DynamicWorkspaceVisualTest {
         Rect outer=rect(a.monitor),inner=rect(a.liveView);
         assertFalse("Fit preview stays inside its workspace",UiGuardianRules.outside(inner.left,inner.top,inner.right,inner.bottom,outer.left,outer.top,outer.right,outer.bottom,2));
     }
+    private static void assertTransport(EditorActivity a,String name){
+        View transport=a.getWindow().getDecorView().findViewWithTag("workspace-transport");
+        assertNotNull(name+": native transport remains available",transport);assertFullyVisible(transport);
+        assertNotNull(name+": timecode has a text layout",a.time.getLayout());
+        int lines=a.time.getLineCount();assertTrue(name+": both timecodes are present",lines>0&&a.time.getText().length()>0);
+        assertEquals(name+": complete timecode remains laid out",a.time.getText().length(),a.time.getLayout().getLineEnd(lines-1));
+        for(int i=0;i<lines;i++){
+            assertEquals(name+": timecode is not ellipsized",0,a.time.getLayout().getEllipsisCount(i));
+            assertFalse(name+": timecode line fits its available width",UiGuardianRules.clippedTextWidth(
+                a.time.getLayout().getLineMax(i),a.time.getWidth()-a.time.getCompoundPaddingLeft()-a.time.getCompoundPaddingRight(),1));
+        }
+        assertFalse(name+": timecode is not vertically clipped",UiGuardianRules.clippedText(
+            a.time.getLayout().getHeight(),a.time.getHeight()-a.time.getCompoundPaddingTop()-a.time.getCompoundPaddingBottom(),1));
+        View[] controls={a.time,a.jumpStart,WorkspaceV2Test.described(transport,"Previous frame"),a.play,
+            WorkspaceV2Test.described(transport,"Next frame"),a.jumpEnd,WorkspaceV2Test.described(transport,"Fullscreen preview")};
+        Rect bounds=rect(transport);
+        for(int i=0;i<controls.length;i++){
+            View control=controls[i];assertNotNull(name+": transport control "+i+" exists",control);assertFullyVisible(control);
+            Rect current=rect(control);
+            assertTrue(name+": transport control "+i+" stays in its parent",rect((View)control.getParent()).contains(current));
+            assertTrue(name+": transport control "+i+" stays in the transport",bounds.contains(current));
+            for(int j=0;j<i;j++){Rect previous=rect(controls[j]);assertFalse(name+": transport controls "+j+" and "+i+" do not overlap",
+                UiGuardianRules.overlap(current.left,current.top,current.right,current.bottom,previous.left,previous.top,previous.right,previous.bottom,1));}
+        }
+    }
     private static List<EffectCardGrid> effectGrids(View root){List<EffectCardGrid> result=new ArrayList<>();collect(root,result);return result;}
     private static void collect(View root,List<EffectCardGrid> result){
         if(root instanceof EffectCardGrid&&((EffectCardGrid)root).getChildCount()>0&&"effect-card".equals(((EffectCardGrid)root).getChildAt(0).getTag()))result.add((EffectCardGrid)root);
@@ -404,5 +475,22 @@ public final class DynamicWorkspaceVisualTest {
         MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,x,y,0);
         event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         try{assertTrue("Expanded divider target consumes the gesture",parent.dispatchTouchEvent(event));}finally{event.recycle();}
+    }
+    private static void activityMouseDrag(EditorActivity a,float dx){
+        Rect boundary=rect(a.workspace.leftHandle),preview=rect(a.previewControls);
+        float x=boundary.right+a.dp(8),y=preview.centerY();
+        assertTrue("Mapped drag starts over the preview within the expanded divider target",preview.contains((int)x,(int)y));
+        MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;pointer.toolType=MotionEvent.TOOL_TYPE_MOUSE;
+        long down=SystemClock.uptimeMillis();
+        for(int step=0;step<3;step++){
+            MotionEvent.PointerCoords point=new MotionEvent.PointerCoords();point.x=x+(step==0?0:dx);point.y=y;point.pressure=step==2?0:1;
+            int action=step==0?MotionEvent.ACTION_DOWN:step==1?MotionEvent.ACTION_MOVE:MotionEvent.ACTION_UP;
+            MotionEvent event=MotionEvent.obtain(down,down+step*20,action,1,new MotionEvent.PointerProperties[]{pointer},new MotionEvent.PointerCoords[]{point},0,
+                step<2?MotionEvent.BUTTON_PRIMARY:0,1,1,0,0,InputDevice.SOURCE_MOUSE,0);
+            try{
+                if(step==0)assertNull("Splitter takes precedence over mapped preview commands",MappedInputDispatcher.target(a,event));
+                assertTrue("Activity routes the complete mouse drag to the resize boundary",a.dispatchTouchEvent(event));
+            }finally{event.recycle();}
+        }
     }
 }

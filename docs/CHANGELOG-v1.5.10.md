@@ -14,13 +14,16 @@ Release qualification is recorded separately; this changelog alone does not esta
   adapting to one column when panel width or font scale requires it.
 - Green titles and categories, aligned search/results, bounded scrolling and accessible Back/Close.
 - Existing effect groups, variations, applying/removing effects, parameter controls and undo remain.
+- Preview-corner mode menus keep full named variations accessible without an empty extra card row.
 - Existing preview assets and the visibility-aware decoder are reused; hidden previews pause.
 - The selected layer's Effects panel retains its controls with responsive parameter rows.
 
 ## Dynamic workspace
 
-- Resize the left browser/catalog and right inspector with touch, mouse or focused arrow keys.
+- Resize the desktop left browser/catalog and right inspector with touch, mouse or focused
+  arrow keys; resize the editing sheet horizontally on landscape phones.
 - Resize the timeline vertically while the preview retains the project aspect ratio.
+- Narrow preview areas reflow the timecode and playback controls without replacing them.
 - Collapse either desktop panel and restore its existing tool state from the boundary rail.
 - Retain custom sizes separately for desktop, phone portrait and phone landscape layouts.
 - Settings → **Reset Workspace** restores defaults without editing the project or undo history.
@@ -49,6 +52,9 @@ device testing. No measured CPU/GPU/battery improvement is claimed.
 
 UI Guardian remains a bounded diagnostic with scoped assertions, not arbitrary automatic repair.
 Existing effect compatibility and stack limits remain unchanged.
+The retained preview throttle animates at most six visible cards concurrently; reduced-motion
+or system-disabled animations use static posters. Portrait phones retain their full-width
+editing drawer and gain timeline-height resizing.
 
 The main retained-key package is `com.blackice.bc1.preview`. A separately installed v1.5.9
 `com.blackice.bc1.candidate` has different private storage; its projects must be transferred with

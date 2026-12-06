@@ -103,7 +103,13 @@ public class EffectPreviewTest {
         prefs.edit().putString("last-project",project.id).putBoolean("reduced-motion",true).commit();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
             h.waitLoaded(scene);AtomicReference<String> before=new AtomicReference<>();
-            scene.onActivity(a->{a.deselect();a.effectCatalog.open();((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select a video or picture to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());Spinner modes=(Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertNotNull(modes);modes.setSelection(2);});
+            scene.onActivity(a->{a.deselect();a.effectCatalog.open();((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select a video or picture to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
+            h.inst.waitForIdleSync();
+            scene.onActivity(a->{
+                Spinner modes=(Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertNotNull(modes);
+                assertTrue("The preview-corner mode control opens its named choices",modes.performClick());
+            });
+            WorkflowControlsTest.click(h,"Motion");
             h.inst.waitForIdleSync();Thread.sleep(200);
             scene.onActivity(a->{assertEquals(before.get(),PortraitWorkspaceTest.document(a.project));List<EffectPreviewPlayer.Preview> previews=cards(a.getWindow().getDecorView());assertEquals(1,previews.size());assertEquals(13,previews.get(0).effectId());assertEquals("Reduced motion uses a static poster",0,a.effectCatalog.previews.activeCount());View apply=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.");assertNotNull(apply);int undo=a.undo.size();apply.performClick();assertEquals(1,a.clip().effects().size());assertEquals(13,a.clip().effects().get(0).type);assertEquals(undo+1,a.undo.size());a.undo(false);assertTrue(a.clip().effects().isEmpty());});
             scene.recreate();h.waitLoaded(scene);h.inst.waitForIdleSync();
