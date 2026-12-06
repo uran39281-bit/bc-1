@@ -1,4 +1,10 @@
-# BC-1 — Black Ice editor
+# BLACK ICE
+
+**BLACK ICE v1.6.0 (build 51) — qualified test candidate.** The editor adopts the supplied BI branding, initializes ICE Lite automatically, adds a versioned startup patch-notes window, supports compatible shape-layer reordering with Undo/Redo, introduces visual keyboard and mouse mapping, and gives the Effect Catalog two columns and a 10% wider desktop panel. [Changelog](docs/CHANGELOG-v1.6.0.md) · [Qualification record and limitations](v1.6.0/QA.md) · [Implementation PR](https://github.com/uran39281-bit/bc-1/pull/36).
+
+**Automated qualification passed:** 310 JVM tests, 134 Android tests, 31 overlapping preflight checks, and independent decoding of 34 exports. All 14 new-feature screenshots passed review across the recorded layouts. Android lint reports 0 errors and 120 warnings. [Exact successful workflow](https://github.com/uran39281-bit/bc-1/actions/runs/47495307372). No physical Samsung/DeX or battery/thermal qualification is claimed.
+
+**Installation scope:** the 1.6.0 test candidate uses `com.blackice.bc1.candidate`, a separate installation alongside Preview. The original Preview signing key was unavailable, so this candidate is not an in-place Preview upgrade. Import a copied project/media bundle to test existing projects. Android 8.0 or newer, a 64-bit ARM or x86 device, and OpenGL ES 3.0 are required. See the qualification record for the exact APK, certificate and source identity.
 
 **Current retained-key Preview update: v1.5.6 (build 50) — animated effect previews and consistent playback controls.** [Download Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) · [QA, screenshots and limitations](v1.5.6/QA.md) · [Checksum](v1.5.6/SHA256SUMS.txt) · [Changelog](docs/CHANGELOG-v1.5.6.md). Individual loops use the supplied paintings to demonstrate all 80 effect modes inside the existing 35 catalog entries. At most six visible cards animate at once; caching is bounded and reduced motion shows still posters. A shared 48 dp circular Play/Pause button keeps its shape and centered icon across editing menus, portrait, landscape, wide layouts and fullscreen. Existing projects, effect stacks and undo remain supported.
 

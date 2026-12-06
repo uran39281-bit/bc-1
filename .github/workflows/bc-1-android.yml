@@ -3,7 +3,7 @@ on:
   # Builds and tests the app whenever its source, this workflow or its scripts change; never for APK-only commits.
   push:
     branches-ignore: ['qa-screenshots/**', 'test-apk/**']
-    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh']
+    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,9 +46,35 @@ jobs:
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
         run: gradle --no-daemon -Pbc1SideBySide testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Record JVM and lint qualification
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          output = pathlib.Path('BC-1/app/build/reports')
+          counts = {key: 0 for key in ['tests', 'failures', 'errors', 'skipped']}
+          files = list(pathlib.Path('BC-1/app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          assert files, 'JVM test result files are required'
+          for path in files:
+              root = ET.parse(path).getroot()
+              for key in counts: counts[key] += int(root.attrib.get(key, 0))
+          lint = ET.parse(output / 'lint-results-debug.xml').getroot()
+          counts['lint_errors'] = sum(issue.attrib.get('severity') in ['Error','Fatal'] for issue in lint.findall('issue'))
+          counts['lint_warnings'] = sum(issue.attrib.get('severity') == 'Warning' for issue in lint.findall('issue'))
+          assert counts['failures'] == counts['errors'] == counts['lint_errors'] == 0, counts
+          (output / 'qualification.json').write_text(json.dumps(counts, indent=2) + '\n')
+          print(json.dumps(counts))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Black-Ice-Editor-v1.5.6-ci-candidate
+          name: BLACK-ICE-v1.6.0-preview-ci-candidate
+          path: BC-1/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+      - name: Build isolated BLACK ICE test install
+        working-directory: BC-1
+        run: gradle --no-daemon -Pbc1Candidate assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-ICE-v1.6.0-isolated-test
           path: BC-1/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
       - uses: actions/upload-artifact@v4
@@ -115,3 +141,68 @@ jobs:
           cd /tmp/shots && git init -q && git checkout -q -b qa && git add . \
             && git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)" \
             && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "qa:refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
+
+  publish-isolated-candidate:
+    if: github.ref == 'refs/heads/black-ice-v1.6.0'
+    needs: [build, gpu-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BLACK-ICE-v1.6.0-isolated-test
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-GPU-test-reports
+          path: qualification/device
+      - name: Install pinned APK verification tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$bc1_sdkmanager" --install "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+      - name: Prepare verified isolated download
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p publish/screenshots
+          cp candidate/app-debug.apk publish/BLACK-ICE-v1.6.0-Test-build51.apk
+          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.6.0-Test-build51.apk > publish/SIGNATURE.txt
+          "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.6.0-Test-build51.apk > publish/APK-METADATA.txt
+          "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.6.0-Test-build51.apk
+          python3 .github/scripts/bc1-v160-candidate-record.py
+          cp docs/CHANGELOG-v1.6.0.md publish/CHANGELOG.md
+          for bc1_shot in qualification/device/qa/v160-*.png; do
+            [ ! -f "$bc1_shot" ] || cp "$bc1_shot" publish/screenshots/
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-v1.6.0-package-verification
+          path: |
+            publish/SIGNATURE.txt
+            publish/APK-METADATA.txt
+            publish/release.json
+      - name: Publish versioned test APK after all qualification gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd publish
+          git init -q
+          git checkout -q -b release
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add .
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "BLACK ICE 1.6.0 isolated test; source ${GITHUB_SHA}; run ${GITHUB_RUN_ID}"
+          git push -q origin "release:refs/heads/test-apk/black-ice/v1.6.0-run${GITHUB_RUN_ID}"
