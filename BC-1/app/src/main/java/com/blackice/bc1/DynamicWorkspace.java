@@ -58,6 +58,36 @@ final class DynamicWorkspace {
     int rightWidthDp() { return rightPanel != null && rightPanel.getWidth()>0 ? toDp(rightPanel.getWidth()) : requestedRight>0?requestedRight:defaultRight(); }
     int timelineHeightDp() { return timelineArea != null && timelineArea.getHeight()>0 ? toDp(timelineArea.getHeight()) : requestedTimeline>0?requestedTimeline:defaultTimeline; }
 
+    /** Current content protection, including the active catalog's first complete row. */
+    int minimumBodyHeightPx() {
+        if(root==null||center==null)return 0;
+        return a.dp(minimumWorkspaceHeightDp(toDp(availableWorkspacePixels()),center.getWidth(),leftPanel==null?0:leftPanel.getWidth()));
+    }
+
+    private int minimumWorkspaceHeightDp(int available,int centerWidthPixels,int leftWidthPixels) {
+        // Fit ends at 42dp and Compare needs 40dp below it; keep separation
+        // even when a stacked transport and maximized timeline reach the limit.
+        int minimum=Math.max(Math.min(180,Math.max(100,available-88)),toDp(a.transportMinimumHeight(centerWidthPixels))+96);
+        if(a.effectCatalog.showing&&!hiddenLeft){
+            int catalogMinimum=(int)Math.ceil(a.effectCatalog.minimumBodyHeightPx(leftWidthPixels)/a.getResources().getDisplayMetrics().density);
+            minimum=Math.max(minimum,catalogMinimum);
+        }
+        return minimum;
+    }
+
+    private int availableWorkspacePixels() {
+        if(root==null)return 0;
+        // A child layout callback can see a new body frame and an old timeline frame.
+        // The root budget and current measured fixed siblings belong to the same pass.
+        int available=root.getHeight()-root.getPaddingTop()-root.getPaddingBottom();
+        for(int i=0;i<root.getChildCount();i++){
+            View view=root.getChildAt(i);if(view.getVisibility()==View.GONE)continue;
+            if(view!=body&&view!=timelineArea)available-=view.getMeasuredHeight();
+            if(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)view.getLayoutParams();available-=margins.topMargin+margins.bottomMargin;}
+        }
+        return Math.max(0,available);
+    }
+
     private int defaultLeft() {
         int width = a.getResources().getConfiguration().screenWidthDp;
         return a.effectCatalog.showing ? LayoutPolicy.effectCatalogWidthDp(width) : LayoutPolicy.mediaPanelWidthDp(width);
@@ -162,22 +192,10 @@ final class DynamicWorkspace {
             width(leftHandle,a.dp(hiddenLeft?24:3));width(rightHandle,a.dp(hiddenRight?24:8));
             leftHandle.collapsed(hiddenLeft,hiddenLeft?"Restore Media Browser and Effect Catalog":"Resize Media Browser and Effect Catalog");
             rightHandle.collapsed(hiddenRight,hiddenRight?"Restore Inspector":"Resize Inspector");
-            // This callback can run while the parent is still laying out its children.
-            // Use the stable root budget and current measured fixed siblings, rather than
-            // combining the new body bounds with the timeline's previous layout bounds.
-            int availablePixels=root.getHeight()-root.getPaddingTop()-root.getPaddingBottom();
-            for(int i=0;i<root.getChildCount();i++){
-                View view=root.getChildAt(i);if(view.getVisibility()==View.GONE)continue;
-                if(view!=body&&view!=timelineArea)availablePixels-=view.getMeasuredHeight();
-                if(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)view.getLayoutParams();availablePixels-=margins.topMargin+margins.bottomMargin;}
-            }
-            int available=toDp(Math.max(0,availablePixels));
+            int available=toDp(availableWorkspacePixels());
             if(available>0){
                 int wanted=requestedTimeline>0?requestedTimeline:defaultTimeline;
-                // Fit ends at 42dp and Compare needs 40dp below it; keep separation
-                // even when a stacked transport and maximized timeline reach the limit.
-                int minimumWorkspace=Math.max(Math.min(180,Math.max(100,available-88)),toDp(a.transportMinimumHeight(a.dp(sizes.center)))+96);
-                int height=WorkspaceGeometry.timeline(wanted,available,minimumWorkspace);
+                int height=WorkspaceGeometry.timeline(wanted,available,minimumWorkspaceHeightDp(available,a.dp(sizes.center),a.dp(sizes.left)));
                 height(timelineArea,a.dp(height));
             }
             if(a.mediaBrowser!=null&&!a.effectCatalog.showing){int columns=sizes.left>=240?2:1;if(a.mediaGridColumns!=columns){a.mediaGridColumns=columns;a.mediaColumns=a.mediaList?1:columns;a.renderMediaGrid();}}

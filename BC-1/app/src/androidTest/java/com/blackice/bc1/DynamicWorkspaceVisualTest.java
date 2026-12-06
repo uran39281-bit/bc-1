@@ -13,6 +13,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.EditProject;
@@ -208,29 +210,48 @@ public final class DynamicWorkspaceVisualTest {
             h.inst.runOnMainSync(()->playingActivity.get().togglePlay());
             awaitPlayback(playingActivity);
             Object[] playingObjects=new Object[4];int[] playingUndo={0},playingDimensions=new int[2];long[] position={0};
+            AtomicReference<String> playingDocument=new AtomicReference<>(),interruption=new AtomicReference<>();
+            Player.Listener playbackEvents=new Player.Listener(){
+                @Override public void onIsPlayingChanged(boolean playing){if(!playing)interruption.compareAndSet(null,"Player stopped playing during resize");}
+                @Override public void onPlayerError(PlaybackException error){interruption.compareAndSet(null,"Player error during resize: "+error.getErrorCodeName());}
+            };
             h.inst.runOnMainSync(()->{
                 EditorActivity a=playingActivity.get();
                 playingObjects[0]=a.player;playingObjects[1]=a.live;playingObjects[2]=a.surface;playingObjects[3]=a.liveView;
                 playingUndo[0]=a.undo.size();position[0]=a.player.getCurrentPosition();
+                playingDocument.set(documentWithoutPlayhead(a.project));a.player.addListener(playbackEvents);
                 playingDimensions[0]=a.workspace.leftWidthDp();playingDimensions[1]=a.workspace.timelineHeightDp();
                 a.workspace.resizeLeftDp(a.workspace.leftWidthDp()-24);
                 a.workspace.resizeTimelineDp(a.workspace.timelineHeightDp()-16);
                 assertSame("Resizing retains the active playback instance",playingObjects[0],a.player);
                 assertTrue("Playback is not paused by resizing",a.player.getPlayWhenReady());
             });
-            Thread.sleep(250); // Let the resize traverse and the real player advance without waiting for idle.
+            // Readiness can precede the emulator audio clock, and one 250ms wall-clock
+            // sample does not establish progress. Require a real advancing baseline above,
+            // then monitor the same player and document until layout and clock both advance.
+            long progressDeadline=SystemClock.elapsedRealtime()+2000;boolean[] advanced={false};long[] latest={position[0]};
+            do{
+                h.inst.runOnMainSync(()->{
+                    EditorActivity a=playingActivity.get();
+                    assertSame("Playback instance survives the completed layout",playingObjects[0],a.player);
+                    assertSame("Resizing retains ICE Lite",playingObjects[1],a.live);
+                    assertSame("Resizing retains the video surface",playingObjects[2],a.surface);
+                    assertSame("Resizing retains the live texture",playingObjects[3],a.liveView);
+                    assertNull("Playback has no pause, buffering interruption or error during resize",interruption.get());
+                    assertTrue("Playback continues after resizing: "+a.previewDebug(),a.player.getPlayWhenReady()&&a.player.isPlaying());
+                    assertEquals("Resizing does not create undo entries",playingUndo[0],a.undo.size());
+                    assertEquals("Playback resizing changes only the moving playhead",playingDocument.get(),documentWithoutPlayhead(a.project));
+                    latest[0]=a.player.getCurrentPosition();
+                    advanced[0]=latest[0]>=position[0]+100&&a.workspace.leftWidthDp()<playingDimensions[0]
+                        &&a.workspace.timelineHeightDp()<playingDimensions[1];
+                });
+                if(!advanced[0])Thread.sleep(50);
+            }while(!advanced[0]&&SystemClock.elapsedRealtime()<progressDeadline);
+            assertTrue("Playback position and layout advance after resizing; before="+position[0]+", after="+latest[0],advanced[0]);
             h.inst.runOnMainSync(()->{
                 EditorActivity a=playingActivity.get();
-                assertSame("Playback instance survives the completed layout",playingObjects[0],a.player);
-                assertSame("Resizing retains ICE Lite",playingObjects[1],a.live);
-                assertSame("Resizing retains the video surface",playingObjects[2],a.surface);
-                assertSame("Resizing retains the live texture",playingObjects[3],a.liveView);
-                assertTrue("Playback continues after resizing",a.player.getPlayWhenReady()&&a.player.isPlaying());
-                assertTrue("Playback position advances after resizing",a.player.getCurrentPosition()>position[0]);
-                assertTrue("Left panel completes its resize during playback",a.workspace.leftWidthDp()<playingDimensions[0]);
-                assertTrue("Timeline completes its resize during playback",a.workspace.timelineHeightDp()<playingDimensions[1]);
-                assertEquals("Resizing does not create undo entries",playingUndo[0],a.undo.size());
-                a.pausePlayback();
+                android.util.Log.i("WorkspacePlayback","Resize retained playback: "+position[0]+" -> "+a.player.getCurrentPosition());
+                a.player.removeListener(playbackEvents);a.pausePlayback();
             });
             settled();captureAndAudit(scene,"desktop-restored");
             int[] presetWidths=new int[2];
@@ -296,8 +317,17 @@ public final class DynamicWorkspaceVisualTest {
                     settled();
                     scene.onActivity(a->{
                         assertTrue("The fixture reaches the supported minimum center width",a.transportControls.getWidth()<=a.dp(162));
-                        assertTrue("Maximizing the timeline reaches the protected monitor height",
-                            Math.abs(a.monitor.getHeight()-a.dp(96))<=Math.max(1,a.dp(1)));
+                        assertTrue("Maximizing the timeline reaches the current content-protected body minimum",
+                            Math.abs(a.workspace.leftPanel.getHeight()-a.workspace.minimumBodyHeightPx())<=Math.max(1,a.dp(1)));
+                        assertTrue("The central monitor keeps at least its protected 96dp height",a.monitor.getHeight()>=a.dp(96)-1);
+                        View catalog=a.workspace.leftPanel.findViewWithTag("effect-catalog-surface");
+                        View viewport=WorkspaceV2Test.described(catalog,"Effect preview list");
+                        List<EffectCardGrid> grids=effectGrids(catalog);assertFalse(grids.isEmpty());
+                        EffectCardGrid first=grids.get(0);assertTrue(first.getChildCount()>0);
+                        for(int i=0;i<Math.min(first.columnCount(),first.getChildCount());i++){
+                            View card=first.getChildAt(i);assertFullyVisible(card);
+                            assertTrue("Maximum timeline preserves the complete first catalog row",rect(viewport).contains(rect(card)));
+                        }
                         assertEquals("Minimum-width layout preserves the document",document.get(),PortraitWorkspaceTest.document(a.project));
                     });
                     captureAndAudit(scene,"desktop-minimum-center");
@@ -401,12 +431,27 @@ public final class DynamicWorkspaceVisualTest {
     }
     private void settled()throws Exception{h.inst.waitForIdleSync();Thread.sleep(250);h.inst.waitForIdleSync();}
     private void awaitPlayback(AtomicReference<EditorActivity> activity)throws Exception{
-        long until=SystemClock.elapsedRealtime()+60_000;
+        long until=SystemClock.elapsedRealtime()+60_000;long[] previous={-1};int[] advances={0};
+        String[] last={"No player yet"};Object[] owner={null};
         while(SystemClock.elapsedRealtime()<until){
-            boolean[] ready={false};h.inst.runOnMainSync(()->{EditorActivity a=activity.get();ready[0]=a.player!=null&&a.player.getPlayWhenReady()&&a.player.isPlaying();});
+            boolean[] ready={false};h.inst.runOnMainSync(()->{
+                EditorActivity a=activity.get();last[0]=a.previewDebug();
+                if(a.player==null||!a.player.getPlayWhenReady()||!a.player.isPlaying())return;
+                assertNull("Fixture playback has no player error",a.player.getPlayerError());
+                if(owner[0]!=a.player){owner[0]=a.player;previous[0]=-1;advances[0]=0;}
+                long position=a.player.getCurrentPosition();
+                if(previous[0]>=0&&position>previous[0])advances[0]++;
+                previous[0]=position;
+                ready[0]=advances[0]>=2&&a.surface.isShown()&&a.liveView.getVisibility()==View.GONE;
+                if(ready[0])android.util.Log.i("WorkspacePlayback","Baseline clock advanced twice before resize: "+last[0]);
+            });
             if(ready[0])return;Thread.sleep(50);
         }
-        h.inst.runOnMainSync(()->fail("Fixture playback did not start: "+activity.get().previewDebug()));
+        fail("Fixture playback did not display a frame and advance its clock before any resize; advances="+advances[0]+", last="+last[0]);
+    }
+    private static String documentWithoutPlayhead(EditProject project){
+        try{JSONObject document=new JSONObject(ProjectStore.encode(project));document.remove("playheadMs");return document.toString();}
+        catch(Exception error){throw new AssertionError(error);}
     }
     private static void assertUnchanged(EditorActivity a,String document,int undo,Object engine,Object surface,Object texture){
         assertEquals("Layout changes cannot edit project data",document,PortraitWorkspaceTest.document(a.project));
@@ -484,6 +529,7 @@ public final class DynamicWorkspaceVisualTest {
                 .put("guardian_issues",report.issues).put("guardian",report.summary()).put("preview",rectJson(preview))
                 .put("preview_surface",preview==a.liveView?"live":"playback");
             if(a.wideLayout)entry.put("monitor",rectJson(a.monitor)).put("timeline",rectJson(a.workspace.timelineArea))
+                .put("workspace_body",rectJson(a.workspace.leftPanel)).put("minimum_body_height_px",a.workspace.minimumBodyHeightPx())
                 .put("catalog_viewport",rectJson(WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list")));
             JSONArray cells=new JSONArray();
             for(EffectCardGrid grid:grids){JSONObject item=new JSONObject().put("columns",grid.columnCount()).put("bounds",rectJson(grid));

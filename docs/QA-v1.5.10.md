@@ -17,6 +17,11 @@ checks that the diagnostics detect each error without recording private labels, 
 the native views, and rescans to verify the corrections. Pure geometry edge cases run in
 `UiGuardianRulesTest`.
 
+The compact catalog matrix explicitly tests both Balanced and the retained Expand timeline
+preference at the same window size. It requires the complete first row and its names to fit,
+checks the actual timeline viewport separately from scrollable track content, and verifies that
+catalog opening/closing preserves the saved preset and restores feasible original dimensions.
+
 ## Resizing and persistence
 
 `DynamicWorkspaceVisualTest` exercises the actual desktop splitter handlers with simulated
@@ -27,6 +32,9 @@ An Activity-dispatched primary mouse drag, with that button mapped to an editing
 checks that the expanded splitter target takes precedence without editing the project.
 Phone portrait and landscape timeline drags, a landscape panel mouse drag, recreation and
 reset verify saved dimensions and separate orientation preferences against native views.
+The playback case establishes a displayed frame and two actual clock advances before resizing.
+It then requires further progress and completed geometry while monitoring for interruptions,
+player/engine/surface replacement, undo entries or project changes beyond the moving playhead.
 `WorkspaceGeometryTest` separately covers extreme widths, font scales, and minimum/maximum
 dimension arithmetic.
 

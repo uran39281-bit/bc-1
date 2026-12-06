@@ -28,6 +28,9 @@ Release qualification is recorded separately; this changelog alone does not esta
 - Retain custom sizes separately for desktop, phone portrait and phone landscape layouts.
 - Settings → **Reset Workspace** restores defaults without editing the project or undo history.
 - Panel bounds reserve space for the preview; inspector controls reflow to the measured width.
+- An open catalog reserves enough height for its first complete row, including under a retained
+  Expand timeline preference. Feasible existing dimensions stay unchanged; closing the catalog
+  releases that temporary content constraint without replacing the saved workspace preference.
 - Resizing changes view layout parameters in place and retains engine/player/surface objects.
 - The default left grip uses the existing 3 dp gutter. Uncustomized panel widths and the existing
   catalog's 10% wider default remain unchanged.

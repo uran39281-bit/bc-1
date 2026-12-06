@@ -15,6 +15,19 @@ final class EffectCardGrid extends ViewGroup {
     int cardHeight(){return cardHeight;}
     int columnCount(){return columns;}
 
+    int columnsForWidth(int width) {
+        int available=Math.max(1,width-getPaddingLeft()-getPaddingRight());
+        float fontScale=Math.max(1f,getResources().getConfiguration().fontScale);
+        int readableWidth=Math.round(96*getResources().getDisplayMetrics().density*fontScale);
+        return available>=2*readableWidth+gap?2:1;
+    }
+
+    int cardWidthFor(int width) {
+        int available=Math.max(1,width-getPaddingLeft()-getPaddingRight());
+        int count=columnsForWidth(width);
+        return Math.max(1,(available-(count-1)*gap)/count);
+    }
+
     void setMinimumCardHeight(int height) {
         if(minimumCardHeight==height)return;
         minimumCardHeight=height;
@@ -36,13 +49,9 @@ final class EffectCardGrid extends ViewGroup {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
-        float density = getResources().getDisplayMetrics().density;
-        float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
-        int readableWidth = Math.round(96 * density * fontScale);
-        columns = available >= 2 * readableWidth + gap ? 2 : 1;
+        columns = columnsForWidth(width);
         setContentDescription(columns == 2 ? "Effects in two columns" : "Effects in one column");
-        cardWidth = Math.max(1, (available - (columns - 1) * gap) / columns);
+        cardWidth = cardWidthFor(width);
         cardHeight = 0;
         int childWidth = MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY);
         for (int i = 0; i < getChildCount(); i++) {

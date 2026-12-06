@@ -109,23 +109,28 @@ public final class CatalogLayoutTest {
         String font=h.shell("settings get system font_scale").trim();
         Context context=h.inst.getTargetContext();SharedPreferences prefs=context.getSharedPreferences(EditorActivity.PREFS,0);
         String[][] configurations={
-            {"phone","720x1280","320","PHONE","1.0"},
-            {"phone-large-text","824x1784","320","PHONE","1.3"},
-            {"landscape","1472x824","320","PHONE","1.0"},
-            {"tablet","1600x2560","320","AUTO","1.0"},
-            {"tablet-large-text","1600x2560","320","AUTO","1.5"},
-            {"desktop","1920x1080","160","WIDE","1.0"},
-            {"desktop-large-text","1920x1080","160","WIDE","2.0"},
-            {"compact-desktop","1366x768","240","WIDE","1.0"}
+            {"phone","720x1280","320","PHONE","1.0","0"},
+            {"phone-large-text","824x1784","320","PHONE","1.3","0"},
+            {"landscape","1472x824","320","PHONE","1.0","0"},
+            {"tablet","1600x2560","320","AUTO","1.0","0"},
+            {"tablet-large-text","1600x2560","320","AUTO","1.5","0"},
+            {"desktop","1920x1080","160","WIDE","1.0","0"},
+            {"desktop-large-text","1920x1080","160","WIDE","2.0","0"},
+            {"compact-desktop","1366x768","240","WIDE","1.0","0"},
+            {"compact-expanded-timeline","1366x768","240","WIDE","1.0","1"}
         };
         try {
             for(String[] config:configurations){
                 configureDisplay(config[1],config[2],config[4]);
-                EditProject p=fixture(context);prefs.edit().putString("last-project",p.id).putString("mode",config[3]).putBoolean("reduced-motion",true).putBoolean("ui-locked",false).commit();
+                // Both compact cases use the same window. The second restores the existing
+                // Expand timeline preference that a real retained-key upgrade keeps.
+                int focus=Integer.parseInt(config[5]);
+                EditProject p=fixture(context);prefs.edit().putString("last-project",p.id).putString("mode",config[3]).putBoolean("reduced-motion",true).putBoolean("ui-locked",false).putInt("workspace-focus",focus).commit();
                 try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
-                    h.waitLoaded(scene);int[] original=new int[3];
+                    h.waitLoaded(scene);int[] original=new int[5];
                     try{scene.onActivity(a->{
-                        if(a.wideLayout){original[0]=((View)a.mediaBrowser.getParent()).getWidth();original[1]=((View)a.inspector.getParent()).getWidth();original[2]=a.timeline.getHeight();}
+                        assertEquals(config[0]+": launch restores the saved workspace preference",focus,a.workspaceFocus);
+                        if(a.wideLayout){original[0]=((View)a.mediaBrowser.getParent()).getWidth();original[1]=((View)a.inspector.getParent()).getWidth();original[2]=a.workspace.timelineArea.getHeight();original[3]=a.workspace.leftPanel.getHeight();original[4]=a.timeline.getHeight();}
                         a.selectClip(0,false);a.effectCatalog.open();
                         WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();
                     });
@@ -137,6 +142,7 @@ public final class CatalogLayoutTest {
                         auditFirstRowNames(grid,config[0]);
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
                         ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
+                        if(config[0].startsWith("compact-"))auditFirstRowCards(grid,viewport,config[0]);
                         View search=WorkspaceV2Test.described(root,"Search effects...");Rect searchBounds=new Rect();assertNotNull(search);
                         assertTrue(config[0]+": search field visible",search.getGlobalVisibleRect(searchBounds));
                         assertTrue(config[0]+": at least 4dp separates search and results",visible.top-searchBounds.bottom>=a.dp(4));
@@ -147,7 +153,15 @@ public final class CatalogLayoutTest {
                             int actual=((View)a.mediaBrowser.getParent()).getWidth();
                             assertTrue("Exactly ten percent of original panel",Math.abs(actual-Math.round(original[0]*1.1f))<=1);
                             assertEquals("Right inspector width retained",original[1],((View)a.inspector.getParent()).getWidth());
-                            assertEquals("Timeline height retained",original[2],a.timeline.getHeight());
+                            int minimum=a.workspace.minimumBodyHeightPx();
+                            assertEquals("Catalog resizing retains scrollable timeline content height",original[4],a.timeline.getHeight());
+                            if(original[3]>=minimum)assertEquals("A feasible original timeline viewport height is retained",original[2],a.workspace.timelineArea.getHeight());
+                            else{
+                                assertTrue("Only the body space needed for accessible catalog content is reserved",Math.abs(a.workspace.leftPanel.getHeight()-minimum)<=Math.max(1,a.dp(1)));
+                                assertTrue("Content protection reduces the timeline viewport only when necessary",a.workspace.timelineArea.getHeight()<original[2]);
+                            }
+                            assertEquals("Opening the catalog does not replace the saved workspace preset",focus,prefs.getInt("workspace-focus",-1));
+                            assertEquals("Catalog protection does not save a custom timeline size",0,a.workspace.savedTimelineDp());
                         }
                         assertTrue("Preview keeps its project aspect",Math.abs(a.liveView.getWidth()/(float)Math.max(1,a.liveView.getHeight())-a.project.canvasAspect())<.03f);
                         TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
@@ -162,7 +176,13 @@ public final class CatalogLayoutTest {
                         a.effectCatalog.close();
                     });
                     h.inst.waitForIdleSync();
-                    scene.onActivity(a->{if(a.wideLayout)assertEquals("Closing restores original library width",original[0],((View)a.mediaBrowser.getParent()).getWidth());});
+                    scene.onActivity(a->{
+                        if(a.wideLayout){
+                            assertEquals("Closing restores original library width",original[0],((View)a.mediaBrowser.getParent()).getWidth());
+                            assertEquals("Closing restores the retained preset's original timeline viewport height",original[2],a.workspace.timelineArea.getHeight());
+                        }
+                        assertEquals("Catalog use retains the stored workspace preference",focus,prefs.getInt("workspace-focus",-1));
+                    });
                 }
             }
         }finally{
@@ -293,6 +313,17 @@ public final class CatalogLayoutTest {
             View name=grid.getChildAt(i).findViewWithTag("effect-name");Rect visible=new Rect();assertNotNull(name);
             assertTrue(configuration+": first row effect names are immediately visible",name.getGlobalVisibleRect(visible));
             assertEquals(configuration+": first row effect names fit the usable viewport",name.getHeight(),visible.height());
+        }
+    }
+
+    private static void auditFirstRowCards(EffectCardGrid grid,View viewport,String configuration){
+        Rect viewportBounds=new Rect();assertTrue(viewport.getGlobalVisibleRect(viewportBounds));
+        for(int i=0;i<Math.min(grid.columnCount(),grid.getChildCount());i++){
+            View card=grid.getChildAt(i);int[] location=new int[2];card.getLocationOnScreen(location);
+            Rect entire=new Rect(location[0],location[1],location[0]+card.getWidth(),location[1]+card.getHeight());
+            Rect visible=new Rect();assertTrue(configuration+": first row cards are visible",card.getGlobalVisibleRect(visible));
+            assertEquals(configuration+": complete first row cards are visible",entire,visible);
+            assertTrue(configuration+": first row cards stay inside the results viewport",viewportBounds.contains(entire));
         }
     }
 

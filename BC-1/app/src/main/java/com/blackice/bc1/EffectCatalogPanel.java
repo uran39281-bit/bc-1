@@ -25,6 +25,14 @@ final class EffectCatalogPanel {
     private int originalHostHeight,pendingViewportScroll;
     private boolean originalFillViewport,pendingViewportRestore,viewportMeasured;
     private EditText search;
+    private LinearLayout catalogHeader;
+    private TextView catalogTitle;
+    private int minimumResultsWidth=-1,minimumResultsHeight,regularResultsHeight;
+    private int minimumBodyWidth=-1,minimumBodyHeight;
+    private float minimumFontScale;
+    private float minimumBodyFontScale;
+    private boolean minimumUpdatePosted;
+    private final Runnable minimumWorkspaceUpdate=this::updateMinimumWorkspace;
     private boolean foreground;
     private String selectionToken="";
     private final Map<Integer,Integer> previewModes=new HashMap<>();
@@ -44,7 +52,83 @@ final class EffectCatalogPanel {
     }
     void capture(){if(showing&&scroll!=null){if(!pendingViewportRestore)catalogScroll=scroll.getScrollY();}else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
     void setForeground(boolean value){foreground=value;if(previews!=null)previews.setEnabled(value);}
-    private void releaseViews(){if(previews!=null){previews.close();previews=null;}releaseViewportBounds();host=null;results=null;scroll=null;search=null;}
+    private void releaseViews(){if(previews!=null){previews.close();previews=null;}releaseViewportBounds();host=null;results=null;scroll=null;search=null;catalogHeader=null;catalogTitle=null;minimumResultsWidth=minimumBodyWidth=-1;a.main.removeCallbacks(minimumWorkspaceUpdate);minimumUpdatePosted=false;}
+
+    private void updateMinimumWorkspace(){minimumUpdatePosted=false;if(showing&&host!=null&&a.wideLayout)a.workspace.apply();}
+    private void scheduleMinimumWorkspace(){if(!minimumUpdatePosted&&a.wideLayout){minimumUpdatePosted=true;a.main.post(minimumWorkspaceUpdate);}}
+    private static int horizontalMargins(View view){ViewGroup.LayoutParams p=view.getLayoutParams();return p instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)p).leftMargin+((ViewGroup.MarginLayoutParams)p).rightMargin:0;}
+    private static int verticalMargins(View view){ViewGroup.LayoutParams p=view.getLayoutParams();return p instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)p).topMargin+((ViewGroup.MarginLayoutParams)p).bottomMargin:0;}
+    private static int horizontalPadding(View view){return view.getPaddingLeft()+view.getPaddingRight();}
+    private static int verticalPadding(View view){return view.getPaddingTop()+view.getPaddingBottom();}
+    private static int textHeight(TextView text,int width){
+        int available=Math.max(1,width-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight());
+        CharSequence value=text.getText();
+        android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(value,0,value.length(),text.getPaint(),available)
+            .setIncludePad(text.getIncludeFontPadding()).setLineSpacing(text.getLineSpacingExtra(),text.getLineSpacingMultiplier())
+            .setBreakStrategy(text.getBreakStrategy()).setHyphenationFrequency(text.getHyphenationFrequency()).build();
+        return layout.getHeight()+text.getCompoundPaddingTop()+text.getCompoundPaddingBottom();
+    }
+
+    /** True minimum at the requested outer panel width; never reads the current preview height. */
+    int minimumBodyHeightPx(int panelWidth){
+        if(!showing||host==null||outerViewport==null||boundedContent==null||search==null||results==null)return 0;
+        float scale=a.getResources().getConfiguration().fontScale;
+        if(minimumBodyWidth==panelWidth&&minimumBodyFontScale==scale)return minimumBodyHeight;
+        int contentWidth=Math.max(1,panelWidth-horizontalPadding(outerViewport)-horizontalMargins(host)-horizontalPadding(host)
+            -horizontalMargins(boundedContent)-horizontalPadding(boundedContent));
+        int headerWidth=contentWidth-horizontalMargins(catalogHeader)-horizontalPadding(catalogHeader);
+        int titleWidth=headerWidth-horizontalMargins(catalogTitle),headerHeight=0;
+        for(int i=0;i<catalogHeader.getChildCount();i++){
+            View child=catalogHeader.getChildAt(i);if(child==catalogTitle)continue;
+            titleWidth-=child.getLayoutParams().width+horizontalMargins(child);
+            headerHeight=Math.max(headerHeight,child.getLayoutParams().height+verticalMargins(child));
+        }
+        headerHeight=Math.max(headerHeight,textHeight(catalogTitle,titleWidth)+verticalMargins(catalogTitle));
+        int resultsWidth=contentWidth-horizontalMargins(scroll)-horizontalPadding(scroll);
+        measureMinimumResults(resultsWidth);
+        minimumBodyHeight=verticalPadding(outerViewport)+verticalMargins(host)+verticalPadding(host)
+            +verticalMargins(boundedContent)+verticalPadding(boundedContent)
+            +headerHeight+verticalPadding(catalogHeader)+verticalMargins(catalogHeader)
+            +search.getLayoutParams().height+verticalMargins(search)+verticalPadding(scroll)+verticalMargins(scroll)
+            +minimumResultsHeight;
+        minimumBodyWidth=panelWidth;minimumBodyFontScale=scale;return minimumBodyHeight;
+    }
+
+    private void measureMinimumResults(int width){
+        if(results==null)return;
+        float scale=a.getResources().getConfiguration().fontScale;
+        if(minimumResultsWidth==width&&minimumFontScale==scale)return;
+        minimumResultsWidth=width;minimumFontScale=scale;
+        int available=Math.max(1,width-horizontalPadding(results));
+        int heading=0,gridInset=0,minimumRow=0,regularRow=0,message=0;
+        for(int i=0;i<results.getChildCount();i++){
+            View view=results.getChildAt(i);
+            if(view instanceof TextView){
+                int height=textHeight((TextView)view,available-horizontalMargins(view))+verticalMargins(view);
+                if("effect-category-name".equals(view.getTag()))heading=Math.max(heading,height);else message=Math.max(message,height);
+            }
+            if(!(view instanceof EffectCardGrid))continue;
+            EffectCardGrid grid=(EffectCardGrid)view;
+            ViewGroup.LayoutParams gp=grid.getLayoutParams();
+            int top=gp instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)gp).topMargin:0;
+            gridInset=Math.max(gridInset,top+grid.getPaddingTop());
+            int cardWidth=grid.cardWidthFor(available-horizontalMargins(grid));
+            for(int n=0;n<grid.getChildCount();n++){
+                ViewGroup card=(ViewGroup)grid.getChildAt(n);TextView name=(TextView)card.getChildAt(1);
+                int natural=textHeight(name,cardWidth-horizontalPadding(card)-horizontalMargins(name));
+                boolean effect="effect-card".equals(card.getTag());
+                if(!effect)natural=Math.max(a.dp(40),natural);
+                int chrome=verticalPadding(card)+verticalMargins(name)+verticalMargins(card.getChildAt(0))+a.dp(48);
+                minimumRow=Math.max(minimumRow,chrome+natural);
+                regularRow=Math.max(regularRow,chrome+(effect?Math.max(a.dp(32),natural):natural));
+            }
+        }
+        int prefix=results.getPaddingTop()+heading+gridInset;
+        minimumResultsHeight=prefix+(minimumRow>0?minimumRow:message);
+        regularResultsHeight=prefix+(regularRow>0?regularRow:message);
+        results.setMinimumViewportHeights(minimumResultsHeight,regularResultsHeight);
+        scheduleMinimumWorkspace();
+    }
 
     /** ScrollView measures its direct child without a height limit, regardless of that child's LP. */
     private LinearLayout boundedHost(LinearLayout into){
@@ -127,9 +211,9 @@ final class EffectCatalogPanel {
         // Keep the horizontal gutter without starving a two-column phone grid of label width.
         if(a.mobile!=null)content.setPadding(a.dp(4),0,a.dp(4),0);
         content.setClipChildren(true);content.setClipToPadding(true);
-        LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);header.setTag("effect-catalog-header");
+        LinearLayout header=catalogHeader=a.row();header.setGravity(Gravity.CENTER_VERTICAL);header.setTag("effect-catalog-header");
         header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));
-        TextView title=a.label("Effect Catalog",15,BlackIceTheme.ACCENT,true);title.setTag("effect-catalog-title");title.setPadding(a.dp(8),0,a.dp(8),0);title.setGravity(Gravity.CENTER_VERTICAL);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title=catalogTitle=a.label("Effect Catalog",15,BlackIceTheme.ACCENT,true);title.setTag("effect-catalog-title");title.setPadding(a.dp(8),0,a.dp(8),0);title.setGravity(Gravity.CENTER_VERTICAL);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(a.headerIcon("Close","Close Effect Catalog",v->close()),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));content.addView(header);
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);
         search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");
@@ -140,6 +224,7 @@ final class EffectCatalogPanel {
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED?0:
                     Math.max(0,View.MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom());
+                measureMinimumResults(Math.max(1,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()));
                 if(results!=null)results.setViewportHeight(available);
                 super.onMeasure(widthSpec,heightSpec);
             }
@@ -157,16 +242,24 @@ final class EffectCatalogPanel {
     }
     private void renderResults(){
         if(results==null)return;
+        minimumResultsWidth=minimumBodyWidth=-1;
         selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
         if(category<0&&query.trim().isEmpty()){
             EffectCardGrid grid=new EffectCardGrid(a);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
-                final int c=i;LinearLayout card=a.column();card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));
+                final int c=i,artHeight=a.dp(a.mobile==null?84:60);Illustration art=new Illustration(ART[i]);
+                LinearLayout card=new LinearLayout(a){
+                    @Override protected void onMeasure(int widthSpec,int heightSpec){
+                        int cap=results==null?0:results.previewHeightCap(a.dp(48));
+                        art.getLayoutParams().height=cap>0?Math.min(artHeight,cap):artHeight;
+                        super.onMeasure(widthSpec,heightSpec);
+                    }
+                };card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));
                 card.setBackground(a.buttonBackground(false));card.setFocusable(true);card.setClickable(true);
                 card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));
                 card.setOnFocusChangeListener((v,focus)->{android.graphics.drawable.GradientDrawable bg=a.buttonBackground(false);bg.setStroke(a.dp(1),focus?BlackIceTheme.ICE:BlackIceTheme.BORDER);v.setBackground(bg);});
                 card.setContentDescription(EffectCatalogBrowser.CATEGORIES[i]);card.setOnClickListener(v->{category=c;catalogScroll=0;renderResults();});
-                card.addView(new Illustration(ART[i]),new LinearLayout.LayoutParams(-1,a.dp(a.mobile==null?84:60)));
+                card.addView(art,new LinearLayout.LayoutParams(-1,artHeight));
                 TextView label=categoryLabel(EffectCatalogBrowser.CATEGORIES[i],12);label.setGravity(Gravity.CENTER);label.setMinHeight(a.dp(40));card.addView(label,new LinearLayout.LayoutParams(-1,-2));
                 grid.addView(card);
             }
@@ -191,6 +284,7 @@ final class EffectCatalogPanel {
         if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
         if(previews!=null)previews.refreshSoon();
         if(host!=null)UiGuardian.schedule(host,"Effect catalog");
+        scheduleMinimumWorkspace();
     }
     private TextView categoryLabel(String name,int size){
         TextView label=a.label(name,size,BlackIceTheme.ACCENT,true);
@@ -209,16 +303,9 @@ final class EffectCatalogPanel {
         LinearLayout card=new LinearLayout(a){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int width=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-                int thumbnail=width,nameMinimumHeight=a.dp(32);
-                int viewport=results==null?0:results.viewportHeight();
-                if(viewport>0){
-                    int previewRoom=viewport-a.dp(72*Math.max(1f,a.getResources().getConfiguration().fontScale));
-                    int maxHeight=Math.max(a.dp(48),previewRoom);
-                    thumbnail=Math.min(thumbnail,Math.round(maxHeight*16f/9f));
-                    // Once the preview reaches its touch-target floor, release only unused
-                    // name-slot height. Text, wrapping and padding still measure naturally.
-                    if(previewRoom<a.dp(48))nameMinimumHeight=0;
-                }
+                int thumbnail=width,nameMinimumHeight=results!=null&&results.compactNames()?0:a.dp(32);
+                int cap=results==null?0:results.previewHeightCap(a.dp(48));
+                if(cap>0)thumbnail=Math.min(thumbnail,Math.round(cap*16f/9f));
                 if(action.getMinHeight()!=nameMinimumHeight)action.setMinHeight(nameMinimumHeight);
                 int thumbnailHeight=Math.round(thumbnail*9f/16f);
                 ViewGroup.LayoutParams p=picture.getLayoutParams();
