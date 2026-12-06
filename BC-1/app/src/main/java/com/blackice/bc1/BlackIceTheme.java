@@ -10,6 +10,18 @@ public final class BlackIceTheme {
     public static final int BACKGROUND=0xFF07111B,PRIMARY=0xFF0C1825,SECONDARY=0xFF0C1825,
         ELEVATED=0xFF101E2C,ACCENT=0xFF48E59F,ICE=0xFF7CD5F3,
         ON_ACCENT=0xFF03130D,DISABLED=0xFF526174,TEXT=0xFFF2F6FA,MUTED=0xFF97A8BA,BORDER=0xFF213548;
+    public static final int TAB_TITLE=ACCENT;
+    public static android.content.res.ColorStateList tabTextColors(){
+        return new android.content.res.ColorStateList(new int[][]{
+            new int[]{-android.R.attr.state_enabled},new int[]{}
+        },new int[]{DISABLED,ACCENT});
+    }
+    public static void styleTab(android.widget.TextView view,boolean selected){
+        view.setTextColor(tabTextColors());view.setSelected(selected);
+        view.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
+        view.setGravity(android.view.Gravity.CENTER);
+        view.setBackground(tab(view.getResources().getDisplayMetrics().density,selected));
+    }
     /** Shared single-outline selection treatment. */
     public static GradientDrawable surface(float density,boolean active){
         GradientDrawable d=new GradientDrawable();
