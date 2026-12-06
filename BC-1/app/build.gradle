@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate'].findAll { project.hasProperty(it) }
+if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
+
 android {
     namespace 'com.blackice.bc1'
     compileSdk 36
@@ -11,11 +14,13 @@ android {
         if (project.hasProperty('bc1SideBySide')) applicationIdSuffix '.preview'
         // ICE Lite test builds install beside the released app and never touch its projects.
         if (project.hasProperty('bc1IceLite')) { applicationIdSuffix '.icelite'; versionNameSuffix '-icelite' }
-        manifestPlaceholders = [appLabel: project.hasProperty('bc1IceLite') ? 'BC-1 ICE Lite test' : project.hasProperty('bc1SideBySide') ? 'Black Ice Editor Preview' : 'Black Ice Editor']
+        // A review candidate can be installed without replacing any existing signed editor.
+        if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
+        manifestPlaceholders = [appLabel: 'BLACK ICE']
         minSdk 26
         targetSdk 35
-        versionCode 51
-        versionName '1.5.8'
+        versionCode 53
+        versionName '1.5.9'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters.addAll(project.hasProperty('bc1Abis') ? project.property('bc1Abis').toString().split(',').toList() : ['arm64-v8a','x86_64']) }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }

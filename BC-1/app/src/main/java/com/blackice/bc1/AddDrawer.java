@@ -23,7 +23,7 @@ final class AddDrawer {
         // Categories live here now that the landscape header contains only project actions.
         LinearLayout tabs=a.row();
         for(int i=0;i<CATEGORIES.length;i++){final int index=i;String icon=i==0?"Media":i==1?"Audio":i==2?"Text":i==3?"Shapes":"Saved";
-            TextView b=a.iconButton(CATEGORIES[i],v->{category=index;a.mediaKind=index==3?MediaFilter.Kind.SHAPES:index==1?MediaFilter.Kind.AUDIO:MediaFilter.Kind.ALL;a.renderInspector();});b.setTextColor(i==category?EditorActivity.CYAN:EditorActivity.TEXT);b.setBackground(a.navBackground(i==category));b.setSelected(i==category);
+            TextView b=a.iconButton(CATEGORIES[i],v->{category=index;a.mediaKind=index==3?MediaFilter.Kind.SHAPES:index==1?MediaFilter.Kind.AUDIO:MediaFilter.Kind.ALL;a.renderInspector();});BlackIceTheme.styleTab(b,i==category);b.setBackground(a.navBackground(i==category));
             b.setCompoundDrawables(null,a.icon(icon,i==category?EditorActivity.CYAN:EditorActivity.TEXT),null,null);b.setContentDescription("Add "+CATEGORIES[i]);
             tabs.addView(b,new LinearLayout.LayoutParams(0,a.dp(a.wideLayout?60:48),1));}
         into.addView(tabs);
@@ -93,7 +93,7 @@ final class AddDrawer {
     private void mobile(LinearLayout into){
         LinearLayout tabs=a.row();HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(tabs);into.addView(scroll);
         int[] categories={3,0,1,4};String[] names={"Shapes","Project Media","Audio","Elements"},icons={"Shapes","Media","Audio","Saved"};
-        for(int i=0;i<categories.length;i++){final int index=categories[i];TextView b=a.iconButton(names[i],v->{category=index;a.mediaKind=index==3?MediaFilter.Kind.SHAPES:index==1?MediaFilter.Kind.AUDIO:MediaFilter.Kind.ALL;a.renderInspector();});b.setTextSize(11);b.setCompoundDrawables(null,a.icon(icons[i],category==index?EditorActivity.CYAN:EditorActivity.TEXT),null,null);b.setBackground(a.navBackground(category==index));b.setSelected(category==index);b.setContentDescription("Add "+(index==3?"Shapes":index==4?"Saved":names[i]));tabs.addView(b,new LinearLayout.LayoutParams(a.dp(64),a.dp(64)));}
+        for(int i=0;i<categories.length;i++){final int index=categories[i];TextView b=a.iconButton(names[i],v->{category=index;a.mediaKind=index==3?MediaFilter.Kind.SHAPES:index==1?MediaFilter.Kind.AUDIO:MediaFilter.Kind.ALL;a.renderInspector();});b.setTextSize(11);b.setCompoundDrawables(null,a.icon(icons[i],category==index?EditorActivity.CYAN:EditorActivity.TEXT),null,null);BlackIceTheme.styleTab(b,category==index);b.setBackground(a.navBackground(category==index));b.setContentDescription("Add "+(index==3?"Shapes":index==4?"Saved":names[i]));tabs.addView(b,new LinearLayout.LayoutParams(a.dp(64),a.dp(64)));}
         LinearLayout body=a.row(),items=a.column();body.addView(items,new LinearLayout.LayoutParams(0,-2,1));LinearLayout rail=a.column();rail.setPadding(a.dp(4),a.dp(8),0,0);
         TextView text=a.button("Aa\nText",v->a.mobile.inputText(false));text.setContentDescription("Add Text");rail.addView(text,new LinearLayout.LayoutParams(a.dp(54),a.dp(64)));TextView close=a.button("×",v->a.mobile.dismiss());close.setTextSize(26);close.setContentDescription("Close Add Content");rail.addView(close,new LinearLayout.LayoutParams(a.dp(54),a.dp(56)));body.addView(rail);into.addView(body);
         content(items);

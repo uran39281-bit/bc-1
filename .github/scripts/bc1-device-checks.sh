@@ -15,20 +15,42 @@ adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
-adb logcat -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
-bc1_logcat_pid=$!
-trap 'kill "$bc1_logcat_pid" 2>/dev/null || true; wait "$bc1_logcat_pid" 2>/dev/null || true' EXIT
-# Check inspector gestures, phone integration and trace pressure before the full export suite.
+bc1_logcat_pid=
+start_logcat() {
+  adb logcat -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
+  bc1_logcat_pid=$!
+}
+stop_logcat() {
+  if [ -n "$bc1_logcat_pid" ]; then
+    kill "$bc1_logcat_pid" 2>/dev/null || true
+    wait "$bc1_logcat_pid" 2>/dev/null || true
+    bc1_logcat_pid=
+  fi
+}
+start_logcat
+trap stop_logcat EXIT
+# Check startup, diagnostics, input and inspector flows before the full export suite.
 # This supplements, rather than replaces, the full instrumentation run below.
-adb shell am instrument -w -r -e class com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest com.blackice.bc1.preview.test/androidx.test.runner.AndroidJUnitRunner | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
+adb shell am instrument -w -r -e class com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest com.blackice.bc1.preview.test/androidx.test.runner.AndroidJUnitRunner | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
 if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt; then
   collect_qa || true
   exit 1
 fi
 rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/inspector-preflight.txt
+# Each phase starts from its own disposable project store. Keep preflight evidence separate:
+# its exported files must never satisfy a missing output from the full regression suite.
+stop_logcat
+mkdir -p BC-1/app/build/reports/androidTests/preflight
+mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
+bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
+adb shell am force-stop com.blackice.bc1.preview
+adb shell pm clear --user 0 com.blackice.bc1.preview | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
+test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/preflight/reset.txt)" = Success
+# QA collection can restart adbd, so start a fresh log reader after collection and reset.
+adb logcat -c
+start_logcat
 adb shell am instrument -w -r com.blackice.bc1.preview.test/androidx.test.runner.AndroidJUnitRunner | tee BC-1/app/build/reports/androidTests/instrumentation.txt
-kill "$bc1_logcat_pid" 2>/dev/null || true
-wait "$bc1_logcat_pid" 2>/dev/null || true
+stop_logcat
 trap - EXIT
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
 rg -n -A40 'BC1Export\b|MuxerException|Muxer error' BC-1/app/build/reports/androidTests/logcat.txt | rg -v 'WindowManager|SplashScreen|TopTaskTracker|OptProp' | head -150 || true
@@ -44,7 +66,7 @@ if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/report
 rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.txt
 
 # Validate the exported bytes independently of the Android media stack.
-for name in acceptance-1080p-0 acceptance-1080p-1 acceptance-1080p-2 recovery-1080p; do
+for name in acceptance-1080p-0 acceptance-1080p-1 acceptance-1080p-2 recovery-1080p recovery-media3-1080p; do
 ACCEPTANCE_MP4="BC-1/app/build/reports/androidTests/qa/${name}.mp4"
 ffmpeg -v error -xerror -i "$ACCEPTANCE_MP4" -f null -
 ffprobe -v error -show_streams -show_format -of json "$ACCEPTANCE_MP4" > "${ACCEPTANCE_MP4}.ffprobe.json"

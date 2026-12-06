@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="BlackIceLaunchTheme" parent="BlackIceTheme">
+        <item name="android:windowBackground">@drawable/black_ice_splash</item>
+        <item name="android:windowSplashScreenBackground">@color/black_ice_brand_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
