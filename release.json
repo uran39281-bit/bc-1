@@ -1,0 +1,39 @@
+{
+  "version": "1.6.0",
+  "version_code": 52,
+  "package": "com.blackice.bc1.candidate",
+  "source_commit": "1b12cae0e92cb794d8f917991d738b342cdb5fe3",
+  "workflow_run": 47613185642,
+  "workflow_url": "https://github.com/uran39281-bit/bc-1/actions/runs/47613185642",
+  "apk_sha256": "bb31a8bd55648ca0d8527ba118cbc40caa3a65f7a0e1b85f24e03d2be2ce5ac9",
+  "certificate_sha256": "5f639757e5c53b89f0e445f98afb24015a2ac546e62503bc0a66aad4b4e66533",
+  "jvm": {
+    "tests": 314,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 120
+  },
+  "android_tests": 135,
+  "android_package_under_test": "com.blackice.bc1.preview",
+  "candidate_installed_in_emulator": false,
+  "physical_device_tested": false,
+  "screenshots": [
+    "v160-catalog-phone.png",
+    "v160-catalog-phone-large-text.png",
+    "v160-catalog-landscape.png",
+    "v160-catalog-tablet.png",
+    "v160-catalog-desktop.png",
+    "v160-catalog-compact-desktop.png",
+    "v160-input-phone-keyboard.png",
+    "v160-input-phone-mouse.png",
+    "v160-input-wide-keyboard.png",
+    "v160-input-wide-mouse.png",
+    "v160-patch-notes.png",
+    "v160-layer-order-controls.png",
+    "v160-phone-layer-order.png",
+    "v160-wide-layer-order.png"
+  ],
+  "retained_preview_upgrade": false
+}
