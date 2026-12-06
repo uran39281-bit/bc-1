@@ -106,6 +106,14 @@ final class PortraitChrome {
         int selectedHeight=Math.max(dp(256),Math.round(h*.34f));int selectedTop=h-selectedHeight;
         int top=a.tab==0?addTop:selectedTop;
         if(a.tab!=0&&state.drawerHeightDp>0)top=h-dp(state.drawerHeightDp);
+        // The catalog has two fixed controls plus category and card rows. Reserve a
+        // readable initial result row when room permits, without changing preview
+        // or timeline dimensions or persisting a different selected-tool height.
+        if(a.effectCatalog.showing){
+            float font=Math.max(1f,a.getResources().getConfiguration().fontScale);
+            int readableCatalogHeight=dp(280+Math.min(72,Math.round(80*(font-1))));
+            top=Math.min(top,h-readableCatalogHeight);
+        }
         // At small heights the drawer scrolls below the player/transport/ruler instead of a
         // minimum sheet height pushing its top over those controls. Reference-sized windows
         // retain the measured row-three anchor and independent selected-layer height.

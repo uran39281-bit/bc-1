@@ -33,6 +33,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -212,10 +213,12 @@ public final class WorkbenchActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), dp(3), dp(10), dp(3));
         bar.setBackground(makeBackground(0xFF101A29, 0xFF0B131E, 0, 0));
-        TextView mark = text("△", 30, CYAN, true);
-        bar.addView(mark, width(38));
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.ic_black_ice); mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mark.setContentDescription("BLACK ICE BI logo");
+        bar.addView(mark, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout brand = column();
-        brand.addView(text("BLACK ICE EDITOR", 15, TEXT, true));
+        brand.addView(text("BLACK ICE", 15, TEXT, true));
         brand.addView(text("BC-1 ENGINE LAB  /  v0.3", 9, MUTED, false));
         bar.addView(brand, rowWeight(1));
         modeText = text(preference.name()+"  ▾", 11, CYAN, true);
@@ -267,7 +270,7 @@ public final class WorkbenchActivity extends Activity {
             TextView button = text(icons[i]+"\n"+tabs[i], 10, activeTab==i?CYAN:MUTED, activeTab==i);
             button.setGravity(Gravity.CENTER);
             button.setPadding(dp(2), dp(7), dp(2), dp(7));
-            if (activeTab==i) button.setBackground(makeBackground(0xFF154464, 0xFF10253A, 10, 0xFF287EAB));
+            BlackIceTheme.styleTab(button, activeTab==i);if(activeTab==i)button.setBackground(makeBackground(0xFF154464,0xFF10253A,10,0xFF287EAB));
             button.setMinHeight(dp(48)); button.setFocusable(true);
             button.setContentDescription(tabs[i]);
             tabButtons.add(button);
@@ -291,7 +294,7 @@ public final class WorkbenchActivity extends Activity {
             TextView tile=text(railItems[i],10,i==activeTab?CYAN:MUTED,i==activeTab);
             tile.setGravity(Gravity.CENTER);
             tile.setPadding(0,dp(compact?6:14),0,dp(compact?6:14));
-            if (i==activeTab) tile.setBackground(makeBackground(PANEL_LIGHT, PANEL, 9, 0xFF287EAB));
+            BlackIceTheme.styleTab(tile, i==activeTab);if(i==activeTab)tile.setBackground(makeBackground(PANEL_LIGHT,PANEL,9,0xFF287EAB));
             tile.setMinHeight(dp(48)); tile.setFocusable(true); tabButtons.add(tile);
             tile.setOnClickListener(v->selectTab(idx));
             rail.addView(tile);
@@ -437,7 +440,7 @@ public final class WorkbenchActivity extends Activity {
                 panelContent.addView(text("Active: "+currentWorkspace+" • requested: "+preference,11,MUTED,false));
                 panelContent.addView(text("Space: play / pause\n← →: scrub • Home / End: endpoints\nCtrl+1–4: tool tabs\nBlur results cache until the source, strength or quality changes.",11,MUTED,false));
                 panelContent.addView(action("EXPORT (NOT YET IMPLEMENTED)", ()->
-                        Toast.makeText(this,"Video export arrives in a later BC-1 release",Toast.LENGTH_LONG).show()));
+                        Toast.makeText(this,"Use the main BLACK ICE editor to export video",Toast.LENGTH_LONG).show()));
                 panelContent.addView(text("Preview composition remains 16:9 in both layouts. Changing UI mode never changes media or export settings.",11,MUTED,false));
         }
     }
@@ -445,7 +448,7 @@ public final class WorkbenchActivity extends Activity {
     private void selectWorkspace() {
         String[] options={"Automatic (recommended)","Phone UI · portrait 9:16", "Wide UI · tablet / Samsung DeX"};
         int selected=preference.ordinal();
-        new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BC-1 workspace layout")
+        new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE workspace layout")
             .setSingleChoiceItems(options,selected,(dialog,which)->{
                 preference=LayoutPolicy.Preference.values()[which];
                 getSharedPreferences(PREF_FILE,MODE_PRIVATE).edit().putString(PREF_MODE,preference.name()).apply();
@@ -521,7 +524,7 @@ public final class WorkbenchActivity extends Activity {
     private void selectTab(int index) {
         activeTab=index;
         for(int i=0;i<tabButtons.size();i++) {
-            TextView tab=tabButtons.get(i); tab.setTextColor(i==index?CYAN:MUTED);
+            TextView tab=tabButtons.get(i); BlackIceTheme.styleTab(tab, i==index);
             tab.setBackground(i==index?makeBackground(0xFF154464,0xFF10253A,10,0xFF287EAB):null);
         }
         populateTools();
