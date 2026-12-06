@@ -15,7 +15,7 @@ final class PortraitChrome {
     int rowHeight;private LinearLayout transport;private ListView mediaList;private MediaRows adapter;
     private final ArrayList<PhoneActionView> filters=new ArrayList<>();
     private boolean selectedTransport,updating;
-    PortraitChrome(MobileChrome owner){m=owner;a=m.a;state=a.phoneState;rowHeight=a.dp(46);m.dismissed=state.dismissed;}
+    PortraitChrome(MobileChrome owner){m=owner;a=m.a;state=a.phoneState;rowHeight=a.dp(46);m.dismissed=state.dismissed;float saved=a.workspace.savedDrawerHeight();if(saved>0)state.drawerHeightDp=saved;}
     int dp(float n){return a.dp(n);}
     void build(LinearLayout root){
         m.stage=new FrameLayout(a);root.addView(m.stage,new LinearLayout.LayoutParams(-1,0,1));
@@ -38,12 +38,13 @@ final class PortraitChrome {
         m.handle=a.label("",10,BlackIceTheme.ICE,true);m.handle.setContentDescription("Dismiss editing drawer");m.handle.setFocusable(true);m.handle.setOnClickListener(v->dismiss());
         FrameLayout grip=new FrameLayout(a){@Override public boolean onInterceptTouchEvent(MotionEvent e){return true;}};grip.addView(m.handle,new FrameLayout.LayoutParams(-1,-1));View line=new View(a);GradientDrawable pill=new GradientDrawable();pill.setCornerRadius(dp(2));pill.setColor(BlackIceTheme.ICE);line.setBackground(pill);grip.addView(line,new FrameLayout.LayoutParams(dp(40),dp(3),Gravity.CENTER));m.sheet.addView(grip,new LinearLayout.LayoutParams(-1,dp(24)));
         grip.setContentDescription("Resize editing drawer. Double tap to dismiss.");grip.setFocusable(true);
+        grip.setPointerIcon(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW));
         grip.setOnClickListener(v->dismiss());
         grip.setOnTouchListener(new View.OnTouchListener(){float lastY,original;boolean moved;ActionTrace.Span span;
-            public boolean onTouch(View v,MotionEvent e){switch(e.getActionMasked()){
-                case MotionEvent.ACTION_DOWN:lastY=e.getRawY();original=state.drawerHeightDp;moved=false;span=ActionTrace.begin("drawer_resize");v.getParent().requestDisallowInterceptTouchEvent(true);return true;
+            public boolean onTouch(View v,MotionEvent e){if(a.uiLocked)return true;switch(e.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:if(a.uiLocked)return true;lastY=e.getRawY();original=state.drawerHeightDp;moved=false;span=ActionTrace.begin("drawer_resize");v.getParent().requestDisallowInterceptTouchEvent(true);return true;
                 case MotionEvent.ACTION_MOVE:float delta=lastY-e.getRawY();lastY=e.getRawY();if(Math.abs(delta)>0){moved=true;resizeTo(m.sheet.getHeight()+delta);ActionTrace.event("drawer_resize","sample",span.id,"height_dp",state.drawerHeightDp);}return true;
-                case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:v.getParent().requestDisallowInterceptTouchEvent(false);if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){state.drawerHeightDp=original;update();span.end("cancelled");}else{span.end("success");if(!moved)v.performClick();}return true;
+                case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:if(span==null)return true;v.getParent().requestDisallowInterceptTouchEvent(false);if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){state.drawerHeightDp=original;update();span.end("cancelled");}else{span.end("success");if(!moved)v.performClick();else a.workspace.saveDrawerHeight(state.drawerHeightDp);}span=null;return true;
             }return true;}});
         m.catalogHost=new FrameLayout(a);m.catalogHost.setVisibility(View.GONE);m.sheet.addView(m.catalogHost,new LinearLayout.LayoutParams(-1,0,1));
         a.inspector=a.column();a.inspector.setPadding(dp(8),0,dp(8),dp(6));a.phoneDrawer=new ScrollView(a);a.phoneDrawer.setFillViewport(true);a.phoneDrawer.setOnScrollChangeListener((v,x,y,oldX,oldY)->ActionTrace.event("drawer_scroll","value","","before_y_px",oldY,"after_y_px",y));a.phoneDrawer.setContentDescription("Phone editing drawer");a.phoneDrawer.addView(a.inspector);m.sheet.addView(a.phoneDrawer,new LinearLayout.LayoutParams(-1,0,1));
@@ -92,11 +93,12 @@ final class PortraitChrome {
         // Opening/closing a drawer never changes these sizes.
         if(a.portraitWorkspaceFocus==1)preview=Math.max(dp(90),Math.round(balancedPreview*.6f));
         else if(a.portraitWorkspaceFocus==2)preview=Math.max(dp(90),Math.min(Math.round(balancedPreview*1.25f),h-fixed));
-        if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
         int timelineHeight=dp(30)+6*rowHeight+(a.portraitWorkspaceFocus==1?balancedPreview-preview:0);
         // Short portrait windows keep the same genuine lanes inside a smaller scroll viewport.
         // Measuring an oversized ScrollView would clip tracks that it incorrectly considers visible.
         timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-dp(54)-footer));
+        int customizedTimeline=a.workspace.mobileTimelineHeight(timelineHeight,preview);preview+=timelineHeight-customizedTimeline;timelineHeight=customizedTimeline;
+        if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
         if(a.phoneTimelineArea.getLayoutParams().height!=timelineHeight){a.phoneTimelineArea.getLayoutParams().height=timelineHeight;a.phoneTimelineArea.requestLayout();}
         int bottom=Math.max(dp(8),h-(dp(4)+preview+dp(54)+timelineHeight)-dp(70));FrameLayout.LayoutParams ap=(FrameLayout.LayoutParams)m.add.getLayoutParams();ap.rightMargin=dp(16);ap.bottomMargin=bottom;m.add.setLayoutParams(ap);
         // Add starts at the actual third-row top. Selected tools are measured independently.
@@ -105,7 +107,7 @@ final class PortraitChrome {
         if(a.timeline.getHeight()>0&&a.phoneTimelineArea.getHeight()>0){int[] timeOrigin=new int[2],stageOrigin=new int[2];a.timeline.getLocationOnScreen(timeOrigin);m.stage.getLocationOnScreen(stageOrigin);addTop=timeOrigin[1]-stageOrigin[1]+Math.round(a.timeline.rows().get(2).top);}
         int selectedHeight=Math.max(dp(256),Math.round(h*.34f));int selectedTop=h-selectedHeight;
         int top=a.tab==0?addTop:selectedTop;
-        if(a.tab!=0&&state.drawerHeightDp>0)top=h-dp(state.drawerHeightDp);
+        if(state.drawerHeightDp>0)top=h-dp(state.drawerHeightDp);
         // The catalog has two fixed controls plus category and card rows. Reserve a
         // readable initial result row when room permits, without changing preview
         // or timeline dimensions or persisting a different selected-tool height.
@@ -122,7 +124,7 @@ final class PortraitChrome {
         FrameLayout.LayoutParams sp=(FrameLayout.LayoutParams)m.sheet.getLayoutParams();sp.height=Math.max(1,h-top);sp.gravity=Gravity.BOTTOM;m.sheet.setLayoutParams(sp);
         m.sheet.setVisibility(visible?View.VISIBLE:View.GONE);m.add.setVisibility(visible?View.GONE:View.VISIBLE);
         boolean catalog=a.effectCatalog.showing;m.catalogHost.setVisibility(catalog?View.VISIBLE:View.GONE);a.phoneDrawer.setVisibility(catalog?View.GONE:View.VISIBLE);
-        if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();
+        if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();a.workspace.positionMobileHandles(m);
     }finally{updating=false;}}
     void resizeTo(float pixels){int h=m.stage.getHeight();int minimumTop=dp(4)+a.phonePreview.getHeight()+dp(54+30);int max=Math.max(1,h-minimumTop),min=Math.min(dp(180),max);state.drawerHeightDp=Math.max(min,Math.min(max,pixels))/a.getResources().getDisplayMetrics().density;update();}
     void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(a.play!=null){EditorActivity.dim(a.play,a.project.durationMs()>0);a.syncPlayButton();}}

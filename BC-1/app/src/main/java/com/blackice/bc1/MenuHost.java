@@ -471,13 +471,17 @@ final class MenuHost implements MenuScreenFactory.Host {
     @Override public boolean compactControls() { return a.wideLayout; }
     @Override public double positionSliderSpan(Property property) { int[] size=a.exportSize();return property==Property.Y?size[1]:size[0]; }
     @Override public int panelWidthDp() {
+        if(a.inspector!=null&&a.inspector.getWidth()>0){
+            int content=a.inspector.getWidth()-a.inspector.getPaddingLeft()-a.inspector.getPaddingRight();
+            return Math.max(1,Math.round(content/a.getResources().getDisplayMetrics().density));
+        }
         android.content.res.Configuration c = a.getResources().getConfiguration();
         int screen = c.screenWidthDp;
         if (a.mobile != null) {
             boolean landscape = screen > c.screenHeightDp;
-            return Math.max(240, (landscape ? Math.min(320, screen / 2) : screen) - 24);
+            return Math.max(1, (landscape ? Math.min(320, screen / 2) : screen) - 24);
         }
-        return Math.max(240, Math.min(a.inspectorWidth, screen < 1100 ? 216 : 360) - 16);
+        return Math.max(1, a.workspace.rightWidthDp() - 20);
     }
 
     @Override public void menuChanged(MenuScreenFactory.Menu menu) {

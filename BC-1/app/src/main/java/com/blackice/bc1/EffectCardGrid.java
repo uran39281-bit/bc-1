@@ -4,14 +4,16 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Two equal columns. Measure wrapped names first, then give every card the same height.
+/** Two equal columns, or one when the available width/font scale needs it.
+ * Measure wrapped names first, then give every card the same height.
  * The grid belongs to the catalog's bounded vertical ScrollView; it never adds another scroller.
  */
 final class EffectCardGrid extends ViewGroup {
     private final int gap;
-    private int cardWidth, cardHeight;
+    private int cardWidth, cardHeight, columns=2;
     int minimumCardHeight;
     int cardHeight(){return cardHeight;}
+    int columnCount(){return columns;}
 
     EffectCardGrid(Context context) {
         super(context);
@@ -21,7 +23,13 @@ final class EffectCardGrid extends ViewGroup {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        cardWidth = Math.max(1, (width - getPaddingLeft() - getPaddingRight() - gap) / 2);
+        int available = Math.max(1, width - getPaddingLeft() - getPaddingRight());
+        float density = getResources().getDisplayMetrics().density;
+        float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
+        int readableWidth = Math.round(96 * density * fontScale);
+        columns = available >= 2 * readableWidth + gap ? 2 : 1;
+        setContentDescription(columns == 2 ? "Effects in two columns" : "Effects in one column");
+        cardWidth = Math.max(1, (available - (columns - 1) * gap) / columns);
         cardHeight = 0;
         int childWidth = MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY);
         for (int i = 0; i < getChildCount(); i++) {
@@ -32,7 +40,7 @@ final class EffectCardGrid extends ViewGroup {
         cardHeight = Math.max(cardHeight,minimumCardHeight);
         int childHeight = MeasureSpec.makeMeasureSpec(cardHeight, MeasureSpec.EXACTLY);
         for (int i = 0; i < getChildCount(); i++) getChildAt(i).measure(childWidth, childHeight);
-        int rows = (getChildCount() + 1) / 2;
+        int rows = (getChildCount() + columns - 1) / columns;
         int height = getPaddingTop() + getPaddingBottom() + rows * cardHeight + Math.max(0, rows - 1) * gap;
         setMeasuredDimension(resolveSize(width, widthSpec), resolveSize(height, heightSpec));
     }
@@ -40,9 +48,9 @@ final class EffectCardGrid extends ViewGroup {
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         for (int i = 0; i < getChildCount(); i++) {
-            int col = rtl ? 1 - i % 2 : i % 2;
+            int col = rtl ? columns - 1 - i % columns : i % columns;
             int x = getPaddingLeft() + col * (cardWidth + gap);
-            int y = getPaddingTop() + (i / 2) * (cardHeight + gap);
+            int y = getPaddingTop() + (i / columns) * (cardHeight + gap);
             getChildAt(i).layout(x, y, x + cardWidth, y + cardHeight);
         }
     }

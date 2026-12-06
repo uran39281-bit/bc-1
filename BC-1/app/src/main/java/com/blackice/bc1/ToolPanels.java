@@ -374,7 +374,7 @@ final class ToolPanels {
     }
     /** Styles keeps a shortcut to the catalog; applying and tuning an effect happen in the Effects menu. */
     private void addEffectsButton(){
-        TextView add=a.button("Add Effects",v->a.effectCatalog.open());add.setTextColor(BlackIceTheme.ICE);add.setContentDescription("Add Effects");a.inspector.addView(add,new LinearLayout.LayoutParams(-1,a.dp(48)));
+        TextView add=a.button("Add Effects",v->a.effectCatalog.open());add.setTextColor(BlackIceTheme.ACCENT);add.setContentDescription("Add Effects");a.inspector.addView(add,new LinearLayout.LayoutParams(-1,a.dp(48)));
     }
 
     private void effectsHome(){

@@ -193,11 +193,11 @@ public final class MenuScreenFactory {
  }
  private void effectParamRow(LinearLayout parent,int index){
   String name=host.effectParamName(index);boolean angle=host.effectParamIsAngle(index);
-  LinearLayout row=row();TextView label=text(name,14,MenuPalette.TEXT,true);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-  TextView value=text("",13,MenuPalette.MUTED,false);value.setGravity(Gravity.END);row.addView(value,new LinearLayout.LayoutParams(dp(58),-2));
+  TextView label=text(name,14,MenuPalette.TEXT,true);
+  TextView value=text("",13,MenuPalette.MUTED,false);value.setGravity(Gravity.END);
   Button reset=button("Reset",false,()->{if(!host.effectParamEditable())return;beginEditSafe(name+" reset");previewEffectParamSafe(index,host.effectParamDefault(index));finishEditSafe(true);refresh();});
-  reset.setTextSize(12);reset.setMinHeight(dp(36));reset.setMinimumHeight(dp(36));reset.setContentDescription(name+" reset");row.addView(reset,new LinearLayout.LayoutParams(dp(compact?64:72),dp(36)));
-  add(parent,row,8);
+  reset.setTextSize(12);reset.setMinHeight(dp(36));reset.setMinimumHeight(dp(36));reset.setContentDescription(name+" reset");
+  add(parent,new EffectParameterRow(label,value,reset),8);
   RulerView ruler=new RulerView(context,name+(angle?" degrees":" percent"),0,angle?360:100,angle?1:.5,new RulerView.Binding(){
    public double value(){return host.effectParam(index)*(angle?360:100);}
    public void begin(){beginEditSafe(name+" updated");}
@@ -206,14 +206,38 @@ public final class MenuScreenFactory {
   });ruler.setContentDescription(name);add(parent,ruler,8);
   readers.add(()->{boolean enabled=host.effectParamEditable();ruler.setEnabled(enabled);reset.setEnabled(enabled);ruler.invalidate();double v=host.effectParam(index);value.setText(angle?String.format(Locale.US,"%.0f°",v*360):String.format(Locale.US,"%.1f%%",v*100));});
  }
+ /** Keep the original row when it fits, then wrap the same controls as the inspector narrows. */
+ private final class EffectParameterRow extends LinearLayout {
+  private final TextView label,value;private final Button reset;private int arrangement=-1;
+  EffectParameterRow(TextView label,TextView value,Button reset){super(context);this.label=label;this.value=value;this.reset=reset;setOrientation(VERTICAL);}
+  private void detach(View child){if(child.getParent() instanceof ViewGroup)((ViewGroup)child.getParent()).removeView(child);}
+  @Override protected void onMeasure(int widthSpec,int heightSpec){
+   int available=Math.max(1,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
+   int resetWidth=Math.max(dp(compact?64:72),(int)Math.ceil(reset.getPaint().measureText("Reset"))+dp(12));
+   int valueWidth=Math.max(dp(58),(int)Math.ceil(value.getPaint().measureText("100.0%"))+dp(4));
+   int labelWidth=(int)Math.ceil(label.getPaint().measureText(label.getText().toString()));
+   int next=available>=labelWidth+valueWidth+resetWidth?0:available>=valueWidth+resetWidth?1:2;
+   if(arrangement!=next){
+    arrangement=next;detach(label);detach(value);detach(reset);removeAllViews();
+    if(next==0){
+     LinearLayout line=row();line.addView(label,new LinearLayout.LayoutParams(0,-2,1));line.addView(value,new LinearLayout.LayoutParams(valueWidth,-2));line.addView(reset,new LinearLayout.LayoutParams(resetWidth,-2));addView(line,new LinearLayout.LayoutParams(-1,-2));
+    }else{
+     addView(label,new LinearLayout.LayoutParams(-1,-2));
+     if(next==1){LinearLayout line=row();line.addView(value,new LinearLayout.LayoutParams(0,-2,1));line.addView(reset,new LinearLayout.LayoutParams(resetWidth,-2));add(this,line,4);}
+     else{add(this,value,4);add(this,reset,4);}
+    }
+   }
+   super.onMeasure(widthSpec,heightSpec);
+  }
+ }
  private void previewEffectParamSafe(int index,double value){if(!editActive)return;try{host.previewEffectParam(index,value);}catch(RuntimeException ex){abortEdit("Effect control could not be applied.");}}
  private void dial(){RotationDialView v=new RotationDialView(context,new RotationDialView.Binding(){public double value(){return host.value(Property.ROTATION);}public void begin(){body.clearFocus();beginEditSafe("Rotation updated");}public void preview(double n){previewValueSafe(Property.ROTATION,n);refresh();}public void commit(){finishEditSafe(true);refresh();}public void cancel(){finishEditSafe(false);refresh();}});add(body,v,4);readers.add(()->{v.setEnabled(host.editable(Property.ROTATION));v.invalidate();});}
  private void presets(){LinearLayout c=card();add(c,text("Angle presets",17,MenuPalette.TEXT,true),0);LinearLayout columns=row();for(int angle:new int[]{45,90,180,360}){LinearLayout col=column();Button plus=button("+",false,()->nudgeAngle(angle)),minus=button("−",false,()->nudgeAngle(-angle));plus.setTextSize(26);minus.setTextSize(26);plus.setContentDescription("Add "+angle+" degrees");minus.setContentDescription("Subtract "+angle+" degrees");add(col,plus,0);TextView value=text(angle+"°",16,MenuPalette.TEXT,true);value.setGravity(Gravity.CENTER);add(col,value,6);add(col,minus,6);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(columns.getChildCount()>0)lp.leftMargin=dp(8);columns.addView(col,lp);readers.add(()->{plus.setEnabled(host.editable(Property.ROTATION));minus.setEnabled(host.editable(Property.ROTATION));});}add(c,columns,8);add(body,c,12);}
  private void nudgeAngle(double delta){double n=host.value(Property.ROTATION)+delta;if(n<host.minimum(Property.ROTATION)||n>host.maximum(Property.ROTATION)){host.reportInputError("Rotation exceeds the engine's supported range");return;}beginEditSafe("Rotation preset");previewValueSafe(Property.ROTATION,n);finishEditSafe(true);refresh();}
  private void blendModes(){LinearLayout c=card();add(c,text("Blend Mode",17,MenuPalette.TEXT,true),0);Blend[] modes=Blend.values();for(int i=0;i<modes.length;i+=3){LinearLayout r=row();for(int j=i;j<Math.min(i+3,modes.length);j++){Blend m=modes[j];String label=m==Blend.NORMAL?"Normal":m.name().substring(0,1)+m.name().substring(1).toLowerCase(Locale.US);boolean chosen=host.blend()==m;Button b=button(label,chosen,()->{commandSafe(()->host.selectBlend(m));show(current);});if(chosen){b.setText("●  "+label);b.setContentDescription(label+", selected");b.setBackground(MenuPalette.surfaceGreen(context));b.setTextColor(MenuPalette.GREEN);}weighted(r,b);readers.add(()->b.setEnabled(host.canSelectBlend(m)));}if(i+3>=modes.length&&host.hasMoreBlends()&&r.getChildCount()<3){boolean other=host.moreBlendSelected()>=0;Button more=button(other?"Other ✓":"More…",other,()->moreBlends());weighted(r,more);readers.add(()->more.setEnabled(host.editable(Property.OPACITY)));}for(int j=r.getChildCount();j<3;j++)weighted(r,new Space(context));add(c,r,8);}add(body,c,12);}
  private void moreBlends(){String[] labels=host.moreBlendLabels();if(labels.length==0)return;new com.blackice.bc1.TraceDialogBuilder(context).setTitle("More blend modes").setSingleChoiceItems(labels,host.moreBlendSelected(),(d,which)->{d.dismiss();commandSafe(()->host.selectMoreBlend(which));if(body!=null)show(current);}).setNegativeButton("Cancel",null).show();}
- private void effects(){Button add=button("Add Effects",false,()->commandSafe(host::addEffects));readers.add(()->add.setEnabled(host.canAddEffects()));leftIcon(add,MenuIconDrawable.Kind.ADD,MenuPalette.CYAN);add.setTextColor(MenuPalette.CYAN);add(body,add,8);if(!host.hasSelectedEffect())return;
-  if(host.effectCount()>1)for(int i=0;i<host.effectCount();i++){final String identity=host.effectId(i);Button choice=button((i+1)+". "+host.effectName(i),host.effectSelected(i),()->{finishEditSafe(false);host.selectEffect(identity);show(current);});choice.setSelected(host.effectSelected(i));add(body,choice,12);}
+ private void effects(){Button add=button("Add Effects",false,()->commandSafe(host::addEffects));readers.add(()->add.setEnabled(host.canAddEffects()));leftIcon(add,MenuIconDrawable.Kind.ADD,com.blackice.bc1.BlackIceTheme.ACCENT);add.setTextColor(com.blackice.bc1.BlackIceTheme.ACCENT);add(body,add,8);if(!host.hasSelectedEffect())return;
+  if(host.effectCount()>1)for(int i=0;i<host.effectCount();i++){final String identity=host.effectId(i);Button choice=button((i+1)+". "+host.effectName(i),host.effectSelected(i),()->{finishEditSafe(false);host.selectEffect(identity);show(current);});choice.setMaxLines(Integer.MAX_VALUE);choice.setSelected(host.effectSelected(i));if(host.effectSelected(i))choice.setBackground(MenuPalette.surfaceGreen(context));add(body,choice,8);}
   LinearLayout heading=card();LinearLayout name=row();ImageView sparkle=new ImageView(context);sparkle.setImageDrawable(new MenuIconDrawable(context,MenuIconDrawable.Kind.SPARKLE,MenuPalette.CYAN));sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);name.addView(sparkle,new LinearLayout.LayoutParams(dp(28),dp(28)));TextView effectName=text(host.effectTitle(),compact?18:21,MenuPalette.TEXT,true);LinearLayout.LayoutParams namePart=new LinearLayout.LayoutParams(0,-2,1);namePart.leftMargin=dp(10);name.addView(effectName,namePart);add(heading,name,0);View rule=new View(context);rule.setBackgroundColor(MenuPalette.BORDER);LinearLayout.LayoutParams ruleLp=new LinearLayout.LayoutParams(-1,dp(1));ruleLp.topMargin=dp(10);heading.addView(rule,ruleLp);LinearLayout controls=numericCard(Property.EFFECT_STRENGTH,"Effect strength","%",true,false,true);body.removeView(controls);controls.setBackground(null);controls.setPadding(0,dp(10),0,0);effectChoiceRow(heading,"Mode",host.effectModeCount(),host::effectModeLabel,host::effectModeSelected,host::selectEffectMode);effectChoiceRow(heading,"Presets",host.effectPresetCount(),host::effectPresetLabel,x->false,host::applyEffectPreset);add(heading,controls,8);for(int i=0;i<host.effectParamCount();i++)effectParamRow(heading,i);keyNav(heading,Property.EFFECT_STRENGTH,false,true);add(body,heading,12);curveCard(body,Property.EFFECT_STRENGTH,false);Button remove=button("Remove Effect",false,()->{commandSafe(host::removeSelectedEffect);show(current);});remove.setTextColor(MenuPalette.DANGER);leftIcon(remove,MenuIconDrawable.Kind.TRASH,MenuPalette.DANGER);android.graphics.drawable.GradientDrawable danger=MenuPalette.surface(context,false);danger.setStroke(dp(1),MenuPalette.DANGER);remove.setBackground(danger);add(body,remove,12);}
  private void curveCard(LinearLayout parent,Property property,boolean scaleChannels){LinearLayout c=column();
   TextView interval=text(host.intervalLabel(property),compact?13:14,MenuPalette.MUTED,false);interval.setMinHeight(controlHeight());interval.setGravity(Gravity.CENTER_VERTICAL);interval.setFocusable(true);interval.setClickable(true);interval.setOnClickListener(v->commandSafe(()->host.selectInterval(property)));

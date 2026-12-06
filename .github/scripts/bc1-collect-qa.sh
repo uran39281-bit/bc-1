@@ -13,4 +13,5 @@ if [ "$(adb shell id -u | tr -d '\r')" != 0 ]; then
   echo 'Cannot collect complete emulator QA files: adbd is not running as root.' >&2
   exit 1
 fi
-adb pull /data/user/0/com.blackice.bc1.preview/files/qa/. "$bc1_qa_destination/"
+bc1_qa_package=${BC1_TEST_PACKAGE:-com.blackice.bc1.preview}
+adb pull "/data/user/0/$bc1_qa_package/files/qa/." "$bc1_qa_destination/"

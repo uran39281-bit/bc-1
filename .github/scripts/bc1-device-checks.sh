@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-bash .github/scripts/bc1-media-fixtures.sh
-(
-  cd BC-1
-  gradle --no-daemon -Pbc1SideBySide assembleDebug assembleDebugAndroidTest
-)
+export BC1_TEST_PACKAGE=${BC1_TEST_PACKAGE:-com.blackice.bc1.preview}
+case "$BC1_TEST_PACKAGE" in
+  com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
+  *) echo 'Unsupported test package' >&2; exit 1 ;;
+esac
+if [ "${BC1_USE_PREBUILT:-0}" != 1 ]; then
+  bash .github/scripts/bc1-media-fixtures.sh
+  bc1_variant=bc1SideBySide
+  [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.candidate ] || bc1_variant=bc1Candidate
+  ( cd BC-1; gradle --no-daemon "-P$bc1_variant" assembleDebug assembleDebugAndroidTest )
+fi
 mkdir -p BC-1/app/build/reports/androidTests
 # Pull complete files after the instrumented process exits. A tar stream from run-as can end
 # early while the emulator settles after display changes, silently truncating the evidence.
@@ -31,7 +37,7 @@ start_logcat
 trap stop_logcat EXIT
 # Check startup, diagnostics, input and inspector flows before the full export suite.
 # This supplements, rather than replaces, the full instrumentation run below.
-adb shell am instrument -w -r -e class com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest com.blackice.bc1.preview.test/androidx.test.runner.AndroidJUnitRunner | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
+adb shell am instrument -w -r -e class com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
 if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt; then
   collect_qa || true
   exit 1
@@ -43,13 +49,13 @@ stop_logcat
 mkdir -p BC-1/app/build/reports/androidTests/preflight
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
 bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
-adb shell am force-stop com.blackice.bc1.preview
-adb shell pm clear --user 0 com.blackice.bc1.preview | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
+adb shell am force-stop "$BC1_TEST_PACKAGE"
+adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/preflight/reset.txt)" = Success
 # QA collection can restart adbd, so start a fresh log reader after collection and reset.
 adb logcat -c
 start_logcat
-adb shell am instrument -w -r com.blackice.bc1.preview.test/androidx.test.runner.AndroidJUnitRunner | tee BC-1/app/build/reports/androidTests/instrumentation.txt
+adb shell am instrument -w -r "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
 stop_logcat
 trap - EXIT
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
