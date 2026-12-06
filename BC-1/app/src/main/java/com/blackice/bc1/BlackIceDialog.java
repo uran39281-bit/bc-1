@@ -15,13 +15,13 @@ final class BlackIceDialog {
     final boolean wide;
     BlackIceDialog(Activity a,String title,String icon,String subtitle){
         this.a=a;wide=a.getResources().getConfiguration().screenWidthDp>=760;
-        root=column(a);root.setPadding(dp(20),dp(16),dp(20),dp(16));root.setBackground(MenuPalette.surface(a,false));
+        root=column(a);root.setPadding(dp(wide?20:12),dp(wide?16:10),dp(wide?20:12),dp(wide?16:10));root.setBackground(MenuPalette.surface(a,false));
         dialog=new com.blackice.bc1.TraceDialogBuilder(a).setView(root).create();
         LinearLayout header=row(a);ImageView symbol=new ImageView(a);symbol.setImageDrawable(new V1Icon(icon,MenuPalette.CYAN));header.addView(symbol,new LinearLayout.LayoutParams(dp(28),dp(28)));
-        LinearLayout labels=column(a);TextView heading=text(a,title,21,true);labels.addView(heading);if(subtitle!=null&&!subtitle.isEmpty()){TextView sub=text(a,subtitle,12,false);sub.setTextColor(MenuPalette.MUTED);labels.addView(sub);}
+        LinearLayout labels=column(a);TextView heading=text(a,title,wide?21:18,true);labels.addView(heading);if(subtitle!=null&&!subtitle.isEmpty()){TextView sub=text(a,subtitle,12,false);sub.setTextColor(MenuPalette.MUTED);labels.addView(sub);}
         LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(0,-2,1);titleLp.leftMargin=dp(12);header.addView(labels,titleLp);
         TextView close=action(a,"×",false,dialog::dismiss);close.setTextSize(24);close.setContentDescription("Close "+title);header.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));root.addView(header);rule(root);
-        content=column(a);content.setPadding(0,dp(16),0,dp(16));
+        content=column(a);content.setPadding(0,dp(wide?16:8),0,dp(wide?16:8));
         ScrollView scroll=new ScrollView(a){@Override protected void onMeasure(int w,int h){int available=MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED?Integer.MAX_VALUE:Math.max(dp(64),MeasureSpec.getSize(h)-dp(a.getResources().getConfiguration().screenWidthDp<400&&a.getResources().getConfiguration().fontScale>1.2f?144:88));int limit=dp(Math.max(100,a.getResources().getConfiguration().screenHeightDp-200));super.onMeasure(w,MeasureSpec.makeMeasureSpec(Math.min(available,limit),MeasureSpec.AT_MOST));}};
         scroll.setFillViewport(false);scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,-2));rule(root);
         footer=row(a);if(a.getResources().getConfiguration().screenWidthDp<400&&a.getResources().getConfiguration().fontScale>1.2f)footer.setOrientation(LinearLayout.VERTICAL);footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);footer.setPadding(0,dp(12),0,0);root.addView(footer);

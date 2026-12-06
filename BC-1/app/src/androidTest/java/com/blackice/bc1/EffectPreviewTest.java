@@ -63,6 +63,11 @@ public class EffectPreviewTest {
                     scene.onActivity(a->{owner.set(a.effectCatalog.previews);List<EffectPreviewPlayer.Preview> cards=cards(a.getWindow().getDecorView());assertTrue(cards.size()>6);first.set(cards.get(0));assertTrue(first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().posterBytes()<=EffectPreviewPlayer.POSTER_BUDGET_BYTES);assertTrue("Animations do not require a selected clip",a.selected<0);
                         ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");
                         assertTrue("Catalog list has a bounded viewport",list.getHeight()>0&&list.getHeight()<list.getChildAt(0).getHeight());
+                        View search=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...");
+                        android.graphics.Rect searchBounds=new android.graphics.Rect(),listBounds=new android.graphics.Rect();
+                        assertNotNull(search);assertTrue(search.getGlobalVisibleRect(searchBounds));assertTrue(list.getGlobalVisibleRect(listBounds));
+                        assertTrue("Search must be entirely above the visible effect list",searchBounds.bottom<=listBounds.top);
+                        assertTrue("Search and effect list have a real gap",listBounds.top-searchBounds.bottom>=a.dp(4));
                         if(wide){ScrollView outer=(ScrollView)a.mediaBrowser.getParent();assertTrue("Catalog header remains inside the desktop viewport",a.mediaBrowser.getHeight()<=outer.getHeight()-outer.getPaddingTop()-outer.getPaddingBottom());}
                     });
                     Thread.sleep(1600);
