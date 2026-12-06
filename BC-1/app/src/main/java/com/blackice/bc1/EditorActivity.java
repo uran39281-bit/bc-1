@@ -449,6 +449,9 @@ public final class EditorActivity extends Activity {
         if(wideLayout)monitor.addView(compare,new FrameLayout.LayoutParams(-2,dp(40),Gravity.BOTTOM|Gravity.END));
         TextView info=monitorInfo=label(project.name+"  ·  "+project.ratioName()+"  ·  "+project.frameRate+" fps",11,0xFFC9D6E3,false);info.setPadding(dp(10),dp(6),dp(8),0);info.setShadowLayer(dp(3),0,0,0xCC000000);info.setSingleLine(true);info.setEllipsize(android.text.TextUtils.TruncateAt.END);if(wideLayout)monitor.addView(info,new FrameLayout.LayoutParams(-2,dp(28),Gravity.TOP|Gravity.START));
         TextView viewOptions=button("Fit ▾",v->previewOptions());viewOptions.setTextSize(11);viewOptions.setContentDescription("Preview scaling, volume and fullscreen");FrameLayout.LayoutParams viewLp=new FrameLayout.LayoutParams(dp(68),dp(34),Gravity.TOP|Gravity.END);viewLp.setMargins(0,dp(8),dp(8),0);if(wideLayout||fullscreenPreview)monitor.addView(viewOptions,viewLp);
+        // Bound the single-line metadata before the Fit control. WRAP_CONTENT retains
+        // its ordinary wide appearance; constrained centers elide inside this reserved area.
+        if(wideLayout){FrameLayout.LayoutParams infoLp=(FrameLayout.LayoutParams)info.getLayoutParams();infoLp.setMarginEnd(viewLp.width+viewLp.getMarginEnd());info.setLayoutParams(infoLp);}
 
         return monitor;
     }

@@ -41,7 +41,7 @@ public final class CatalogLayoutTest {
         String font=h.shell("settings get system font_scale").trim();
         Context context=h.inst.getTargetContext();
         try{
-            h.shell("wm size 1920x1080");h.shell("wm density 160");h.shell("settings put system font_scale 1.0");
+            configureDisplay("1920x1080","160","1.0");
             EditProject project=fixture(context);context.getSharedPreferences(EditorActivity.PREFS,0).edit()
                 .putString("last-project",project.id).putString("mode","WIDE").putBoolean("reduced-motion",true).putBoolean("ui-locked",false).commit();
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
@@ -120,7 +120,7 @@ public final class CatalogLayoutTest {
         };
         try {
             for(String[] config:configurations){
-                h.shell("wm size "+config[1]);h.shell("wm density "+config[2]);h.shell("settings put system font_scale "+config[4]);
+                configureDisplay(config[1],config[2],config[4]);
                 EditProject p=fixture(context);prefs.edit().putString("last-project",p.id).putString("mode",config[3]).putBoolean("reduced-motion",true).putBoolean("ui-locked",false).commit();
                 try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
                     h.waitLoaded(scene);int[] original=new int[3];
@@ -153,7 +153,7 @@ public final class CatalogLayoutTest {
                         TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
                         BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
-                    awaitFixtureFrame(scene);
+                    awaitFixtureFrame(scene,config[0]);
                     scene.onActivity(a->{auditFullscreenControl(a,config[0]);if(a.wideLayout)auditTransportTime(a);});
                     }finally{h.capture("v1510-catalog-"+config[0]);}
                     scene.onActivity(a->{
@@ -204,24 +204,53 @@ public final class CatalogLayoutTest {
         assertTrue("Both timecodes fit vertically",layout.getLineBottom(layout.getLineCount()-1)<=time.getHeight()-time.getCompoundPaddingTop()-time.getCompoundPaddingBottom());
     }
 
+    private void configureDisplay(String size,String density,String font)throws Exception{
+        h.shell("wm size "+size);h.shell("wm density "+density);h.shell("settings put system font_scale "+font);
+        int dpi=Integer.parseInt(density),widthDp=Math.round(Integer.parseInt(size.substring(0,size.indexOf('x')))*160f/dpi);
+        float scale=Float.parseFloat(font);long deadline=android.os.SystemClock.elapsedRealtime()+15000;
+        // Shell settings return before Android finishes the display/font transition. Launching
+        // during that transition can put the new task under its display snapshot. These are
+        // independent device profiles; the live-window resize regression remains separate.
+        while(android.os.SystemClock.elapsedRealtime()<deadline){
+            android.content.res.Configuration configuration=h.inst.getTargetContext().getResources().getConfiguration();
+            if(configuration.densityDpi==dpi&&configuration.screenWidthDp==widthDp&&Math.abs(configuration.fontScale-scale)<.001f){
+                // Only wait for global idle while the editor is closed; its foreground work
+                // clock intentionally emits periodic accessibility updates during editing.
+                h.inst.getUiAutomation().waitForIdle(750,Math.max(750,deadline-android.os.SystemClock.elapsedRealtime()));
+                configuration=h.inst.getTargetContext().getResources().getConfiguration();
+                if(configuration.densityDpi==dpi&&configuration.screenWidthDp==widthDp&&Math.abs(configuration.fontScale-scale)<.001f)return;
+            }
+            Thread.sleep(50);
+        }
+        fail("Display configuration did not settle before launch: "+h.inst.getTargetContext().getResources().getConfiguration());
+    }
+
     /** Capture the finished preview after a window resize, not its initial black surface. */
-    private void awaitFixtureFrame(ActivityScenario<EditorActivity> scene)throws Exception{
+    private void awaitFixtureFrame(ActivityScenario<EditorActivity> scene,String configuration)throws Exception{
         long deadline=android.os.SystemClock.elapsedRealtime()+20000;boolean presented=false;
+        String[] state={"No frame observation"};String sample="No screenshot sampled";
         while(!presented&&android.os.SystemClock.elapsedRealtime()<deadline){
             boolean[] ready={false};int[] point=new int[2];
-            scene.onActivity(a->{ready[0]=a.live!=null&&a.live.lastError()==null&&a.live.lastFrameMs()==a.project.playheadMs&&a.liveView.isAvailable();a.liveView.getLocationOnScreen(point);point[0]+=a.liveView.getWidth()/3;point[1]+=a.liveView.getHeight()/3;});
+            scene.onActivity(a->{
+                ready[0]=a.live!=null&&a.live.lastError()==null&&a.live.lastFrameMs()==a.project.playheadMs&&a.liveView.isAvailable();
+                a.liveView.getLocationOnScreen(point);point[0]+=a.liveView.getWidth()/3;point[1]+=a.liveView.getHeight()/3;
+                state[0]=a.previewDebug()+" active="+a.active+" windowFocus="+a.getWindow().getDecorView().hasWindowFocus()
+                    +" shown="+a.liveView.isShown()+" texture="+a.liveView.getWidth()+"x"+a.liveView.getHeight()+" sample="+point[0]+","+point[1];
+            });
             if(ready[0]){
                 Bitmap screen=h.inst.getUiAutomation().takeScreenshot();
                 if(screen!=null){
+                    sample="Screenshot "+screen.getWidth()+"x"+screen.getHeight()+", sample outside bounds";
                     if(point[0]>=0&&point[1]>=0&&point[0]<screen.getWidth()&&point[1]<screen.getHeight()){
                         int pixel=screen.getPixel(point[0],point[1]);presented=Math.abs(android.graphics.Color.red(pixel)-52)<12&&Math.abs(android.graphics.Color.green(pixel)-121)<12&&Math.abs(android.graphics.Color.blue(pixel)-144)<12;
+                        sample="Screenshot "+screen.getWidth()+"x"+screen.getHeight()+", pixel="+Integer.toHexString(pixel);
                     }
                     screen.recycle();
                 }
             }
             if(!presented)Thread.sleep(100);
         }
-        assertTrue("The actual catalog preview presents the saved image after resizing",presented);
+        assertTrue(configuration+": the actual catalog preview presents the saved image after resizing; "+state[0]+"; "+sample,presented);
     }
 
     private static void auditGrid(EffectCardGrid grid){

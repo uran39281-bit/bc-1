@@ -394,6 +394,15 @@ public final class DynamicWorkspaceVisualTest {
                     assertTrue(name+": left panel cannot overlap preview",left.right<=monitor.left+1);
                     assertTrue(name+": right panel cannot overlap preview",right.left>=monitor.right-1);
                     assertTrue(name+": timeline stays below preview",rect(a.workspace.timelineArea).top>=monitor.bottom);
+                    TextView fit=(TextView)WorkspaceV2Test.described(a.monitor,"Preview scaling, volume and fullscreen");
+                    assertNotNull(name+": preview Fit control is available",fit);
+                    assertFullyVisible(a.monitorInfo);assertFullyVisible(fit);
+                    assertTrue(name+": preview metadata stays inside the monitor",monitor.contains(rect(a.monitorInfo)));
+                    assertTrue(name+": preview Fit stays inside the monitor",monitor.contains(rect(fit)));
+                    assertTrue(name+": preview metadata reserves the Fit control",rect(a.monitorInfo).right<=rect(fit).left);
+                    assertEquals(name+": preview Fit label stays on one line",1,fit.getLineCount());
+                    assertEquals(name+": preview Fit label remains complete",fit.getText().length(),fit.getLayout().getLineEnd(0));
+                    assertEquals(name+": preview Fit label is not ellipsized",0,fit.getLayout().getEllipsisCount(0));
                     assertFullyVisible(a.workspace.leftHandle);assertFullyVisible(a.workspace.rightHandle);assertFullyVisible(a.workspace.timelineHandle);
                     TextView effects=WorkspaceV2Test.text(a.inspector,"Effects");assertNotNull("Inspector keeps Effects title",effects);
                     assertEquals("Inspector title uses BLACK ICE green",BlackIceTheme.ACCENT,effects.getCurrentTextColor());
@@ -405,11 +414,13 @@ public final class DynamicWorkspaceVisualTest {
     }
     private void record(EditorActivity a,String name,List<EffectCardGrid> grids,UiGuardian.Report report){
         try{
+            View preview=visiblePreview(a);
             JSONObject entry=new JSONObject().put("name",name).put("package",a.getPackageName())
                 .put("version_code",ReleaseNotes.versionCode(a)).put("width_dp",a.getResources().getConfiguration().screenWidthDp)
                 .put("height_dp",a.getResources().getConfiguration().screenHeightDp).put("density",a.getResources().getDisplayMetrics().densityDpi)
                 .put("font_scale",a.getResources().getConfiguration().fontScale).put("wide",a.wideLayout)
-                .put("guardian_issues",report.issues).put("guardian",report.summary()).put("preview",rectJson(a.liveView));
+                .put("guardian_issues",report.issues).put("guardian",report.summary()).put("preview",rectJson(preview))
+                .put("preview_surface",preview==a.liveView?"live":"playback");
             JSONArray cells=new JSONArray();
             for(EffectCardGrid grid:grids){JSONObject item=new JSONObject().put("columns",grid.columnCount()).put("bounds",rectJson(grid));
                 if(grid.getChildCount()>0)item.put("first_card",rectJson(grid.getChildAt(0)));cells.put(item);}
@@ -423,10 +434,19 @@ public final class DynamicWorkspaceVisualTest {
     private static JSONArray rectJson(View view){Rect r=rect(view);return new JSONArray().put(r.left).put(r.top).put(r.right).put(r.bottom);}
     private static Rect rect(View view){int[] location=new int[2];view.getLocationOnScreen(location);return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());}
     private static void assertFullyVisible(View view){Rect visible=new Rect();assertTrue("Control is visible",view.getGlobalVisibleRect(visible));assertEquals("Control is not clipped",rect(view),visible);}
+    private static View visiblePreview(EditorActivity a){
+        // The live texture stays visible until the player's first frame, then becomes GONE.
+        // A GONE texture may retain stale bounds after a later workspace resize.
+        View preview=a.liveView!=null&&a.liveView.isShown()?a.liveView:a.surface;
+        assertNotNull("An active preview surface exists",preview);
+        assertTrue("The measured preview surface is visible",preview.isShown()&&preview.getGlobalVisibleRect(new Rect()));
+        return preview;
+    }
     private static void assertPreview(EditorActivity a){
-        assertTrue("Preview has usable dimensions",a.liveView.getWidth()>0&&a.liveView.getHeight()>0);
-        assertFalse("Preview retains the project's aspect ratio",UiGuardianRules.distortedAspect(a.liveView.getWidth(),a.liveView.getHeight(),a.project.canvasSize(1080)[0],1080,2));
-        Rect outer=rect(a.monitor),inner=rect(a.liveView);
+        View preview=visiblePreview(a);
+        assertTrue("Preview has usable dimensions",preview.getWidth()>0&&preview.getHeight()>0);
+        assertFalse("Preview retains the project's aspect ratio",UiGuardianRules.distortedAspect(preview.getWidth(),preview.getHeight(),a.project.canvasSize(1080)[0],1080,2));
+        Rect outer=rect(a.monitor),inner=rect(preview);
         assertFalse("Fit preview stays inside its workspace",UiGuardianRules.outside(inner.left,inner.top,inner.right,inner.bottom,outer.left,outer.top,outer.right,outer.bottom,2));
     }
     private static void assertTransport(EditorActivity a,String name){

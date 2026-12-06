@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path("BC-1/app/build")
 APKS = {
@@ -61,16 +62,36 @@ def verify(path):
 def installed():
     package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview")
     assert package in ["com.blackice.bc1.preview", "com.blackice.bc1.candidate"]
-    paths = subprocess.check_output(["adb", "shell", "pm", "path", package], text=True)
-    paths = [line.removeprefix("package:").strip() for line in paths.splitlines()
-             if line.startswith("package:")]
-    assert len(paths) == 1, "Expected one installed base APK"
+    output = ROOT / "reports/androidTests/installed-apk-check.json"
+    output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         pulled = Path(folder) / "installed.apk"
-        subprocess.run(["adb", "pull", paths[0], str(pulled)], check=True, capture_output=True)
+        for attempt in range(3):
+            pulled.unlink(missing_ok=True)
+            try:
+                # Refresh the path after an ADB transport failure; never reuse a partial pull.
+                response = subprocess.run(["adb", "shell", "pm", "path", package],
+                                          check=True, capture_output=True, text=True, timeout=30)
+                paths = [line.removeprefix("package:").strip() for line in response.stdout.splitlines()
+                         if line.startswith("package:")]
+                assert len(paths) == 1, "Expected one installed base APK"
+                subprocess.run(["adb", "pull", paths[0], str(pulled)],
+                               check=True, capture_output=True, text=True, timeout=60)
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                print(f"ADB installed-APK retrieval failed (attempt {attempt + 1}/3): {error}", file=sys.stderr)
+                for label in ("stderr", "stdout"):
+                    detail = getattr(error, label, None)
+                    if isinstance(detail, bytes):
+                        detail = detail.decode("utf-8", errors="replace")
+                    if detail:
+                        print(f"ADB {label}: {detail.rstrip()}", file=sys.stderr)
+                if attempt == 2:
+                    raise
+                time.sleep(attempt + 1)
+        # A completed transfer with different bytes is an integrity failure, never retried.
         actual, expected = sha256(pulled), sha256(APKS["application"])
         assert actual == expected, "Installed APK differs from the qualified/downloadable bytes"
-    output = ROOT / "reports/androidTests/installed-apk-check.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({"package": package, "installed_apk_sha256": actual,
                                  "input_apk_sha256": expected, "result": "PASS"}, indent=2) + "\n")

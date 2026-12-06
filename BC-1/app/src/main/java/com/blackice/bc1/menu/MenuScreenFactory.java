@@ -108,7 +108,14 @@ public final class MenuScreenFactory {
   if(includeChrome){LinearLayout top=row();Button settings=button("Settings",false,host::settings),export=button("Export",false,host::export);export.setBackground(MenuPalette.export(context));export.setTextColor(MenuPalette.BACKGROUND);leftIcon(settings,MenuIconDrawable.Kind.SETTINGS,MenuPalette.TEXT);weighted(top,settings);weighted(top,export);add(body,top,0);}
   LinearLayout title=row();Button back=button("Back",false,host::back);leftIcon(back,MenuIconDrawable.Kind.BACK,MenuPalette.TEXT);
   int backWidth=dp(compact?64:78);
-  if(menu==Menu.EFFECTS){back.setMaxLines(1);back.setTag("effects-back");backWidth=Math.max(backWidth,(int)Math.ceil(android.text.Layout.getDesiredWidth(back.getText(),back.getPaint()))+back.getCompoundPaddingLeft()+back.getCompoundPaddingRight()+dp(2));}
+  if(menu==Menu.EFFECTS){
+   back.setSingleLine(true);back.setTag("effects-back");
+   // Relative compound padding is unresolved until layout; include the icon explicitly
+   // so enlarged system text has its full width on the first measure as well.
+   int iconWidth=0;android.graphics.drawable.Drawable[] icons=back.getCompoundDrawablesRelative();
+   for(int index:new int[]{0,2})if(icons[index]!=null)iconWidth+=Math.max(icons[index].getBounds().width(),icons[index].getIntrinsicWidth())+back.getCompoundDrawablePadding();
+   backWidth=Math.max(backWidth,(int)Math.ceil(android.text.Layout.getDesiredWidth(back.getText(),back.getPaint()))+back.getPaddingLeft()+back.getPaddingRight()+iconWidth+dp(2));
+  }
   title.addView(back,new LinearLayout.LayoutParams(backWidth,controlHeight()));TextView heading=text(menu==Menu.BLENDING?"Blending & Opacity":menu==Menu.EFFECTS?"Effects":"Move & Transform",compact?16:18,com.blackice.bc1.BlackIceTheme.TAB_TITLE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(compact?8:12);title.addView(heading,hp);add(body,title,8);
   if(menu==Menu.POSITION||menu==Menu.ROTATION||menu==Menu.SCALE){LinearLayout tabs=row();for(Menu m:new Menu[]{Menu.POSITION,Menu.ROTATION,Menu.SCALE}){Button b=button(title(m),false,()->{curveProperty=m==Menu.ROTATION?Property.ROTATION:m==Menu.SCALE?Property.WIDTH:Property.X;show(m);});LinearLayout column=column();b.setTextColor(com.blackice.bc1.BlackIceTheme.tabTextColors());if(m==menu){b.setSelected(true);b.setBackground(MenuPalette.surfaceGreen(context));}column.addView(b,new LinearLayout.LayoutParams(-1,controlHeight()));LinearLayout.LayoutParams tab=new LinearLayout.LayoutParams(0,-2,1);if(tabs.getChildCount()>0)tab.leftMargin=dp(8);tabs.addView(column,tab);}add(body,tabs,8);}
   switch(menu){
