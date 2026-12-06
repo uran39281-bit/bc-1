@@ -65,9 +65,12 @@ public final class CatalogLayoutTest {
                     scene.onActivity(a->{
                         View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
                         EffectCardGrid grid=grids.get(0);assertEquals(13,grid.getChildCount());auditGrid(grid);
-                        for(int i=0;i<2;i++){View name=((ViewGroup)((ViewGroup)grid.getChildAt(i)).getChildAt(0)).getChildAt(1);Rect nameBounds=new Rect();assertTrue("First row effect names are immediately visible",name.getGlobalVisibleRect(nameBounds));assertEquals("First row effect names fit the usable viewport",name.getHeight(),nameBounds.height());}
+                        for(int i=0;i<2;i++){View name=((ViewGroup)((ViewGroup)grid.getChildAt(i)).getChildAt(0)).getChildAt(1);Rect nameBounds=new Rect();assertTrue(config[0]+": first row effect names are immediately visible",name.getGlobalVisibleRect(nameBounds));assertEquals(config[0]+": first row effect names fit the usable viewport",name.getHeight(),nameBounds.height());}
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
                         ScrollView viewport=(ScrollView)WorkspaceV2Test.described(root,"Effect preview list");assertTrue(viewport.getHeight()>0);assertTrue(viewport.getChildAt(0).getHeight()>viewport.getHeight());Rect visible=new Rect();assertTrue(viewport.getGlobalVisibleRect(visible));assertEquals("Full catalog viewport remains reachable",viewport.getHeight(),visible.height());
+                        View search=WorkspaceV2Test.described(root,"Search effects...");Rect searchBounds=new Rect();assertNotNull(search);
+                        assertTrue(config[0]+": search field visible",search.getGlobalVisibleRect(searchBounds));
+                        assertTrue(config[0]+": at least 4dp separates search and results",visible.top-searchBounds.bottom>=a.dp(4));
                         if(a.wideLayout){
                             assertNotNull("Current BLACK ICE wordmark",WorkspaceV2Test.text(root,"BLACK ICE"));
                             assertNull("Retired editor subtitle is absent",WorkspaceV2Test.text(root,"EDITOR"));

@@ -115,7 +115,8 @@ final class EffectCatalogPanel {
     void render(LinearLayout into){
         if(host==into&&into.getChildCount()>0)return;
         releaseViews();host=into;into.removeAllViews();LinearLayout content=boundedHost(into);
-        if(a.mobile!=null)content.setPadding(a.dp(8),0,a.dp(8),0);
+        // Keep the horizontal gutter without starving a two-column phone grid of label width.
+        if(a.mobile!=null)content.setPadding(a.dp(4),0,a.dp(4),0);
         content.setClipChildren(true);content.setClipToPadding(true);
         LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(a.headerIcon("Back","Back from Effect Catalog",v->back()),new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));
@@ -124,7 +125,8 @@ final class EffectCatalogPanel {
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(13);search.setTextColor(BlackIceTheme.TEXT);
         search.setHintTextColor(BlackIceTheme.MUTED);search.setHint("Search effects...");search.setContentDescription("Search effects...");
         search.setBackground(a.buttonBackground(false));search.setPadding(a.dp(10),0,a.dp(10),0);search.setText(query);
-        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,a.dp(48));searchLp.topMargin=a.dp(4);searchLp.bottomMargin=a.dp(6);content.addView(search,searchLp);
+        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,a.dp(48));// Preserve a real 4dp search/list separation in a bounded, short drawer.
+        searchLp.topMargin=0;searchLp.bottomMargin=a.dp(4);content.addView(search,searchLp);
         scroll=new ScrollView(a);scroll.setContentDescription("Effect preview list");scroll.setClipChildren(true);scroll.setClipToPadding(true);scroll.setFillViewport(false);results=new EffectResultsLayout(a);
         results.setPadding(0,a.dp(4),0,a.dp(8));scroll.addView(results,new ScrollView.LayoutParams(-1,-2));content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
@@ -157,7 +159,7 @@ final class EffectCatalogPanel {
             for(EffectGroups.Entry entry:entries){
                 if(grid==null||category<0&&previousCategory!=entry.category){
                     if(category<0)results.addView(a.label(EffectCatalogBrowser.CATEGORIES[entry.category],14,BlackIceTheme.ACCENT,true));
-                    grid=new EffectCardGrid(a);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);gp.topMargin=a.dp(8);gp.bottomMargin=a.dp(8);results.addView(grid,gp);
+                    grid=new EffectCardGrid(a);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);gp.topMargin=a.dp(4);gp.bottomMargin=a.dp(8);results.addView(grid,gp);
                 }
                 grid.addView(effectCard(entry,visual?clip:null));previousCategory=entry.category;
             }
