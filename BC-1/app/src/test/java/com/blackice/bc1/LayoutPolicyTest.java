@@ -32,4 +32,11 @@ public final class LayoutPolicyTest {
         assertEquals(LayoutPolicy.Workspace.WIDE,
             LayoutPolicy.resolve(LayoutPolicy.Preference.WIDE, 780, 420, 412, false));
     }
+    @Test public void catalogAddsTenPercentOfTheLibraryWidthOnly() {
+        assertEquals(196,LayoutPolicy.mediaPanelWidthDp(680));
+        assertEquals(216,LayoutPolicy.effectCatalogWidthDp(680));
+        assertEquals(282,LayoutPolicy.effectCatalogWidthDp(1280));
+        assertEquals(330,LayoutPolicy.effectCatalogWidthDp(1920));
+        assertEquals(330,LayoutPolicy.effectCatalogWidthDp(3840));
+    }
 }

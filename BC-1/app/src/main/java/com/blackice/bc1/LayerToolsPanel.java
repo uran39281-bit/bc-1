@@ -48,6 +48,7 @@ final class LayerToolsPanel {
         title.setPadding(a.dp(12), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         inspector.addView(bar);
+        layerOrder(inspector);
         inspector.addView(tabStrip());
         switch (tab) {
             case 0: speed(inspector); break;
@@ -75,7 +76,7 @@ final class LayerToolsPanel {
             b.setMaxLines(1);
             b.setSelected(selected);
             b.setBackground(a.buttonBackground(selected));
-            b.setTextColor(selected ? EditorActivity.CYAN : EditorActivity.TEXT);
+            BlackIceTheme.styleTab(b, selected);
             b.setContentDescription(TABS[i] + (selected ? ", selected tab" : " tab"));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.dp(40));
             lp.rightMargin = a.dp(8);
@@ -90,6 +91,31 @@ final class LayerToolsPanel {
     }
 
     private TextView heading(String text) { TextView h = a.label(text, 16, EditorActivity.TEXT, true); h.setPadding(0, a.dp(6), 0, a.dp(4)); return h; }
+
+    /** Stacking commands are available for every selected text, shape or image overlay. */
+    private void layerOrder(LinearLayout into) {
+        if (a.overlay() == null || a.multiCount() > 1) return;
+        final String id = a.overlay().id;
+        int[] row = {1, a.selectedOverlay};
+        LinearLayout buttons = a.row();
+        for (boolean up : new boolean[]{true, false}) {
+            TextView b = a.button(up ? "Move Layer Up" : "Move Layer Down", v -> {
+                // A selected layer can move while a panel is open; resolve the stable ID at click time.
+                for (int i = 0; i < a.project.overlays.size(); i++) if (id.equals(a.project.overlays.get(i).id)) {
+                    LayerOrderController.moveRow(a, new int[]{1, i}, up); return;
+                }
+            });
+            b.setTextSize(12); b.setGravity(Gravity.CENTER); b.setMaxLines(2);
+            b.setContentDescription(up ? "Move Layer Up" : "Move Layer Down");
+            EditorActivity.dim(b, LayerOrderController.canMoveRow(a, row, up));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(48), 1);
+            if (up) lp.rightMargin = a.dp(8);
+            buttons.addView(b, lp);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = a.dp(8);
+        into.addView(buttons, lp);
+    }
 
     private void unavailable(LinearLayout into, String message) { into.addView(a.note(message)); }
 

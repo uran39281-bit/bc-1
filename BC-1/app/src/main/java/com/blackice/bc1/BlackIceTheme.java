@@ -4,15 +4,31 @@ import android.graphics.*;
 import android.graphics.drawable.*;
 
 /** Shared presentation tokens. No rendering or project state belongs in this class. */
-final class BlackIceTheme {
-    static final int SPACE=8,CONTROL=48,RADIUS=12;
-    static final int BACKGROUND=0xFF07111B,PRIMARY=0xFF0C1825,SECONDARY=0xFF0C1825,
+public final class BlackIceTheme {
+    private BlackIceTheme(){}
+    public static final int SPACE=8,CONTROL=48,RADIUS=8;
+    public static final int BACKGROUND=0xFF07111B,PRIMARY=0xFF0C1825,SECONDARY=0xFF0C1825,
         ELEVATED=0xFF101E2C,ACCENT=0xFF48E59F,ICE=0xFF7CD5F3,
         ON_ACCENT=0xFF03130D,DISABLED=0xFF526174,TEXT=0xFFF2F6FA,MUTED=0xFF97A8BA,BORDER=0xFF213548;
-    static GradientDrawable surface(float density,boolean active){
-        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{active?0xFF12454F:0xED0B1C2D,active?0xFF082B38:0xEE081524});
-        d.setCornerRadius(7*density);d.setStroke(Math.max(1,(int)density),active?ACCENT:BORDER);return d;
+    public static final int TAB_TITLE=ACCENT;
+    public static android.content.res.ColorStateList tabTextColors(){
+        return new android.content.res.ColorStateList(new int[][]{
+            new int[]{-android.R.attr.state_enabled},new int[]{}
+        },new int[]{DISABLED,ACCENT});
+    }
+    public static void styleTab(android.widget.TextView view,boolean selected){
+        view.setTextColor(tabTextColors());view.setSelected(selected);
+        view.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
+        view.setGravity(android.view.Gravity.CENTER);
+        view.setBackground(tab(view.getResources().getDisplayMetrics().density,selected));
+    }
+    /** Shared single-outline selection treatment. */
+    public static GradientDrawable surface(float density,boolean active){
+        GradientDrawable d=new GradientDrawable();
+        d.setColor(active?0xFF103A35:PRIMARY);
+        d.setCornerRadius(RADIUS*density);
+        d.setStroke(Math.max(1,Math.round(density)),active?ACCENT:BORDER);
+        return d;
     }
     /** The single primary action (Export): restrained mint fill. */
     static GradientDrawable primary(float density){
