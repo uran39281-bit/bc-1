@@ -18,6 +18,9 @@ final class MenuPanels {
     void mount(LinearLayout into, MenuScreenFactory.Menu menu) {
         body = factory.createEmbedded(menu);
         into.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        body.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l!=or-ol&&body==v)body.post(()->{if(body==v&&body.isAttachedToWindow())factory.relayoutIfNeeded();});
+        });
     }
 
     /** Mounts the menu as if the panel were this wide; used to render every layout for review. */

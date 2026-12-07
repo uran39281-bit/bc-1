@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.9"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.10"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,13 +79,12 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "New BLACK ICE branding", "The new name and official BI logo appear in the launcher, splash screen and editor.");
+        section(shell, "Effect Catalog", "Large animated previews sit above centered effect names. Cards keep equal sizes, use two columns when space allows, and wrap names as the panel changes width. Existing categories, search and effect modes remain available.");
+        section(shell, "Resize your workspace", "Drag the edges beside Media Browser and Inspector to change their widths. Drag the timeline boundary to change its height. Touch and mouse input are supported, with arrow-key adjustments when a boundary has focus.");
+        section(shell, "Collapse and restore panels", "Use the panel boundary controls to make more room for your preview, then restore the same panel and editing tool.");
+        section(shell, "Remember your layout", "Panel sizes and collapsed states are saved separately for mobile and desktop layouts. Settings → Reset Workspace restores the original layout without changing your project.");
         section(shell, "ICE Lite by default", "The engine initializes automatically. Existing explicit engine choices and HDR compatibility handling are preserved.");
-        section(shell, "Shape layer order", "Move layers up or down, or drag them into order. Undo and Redo retain each layer’s properties and animation.");
-        section(shell, "Keyboard and mouse mapping", "Select keys and mouse controls visually, assign commands and modifier combinations, check conflicts and restore defaults. Custom mappings are saved.");
-        section(shell, "Effect Catalog", "A two-column catalog places previews beside centered names. The wide catalog panel is 10% wider, and only visible previews animate.");
-        section(shell, "Consistent green tabs", "Tab titles use the existing BLACK ICE green. The v1.5.8 component backgrounds, typography, spacing and selection indicators remain in place.");
-        section(shell, "UI Guardian foundation", "Retains the 1.5.8 layout diagnostics, consistent surfaces, direct Settings access and improved catalog and media spacing.");
+        section(shell, "Layout protection", "Panel limits protect the preview and editing controls. Offscreen effect previews pause automatically. The existing BLACK ICE colors, branding, editing tools and UI Guardian diagnostics are retained.");
         TextView detail = BlackIceDialog.text(activity,
                 "Additional mouse buttons and system-reserved shortcuts depend on Android and the connected device. Reopen this screen from Settings → Patch notes.", 12, false);
         detail.setTextColor(BlackIceTheme.MUTED);

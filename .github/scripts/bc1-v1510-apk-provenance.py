@@ -1,0 +1,109 @@
+"""Tie the shipped APK bytes to the application installed by the regression job."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path("BC-1/app/build")
+APKS = {
+    "application": ROOT / "outputs/apk/debug/app-debug.apk",
+    "instrumentation": ROOT / "outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+}
+BASE = "51cb04015448034d6bc949772ab1a19d3d7dd603"
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def source_sha():
+    return os.environ.get("GITHUB_SHA") or subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], text=True).strip()
+
+
+def record():
+    gradle = Path("BC-1/app/build.gradle").read_text()
+    assert re.search(r"versionCode\s+54\b", gradle)
+    assert re.search(r"versionName\s+'1\.5\.10'", gradle)
+    result = {
+        "version": "1.5.10", "version_code": 54,
+        "package": "com.blackice.bc1.preview",
+        "foundation_commit": BASE, "source_commit": source_sha(),
+        "files": {key: {"sha256": sha256(path), "size_bytes": path.stat().st_size}
+                  for key, path in APKS.items()},
+    }
+    output = ROOT / "reports/apk-provenance.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
+def verify(path):
+    result = json.loads(Path(path).read_text())
+    assert result["source_commit"] == source_sha(), "APK source differs from tested commit"
+    assert result["foundation_commit"] == BASE
+    assert (result["version"], result["version_code"], result["package"]) == (
+        "1.5.10", 54, "com.blackice.bc1.preview")
+    for key, apk in APKS.items():
+        assert sha256(apk) == result["files"][key]["sha256"], f"Wrong {key} APK bytes"
+        assert apk.stat().st_size == result["files"][key]["size_bytes"]
+    output = ROOT / "reports/androidTests/installed-apk-provenance.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2) + "\n")
+    print("Exact application and instrumentation APK bytes verified for", result["source_commit"])
+
+
+def installed():
+    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview")
+    assert package in ["com.blackice.bc1.preview", "com.blackice.bc1.candidate"]
+    output = ROOT / "reports/androidTests/installed-apk-check.json"
+    output.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory() as folder:
+        pulled = Path(folder) / "installed.apk"
+        for attempt in range(3):
+            pulled.unlink(missing_ok=True)
+            try:
+                # Refresh the path after an ADB transport failure; never reuse a partial pull.
+                response = subprocess.run(["adb", "shell", "pm", "path", package],
+                                          check=True, capture_output=True, text=True, timeout=30)
+                paths = [line.removeprefix("package:").strip() for line in response.stdout.splitlines()
+                         if line.startswith("package:")]
+                assert len(paths) == 1, "Expected one installed base APK"
+                subprocess.run(["adb", "pull", paths[0], str(pulled)],
+                               check=True, capture_output=True, text=True, timeout=60)
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                print(f"ADB installed-APK retrieval failed (attempt {attempt + 1}/3): {error}", file=sys.stderr)
+                for label in ("stderr", "stdout"):
+                    detail = getattr(error, label, None)
+                    if isinstance(detail, bytes):
+                        detail = detail.decode("utf-8", errors="replace")
+                    if detail:
+                        print(f"ADB {label}: {detail.rstrip()}", file=sys.stderr)
+                if attempt == 2:
+                    raise
+                time.sleep(attempt + 1)
+        # A completed transfer with different bytes is an integrity failure, never retried.
+        actual, expected = sha256(pulled), sha256(APKS["application"])
+        assert actual == expected, "Installed APK differs from the qualified/downloadable bytes"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps({"package": package, "installed_apk_sha256": actual,
+                                 "input_apk_sha256": expected, "result": "PASS"}, indent=2) + "\n")
+    print("Installed APK bytes match the tested artifact:", actual)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "record":
+        record()
+    elif sys.argv[1] == "verify":
+        verify(sys.argv[2])
+    elif sys.argv[1] == "installed":
+        installed()
+    else:
+        raise SystemExit("Use record or verify <provenance.json>")

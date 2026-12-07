@@ -59,6 +59,8 @@ public class ReleaseNotesTest {
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
                 assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "ICE Lite by default"));
+                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Resize your workspace"));
+                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Remember your layout"));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));
                 dismissStartup(a);
             });

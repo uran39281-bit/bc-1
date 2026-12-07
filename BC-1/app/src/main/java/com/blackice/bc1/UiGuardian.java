@@ -22,7 +22,9 @@ import java.util.WeakHashMap;
  * Black Ice UI Guardian, initial diagnostic layer. Main-thread only.
  * Checks explicitly registered native UI subtrees after layout, not video frames.
  * No project text, filenames, media, screenshots or view references are kept in reports.
- * Heuristic warnings are review candidates, not an automatic release gate.
+ * Generic heuristic warnings are review candidates, not an automatic release gate.
+ * The catalog's explicitly marked components also have deterministic layout contracts,
+ * shared with native regression tests. No arbitrary hierarchy repair is performed.
  */
 final class UiGuardian {
     private static final int MAX_NODES=300,MAX_ISSUES=40,MAX_SCREENS=8;
@@ -65,6 +67,26 @@ final class UiGuardian {
         visit(root,"root",Math.max(1,Math.round(density)),Math.round(48*density),report);
         return report;
     }
+    /** Strict checks for the redesigned catalog only; excludes generic compact-control warnings. */
+    static Report scanCatalog(View root){
+        Report report=new Report();
+        catalogVisit(root,"root",Math.max(1,Math.round(root.getResources().getDisplayMetrics().density)),report);
+        return report;
+    }
+    private static void catalogVisit(View v,String path,int tolerance,Report out){
+        if(out.examined>=MAX_NODES)return;
+        out.examined++;
+        Rect visible=new Rect();
+        if(v.getVisibility()!=View.VISIBLE||v.getAlpha()==0||!v.isShown()||!v.getGlobalVisibleRect(visible))return;
+        out.nodes++;
+        String here=path+"/"+v.getClass().getSimpleName();
+        checkCatalogNode(v,here,tolerance,out);
+        if(v instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)v;
+            for(int i=0;i<group.getChildCount()&&out.examined<MAX_NODES;i++)
+                catalogVisit(group.getChildAt(i),here+"/"+i,tolerance,out);
+        }
+    }
     private static void visit(View v,String path,int tolerance,int target,Report out){
         if(out.examined>=MAX_NODES)return;
         out.examined++;
@@ -73,6 +95,7 @@ final class UiGuardian {
         if(!v.getGlobalVisibleRect(visible))return;
         out.nodes++;
         String here=path+"/"+v.getClass().getSimpleName();
+        checkCatalogNode(v,here,tolerance,out);
         if(v.isClickable()&&v.isEnabled()&&!(v instanceof ViewGroup)&&!(v instanceof EditText)
                 &&UiGuardianRules.undersized(v.getWidth(),v.getHeight(),target,tolerance))
             out.issue("Small touch target (check intentional compact controls)",here);
@@ -111,6 +134,140 @@ final class UiGuardian {
             }
             visit(child,here+"/"+i,tolerance,target,out);
         }
+    }
+
+    private static void checkCatalogNode(View view,String path,int tolerance,Report out){
+        Object tag=view.getTag();
+        if("effect-catalog-surface".equals(tag))checkCatalogChrome(view,path,tolerance,out);
+        if("effect-catalog-title".equals(tag)||"effect-category-name".equals(tag)){
+            if(view instanceof TextView){
+                TextView title=(TextView)view;
+                if(title.getCurrentTextColor()!=BlackIceTheme.ACCENT)out.issue("Catalog title/category color differs from BLACK ICE green",path);
+                checkCompleteText(title,path,tolerance,out);
+            }
+        }
+        if("effect-name".equals(tag)&&view instanceof TextView){
+            TextView name=(TextView)view;
+            checkCompleteText(name,path,tolerance,out);
+            if((name.getGravity()&Gravity.HORIZONTAL_GRAVITY_MASK)!=Gravity.CENTER_HORIZONTAL)
+                out.issue("Effect name is not horizontally centered",path);
+        }
+        if(view instanceof EffectCardGrid)checkEffectGrid((EffectCardGrid)view,path,tolerance,out);
+    }
+    private static void checkCompleteText(TextView text,String path,int tolerance,Report out){
+        Layout layout=text.getLayout();
+        if(layout==null||layout.getLineCount()==0)return;
+        int last=layout.getLineCount()-1;
+        int availableWidth=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight();
+        int availableHeight=text.getHeight()-text.getCompoundPaddingTop()-text.getCompoundPaddingBottom();
+        if(UiGuardianRules.clippedText(layout.getLineBottom(last),availableHeight,tolerance))
+            out.issue("Catalog text clipped vertically",path);
+        boolean clipped=layout.getLineEnd(last)<text.length();
+        for(int line=0;line<=last;line++)
+            clipped|=layout.getEllipsisCount(line)>0||UiGuardianRules.clippedTextWidth(layout.getLineMax(line),availableWidth,tolerance);
+        if(clipped)out.issue("Catalog text clipped horizontally or truncated",path);
+    }
+    private static void checkCatalogChrome(View surface,String path,int tolerance,Report out){
+        View header=surface.findViewWithTag("effect-catalog-header");
+        View search=findDescribed(surface,"Search effects...");
+        View viewport=findDescribed(surface,"Effect preview list");
+        if(header==null||search==null||viewport==null){out.issue("Catalog header, search or viewport is missing",path);return;}
+        Rect bounds=screenBounds(surface),head=screenBounds(header),field=screenBounds(search),list=screenBounds(viewport);
+        if(outside(head,bounds,tolerance)||outside(field,bounds,tolerance)||outside(list,bounds,tolerance))
+            out.issue("Catalog chrome escapes its panel boundary",path);
+        if(head.bottom>field.top+tolerance||field.bottom>list.top+tolerance)
+            out.issue("Catalog header/search/results overlap",path);
+        if(Math.abs(field.left-list.left)>tolerance||Math.abs(field.right-list.right)>tolerance)
+            out.issue("Catalog search and results are misaligned",path);
+        for(String description:new String[]{"Back from Effect Catalog","Close Effect Catalog"}){
+            View action=findDescribed(header,description);Rect visible=new Rect();
+            if(action==null||!action.isEnabled()||!action.hasOnClickListeners()||!action.getGlobalVisibleRect(visible)
+                    ||outside(screenBounds(action),visible,tolerance))
+                out.issue("Catalog header action is inaccessible",path);
+        }
+    }
+    private static void checkEffectGrid(EffectCardGrid grid,String path,int tolerance,Report out){
+        View surface=grid;
+        while(surface!=null&&!"effect-catalog-surface".equals(surface.getTag()))
+            surface=surface.getParent() instanceof View?(View)surface.getParent():null;
+        if(surface!=null){
+            View search=findDescribed(surface,"Search effects...");
+            if(search!=null){
+                Rect field=screenBounds(search),bounds=screenBounds(grid);
+                if(Math.abs(field.left-bounds.left)>tolerance||Math.abs(field.right-bounds.right)>tolerance)
+                    out.issue("Effect grid is not aligned with search",path);
+            }
+        }
+        View reference=null;
+        ArrayList<Rect> occupied=new ArrayList<>();
+        Integer horizontalGap=null,verticalGap=null;
+        for(int i=0;i<grid.getChildCount()&&i<MAX_NODES;i++){
+            View card=grid.getChildAt(i);Rect visible=new Rect();
+            if(!"effect-card".equals(card.getTag()))continue;
+            if(card.getVisibility()!=View.VISIBLE||!card.getGlobalVisibleRect(visible))continue;
+            String cardPath=path+"/"+i;
+            if(reference==null)reference=card;
+            else if(UiGuardianRules.unequalSize(card.getWidth(),card.getHeight(),reference.getWidth(),reference.getHeight(),tolerance))
+                out.issue("Uneven effect card dimensions",cardPath);
+            if(UiGuardianRules.outside(card.getLeft(),card.getTop(),card.getRight(),card.getBottom(),0,0,grid.getWidth(),grid.getHeight(),tolerance))
+                out.issue("Effect card escapes grid boundary",cardPath);
+            Rect cardBounds=screenBounds(card);
+            int nearestAbove=Integer.MIN_VALUE;
+            for(Rect prior:occupied){
+                if(UiGuardianRules.overlap(prior.left,prior.top,prior.right,prior.bottom,
+                        cardBounds.left,cardBounds.top,cardBounds.right,cardBounds.bottom,tolerance))
+                    out.issue("Overlapping effect cards",cardPath);
+                if(Math.abs(prior.top-cardBounds.top)<=tolerance){
+                    int gap=Math.max(prior.left,cardBounds.left)-Math.min(prior.right,cardBounds.right);
+                    if(gap>=0){
+                        if(horizontalGap!=null&&Math.abs(gap-horizontalGap)>tolerance)out.issue("Inconsistent horizontal card spacing",cardPath);
+                        horizontalGap=gap;
+                    }
+                }
+                if(Math.abs(prior.left-cardBounds.left)<=tolerance&&prior.bottom<=cardBounds.top)
+                    nearestAbove=Math.max(nearestAbove,prior.bottom);
+            }
+            if(nearestAbove!=Integer.MIN_VALUE){
+                int gap=cardBounds.top-nearestAbove;
+                if(verticalGap!=null&&Math.abs(gap-verticalGap)>tolerance)out.issue("Inconsistent vertical card spacing",cardPath);
+                verticalGap=gap;
+            }
+            occupied.add(cardBounds);
+            View preview=findPreview(card),name=card.findViewWithTag("effect-name");
+            if(preview==null||name==null){out.issue("Effect preview or name missing from card",cardPath);continue;}
+            Rect picture=screenBounds(preview),label=screenBounds(name);
+            if(UiGuardianRules.distortedAspect(preview.getWidth(),preview.getHeight(),16,9,tolerance))
+                out.issue("Effect preview aspect ratio distorted",cardPath);
+            if(picture.bottom>label.top+tolerance)out.issue("Effect preview is not above its name",cardPath);
+            if(outside(picture,cardBounds,tolerance)||outside(label,cardBounds,tolerance))
+                out.issue("Effect preview/name escapes card boundary",cardPath);
+            if(Math.abs(picture.exactCenterX()-cardBounds.exactCenterX())>tolerance
+                    ||Math.abs(label.exactCenterX()-cardBounds.exactCenterX())>tolerance)
+                out.issue("Effect preview/name is not centered in card",cardPath);
+            if(!card.isClickable()||!card.hasOnClickListeners())out.issue("Effect card has no apply action",cardPath);
+        }
+    }
+    private static boolean outside(Rect inner,Rect outer,int tolerance){
+        return UiGuardianRules.outside(inner.left,inner.top,inner.right,inner.bottom,
+            outer.left,outer.top,outer.right,outer.bottom,tolerance);
+    }
+    private static Rect screenBounds(View view){
+        int[] location=new int[2];view.getLocationOnScreen(location);
+        return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());
+    }
+    private static View findDescribed(View root,String description){
+        if(description.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;
+        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++){
+            View found=findDescribed(group.getChildAt(i),description);if(found!=null)return found;
+        }}
+        return null;
+    }
+    private static View findPreview(View root){
+        if(root instanceof EffectPreviewPlayer.Preview)return root;
+        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++){
+            View found=findPreview(group.getChildAt(i));if(found!=null)return found;
+        }}
+        return null;
     }
     static void show(Activity activity){
         if(!enabled(activity))return;

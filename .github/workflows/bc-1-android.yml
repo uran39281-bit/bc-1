@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Verify exact v1.5.9 ancestry
+        run: git merge-base --is-ancestor 51cb04015448034d6bc949772ab1a19d3d7dd603 HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -64,18 +69,14 @@ jobs:
           (output / 'qualification.json').write_text(json.dumps(counts, indent=2) + '\n')
           print(json.dumps(counts))
           PY
+      - name: Record exact application and test APK hashes
+        run: python3 .github/scripts/bc1-v1510-apk-provenance.py record
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.9-preview-ci-candidate
-          path: BC-1/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
-      - name: Build isolated BLACK ICE test install
-        working-directory: BC-1
-        run: gradle --no-daemon -Pbc1Candidate assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BLACK-ICE-v1.5.9-isolated-test
-          path: BC-1/app/build/outputs/apk/debug/app-debug.apk
+          name: BLACK-ICE-v1.5.10-test-bundle
+          path: |
+            BC-1/app/build/outputs/apk/debug/app-debug.apk
+            BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
@@ -83,6 +84,7 @@ jobs:
           name: BC-1-build-reports
           path: BC-1/app/build/reports/
   gpu-tests:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 70
     # Write access is used only to publish reduced QA screenshots to a qa-screenshots/<branch> ref.
@@ -94,9 +96,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
         with:
-          gradle-version: '8.11.1'
+          name: BLACK-ICE-v1.5.10-test-bundle
+          path: BC-1/app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - name: Verify the exact downloadable APK before installing it
+        run: python3 .github/scripts/bc1-v1510-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Enable emulator acceleration
@@ -111,7 +120,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c 'set -o pipefail; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
+          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -141,71 +150,3 @@ jobs:
           cd /tmp/shots && git init -q && git checkout -q -b qa && git add . \
             && git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)" \
             && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "qa:refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
-
-  publish-isolated-candidate:
-    if: github.ref == 'refs/heads/black-ice-v1.5.9-from-v1.5.8'
-    needs: [build, gpu-tests]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: BLACK-ICE-v1.5.9-isolated-test
-          path: candidate
-      - uses: actions/download-artifact@v4
-        with:
-          name: BC-1-build-reports
-          path: qualification/build
-      - uses: actions/download-artifact@v4
-        with:
-          name: BC-1-GPU-test-reports
-          path: qualification/device
-      - name: Install pinned APK verification tools
-        run: |
-          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          "$bc1_sdkmanager" --install "build-tools;35.0.0"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
-      - name: Prepare verified isolated download
-        env:
-          SOURCE_SHA: ${{ github.sha }}
-          RUN_ID: ${{ github.run_id }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: |
-          mkdir -p publish/screenshots
-          cp candidate/app-debug.apk publish/BLACK-ICE-v1.5.9-Test-build53.apk
-          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.5.9-Test-build53.apk > publish/SIGNATURE.txt
-          "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.5.9-Test-build53.apk > publish/APK-METADATA.txt
-          "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.5.9-Test-build53.apk
-          python3 .github/scripts/bc1-v159-candidate-record.py
-          cp docs/CHANGELOG-v1.5.9.md publish/CHANGELOG.md
-          for bc1_shot in qualification/device/qa/v160-*.png; do
-            [ ! -f "$bc1_shot" ] || cp "$bc1_shot" publish/screenshots/
-          done
-          for bc1_shot in v10-phone-9x16 v10-wide-16x9 v155-phone-standard; do
-            cp "qualification/device/qa/$bc1_shot.png" publish/screenshots/
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: BLACK-ICE-v1.5.9-package-verification
-          path: |
-            publish/SIGNATURE.txt
-            publish/APK-METADATA.txt
-            publish/release.json
-      - name: Publish versioned test APK after all qualification gates
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd publish
-          git init -q
-          git checkout -q -b release
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git add .
-          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "BLACK ICE 1.5.9 isolated test; source ${GITHUB_SHA}; run ${GITHUB_RUN_ID}"
-          git push -q origin "release:refs/heads/test-apk/black-ice/v1.5.9-run${GITHUB_RUN_ID}"

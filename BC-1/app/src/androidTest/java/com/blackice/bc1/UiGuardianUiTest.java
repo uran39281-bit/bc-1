@@ -1,6 +1,7 @@
 package com.blackice.bc1;
 
 import android.app.AlertDialog;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -14,6 +15,45 @@ import static org.junit.Assert.*;
 /** Real native hierarchy checks; intentional synthetic errors never enter the editor document. */
 @RunWith(AndroidJUnit4.class)
 public class UiGuardianUiTest {
+    @Test public void catalogContractDetectsAndRetestsColorAlignmentAndClipping()throws Exception{
+        WorkspaceV2Test h=new WorkspaceV2Test();
+        AtomicReference<LinearLayout> root=new AtomicReference<>();
+        AtomicReference<AlertDialog> dialog=new AtomicReference<>();
+        AtomicReference<TextView> title=new AtomicReference<>(),name=new AtomicReference<>();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                LinearLayout container=a.column();
+                TextView heading=a.label("PRIVATE-CATALOG-FIXTURE",14,0xffff0000,true);
+                heading.setTag("effect-catalog-title");heading.setSingleLine(true);heading.setEllipsize(null);
+                container.addView(heading,new LinearLayout.LayoutParams(a.dp(50),a.dp(10)));
+                TextView label=a.label("PRIVATE-EFFECT-FIXTURE",12,BlackIceTheme.TEXT,false);
+                label.setTag("effect-name");label.setSingleLine(true);label.setEllipsize(null);label.setGravity(Gravity.START);
+                container.addView(label,new LinearLayout.LayoutParams(a.dp(50),a.dp(10)));
+                root.set(container);title.set(heading);name.set(label);
+                dialog.set(new AlertDialog.Builder(a).setView(container).create());dialog.get().show();
+            });
+            h.inst.waitForIdleSync();
+            scene.onActivity(a->{
+                String report=UiGuardian.scanCatalog(root.get()).summary();
+                assertTrue(report,report.contains("color differs"));
+                assertTrue(report,report.contains("clipped vertically"));
+                assertTrue(report,report.contains("clipped horizontally"));
+                assertTrue(report,report.contains("not horizontally centered"));
+                assertFalse("Diagnostics cannot contain private labels",report.contains("PRIVATE"));
+                title.get().setTextColor(BlackIceTheme.ACCENT);
+                title.get().setSingleLine(false);title.get().setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+                name.get().setGravity(Gravity.CENTER);name.get().setSingleLine(false);
+                name.get().setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+            });
+            h.inst.waitForIdleSync();
+            scene.onActivity(a->{
+                UiGuardian.Report corrected=UiGuardian.scanCatalog(root.get());
+                assertEquals("The corrected native views must be rescanned: "+corrected.summary(),0,corrected.issues);
+                dialog.get().dismiss();
+            });
+        }
+    }
     @Test public void scansOverlapsAndSpacingWithoutCollectingPrivateLabels()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();
         AtomicReference<LinearLayout> root=new AtomicReference<>();

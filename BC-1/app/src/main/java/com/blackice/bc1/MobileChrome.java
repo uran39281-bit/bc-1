@@ -14,7 +14,7 @@ final class MobileChrome {
     FrameLayout stage,catalogHost;LinearLayout sheet,content,previewColumn;HorizontalScrollView nav;TextView add,undo,redo,duplicate,badge,clock,snap,handle;
     final java.util.List<TextView> navigation=new java.util.ArrayList<>();
     boolean dismissed,overlayInsert;int activeNav;int selection=Integer.MIN_VALUE;float sheetFraction=.48f;
-    MobileChrome(EditorActivity activity){a=activity;}
+    MobileChrome(EditorActivity activity){a=activity;sheetFraction=a.workspace.savedSheetFraction();}
     int dp(float n){return a.dp(n);}
     TextView control(String icon,String label,View.OnClickListener action){TextView b=a.transportIcon(icon,label,action);b.setMinWidth(dp(48));b.setMinHeight(dp(48));b.setPadding(dp(12),0,dp(12),0);return b;}
     void build(LinearLayout root){
@@ -38,7 +38,8 @@ final class MobileChrome {
         stage.addView(nav,new FrameLayout.LayoutParams(-1,dp(68),Gravity.BOTTOM));
         sheet=a.column();sheet.setElevation(dp(12));GradientDrawable bg=new GradientDrawable();bg.setColor(BlackIceTheme.SECONDARY);bg.setStroke(dp(1),BlackIceTheme.BORDER);bg.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});sheet.setBackground(bg);
         handle=a.label("━━",16,BlackIceTheme.ICE,true);handle.setGravity(Gravity.CENTER);handle.setContentDescription("Resize add and editing panel");handle.setFocusable(true);handle.setOnClickListener(v->{sheetFraction=sheetFraction<.55f?.64f:.48f;update();});sheet.addView(handle,new LinearLayout.LayoutParams(-1,dp(48)));
-        handle.setOnTouchListener(new View.OnTouchListener(){float y,f;boolean moved;public boolean onTouch(View v,MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN){y=e.getRawY();f=sheetFraction;moved=false;return true;}if(e.getActionMasked()==MotionEvent.ACTION_MOVE){float dy=y-e.getRawY();moved|=Math.abs(dy)>dp(8);sheetFraction=Math.max(.32f,Math.min(.66f,f+dy/Math.max(1,stage.getHeight())));update();return true;}if(e.getActionMasked()==MotionEvent.ACTION_UP){if(!moved)v.performClick();else if(e.getRawY()-y>dp(100)&&sheetFraction<=.34f)dismiss();return true;}return true;}});
+        handle.setPointerIcon(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW));
+        handle.setOnTouchListener(new View.OnTouchListener(){float y,f;boolean moved;public boolean onTouch(View v,MotionEvent e){if(a.uiLocked)return true;if(e.getActionMasked()==MotionEvent.ACTION_DOWN){y=e.getRawY();f=sheetFraction;moved=false;return true;}if(e.getActionMasked()==MotionEvent.ACTION_MOVE){float dy=y-e.getRawY();moved|=Math.abs(dy)>dp(8);sheetFraction=Math.max(.32f,Math.min(.66f,f+dy/Math.max(1,stage.getHeight())));update();return true;}if(e.getActionMasked()==MotionEvent.ACTION_UP){if(!moved)v.performClick();else if(e.getRawY()-y>dp(100)&&sheetFraction<=.34f)dismiss();a.workspace.saveSheetFraction(sheetFraction);return true;}if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){sheetFraction=f;update();}return true;}});
         catalogHost=new FrameLayout(a);catalogHost.setVisibility(View.GONE);sheet.addView(catalogHost,new LinearLayout.LayoutParams(-1,0,1));
         a.inspector=a.column();a.inspector.setPadding(dp(8),0,dp(8),dp(10));a.phoneDrawer=new ScrollView(a);a.phoneDrawer.setContentDescription("Phone editing drawer");a.phoneDrawer.setFillViewport(true);a.phoneDrawer.addView(a.inspector);sheet.addView(a.phoneDrawer,new LinearLayout.LayoutParams(-1,0,1));
         stage.addView(sheet,new FrameLayout.LayoutParams(-1,dp(300),Gravity.BOTTOM));sheet.setVisibility(View.GONE);
@@ -80,17 +81,17 @@ final class MobileChrome {
             preview=Math.min(preview,Math.max(dp(80),h-height-dp(a.workspaceFocus==2?184:238)));
             if(a.workspaceFocus==1)preview=Math.min(preview,dp(60));
         }
-        int sheetWidth=landscape?Math.min(dp(320),stage.getWidth()/2):-1;
+        int sheetWidth=landscape?a.workspace.mobilePanelWidth(Math.min(dp(320),stage.getWidth()/2),stage.getWidth()):-1;
         content.setOrientation(landscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         content.setPadding(dp(8),0,landscape&&visible?sheetWidth:dp(8),landscape?(visible?0:dp(68)):footage?height:dp(68));
-        if(landscape){height=h;preview=Math.max(dp(60),h-(visible?0:dp(68))-dp(104));previewColumn.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));a.phoneTimelineArea.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));}
+        if(landscape){height=h;preview=Math.max(dp(60),h-(visible?0:dp(68))-dp(104));previewColumn.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));int timelineHeight=a.workspace.mobileLandscapeTimelineHeight(Math.max(dp(44),h-(visible?0:dp(68))));a.phoneTimelineArea.setLayoutParams(new LinearLayout.LayoutParams(0,timelineHeight,1));}
         else{previewColumn.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));a.phoneTimelineArea.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));}
         FrameLayout.LayoutParams sheetLp=(FrameLayout.LayoutParams)sheet.getLayoutParams();sheetLp.width=sheetWidth;sheetLp.gravity=Gravity.BOTTOM|Gravity.END;
         nav.setVisibility(visible?View.GONE:View.VISIBLE);
         a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();
         if(sheet.getLayoutParams().height!=height){sheet.getLayoutParams().height=height;sheet.requestLayout();}
         if(visible&&sheet.getVisibility()!=View.VISIBLE){sheet.setVisibility(View.VISIBLE);sheet.setTranslationY(a.reducedMotion?0:dp(32));if(!a.reducedMotion&&android.animation.ValueAnimator.areAnimatorsEnabled())sheet.animate().translationY(0).setDuration(240).start();else sheet.setTranslationY(0);}else if(!visible){sheet.animate().cancel();sheet.setTranslationY(0);sheet.setVisibility(View.GONE);}
-        add.setVisibility(visible?View.GONE:View.VISIBLE);if((a.project.clips.isEmpty()&&a.project.overlays.isEmpty())){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setTextColor(EditorActivity.MUTED);a.emptyPreview.setText(hint);}sync();
+        add.setVisibility(visible?View.GONE:View.VISIBLE);if((a.project.clips.isEmpty()&&a.project.overlays.isEmpty())){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setTextColor(EditorActivity.MUTED);a.emptyPreview.setText(hint);}sync();a.workspace.positionMobileHandles(this);
     }
     void sync(){if(portrait!=null){portrait.sync();return;}if(snap!=null&&!Boolean.valueOf(a.snapping).equals(snap.getTag())){snap.setTag(a.snapping);snap.setSelected(a.snapping);snap.setContentDescription("Snapping: "+(a.snapping?"on":"off"));snap.setTooltipText("Snap to clip edges, markers and playhead");snap.setCompoundDrawables(a.icon("Fit",a.snapping?EditorActivity.CYAN:EditorActivity.MUTED),null,null,null);}if(a.play!=null)EditorActivity.dim(a.play,a.project.durationMs()>0);if(clock!=null)clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(badge!=null)badge.setText(a.project.previewHeight+"P ▾");if(undo!=null){EditorActivity.dim(undo,!a.undo.isEmpty());EditorActivity.dim(redo,!a.redo.isEmpty());if(duplicate!=null)EditorActivity.dim(duplicate,a.clip()!=null||a.overlay()!=null||a.multiCount()>1);}}
 }

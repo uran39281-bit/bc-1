@@ -19,4 +19,20 @@ final class UiGuardianRules {
     static boolean clippedText(int layoutHeight,int availableHeight,int tolerance){
         return availableHeight>=0&&layoutHeight>availableHeight+tolerance;
     }
+    static boolean clippedTextWidth(float lineWidth,int availableWidth,int tolerance){
+        return availableWidth>=0&&lineWidth>availableWidth+tolerance;
+    }
+    static boolean outside(int left,int top,int right,int bottom,
+            int outerLeft,int outerTop,int outerRight,int outerBottom,int tolerance){
+        return left<outerLeft-tolerance||top<outerTop-tolerance
+            ||right>outerRight+tolerance||bottom>outerBottom+tolerance;
+    }
+    static boolean unequalSize(int width,int height,int referenceWidth,int referenceHeight,int tolerance){
+        return Math.abs(width-referenceWidth)>tolerance||Math.abs(height-referenceHeight)>tolerance;
+    }
+    /** Compare in pixels so integer rounding at small thumbnail sizes is tolerated. */
+    static boolean distortedAspect(int width,int height,int aspectWidth,int aspectHeight,int tolerance){
+        return width<=0||height<=0||aspectWidth<=0||aspectHeight<=0
+            ||Math.abs(height-width*(double)aspectHeight/aspectWidth)>tolerance;
+    }
 }

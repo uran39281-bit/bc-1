@@ -123,8 +123,10 @@ public final class EditorActivity extends Activity {
     TextView markerCount;
     TextView status,time,projectLabel,exportButton,emptyPreview,monitorInfo;
     PlaybackButton play;
+    AdaptiveTransportLayout transportControls;
     MobileChrome mobile;
     final PhoneWorkspaceState phoneState=new PhoneWorkspaceState();
+    final DynamicWorkspace workspace=new DynamicWorkspace(this);
     boolean portraitPhone(){return mobile!=null&&mobile.portrait!=null;}
     View phonePreview,phoneTransport,phoneTimelineTools,phoneTimelineArea; ScrollView phoneDrawer;
     TimelineView timeline;
@@ -373,37 +375,43 @@ public final class EditorActivity extends Activity {
         int layerScroll=timelineScroll!=null&&timelineScroll.getParent() instanceof ScrollView?((ScrollView)timelineScroll.getParent()).getScrollY():0;
         Configuration c=getResources().getConfiguration();android.view.Display display=getWindowManager().getDefaultDisplay();
         boolean wide=LayoutPolicy.resolve(mode,c.screenWidthDp,c.screenHeightDp,c.smallestScreenWidthDp,display!=null&&display.getDisplayId()!=0)==LayoutPolicy.Workspace.WIDE;
-        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;scrubbing=false;LinearLayout root=column();root.setBackground(BlackIceTheme.backdrop());
+        workspace.begin(wide);
+        mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;transportControls=null;scrubbing=false;LinearLayout root=new WorkspaceLayout(this,LinearLayout.VERTICAL);root.setBackground(BlackIceTheme.backdrop());
         wideLayout=wide;reducedMotion=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduced-motion",false);favoriteMedia.clear();favoriteMedia.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("favorite-media",java.util.Collections.emptySet()));header=row();header.setPadding(dp(10),0,dp(8),0);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(BlackIceTheme.backdrop());headerKey="";
         root.addView(header,new LinearLayout.LayoutParams(-1,dp(wide?56:Math.max(64,Math.min(88,64*c.fontScale)))));renderHeader();
         if(fullscreenPreview){root.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));root.addView(transport(true));root.addView(button("Exit fullscreen",v->{fullscreenPreview=false;buildWorkspace();}));inspector=column();}
         else if(wide) {
-            LinearLayout body=row();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout body=new WorkspaceLayout(this,LinearLayout.HORIZONTAL);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
             // Narrower wide windows have no section tabs in the top bar, so the rail carries them instead.
             if(!topTabs()){LinearLayout rail=column();rail.setPadding(dp(4),dp(6),dp(4),0);
                 String[] names=NAV;
                 for(int i=0;i<names.length;i++){final int index=i;TextView b=iconButton(names[i],v->{tab=index;renderInspector();});navTabs.add(b);rail.addView(b,new LinearLayout.LayoutParams(-1,dp(c.screenHeightDp<550?52:64)));}
                 ScrollView railScroll=new ScrollView(this);railScroll.setFillViewport(false);railScroll.addView(rail);body.addView(railScroll,new LinearLayout.LayoutParams(dp(56),-1));}
-            {int width=effectCatalog.showing?LayoutPolicy.effectCatalogWidthDp(c.screenWidthDp):LayoutPolicy.mediaPanelWidthDp(c.screenWidthDp);mediaGridColumns=width>=240?2:1;mediaColumns=mediaList?1:mediaGridColumns;ScrollView library=new ScrollView(this);mediaBrowser=column();mediaBrowser.setPadding(dp(8),dp(6),dp(8),dp(6));library.addView(mediaBrowser);library.setBackground(panelBackground());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(width),-1);lp.setMargins(0,0,dp(3),0);body.addView(library,lp);renderMediaBrowser();}
+            int libraryWidth=effectCatalog.showing?LayoutPolicy.effectCatalogWidthDp(c.screenWidthDp):LayoutPolicy.mediaPanelWidthDp(c.screenWidthDp);
+            mediaGridColumns=libraryWidth>=240?2:1;mediaColumns=mediaList?1:mediaGridColumns;
+            ScrollView library=new ScrollView(this);mediaBrowser=column();mediaBrowser.setPadding(dp(8),dp(6),dp(8),dp(6));library.addView(mediaBrowser);library.setBackground(panelBackground());
+            body.addView(library,new LinearLayout.LayoutParams(dp(libraryWidth),-1));renderMediaBrowser();
+            // The new draggable boundary occupies the original 3dp gutter; its transparent
+            // touch delegate supplies a wider hit target without changing default geometry.
+            body.addView(workspace.makeLeftHandle(),new LinearLayout.LayoutParams(dp(3),-1));
             LinearLayout center=column();center.setPadding(0,0,0,0);body.addView(center,new LinearLayout.LayoutParams(0,-1,1));
             center.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));center.addView(transport(c.screenHeightDp<550));
             ScrollView tools=new ScrollView(this);tools.setFillViewport(false);inspector=column();inspector.setPadding(dp(10),dp(10),dp(10),dp(12));tools.addView(inspector);tools.setBackground(panelBackground());
-            View divider=new View(this);divider.setBackground(splitter(true));divider.setContentDescription("Drag to resize tool panel");body.addView(divider,new LinearLayout.LayoutParams(dp(8),-1));
+            View divider=workspace.makeRightHandle();body.addView(divider,new LinearLayout.LayoutParams(dp(8),-1));
             LinearLayout.LayoutParams toolsLp=new LinearLayout.LayoutParams(dp(Math.min(inspectorWidth,c.screenWidthDp<1100?216:360)),-1);toolsLp.setMargins(0,0,0,0);body.addView(tools,toolsLp);
-            divider.setOnTouchListener(new View.OnTouchListener(){float down;int initial;public boolean onTouch(View v,MotionEvent e){if(uiLocked)return true;if(e.getAction()==MotionEvent.ACTION_DOWN){down=e.getRawX();initial=tools.getWidth();return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){int width=Math.max(dp(180),Math.min(body.getWidth()/2,initial+(int)((getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("panel-left",false)?-1:1)*(down-e.getRawX()))));tools.getLayoutParams().width=width;tools.requestLayout();inspectorWidth=Math.round(width/getResources().getDisplayMetrics().density);return true;}if(e.getAction()==MotionEvent.ACTION_UP)getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt("panel-width",inspectorWidth).apply();return true;}});
             if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("panel-left",false)){body.removeView(tools);body.removeView(divider);body.addView(tools,1);body.addView(divider,2);}
-            body.setOnDragListener((v,event)->{if(uiLocked||event.getLocalState()!=tools)return false;if(event.getAction()==android.view.DragEvent.ACTION_DROP){boolean left=event.getX()<body.getWidth()/2f;body.removeView(tools);body.removeView(divider);if(left){body.addView(tools,1);body.addView(divider,2);}else{body.addView(divider);body.addView(tools);}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("panel-left",left).apply();return true;}return true;});
+            body.setOnDragListener((v,event)->{if(uiLocked||event.getLocalState()!=tools)return false;if(event.getAction()==android.view.DragEvent.ACTION_DROP){boolean left=event.getX()<body.getWidth()/2f;body.removeView(tools);body.removeView(divider);if(left){body.addView(tools,1);body.addView(divider,2);}else{body.addView(divider);body.addView(tools);}getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("panel-left",left).apply();workspace.inspectorMoved(left);return true;}return true;});
             final View timelineArea=buildTimeline();
-            View timelineDivider=new View(this);timelineDivider.setBackground(splitter(false));timelineDivider.setContentDescription("Resize timeline height");
+            View timelineDivider=workspace.makeTimelineHandle();
             root.addView(timelineDivider,new LinearLayout.LayoutParams(-1,dp(8)));root.addView(buildTimelineTools());
-            int requestedTimelineHeight=customTimelineHeight>0?customTimelineHeight:Math.min(c.screenHeightDp<650?180:240,timelineHeight(c,true));
+            int requestedTimelineHeight=Math.min(c.screenHeightDp<650?180:240,timelineHeight(c,true));
             // Keep one scrollable track plus ruler while reserving a usable preview in short DeX windows.
             int availableTimelineHeight=c.screenHeightDp<450?Math.min(88,requestedTimelineHeight):requestedTimelineHeight;
             root.addView(timelineArea,new LinearLayout.LayoutParams(-1,dp(availableTimelineHeight)));
-            timelineDivider.setOnTouchListener(new View.OnTouchListener(){float startY;int initial;public boolean onTouch(View v,MotionEvent e){if(uiLocked)return true;if(e.getActionMasked()==MotionEvent.ACTION_DOWN){startY=e.getRawY();initial=timelineArea.getHeight();return true;}if(e.getActionMasked()==MotionEvent.ACTION_MOVE){int h=Math.max(dp(110),Math.min(dp(c.screenHeightDp*.45f),initial+(int)(startY-e.getRawY())));timelineArea.getLayoutParams().height=h;timelineArea.requestLayout();customTimelineHeight=Math.round(h/getResources().getDisplayMetrics().density);return true;}return true;}});
+            workspace.bindWide(root,body,center,library,tools,timelineArea,availableTimelineHeight);
 
         } else {
-            mobile=new MobileChrome(this);mobile.build(root);renderHeader();
+            mobile=new MobileChrome(this);mobile.build(root);workspace.bindMobile(mobile);renderHeader();
 
         }
         status=label(message,10,MUTED,false);status.setSingleLine(true);status.setPadding(dp(10),0,dp(10),dp(3));status.setOnClickListener(v->new com.blackice.bc1.TraceDialogBuilder(this).setMessage(status.getText()).setPositiveButton("OK",null).show());root.addView(status,new LinearLayout.LayoutParams(-1,dp(wide&&c.screenHeightDp<450?16:24)));
@@ -415,12 +423,7 @@ public final class EditorActivity extends Activity {
     }
     /** Resize only the catalog/library column; the right inspector and timeline keep their sizes. */
     void updateCatalogWidth(){
-        if(!wideLayout||mediaBrowser==null||!(mediaBrowser.getParent() instanceof ScrollView))return;
-        ScrollView library=(ScrollView)mediaBrowser.getParent();
-        int windowWidth=getResources().getConfiguration().screenWidthDp;
-        int width=dp(effectCatalog.showing?LayoutPolicy.effectCatalogWidthDp(windowWidth):LayoutPolicy.mediaPanelWidthDp(windowWidth));
-        ViewGroup.LayoutParams params=library.getLayoutParams();
-        if(params!=null&&params.width!=width){params.width=width;library.setLayoutParams(params);}
+        workspace.catalogChanged();
     }
     View buildMonitor() {
         if(surface==null){surface=new SurfaceView(this);surface.setContentDescription("Video project preview");}
@@ -446,6 +449,9 @@ public final class EditorActivity extends Activity {
         if(wideLayout)monitor.addView(compare,new FrameLayout.LayoutParams(-2,dp(40),Gravity.BOTTOM|Gravity.END));
         TextView info=monitorInfo=label(project.name+"  ·  "+project.ratioName()+"  ·  "+project.frameRate+" fps",11,0xFFC9D6E3,false);info.setPadding(dp(10),dp(6),dp(8),0);info.setShadowLayer(dp(3),0,0,0xCC000000);info.setSingleLine(true);info.setEllipsize(android.text.TextUtils.TruncateAt.END);if(wideLayout)monitor.addView(info,new FrameLayout.LayoutParams(-2,dp(28),Gravity.TOP|Gravity.START));
         TextView viewOptions=button("Fit ▾",v->previewOptions());viewOptions.setTextSize(11);viewOptions.setContentDescription("Preview scaling, volume and fullscreen");FrameLayout.LayoutParams viewLp=new FrameLayout.LayoutParams(dp(68),dp(34),Gravity.TOP|Gravity.END);viewLp.setMargins(0,dp(8),dp(8),0);if(wideLayout||fullscreenPreview)monitor.addView(viewOptions,viewLp);
+        // Bound the single-line metadata before the Fit control. WRAP_CONTENT retains
+        // its ordinary wide appearance; constrained centers elide inside this reserved area.
+        if(wideLayout){FrameLayout.LayoutParams infoLp=(FrameLayout.LayoutParams)info.getLayoutParams();infoLp.setMarginEnd(viewLp.width+viewLp.getMarginEnd());info.setLayoutParams(infoLp);}
 
         return monitor;
     }
@@ -497,22 +503,16 @@ public final class EditorActivity extends Activity {
     static void dim(View v,boolean enabled){v.setEnabled(enabled);v.setAlpha(enabled?1f:.38f);}
     View transport(boolean singleRow) {
         // Time on the left, playback in the centre; Undo / Redo only where the top bar has none.
-        LinearLayout controls=row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(dp(6),0,dp(6),0);
         time=label("",singleRow?11:13,TEXT,false);time.setTypeface(Typeface.MONOSPACE);time.setGravity(Gravity.CENTER_VERTICAL);
-        // Keep both timecodes visible when side panels leave a narrow transport row.
-        time.setMaxLines(2);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);controls.addView(time,new LinearLayout.LayoutParams(0,dp(48),1));
-        LinearLayout center=row();center.setGravity(Gravity.CENTER);
-        jumpStart=transportIcon("SkipStart","Jump to beginning",v->jump(false));center.addView(jumpStart);
-        center.addView(transportIcon("StepBack","Previous frame",v->seek(project.playheadMs-Math.round(1000d/project.frameRate))));
+        time.setMaxLines(2);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        jumpStart=transportIcon("SkipStart","Jump to beginning",v->jump(false));
+        TextView previous=transportIcon("StepBack","Previous frame",v->seek(project.playheadMs-Math.round(1000d/project.frameRate)));
         play=playbackButton();
-        LinearLayout.LayoutParams playLp=new LinearLayout.LayoutParams(play.diameterPx(),play.diameterPx());playLp.setMargins(dp(8),0,dp(8),0);center.addView(play,playLp);
-        center.addView(transportIcon("StepForward","Next frame",v->seek(project.playheadMs+Math.round(1000d/project.frameRate))));
-        jumpEnd=transportIcon("SkipEnd","Jump to end",v->jump(true));center.addView(jumpEnd);
-        controls.addView(center,new LinearLayout.LayoutParams(-2,dp(56)));
-        LinearLayout end=row();end.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-        end.addView(transportIcon("Fullscreen","Fullscreen preview",v->{fullscreenPreview=!fullscreenPreview;buildWorkspace();}));
-        controls.addView(end,new LinearLayout.LayoutParams(0,dp(48),1));
-        LinearLayout transport=column();
+        TextView next=transportIcon("StepForward","Next frame",v->seek(project.playheadMs+Math.round(1000d/project.frameRate)));
+        jumpEnd=transportIcon("SkipEnd","Jump to end",v->jump(true));
+        TextView fullscreen=transportIcon("Fullscreen","Fullscreen preview",v->{fullscreenPreview=!fullscreenPreview;buildWorkspace();});
+        transportControls=new AdaptiveTransportLayout(this,time,new View[]{jumpStart,previous,play,next,jumpEnd},fullscreen,singleRow?11:13);
+        LinearLayout transport=column();transport.setTag("workspace-transport");
         if(getResources().getConfiguration().screenHeightDp>=780){
             previewScrubber=new SeekBar(this);previewScrubber.setMax(1000);previewScrubber.setContentDescription("Preview scrubber");
             previewScrubber.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -521,22 +521,9 @@ public final class EditorActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar slider){scrubbing=false;seek(slider.getProgress()*project.durationMs()/1000);}
             });transport.addView(previewScrubber,new LinearLayout.LayoutParams(-1,dp(26)));
         }
-        if(wideLayout){
-            HorizontalScrollView strip=new HorizontalScrollView(this){
-                @Override protected void measureChildWithMargins(View child,int widthSpec,int widthUsed,int heightSpec,int heightUsed){
-                    // The scroller normally passes UNSPECIFIED width, even for MATCH_PARENT children.
-                    // Give the weighted time/control slots the actual viewport instead of intrinsic text width.
-                    // Keep the existing scroll fallback only when the pane is narrower than 360 dp.
-                    ViewGroup.MarginLayoutParams lp=(ViewGroup.MarginLayoutParams)child.getLayoutParams();
-                    int width=Math.max(dp(360),View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()-lp.leftMargin-lp.rightMargin-widthUsed);
-                    int childHeightSpec=getChildMeasureSpec(heightSpec,getPaddingTop()+getPaddingBottom()+lp.topMargin+lp.bottomMargin+heightUsed,lp.height);
-                    child.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),childHeightSpec);
-                }
-            };
-            strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));
-        }
-        else transport.addView(controls);return transport;
+        transport.addView(transportControls,new LinearLayout.LayoutParams(-1,-2));return transport;
     }
+    int transportMinimumHeight(int width){return transportControls==null?0:transportControls.requiredHeightForWidth(width)+(previewScrubber==null?0:dp(26));}
     TextView transportIcon(String icon,String description,View.OnClickListener l){TextView b=compactButton("",description,l);b.setBackground(null);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setMinWidth(dp(44));b.setMinHeight(dp(44));return b;}
     PlaybackButton playbackButton(){PlaybackButton button=new PlaybackButton(this);button.setPlaying(player!=null&&player.isPlaying());button.setOnClickListener(v->togglePlay());return button;}
     void syncPlayButton(){if(play!=null)play.setPlaying(player!=null&&player.isPlaying());}
@@ -625,7 +612,7 @@ public final class EditorActivity extends Activity {
     void jump(boolean end){EditProject.Clip c=clip();EditProject.Overlay o=overlay();long target=o!=null?(end?o.endMs:o.startMs):c==null?(end?project.durationMs():0):(end?project.placements().get(selected).endMs:project.placements().get(selected).startMs);seek(target);}
     void updateJumpLabels(){String noun=clip()==null&&overlay()==null?"project":"selected clip";if(jumpStart!=null&&jumpEnd!=null){jumpStart.setContentDescription("Jump to beginning of "+noun);jumpStart.setTooltipText(jumpStart.getContentDescription());jumpEnd.setContentDescription("Jump to end of "+noun);jumpEnd.setTooltipText(jumpEnd.getContentDescription());}}
     int timelineHeight(Configuration c,boolean wide){int normal=wide?(c.screenHeightDp<450?88:c.screenHeightDp<550?120:Math.min(280,Math.round(c.screenHeightDp*.28f))):(c.screenHeightDp>=780?200:160);return workspaceFocus==1?Math.min(normal+100,Math.round(c.screenHeightDp*.45f)):workspaceFocus==2?100:normal;}
-    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();buildWorkspace();}).setNegativeButton("Back",null).show();}
+    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;workspace.useTimelinePreset();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();buildWorkspace();}).setNegativeButton("Back",null).show();}
     /** Display scale only; media timing never changes. The time under the anchor (viewport x, or the
      * playhead when NaN) stays in place. */
     void zoomTimeline(float factor,float anchor){
@@ -769,6 +756,11 @@ public final class EditorActivity extends Activity {
             addAction("Lock editing and layout: "+(uiLocked?"ON":"OFF"),this::toggleLock);
             addAction("Reduced motion: "+(reducedMotion?"ON":"OFF"),()->{reducedMotion=!reducedMotion;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("reduced-motion",reducedMotion).apply();renderInspector();});
             addAction("Preview / timeline space",this::chooseSpace);
+            if(wideLayout){
+                addAction(workspace.leftCollapsed()?"Restore left panel":"Collapse left panel",()->{workspace.setCollapsed(true,!workspace.leftCollapsed());refreshSettingsWindow();});
+                addAction(workspace.rightCollapsed()?"Restore right panel":"Collapse right panel",()->{workspace.setCollapsed(false,!workspace.rightCollapsed());refreshSettingsWindow();});
+            }
+            addAction("Reset Workspace",()->{workspace.reset();refreshSettingsWindow();});
             addAction("Snap to playhead, clip edges and markers: "+(snapping?"ON":"OFF"),()->{snapping=!snapping;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("snapping",snapping).apply();renderInspector();});
             addAction("Save project",()->{saveNow();tell("Saving project…");});
             addAction("Export project + media bundle",()->{if(!editable())return;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Black-Ice-project.bc1zip");startActivityForResult(i,BACKUP);});
@@ -1435,7 +1427,13 @@ public final class EditorActivity extends Activity {
         if(tab!=1){tab=1;renderInspector();return;}
         saveAndProjects();
     }
-    @Override public boolean dispatchKeyEvent(KeyEvent event){return mappedInput.key(this,event)||super.dispatchKeyEvent(event);}
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        int key=event.getKeyCode();View focus=getCurrentFocus();
+        if(focus instanceof WorkspaceDivider&&(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT||key==KeyEvent.KEYCODE_DPAD_UP||key==KeyEvent.KEYCODE_DPAD_DOWN)){
+            focus.dispatchKeyEvent(event);return true;
+        }
+        return mappedInput.key(this,event)||super.dispatchKeyEvent(event);
+    }
     @Override public boolean dispatchTouchEvent(MotionEvent event){return mappedInput.touch(this,event)||super.dispatchTouchEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event){return mappedInput.motion(this,event)||super.dispatchGenericMotionEvent(event);}
     @Override public boolean onKeyDown(int key,KeyEvent event){
