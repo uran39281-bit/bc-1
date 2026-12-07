@@ -59,6 +59,12 @@ The retained preview throttle animates at most six visible cards concurrently; r
 or system-disabled animations use static posters. Portrait phones retain their full-width
 editing drawer and gain timeline-height resizing.
 
+The unchanged v1.5.9 header work-clock field can truncate its final digit at 1.5× system font
+scale. This inherited limitation is outside the catalog, workspace boundaries and playback
+timecode controls changed in this update; it remains documented rather than included in the
+scoped visual pass. Very short windows temporarily reserve room for one complete catalog row,
+leaving a smaller scrollable timeline viewport while the catalog is open.
+
 The main retained-key package is `com.blackice.bc1.preview`. A separately installed v1.5.9
 `com.blackice.bc1.candidate` has different private storage; its projects must be transferred with
 the existing project/media bundle export/import workflow. Do not uninstall an app containing
