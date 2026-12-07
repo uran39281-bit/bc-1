@@ -2,7 +2,7 @@ name: Publish retained-key BLACK ICE 1.5.10
 on:
   push:
     branches: [black-ice-v1.5.10-dynamic-workspace]
-    paths: [v1.5.10/release.json]
+    paths: [v1.5.10/release.json, .github/workflows/bc1-v1510-publish.yml]
   workflow_dispatch:
 permissions:
   contents: write
@@ -111,7 +111,7 @@ jobs:
           path: qualified-signed
       - name: Install APK verification tools
         run: |
-          bc1_sdkmanager=$(rg --files "$ANDROID_HOME/cmdline-tools" | rg '/bin/sdkmanager$' | sort -V | tail -n 1)
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           test -n "$bc1_sdkmanager"
           "$bc1_sdkmanager" --install 'build-tools;35.0.0'
       - name: Restore and verify exact signed application and instrumentation APKs
