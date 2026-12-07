@@ -1,0 +1,33 @@
+{
+  "result": "PASS",
+  "from_version": "1.5.6 (50)",
+  "to_version": "1.5.10 (54)",
+  "package": "com.blackice.bc1.preview",
+  "project_id": "v1510-upgrade-fixture",
+  "source_sha256": "246c8cfa22a569e9750f7c1af62cdd61b5555607ac86507a89d4e712ad1976a4",
+  "verified": [
+    "Install -r accepted original Preview signing lineage",
+    "Project saved by 1.5.6 opens in 1.5.10 and saves again as schema 12",
+    "Source URI and original image bytes retained",
+    "Trim, opacity, rotation, scale, position and rotation keyframes retained",
+    "Custom cubic handles and the legacy Ease Out preset keep their stored ids, discriminators and coordinates",
+    "Shape, timing, opacity and legacy linear gradient/color keys retained",
+    "Canvas and frame rate unchanged",
+    "Saved clip effect retained",
+    "Existing foreground-only work-clock total is retained",
+    "Saved wide/landscape Expand timeline choice survives; Samsung-shaped portrait opens at full Balanced reference height",
+    "Portrait Add Media opens with all six real filters; Back retains the saved graph and original source bytes",
+    "Foreground work time continues after upgrade and stops while the app is in the background"
+  ],
+  "signed_apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+  "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+  "physical_device_tested": false,
+  "work_clock": {
+    "legacy_total_ms": 123456,
+    "legacy_foreground_total_retained": true,
+    "foreground_sample_ms": 132192,
+    "background_checkpoint_ms": 144284,
+    "background_observation_ms": 2000,
+    "after_upgrade_total_ms": 123456
+  }
+}

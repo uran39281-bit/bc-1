@@ -1,0 +1,351 @@
+{
+  "version": "1.5.10",
+  "version_code": 54,
+  "package": "com.blackice.bc1.preview",
+  "foundation_commit": "51cb04015448034d6bc949772ab1a19d3d7dd603",
+  "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+  "source_workflow_run": 47719263245,
+  "signed_workflow_run": 47719824331,
+  "apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+  "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+  "jvm": {
+    "tests": 324,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 129
+  },
+  "signed_android_tests": 142,
+  "signed_preflight_tests": 37,
+  "exact_published_apk_installed_and_tested": true,
+  "retained_preview_upgrade": true,
+  "upgrade_from": "1.5.6 (50)",
+  "visual_review": {
+    "schema_version": 1,
+    "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+    "source_workflow_run": 47719263245,
+    "qa_artifact_id": 16019420158,
+    "qa_artifact_sha256": "5542fcfa8ae080252bd03e2a01d1e830b3072f34ed7ba5b01d4c855770793d23",
+    "result": "PASS",
+    "scope": "Effect Catalog, selected-layer Effects panel, resizable workspace boundaries and playback controls",
+    "reference": "Approved private Effect Catalog mockup, with the explicit BLACK ICE Green title/category requirement; the private reference is not redistributed.",
+    "method": "All 13 catalog and 15 workspace full-suite native screenshots were visually inspected. Scoped UI Guardian assertions and measured geometry accompany the captures. Independent catalog/workspace reviews and a root review of representative constrained/default layouts agreed.",
+    "physical_device_tested": false,
+    "findings": [
+      "Vertical 16:9 previews above centered complete names, equal card geometry, aligned search and separate Back/Close controls match the approved design within the existing v1.5.9 visual language.",
+      "The default two-column grid adapts to one column at narrow widths or increased font scale. Full named mode menus remain available through preview-corner controls.",
+      "Both compact Balanced and retained Expand Timeline cases retain the complete first card row, captions and borders. The short search viewport and minimum central workspace also retain complete cards.",
+      "Desktop default and Reset Workspace return matching bounds. Resize, collapse/restore, portrait/landscape gestures, large fonts and live window changes retain accessible scoped controls.",
+      "The minimum central workspace retains the project aspect ratio, separate Fit/Compare controls, timecode and all six playback actions.",
+      "All 12 recorded workspace geometry observations have zero scoped UI Guardian issues."
+    ],
+    "known_limitations": [
+      "Emulator captures and simulated input do not establish physical Samsung phone/tablet, Samsung DeX or external keyboard/mouse hardware qualification.",
+      "The unchanged v1.5.9 fixed-width header work-clock can truncate its final digit at 1.5x system font scale. This inherited field is outside the scoped visual pass; playback timecodes remain covered.",
+      "Very short windows temporarily reserve enough catalog height for one complete row, reducing the scrollable timeline viewport without changing the saved workspace preference.",
+      "Static screenshots establish appearance and geometry. Animation visibility, project invariants and playback continuity are established separately by native regression tests; battery and sustained hardware performance remain unmeasured."
+    ],
+    "screenshots": [
+      {
+        "filename": "v1510-catalog-compact-desktop.png",
+        "sha256": "1c2a3e21a53b4908626b113a62bf4b1f0d949ce37ca05c6192a7c0065e9f83f6"
+      },
+      {
+        "filename": "v1510-catalog-compact-expanded-timeline.png",
+        "sha256": "b0f59d40abdd66318794a2d89f390695d01bcf296578113aa5ce99817a6cf5da"
+      },
+      {
+        "filename": "v1510-catalog-desktop-large-text.png",
+        "sha256": "f87b685ab4d6f6cf22cce35b9264e9af47a1310d6eff712d35dd63b3cfbdf423"
+      },
+      {
+        "filename": "v1510-catalog-desktop.png",
+        "sha256": "1468b5434a6550b54cfb682f14f57e4e7121ac473cf588d44267c888229dc5d7"
+      },
+      {
+        "filename": "v1510-catalog-landscape.png",
+        "sha256": "766a8fdf1a17e2e67292351cf510d1334fe905fd858515ec07965cf6e74651a3"
+      },
+      {
+        "filename": "v1510-catalog-phone-large-text.png",
+        "sha256": "0afce656d2c03cf1c5891d41003e742f4e46da42188d3c7c588679e948c343fd"
+      },
+      {
+        "filename": "v1510-catalog-phone.png",
+        "sha256": "fad4cc93956bf0393e5df8e5787067be58922b208fe3859332080186b2ed4d38"
+      },
+      {
+        "filename": "v1510-catalog-search-180.png",
+        "sha256": "3eeb09583e86a94b938888a6f385da3bbc8a879ac1c96d73b2613b7ec5e71ee8"
+      },
+      {
+        "filename": "v1510-catalog-search-250.png",
+        "sha256": "82458bcf61d9b5ee0b0c4a3967e546940b02ed29fc11010f476b81c91ae2c731"
+      },
+      {
+        "filename": "v1510-catalog-search-420.png",
+        "sha256": "a10f34b085993f9a92367e85d8659b9cb51a0db646f1bdb1a6aaeb5f24993deb"
+      },
+      {
+        "filename": "v1510-catalog-search-short-viewport.png",
+        "sha256": "a7383c1898abec1323e6ce3c8ac1e8e711b2b24eab5b10bb84f5f2b95308dfee"
+      },
+      {
+        "filename": "v1510-catalog-tablet-large-text.png",
+        "sha256": "f8b50a53a18454b2c15907b2c9cf187e0592e102e7e490085ba798cb32b6eef1"
+      },
+      {
+        "filename": "v1510-catalog-tablet.png",
+        "sha256": "721018d9431c92932bf17aa4dd58bd2e234bc6efd82ac93ccdd166d104553cfe"
+      },
+      {
+        "filename": "v1510-workspace-compact-desktop.png",
+        "sha256": "3b6fc58731fe676517f9a9167bb598795bd225d67927a381727b8d545c5a0e42"
+      },
+      {
+        "filename": "v1510-workspace-desktop-collapsed.png",
+        "sha256": "e751ebd8f7f61454bd90fd531471ae7c268303a3125d82c1ed1c17687d716604"
+      },
+      {
+        "filename": "v1510-workspace-desktop-default.png",
+        "sha256": "6b6920e857dfdfae1ea9b07cbdd2f161f7634319afa97aefdf2048278e302701"
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font-custom.png",
+        "sha256": "00b699a6e45dc4098a635f6f9d443d3bb8b061f180fe0892a779acf062b3949e"
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font.png",
+        "sha256": "8d29f26a098c100cc3a41bad851aac560aa3f5b61082be2a2e70d195de597c50"
+      },
+      {
+        "filename": "v1510-workspace-desktop-live-window-resize.png",
+        "sha256": "12dc81ae6c18da2d37c31de81c07eacb6966fbdbdc4bec1bed230b33159d74f1"
+      },
+      {
+        "filename": "v1510-workspace-desktop-minimum-center.png",
+        "sha256": "0fdccb4bdaad1adeb0e4e92780867c716f2177f2924878c7879708ac41da8572"
+      },
+      {
+        "filename": "v1510-workspace-desktop-reset.png",
+        "sha256": "7790e3d58346b30547c006631f5fe0dabb446d0706fe9babbbc541efc465c175"
+      },
+      {
+        "filename": "v1510-workspace-desktop-resized.png",
+        "sha256": "d418d88550ad1eca7deb24db916f1e749f10a11bdb9918502f3622bdaecddd79"
+      },
+      {
+        "filename": "v1510-workspace-desktop-restored.png",
+        "sha256": "726514ca25dc5f03b9f7afa807f527116d356c3c151655387d738e33327a563c"
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape-gesture.png",
+        "sha256": "171248efee8f918ced2225091fe9a96f9fbfba58beacd52868f25629ec8086ba"
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape.png",
+        "sha256": "cde4362838e5a4fe2ae4287628eb8090e25dc1fcb4c1ed42496e5f0bf37f3e5f"
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait-gesture.png",
+        "sha256": "4c28921c7c6f26589bdbb76d090d1cbe448408d573545085d806b8919149f70d"
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait.png",
+        "sha256": "9166663d5767877e161ded6db6c16faebe4ee19ffa97b714c5b06e8b93fcb529"
+      },
+      {
+        "filename": "v1510-workspace-tablet-large-font.png",
+        "sha256": "f72bc093b3f3a62247418a8f8c5ba776a520e0bc232ac9902bcf4278ecd25a80"
+      }
+    ]
+  },
+  "qualification": "automated-qualified Preview; physical-device validation pending",
+  "physical_device_tested": false,
+  "visual_review_evidence": {
+    "screenshots_directory": "source-screenshots",
+    "review_file": "source-visual-review.json",
+    "review_sha256": "dee479aefea6df463e01719c10f1c03e719c7ec0c06be08542d81c0540171364",
+    "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+    "source_workflow_run": 47719263245,
+    "qa_artifact_id": 16019420158,
+    "geometry_reports": [
+      {
+        "filename": "v1510-workspace-desktop-geometry.json",
+        "sha256": "b21d7013181f0f82c81e750606b8dd04e881b2ee636364097a6ad5bc026c8c68"
+      },
+      {
+        "filename": "v1510-workspace-matrix-geometry.json",
+        "sha256": "afdd4aaac757d9a88095faad7aebf4c0ecbf3970f90771b4df95f0df7f2bde38"
+      }
+    ]
+  },
+  "signed_visual_review": {
+    "schema_version": 1,
+    "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+    "qualified_signed_run": 47719824331,
+    "qualification_head_sha": "479326e7b0ec7cb3d56703f312e8d2085779d3ee",
+    "signed_qa_artifact_id": 16019343047,
+    "signed_qa_artifact_sha256": "482e35ec24720068a5cb8553167e00fbc0968a092b7ef7e7cddde0fd1dd493ed",
+    "apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+    "result": "PASS",
+    "physical_device_tested": false,
+    "scope": "Effect Catalog, selected-layer Effects panel, resizable workspace boundaries and playback controls",
+    "reference": "Approved private Effect Catalog mockup, with the explicit BLACK ICE Green title/category requirement; the private reference is not redistributed.",
+    "method": "All 13 catalog and 15 workspace full-suite native screenshots from the final signed qualifier were independently visually inspected. The root reviewer also inspected the signed default, compact expanded timeline and minimum-center captures. Both signed geometry reports and the installed APK identity were checked separately. No source-run or preflight captures were substituted.",
+    "findings": [
+      "All signed catalog captures preserve the approved vertical card hierarchy, centered full names, equal dimensions, green headings, aligned search and accessible Back/Close/mode controls.",
+      "Both compact Balanced and retained Expand Timeline cases preserve complete first-row cards and captions. Narrow search and large-font layouts adapt columns and preserve preview aspect ratios.",
+      "All 15 signed workspace captures pass the scoped visual review, including default/resized/collapsed/restored/reset, phone orientations and gestures, enlarged fonts, live window resizing and minimum center.",
+      "Default and Reset Workspace geometry match. Restored captures measure the visible playback surface, and the minimum-center capture preserves a 160 by 96 dp monitor with complete timecode and all six transport actions.",
+      "The compact workspace reaches its protected catalog height with the complete first card row visible. All 12 signed geometry observations have zero scoped UI Guardian issues.",
+      "The signed full native suite confirms playback progresses during resizing while preserving player, engine and surface identity, project data and undo."
+    ],
+    "known_limitations": [
+      "Emulator captures and simulated input do not establish physical Samsung phone/tablet, Samsung DeX or external keyboard/mouse hardware qualification.",
+      "The unchanged v1.5.9 fixed-width header work-clock can truncate its final digit at 1.5x system font scale. This inherited field is outside the scoped visual pass; playback timecodes remain covered.",
+      "Very short windows temporarily reserve enough catalog height for one complete row, reducing the scrollable timeline viewport without changing the saved workspace preference.",
+      "Static screenshots establish appearance and geometry. Animation visibility, project invariants and playback continuity are established separately by native regression tests; battery and sustained hardware performance remain unmeasured."
+    ],
+    "screenshots": [
+      {
+        "filename": "v1510-catalog-compact-desktop.png",
+        "sha256": "e83550fa06e037c4601aa2d840ef7281afb1c7f29a2c5e2259b7b741fc76cad4"
+      },
+      {
+        "filename": "v1510-catalog-compact-expanded-timeline.png",
+        "sha256": "a2d4e1563140d597f4f1808245634f8c2ce301d00326d66744f079fad3994932"
+      },
+      {
+        "filename": "v1510-catalog-desktop-large-text.png",
+        "sha256": "18dc22a8901fac93a48b55cd929a768182bf854b2842bf609cd5a1ad5c477912"
+      },
+      {
+        "filename": "v1510-catalog-desktop.png",
+        "sha256": "184ca8dafe39e0c63768adacbdd485f7e09f63b87ddbe8b1bad6baf80e7184da"
+      },
+      {
+        "filename": "v1510-catalog-landscape.png",
+        "sha256": "12d25f7924233481fd903762580606e2cb07eba458315603218d087d68bef6da"
+      },
+      {
+        "filename": "v1510-catalog-phone-large-text.png",
+        "sha256": "a04d12a6ccfa2cfb984a05df15b899a9f18ebaf4d45c710f3f43737709c94b5a"
+      },
+      {
+        "filename": "v1510-catalog-phone.png",
+        "sha256": "5c90c424044f74e56113e6430b322b5b42435cbafa4a2fcc4bbbb5a3c3d8f3ba"
+      },
+      {
+        "filename": "v1510-catalog-search-180.png",
+        "sha256": "8919e04022524e34dbb274a3e99a0c81cecdf4852915a9be5107c2e9f2d20437"
+      },
+      {
+        "filename": "v1510-catalog-search-250.png",
+        "sha256": "a8a5bc4d59696f853b6cad81a327dc603d4f25ab5b150fbfd37d2c8f42602cb5"
+      },
+      {
+        "filename": "v1510-catalog-search-420.png",
+        "sha256": "6d33d5bce366f3d0d47385c7f1c76c2b6ae43b318890346cb508eadc8b6bc9a9"
+      },
+      {
+        "filename": "v1510-catalog-search-short-viewport.png",
+        "sha256": "c8c21495fa90214ac9bc38324947ea374b87c7fe3cf61c7e017f0deb4eb3110d"
+      },
+      {
+        "filename": "v1510-catalog-tablet-large-text.png",
+        "sha256": "07033a4d4732ef7f38a9c884d4052b294869083389259ff1b9fb41731a390758"
+      },
+      {
+        "filename": "v1510-catalog-tablet.png",
+        "sha256": "c68b61549d3e2b8168420c36944082f51d056da19c3076e3a7dbe09c3f689b93"
+      },
+      {
+        "filename": "v1510-workspace-compact-desktop.png",
+        "sha256": "1aa77a5327c01bb2eb7f762640e0113b78a44d6ba8d8cff28a7217c29865af52"
+      },
+      {
+        "filename": "v1510-workspace-desktop-collapsed.png",
+        "sha256": "e9b489d901015f0297b417c6ec3b98e2e7c06c7ebfc2939053c5ff36e1d9f7e9"
+      },
+      {
+        "filename": "v1510-workspace-desktop-default.png",
+        "sha256": "2cc17a30c356af1458b2350c83b3afbb3986d22706be86be411efbbac8d35c03"
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font-custom.png",
+        "sha256": "c70234545f806a54727e453d34b29a18d182aa6e78df0e26f19f08f32d28e746"
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font.png",
+        "sha256": "3442b54f5e2981a4bcf5f9a1def555e5e798bb0896a55ebe1932cd3a6b91f993"
+      },
+      {
+        "filename": "v1510-workspace-desktop-live-window-resize.png",
+        "sha256": "5f902b86dafcb6395596e9ecb0317116a30a5e41c48b037fc7eacdb7e24fa426"
+      },
+      {
+        "filename": "v1510-workspace-desktop-minimum-center.png",
+        "sha256": "8555b6b5b22dc96466d072b3f0105ebd5e595338037befc72c4bd5bcf388e696"
+      },
+      {
+        "filename": "v1510-workspace-desktop-reset.png",
+        "sha256": "23bc55a8fd14dd62fcbf4b8d6ba947f8a3b7eb711a8c861144b66f58ef01e6b9"
+      },
+      {
+        "filename": "v1510-workspace-desktop-resized.png",
+        "sha256": "136d33c3c86784fa8228d14eb542445a0423e9030a606eb2b8666f76ee0a22c6"
+      },
+      {
+        "filename": "v1510-workspace-desktop-restored.png",
+        "sha256": "6cefb87114dee915009be7fa5c7a9366b88f152dfe188af526600186053f7664"
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape-gesture.png",
+        "sha256": "a750eb48b9eb682babfbdaa6cbff5a0133b6a34196d2d6fba8e78ed0b50c69a9"
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape.png",
+        "sha256": "fa033a3a722fabde1f1c0be6d4616047f73f7ad64e61ce9ac00c20d54626b726"
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait-gesture.png",
+        "sha256": "16daad5867ae0cfee4685be1ecfc5f8ed3668dd1b1f897cd7bdbdb9f2f77f5b1"
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait.png",
+        "sha256": "831661a36b4c2812dcd3e247370c70c61be9f924e2bf8fe907bac450e73ccf6d"
+      },
+      {
+        "filename": "v1510-workspace-tablet-large-font.png",
+        "sha256": "6bf5671a1aadbdb1c283a5c0c202b0c9368272db3f7ad4b1dadf098ac9b56aa4"
+      }
+    ]
+  },
+  "signed_visual_review_evidence": {
+    "screenshots_directory": "screenshots",
+    "review_file": "signed-visual-review.json",
+    "review_sha256": "93e171de746c4a57f572eac82bf5b33de5e9c6d1bc8a177fd99ae8716625524c",
+    "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+    "qualified_signed_run": 47719824331,
+    "qualification_head_sha": "479326e7b0ec7cb3d56703f312e8d2085779d3ee",
+    "signed_qa_artifact_id": 16019343047,
+    "apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+    "geometry_reports": [
+      {
+        "filename": "v1510-workspace-desktop-geometry.json",
+        "sha256": "b21d7013181f0f82c81e750606b8dd04e881b2ee636364097a6ad5bc026c8c68"
+      },
+      {
+        "filename": "v1510-workspace-matrix-geometry.json",
+        "sha256": "afdd4aaac757d9a88095faad7aebf4c0ecbf3970f90771b4df95f0df7f2bde38"
+      }
+    ]
+  },
+  "signed_qualification_head_sha": "479326e7b0ec7cb3d56703f312e8d2085779d3ee",
+  "signed_qa_artifact_id": 16019343047,
+  "signed_qualification_report_sha256": "a4a9fd28b081479f9256e47f662407f1ec6aa1d72cfead893700acfbf27b5bbf",
+  "publication_workflow_run": 47726829974,
+  "publication_head_sha": "70d30faa20deb9d11770ee5a8a40dd7a81df2b6f"
+}

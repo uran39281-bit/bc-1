@@ -1,0 +1,71 @@
+{
+  "result": "PASS",
+  "version": "1.5.10",
+  "version_code": 54,
+  "package": "com.blackice.bc1.preview",
+  "test_package": "com.blackice.bc1.preview.test",
+  "foundation_commit": "51cb04015448034d6bc949772ab1a19d3d7dd603",
+  "source_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+  "source_workflow_run": 47719263245,
+  "candidate_artifact_id": 16015789673,
+  "build_artifact_id": 16015704679,
+  "qualification_workflow_run": 47719824331,
+  "qualification_head_sha": "479326e7b0ec7cb3d56703f312e8d2085779d3ee",
+  "ci_apk_sha256": "46503a8d2ce047d1a855c90a5267e9239e67899f6d430640e07ea339303fd1ca",
+  "ci_test_apk_sha256": "f10eca5807a5286d024e5c0eb01535bbd70bf02d7f57d5b450e8fdb42a94eab7",
+  "signed_apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+  "signed_test_apk_sha256": "2616e36cddc3c395311e9f0d18f9f16219c8fa75a3c2a1182efca9c6fe5811e1",
+  "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+  "signing_plan_sha256": "9a2fe9db034024ad73664d905581d3113cd4bd5c813f430b36434cbedca76ee9",
+  "test_signature_sha256": "a9e19933240fe4357b0f96646106117082ac8a54bdeda81928ecb0ca31d60c32",
+  "jvm": {
+    "tests": 324,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 129
+  },
+  "android_tests": 142,
+  "preflight_tests": 37,
+  "installed_apk_check": {
+    "package": "com.blackice.bc1.preview",
+    "installed_apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+    "input_apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+    "result": "PASS"
+  },
+  "upgrade_verification": {
+    "result": "PASS",
+    "from_version": "1.5.6 (50)",
+    "to_version": "1.5.10 (54)",
+    "package": "com.blackice.bc1.preview",
+    "project_id": "v1510-upgrade-fixture",
+    "source_sha256": "246c8cfa22a569e9750f7c1af62cdd61b5555607ac86507a89d4e712ad1976a4",
+    "verified": [
+      "Install -r accepted original Preview signing lineage",
+      "Project saved by 1.5.6 opens in 1.5.10 and saves again as schema 12",
+      "Source URI and original image bytes retained",
+      "Trim, opacity, rotation, scale, position and rotation keyframes retained",
+      "Custom cubic handles and the legacy Ease Out preset keep their stored ids, discriminators and coordinates",
+      "Shape, timing, opacity and legacy linear gradient/color keys retained",
+      "Canvas and frame rate unchanged",
+      "Saved clip effect retained",
+      "Existing foreground-only work-clock total is retained",
+      "Saved wide/landscape Expand timeline choice survives; Samsung-shaped portrait opens at full Balanced reference height",
+      "Portrait Add Media opens with all six real filters; Back retains the saved graph and original source bytes",
+      "Foreground work time continues after upgrade and stops while the app is in the background"
+    ],
+    "signed_apk_sha256": "be52ad3790d3f92e654077780c48174b579ad60f0f846eae4507a6f018c86b11",
+    "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+    "physical_device_tested": false,
+    "work_clock": {
+      "legacy_total_ms": 123456,
+      "legacy_foreground_total_retained": true,
+      "foreground_sample_ms": 132192,
+      "background_checkpoint_ms": 144284,
+      "background_observation_ms": 2000,
+      "after_upgrade_total_ms": 123456
+    }
+  },
+  "physical_device_tested": false
+}
