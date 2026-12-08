@@ -58,9 +58,10 @@ public class ReleaseNotesTest {
             new WorkspaceV2Test().capture("v1511-patch-notes");
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Phone preview"));
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Clearer phone controls"));
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Import Media"));
+                for (String section : new String[]{"Consistent BLACK ICE controls", "Play back in the center",
+                        "A quieter preview outline", "Your existing tools", "Import and workspace"})
+                    assertNotNull("Current patch notes include " + section,
+                            WorkspaceV2Test.text(dialog.getWindow().getDecorView(), section));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));
                 dismissStartup(a);
             });

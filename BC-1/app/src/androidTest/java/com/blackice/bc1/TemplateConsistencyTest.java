@@ -88,9 +88,10 @@ public final class TemplateConsistencyTest {
             capture(scene,"phone-layer-menu",a->a.inspector);
             // A retained old preference must select the existing ruler, never introduce a Slider tab.
             scene.onActivity(a->{a.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().putString(MenuScreenFactory.POSITION_CONTROL,"SLIDER").commit();a.transformPanel.tab=0;a.panels.category("Move & Transform");});
-            noSlider(scene,true);capture(scene,"phone-position-ruler",a->a.inspector);
+            noSlider(scene,true);focusPositionControls(scene,"Ruler");capture(scene,"phone-position-ruler",a->a.inspector);
             scene.onActivity(a->clickDescription(a.inspector,"Position control: Trackpad"));
-            noSlider(scene,false);capture(scene,"phone-position-trackpad",a->a.inspector);
+            noSlider(scene,false);focusPositionControls(scene,"Trackpad");capture(scene,"phone-position-trackpad",a->a.inspector);
+            scene.onActivity(a->a.phoneDrawer.scrollTo(0,0));h.inst.waitForIdleSync();
             scene.onActivity(a->clickText(a.inspector,"Rotation"));capture(scene,"phone-rotation",a->a.inspector);
             scene.onActivity(a->clickText(a.inspector,"Scale"));capture(scene,"phone-scale",a->a.inspector);
             open(scene,"Blending & Opacity");capture(scene,"phone-blending",a->a.inspector);
@@ -201,6 +202,32 @@ public final class TemplateConsistencyTest {
             if(rulerSelected)assertTrue("Legacy SLIDER preference migrates to the existing ruler",ruler.isSelected());
         });
     }
+    private void focusPositionControls(ActivityScenario<EditorActivity> scene,String mode)throws Exception{
+        h.inst.waitForIdleSync();awaitPresentedFrame(scene,a->a.inspector);
+        scene.onActivity(a->{
+            assertSame("Use the existing phone inspector viewport",a.phoneDrawer,a.inspector.getParent());
+            View selector=WorkspaceV2Test.described(a.inspector,"Position control: "+mode);assertNotNull(selector);
+            Rect target=new Rect(0,0,selector.getWidth(),selector.getHeight());a.inspector.offsetDescendantRectToMyCoords(selector,target);
+            // Focus this unchanged drawer on the chosen mode and its coordinate values.
+            // The full trackpad lies farther down the same scrollable panel; do not resize it for a capture.
+            a.phoneDrawer.scrollTo(0,Math.max(0,target.top-a.dp(4)));
+        });
+        h.inst.waitForIdleSync();awaitPresentedFrame(scene,a->a.inspector);
+        scene.onActivity(a->{
+            for(String label:new String[]{"Ruler","Trackpad"}){
+                View selector=WorkspaceV2Test.described(a.inspector,"Position control: "+label);
+                assertFullyVisible(selector,"Position "+mode+" capture shows the "+label+" selector");
+                assertEquals("Captured Position mode matches its selected selector",mode.equals(label),selector.isSelected());
+            }
+            assertFullyVisible(WorkspaceV2Test.described(a.inspector,"X exact value in pixels"),"Position "+mode+" capture shows the X value");
+            if(mode.equals("Ruler"))assertFullyVisible(WorkspaceV2Test.described(a.inspector,"X"),"Ruler capture shows its actual X ruler");
+            else assertFullyVisible(WorkspaceV2Test.described(a.inspector,"Y exact value in pixels"),"Trackpad capture shows its Y value");
+        });
+    }
+    private static void assertFullyVisible(View view,String message){
+        assertNotNull(message,view);Rect visible=new Rect();assertTrue(message,visibleOnScreen(view,visible));
+        assertEquals(message+" without viewport clipping",rect(view),visible);
+    }
     private static void clickDescription(View root,String description){View target=WorkspaceV2Test.described(root,description);assertNotNull(description,target);assertTrue(description,target.performClick());}
     private static void clickText(View root,String label){View target=WorkspaceV2Test.text(root,label);assertNotNull(label,target);assertTrue(label,target.performClick());}
     private static View focusedDialog(Activity activity,String title){
@@ -228,9 +255,9 @@ public final class TemplateConsistencyTest {
             scene.onActivity(a->{try{
                 View root=scope.apply(a);assertNotNull(name,root);assertTrue("Captured window owns focus",root.hasWindowFocus());
                 assertFalse("Measured scope has no pending layout",root.isLayoutRequested());
-                Rect visible=new Rect();assertTrue("The audited scope is visible",root.getGlobalVisibleRect(visible));
+                Rect visible=new Rect();assertTrue(name+": The audited scope is visible",visibleOnScreen(root,visible));
                 Rect display=new Rect();root.getWindowVisibleDisplayFrame(display);Rect window=rect(root.getRootView());
-                assertTrue("Audited panel remains within its native window",window.contains(visible));
+                assertTrue(name+": Audited panel remains within its native window; visible="+visible+", window="+window,window.contains(visible));
                 assertNull("No new Slider mode is visible in the captured window",WorkspaceV2Test.text(root,"Slider"));
                 UiGuardian.Report guardian=UiGuardian.scan(root);JSONArray warnings=new JSONArray();int geometryIssues=0;
                 for(String issue:guardian.details){warnings.put(issue);if(issue.startsWith("Overlapping sibling")||issue.startsWith("Possible vertical text clipping")||issue.startsWith("Catalog "))geometryIssues++;}
@@ -270,7 +297,7 @@ public final class TemplateConsistencyTest {
 
     private static final class PixelSample {int x,y,expected;String label;PixelSample(int x,int y,int expected,String label){this.x=x;this.y=y;this.expected=expected;this.label=label;}}
     private static void audit(View view,JSONArray controls,JSONArray partial,JSONArray exceptions,List<PixelSample> samples,String screen)throws Exception{
-        if(!view.isShown()||view.getAlpha()==0)return;Rect visible=new Rect();if(!view.getGlobalVisibleRect(visible))return;
+        if(!view.isShown()||view.getAlpha()==0)return;Rect visible=new Rect();if(!visibleOnScreen(view,visible))return;
         Rect bounds=rect(view);Drawable drawable=view.getBackground();String label=label(view);
         boolean semantic=semanticException(view);boolean whole=bounds.equals(visible);
         if(drawable instanceof BlackIceTheme.CompactSurface){
@@ -316,7 +343,7 @@ public final class TemplateConsistencyTest {
             boolean ordered=group instanceof LinearLayout||group instanceof GridLayout;
             for(int i=0;i<group.getChildCount();i++){
                 View child=group.getChildAt(i);Rect childVisible=new Rect();
-                if(ordered&&child.isShown()&&child.getAlpha()>0&&child.getGlobalVisibleRect(childVisible)){
+                if(ordered&&child.isShown()&&child.getAlpha()>0&&visibleOnScreen(child,childVisible)){
                     for(Rect previous:occupied){Rect intersection=new Rect(previous);if(intersection.intersect(childVisible))assertTrue(screen+": sibling controls do not overlap",intersection.width()<=1||intersection.height()<=1);}
                     occupied.add(childVisible);
                 }
@@ -386,6 +413,14 @@ public final class TemplateConsistencyTest {
         try(FileOutputStream output=new FileOutputStream(new File(qaDirectory(),"v1512-template-geometry.json"))){output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
     }
     private static String sha256(File file)throws Exception{MessageDigest digest=MessageDigest.getInstance("SHA-256");try(FileInputStream input=new FileInputStream(file)){byte[] buffer=new byte[8192];int length;while((length=input.read(buffer))>=0)digest.update(buffer,0,length);}StringBuilder result=new StringBuilder();for(byte value:digest.digest())result.append(String.format(java.util.Locale.ROOT,"%02x",value&255));return result.toString();}
+    private static boolean visibleOnScreen(View view,Rect visible){
+        if(!view.getGlobalVisibleRect(visible))return false;
+        // Android returns root-view coordinates; offset dialogs do not share the screen origin.
+        // Retain Android's ancestor/ScrollView clipping, then use the same screen space as rect()
+        // and the UiAutomation screenshot pixel samples.
+        int[] origin=new int[2];view.getRootView().getLocationOnScreen(origin);
+        visible.offset(origin[0],origin[1]);return true;
+    }
     private static Rect rect(View view){int[] location=new int[2];view.getLocationOnScreen(location);return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());}
     private static JSONArray array(Rect rect){return new JSONArray().put(rect.left).put(rect.top).put(rect.right).put(rect.bottom);}
     private static String label(View view){if(view.getContentDescription()!=null)return view.getContentDescription().toString();if(view instanceof TextView)return ((TextView)view).getText().toString();return view.getClass().getSimpleName();}
