@@ -14,6 +14,9 @@ import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.MediaFilter;
 import com.blackice.bc1.editor.ProjectStore;
@@ -21,6 +24,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
@@ -252,7 +256,7 @@ public final class PhoneWorkspacePolishTest {
             // No UP/CANCEL follows: losing the window or pausing must release capture.
             if(!pause){a.onWindowFocusChanged(false);a.onWindowFocusChanged(true);}
         });
-        if(pause){scene.moveToState(Lifecycle.State.STARTED);scene.moveToState(Lifecycle.State.RESUMED);}
+        if(pause)backgroundAndReturn(scene);
         settled();
         scene.onActivity(a->{
             fullyVisible(a.mobile.add,rect(a.mobile.stage));assertTrue(a.mobile.add.isEnabled());
@@ -267,6 +271,34 @@ public final class PhoneWorkspacePolishTest {
             assertEquals(history[0],a.undo.size());assertEquals(history[1],a.redo.size());
             a.mobile.dismiss();
         });settled();
+    }
+
+    private void backgroundAndReturn(ActivityScenario<EditorActivity> scene){
+        AtomicReference<EditorActivity> target=new AtomicReference<>();ArrayList<Stage> stages=new ArrayList<>();
+        ActivityLifecycleCallback callback=(activity,stage)->{
+            if(activity==target.get()&&(stage==Stage.PAUSED||stage==Stage.STOPPED||stage==Stage.RESUMED))stages.add(stage);
+        };
+        try{
+            scene.onActivity(a->{target.set(a);ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(callback);});
+            assertEquals("The interrupted gesture starts in the foreground",Lifecycle.State.RESUMED,scene.getState());
+            // STARTED asks AndroidX to hold a pause-only state behind a floating helper.
+            // A retained opaque helper task can legitimately stop the editor instead.
+            // Exercise a real background/foreground interruption and observe every event.
+            scene.moveToState(Lifecycle.State.CREATED);
+            scene.onActivity(a->{
+                assertSame("Backgrounding retains the interrupted Activity",target.get(),a);
+                assertEquals("The same Activity actually pauses and stops",Arrays.asList(Stage.PAUSED,Stage.STOPPED),stages);
+            });
+            scene.moveToState(Lifecycle.State.RESUMED);
+            scene.onActivity(a->{
+                assertSame("Foregrounding retains the interrupted Activity",target.get(),a);
+                assertEquals("The same Activity actually resumes",Arrays.asList(Stage.PAUSED,Stage.STOPPED,Stage.RESUMED),stages);
+                android.util.Log.i("PhoneInterruption","Same Activity lifecycle observed: "+stages);
+            });
+        }finally{
+            h.inst.runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(callback));
+            target.set(null);
+        }
     }
 
     private void captureAndAudit(ActivityScenario<EditorActivity> scene,String name,boolean filled)throws Exception{

@@ -28,7 +28,11 @@ are not unused preview pixels. Native diagnostic captures are retained before pi
 Touch and mouse dismissal exercise the Activity dispatch path. A dismissal gesture must
 close Add Media without changing selection, project data or undo history; inside-panel
 interaction must remain available. Both normal mouse events and generic button events are
-covered. Window bounds and larger fonts are checked using measured native geometry and
+covered. An interrupted mouse gesture is followed by a real background-and-return cycle;
+the same Activity must report PAUSED, STOPPED and RESUMED, and its next Add Media tap must
+work without changing project/history state. The test does not depend on Android holding
+an intermediate pause-only state behind the test framework's helper windows.
+Window bounds and larger fonts are checked using measured native geometry and
 UI Guardian, with geometry saved as `v1511-phone-geometry.json`.
 
 ## Import selection and commit
@@ -73,6 +77,8 @@ recorded `Success` result before preflight; preflight retains its own equivalent
 the full suite. Focused or preflight captures cannot satisfy missing full-suite evidence.
 Both the qualifier and publisher require these separate pass/reset records. The focused
 check is reported separately and does not reduce or inflate the preflight/full-suite counts.
+Pushing a newer signing plan supersedes an obsolete signed-qualification run. A cancelled
+run cannot qualify a release; the replacement still requires all source and signed gates.
 Failure, ignored tests, assumption
 skips, missing classes, missing completion records or mismatched artifact identities fail
 the gate. Preflight repeats are reported separately from the full-suite count.

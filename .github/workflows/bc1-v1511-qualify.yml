@@ -9,7 +9,8 @@ permissions:
   actions: read
 concurrency:
   group: bc1-v1511-signed-qualification
-  cancel-in-progress: false
+  # A new signing plan supersedes an obsolete candidate; it must still pass every gate.
+  cancel-in-progress: true
 jobs:
   qualify:
     runs-on: ubuntu-latest
