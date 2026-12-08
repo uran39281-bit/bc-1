@@ -33,6 +33,8 @@ does not claim that an APK has passed testing or been published.
 - Tapping or clicking the exposed timeline/layers outside Add Media closes that panel.
   The complete dismissal gesture is consumed before timeline editing or custom mouse
   mappings can act. Normal interaction inside the panel is unchanged.
+- Landscape Add Media category tiles share a common top edge, keeping the two-line
+  Project Media label and its entire touch target inside the category row.
 
 ## Import Media on phone and desktop layouts
 

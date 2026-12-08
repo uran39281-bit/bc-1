@@ -90,6 +90,7 @@ def reviewed_files(review, directory=None):
 
 def native_suite(directory):
     directory = Path(directory)
+    phone_focused(directory)
     full = passed(directory / "instrumentation.txt", MIN_ANDROID_TESTS)
     preflight = passed(directory / "inspector-preflight.txt", MIN_PREFLIGHT_TESTS)
     for filename in ["instrumentation.txt", "inspector-preflight.txt"]:
@@ -97,6 +98,18 @@ def native_suite(directory):
         assert REQUIRED_NEW_CLASSES <= classes, (filename, "New phone/import tests did not run", REQUIRED_NEW_CLASSES - classes)
     assert (directory / "preflight/reset.txt").read_text().strip() == "Success", "Full-suite project store must be independent of preflight"
     return full, preflight
+
+
+def phone_focused(directory, require_reset=True):
+    directory = Path(directory) / "phone-focused"
+    transcript = directory / "instrumentation.txt"
+    count = passed(transcript, 1)
+    assert count == 1, "The focused phone gate must execute exactly one native test"
+    classes = re.findall(r"^INSTRUMENTATION_STATUS: class=(\S+)\s*$", transcript.read_text(), re.M)
+    assert classes == ["com.blackice.bc1.PhoneWorkspacePolishTest"] * 2, "The focused phone start and result must identify the required class"
+    if require_reset:
+        assert (directory / "reset.txt").read_text().strip() == "Success", "Preflight project store must be independent of the focused phone check"
+    return count
 
 
 def upgrade_result(upgrade, signed_hash):
@@ -208,6 +221,7 @@ def complete():
         "signed_workflow_run": int(os.environ["GITHUB_RUN_ID"]),
         "apk_sha256": sha(APK), "certificate_sha256": CERT,
         "jvm": build, "signed_android_tests": count, "signed_preflight_tests": preflight,
+        "source_phone_focused_tests": 1, "signed_phone_focused_tests": 1,
         "exact_published_apk_installed_and_tested": True,
         "retained_preview_upgrade": True, "upgrade_from": "1.5.10 (54)",
         "visual_review": read("v1.5.11/visual-review.json"),
@@ -226,7 +240,7 @@ Foundation: published v1.5.10 development commit `{BASE}`. Qualified source: `{r
 - [Source build and regression](https://github.com/{repo}/actions/runs/{release['workflow_run']}).
 - [Final signed-package regression and upgrade](https://github.com/{repo}/actions/runs/{result['signed_workflow_run']}).
 - {build['tests']} JVM tests; zero failures/errors/skips; lint {build['lint_errors']} errors and {build['lint_warnings']} warnings.
-- {count} Android tests plus {preflight} preflight tests on the final signed application in an API 35 emulator.
+- One separate focused phone check, {preflight} preflight tests and {count} full-suite Android tests on the final signed application in an API 35 emulator; each phase has its own evidence and a verified app-data reset before the next phase.
 - Actual installed APK bytes were pulled back from the emulator and matched to the published SHA-256.
 - Independent FFmpeg/FFprobe checks validate exported video/audio from the same signed suite.
 - Retained-key v1.5.10 build 54 → v1.5.11 build 55 install-r upgrade passed with a saved project and media; no data clearing during the upgrade test.
@@ -246,4 +260,5 @@ Certificate SHA-256: `{CERT}`
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "matrix": matrix, "native": lambda: print(native_suite(FINAL)), "complete": complete}[sys.argv[1]]()
+    {"prepare": prepare, "matrix": matrix, "phone-focused": lambda: print(phone_focused(FINAL, False)),
+     "native": lambda: print(native_suite(FINAL)), "complete": complete}[sys.argv[1]]()

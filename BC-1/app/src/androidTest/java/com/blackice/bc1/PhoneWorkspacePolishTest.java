@@ -146,6 +146,15 @@ public final class PhoneWorkspacePolishTest {
     }
 
     private void outsideDismissal(ActivityScenario<EditorActivity> scene,int source)throws Exception{
+        try{exerciseOutsideDismissal(scene,source);}
+        catch(AssertionError|Exception failure){
+            try{h.capture("v1511-diagnostic-outside-dismissal-"+(source==InputDevice.SOURCE_MOUSE?"landscape":"portrait"));}
+            catch(Exception captureFailure){failure.addSuppressed(captureFailure);}
+            throw failure;
+        }
+    }
+
+    private void exerciseOutsideDismissal(ActivityScenario<EditorActivity> scene,int source)throws Exception{
         AtomicReference<String> document=new AtomicReference<>();AtomicReference<Object> engine=new AtomicReference<>(),surface=new AtomicReference<>(),texture=new AtomicReference<>(),transport=new AtomicReference<>();
         AtomicReference<View> resolution=new AtomicReference<>();
         int[] counts=new int[4];float[] point=new float[2];long down=SystemClock.uptimeMillis();
@@ -156,7 +165,7 @@ public final class PhoneWorkspacePolishTest {
                 assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
             }
             a.selectClip(0,false);engine.set(a.live);surface.set(a.surface);texture.set(a.liveView);transport.set(a.phoneTransport);
-            a.mobile.openAdd(0);
+            a.mobile.openAdd(a.portraitPhone()?0:1);
         });settled();
         scene.onActivity(a->{
             if(!a.portraitPhone()){
@@ -167,6 +176,15 @@ public final class PhoneWorkspacePolishTest {
             // An actual inside click must still reach the filter and keep Add Media open.
             View filter=WorkspaceV2Test.described(a.inspector,a.portraitPhone()?"Filter Image":"Add Project Media");
             assertNotNull(filter);fullyVisible(filter,rect(a.mobile.sheet));assertTrue(filter.isEnabled());
+            if(!a.portraitPhone()){
+                assertEquals("The native Project Media tap must change the selected category",MediaFilter.Kind.AUDIO,a.mediaKind);
+                ViewGroup tabs=(ViewGroup)filter.getParent();Rect row=rect(tabs);assertEquals(4,tabs.getChildCount());
+                for(int i=0;i<tabs.getChildCount();i++){
+                    TextView category=(TextView)tabs.getChildAt(i);fullyVisible(category,row);completeText(category);
+                    assertEquals("Category tiles share their top edge",row.top,rect(category).top);
+                    assertEquals("Category tiles share their bottom edge",row.bottom,rect(category).bottom);
+                }
+            }
             Rect inside=rect(filter);long start=SystemClock.uptimeMillis();
             dispatch(a,start,MotionEvent.ACTION_DOWN,inside.centerX(),inside.centerY(),source);
             dispatch(a,start,MotionEvent.ACTION_UP,inside.centerX(),inside.centerY(),source);

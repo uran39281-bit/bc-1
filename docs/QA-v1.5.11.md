@@ -63,8 +63,17 @@ qualification.
 ## Complete regression and upgrade
 
 The build runs JVM tests, Android lint, app assembly and instrumentation APK assembly. Both
-the source-package and final signed-package runs execute focused preflight classes followed
-by the full native suite against matching app/test APKs. Failure, ignored tests, assumption
+the source-package and final signed-package runs first execute one separate
+`PhoneWorkspacePolishTest`, then the existing complete preflight and full native suite
+against matching app/test APKs. The initial phone gate must report exactly one passing test
+with matching start/result class records and no skipped, failed or incomplete execution.
+Its instrumentation, logcat and captures are retained under `phone-focused/`, including on
+failure. After success, the app is stopped and its disposable test data is cleared with a
+recorded `Success` result before preflight; preflight retains its own equivalent reset before
+the full suite. Focused or preflight captures cannot satisfy missing full-suite evidence.
+Both the qualifier and publisher require these separate pass/reset records. The focused
+check is reported separately and does not reduce or inflate the preflight/full-suite counts.
+Failure, ignored tests, assumption
 skips, missing classes, missing completion records or mismatched artifact identities fail
 the gate. Preflight repeats are reported separately from the full-suite count.
 

@@ -91,7 +91,9 @@ final class AddDrawer {
         if(a.wideLayout&&a.mediaBrowser!=null&&a.mediaBrowser.getParent()!=into)into.addView(a.note("Drag a shape from Project Media onto a visual timeline row."));
     }
     private void mobile(LinearLayout into){
-        LinearLayout tabs=a.row();HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(tabs);into.addView(scroll);
+        // Icon-above-label tiles share box bounds; aligning the wrapped label's
+        // text baseline would shift its entire 64dp tile below this clipped row.
+        LinearLayout tabs=a.row();tabs.setBaselineAligned(false);HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(tabs);into.addView(scroll);
         int[] categories={3,0,1,4};String[] names={"Shapes","Project Media","Audio","Elements"},icons={"Shapes","Media","Audio","Saved"};
         for(int i=0;i<categories.length;i++){final int index=categories[i];TextView b=a.iconButton(names[i],v->{category=index;a.mediaKind=index==3?MediaFilter.Kind.SHAPES:index==1?MediaFilter.Kind.AUDIO:MediaFilter.Kind.ALL;a.renderInspector();});b.setTextSize(11);b.setCompoundDrawables(null,a.icon(icons[i],category==index?EditorActivity.CYAN:EditorActivity.TEXT),null,null);BlackIceTheme.styleTab(b,category==index);b.setBackground(a.navBackground(category==index));b.setContentDescription("Add "+(index==3?"Shapes":index==4?"Saved":names[i]));tabs.addView(b,new LinearLayout.LayoutParams(a.dp(64),a.dp(64)));}
         LinearLayout body=a.row(),items=a.column();body.addView(items,new LinearLayout.LayoutParams(0,-2,1));LinearLayout rail=a.column();rail.setPadding(a.dp(4),a.dp(8),0,0);
