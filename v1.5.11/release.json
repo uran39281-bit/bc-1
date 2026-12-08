@@ -1,0 +1,667 @@
+{
+  "version": "1.5.11",
+  "version_code": 55,
+  "package": "com.blackice.bc1.preview",
+  "foundation_commit": "70d30faa20deb9d11770ee5a8a40dd7a81df2b6f",
+  "source_commit": "3ead4b5d9c0bb4ecf718e6a9d886266d7587214f",
+  "foundation_app_commit": "1a0ad81da1f0e695bac172592e9a0cd94648d578",
+  "source_workflow_run": 48003456854,
+  "signed_workflow_run": 48004350721,
+  "apk_sha256": "66adb3ed613d0748f5fb45c84bf6bcc81f4c79b735bade7e43fe031ab7a47e20",
+  "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+  "jvm": {
+    "tests": 328,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 132
+  },
+  "signed_android_tests": 149,
+  "signed_preflight_tests": 44,
+  "source_phone_focused_tests": 1,
+  "signed_phone_focused_tests": 1,
+  "exact_published_apk_installed_and_tested": true,
+  "retained_preview_upgrade": true,
+  "upgrade_from": "1.5.10 (54)",
+  "visual_review": {
+    "source_commit": "3ead4b5d9c0bb4ecf718e6a9d886266d7587214f",
+    "result": "PASS",
+    "physical_device_tested": false,
+    "environment": "Android API 35 emulator",
+    "reviewers": [
+      "catalog-import",
+      "phone-workspace"
+    ],
+    "notes": [
+      "Individually inspected all 20 listed native PNGs from the exact fresh full-suite qa directory. No preflight, phone-focused, diagnostic, archived or signed image was substituted.",
+      "Compared catalog surfaces directly with the private approved Effect Catalog mockup, and import choices/Done behavior with the private phone guide section 7. Reference images were not copied or published.",
+      "Catalog scope covers preview-above-centered-name composition, equal cards, green headings, aligned navigation/search, responsive columns, wrapped captions and complete first-row visibility in short and retained Expand timeline layouts. Existing preview assets and their captured animation frames differ from the illustrative mockup.",
+      "All six import observations identify com.blackice.bc1.preview build 55, two staged selections, zero pool items/timeline clips/overlays, accessible source choices, synchronized presentation, a drained toast queue and zero scoped UI Guardian issues. Deliberately scrolled lists may show partial later rows at their viewport boundary.",
+      "The real DocumentsUI evidence is separate from the controlled device-files-selected callback capture. It records two actual system-picker selections, unchanged pool before Done, two private copies after Done, no timeline insertion, retained selection on cancellation, unchanged originals and matching decoded pixels. The actual picker PNG visibly agrees with that evidence and passes the exact presentation-receipt validator.",
+      "Review is scoped to these catalog, import and picker surfaces. Static screenshots do not independently establish animation scheduling, sustained performance or all interactions. The inherited enlarged-font desktop header limitations remain documented outside this scoped visual pass.",
+      "Android emulator evidence only. Physical phones/tablets, Samsung DeX and external input hardware were not tested. This source review is separate from final signed-APK review and does not by itself authorize publication.",
+      "Actual full-suite source images only: source commit 3ead4b5d9c0bb4ecf718e6a9d886266d7587214f, workflow run 48003456854, artifact 16145686164. All 22 assigned PNGs were opened and visually inspected individually; no preflight, canceled-run or signed image was substituted.",
+      "Phone areas were compared with the private approved phone guide; retained workspace areas were checked against the accepted v1.5.10 layout and catalog design. Private reference files are not included in this review artifact.",
+      "All six phone observations and all twelve recorded desktop/matrix observations identify com.blackice.bc1.preview build 55, Guardian issues 0 and no physical-device testing. Pure-black side patches, continuous four-edge outline, complete playback controls, first-card boundaries and active preview geometry agree with the reviewed images.",
+      "Geometry SHA-256: v1511-phone-geometry.json 55e01c509b819a73ce9310c42813a6e65e58a774c3eb5374606886f79b4fba4d; v1510-workspace-desktop-geometry.json 6ef8009195cc808d8417e0dc0f4cfe1f47c7bc7caba0a05cb7699a257f0a976d; v1510-workspace-matrix-geometry.json 2770c4fce69224623822b4317dabc89c1eac2e31c611925d8f5c9c9e47249497.",
+      "The live-window presentation receipt equals the embedded matrix receipt and is bound to the reviewed PNG hash. Independently recomputed all nine actual bitmap landmark counts/spans; both black letterbox patches contain 16/16 matching pixels, and blue spans match final preview bounds within the required 3 px tolerance.",
+      "No transient Toast obstructed the required comparison areas in these 22 current images. Saving, Opening workspace and Workspace reset are ordinary app status labels. The enlarged overlapping icon in some emulator system status bars is outside the app UI and does not obscure the requested controls.",
+      "Known inherited limitation: the desktop fixed-width work-session clock can truncate its final digit at font scale 1.5. This review does not claim that unrelated header issue is corrected; the playback timecodes and affected workspace controls remain complete.",
+      "This is an emulator screenshot and measured-geometry review. Static captures alone do not prove input consumption, lifecycle continuity, engine identity, battery use or physical Samsung DeX/device behavior; those functional assertions belong to the accompanying native test reports. No physical phone, tablet or DeX testing is claimed."
+    ],
+    "screenshots": [
+      {
+        "filename": "v1510-catalog-compact-desktop.png",
+        "sha256": "2393e28b6d026c3a0f4e6a148f11dda7b455edc40d80fe2fdd4348024fbf67c7",
+        "result": "PASS",
+        "notes": "Compact Balanced layout shows both complete first-row cards and captions; the catalog title wraps deliberately while Back/Close and search remain accessible."
+      },
+      {
+        "filename": "v1510-catalog-compact-expanded-timeline.png",
+        "sha256": "f748ede0832ddbb3ea3be43d6b8e264657edad62556618f337ba1812898119be",
+        "result": "PASS",
+        "notes": "The retained Expand timeline case visibly protects both complete first-row cards and captions, with the same reachable catalog controls as compact Balanced."
+      },
+      {
+        "filename": "v1510-catalog-desktop-large-text.png",
+        "sha256": "f802ed6d889c47bd74b25b083828c9884df0fd240edd5fff0be3708a74f94456",
+        "result": "PASS",
+        "notes": "Large desktop text adapts the catalog to one column, keeping full first-row names and catalog controls readable; inherited main-header text limits remain outside this scoped catalog review."
+      },
+      {
+        "filename": "v1510-catalog-desktop.png",
+        "sha256": "11d7ce26d88a776a469d6aa4d5fdea346dd20fa7df4c7dbc6273f200d19ba96d",
+        "result": "PASS",
+        "notes": "Desktop default retains the dark navy/green mockup structure, two equal columns, compact preview-above-name cards and corner mode affordances without an empty mode row."
+      },
+      {
+        "filename": "v1510-catalog-landscape.png",
+        "sha256": "5d0d713e028c58018239d5124704343c4e12f0aefe274af5dacbe8db7e98d27d",
+        "result": "PASS",
+        "notes": "Landscape drawer retains two equal cards; both names and preview-corner mode access are fully visible above the bottom boundary, with intact navigation and search."
+      },
+      {
+        "filename": "v1510-catalog-phone-large-text.png",
+        "sha256": "f875f121296f606053c1d8adaa7dd1715a99c10211129bedcb1b804cec56dc72",
+        "result": "PASS",
+        "notes": "Enlarged phone text remains readable; both first-row captions, green catalog/category titles, Back/Close and aligned search fit without overlap."
+      },
+      {
+        "filename": "v1510-catalog-phone.png",
+        "sha256": "3e8c0821ae9bed392a28585e75868dfdf45eef2a45e58364d6dab7f790aa1093",
+        "result": "PASS",
+        "notes": "Phone portrait shows two equal vertical cards with complete Light and Tone Curve captions, preview-corner mode access, green headings and aligned search/Back/Close within the drawer."
+      },
+      {
+        "filename": "v1510-catalog-search-180.png",
+        "sha256": "dd3a1ef61e099df674a1b1c6df65b8c367c294d33b20d393a5e0e04d40a33a49",
+        "result": "PASS",
+        "notes": "The 180dp search panel retains query a and uses one readable column, with equal card widths, complete visible captions and bounded vertical scrolling."
+      },
+      {
+        "filename": "v1510-catalog-search-250.png",
+        "sha256": "dffbb41504f9331561c7a787e142d76e4b03ec0211068f1b93eb749f37aab2d0",
+        "result": "PASS",
+        "notes": "The 250dp search panel retains query a and two columns; the longer Hue & Selective Color caption wraps fully inside its equal-sized card."
+      },
+      {
+        "filename": "v1510-catalog-search-420.png",
+        "sha256": "9b9a584879e809233f762e77c6b7ab4740263761878cbcfe13fe76288b023201",
+        "result": "PASS",
+        "notes": "The 420dp search panel retains query a and two equal columns; previews scale proportionally and centered captions, gaps and mode affordances remain consistent."
+      },
+      {
+        "filename": "v1510-catalog-search-short-viewport.png",
+        "sha256": "f2d0a31d3fd92853c83eaebb3a358c9b02ceb6e853db478c2fa040bd1a3f5ff9",
+        "result": "PASS",
+        "notes": "The shortened search viewport contains the entire first two-card row, including Light and Tone Curve captions and the mode affordance; preview aspect and panel boundaries remain intact."
+      },
+      {
+        "filename": "v1510-catalog-tablet-large-text.png",
+        "sha256": "2d3f0a23fec7ba56b52e0fb3f5124939a0f264edd402a4de8ab0d8993d27ac0c",
+        "result": "PASS",
+        "notes": "At enlarged tablet font scale the first complete row remains visible; captions are no longer below the viewport and the catalog controls retain clear separation."
+      },
+      {
+        "filename": "v1510-catalog-tablet.png",
+        "sha256": "a9bda50b4dc139d6280c9c2636cc680d43aae9e25a8015f0fe08cda2a8b5fa69",
+        "result": "PASS",
+        "notes": "Tablet portrait preserves two equal cards with centered aspect-preserving previews above complete names; header, search and category align within the bottom drawer."
+      },
+      {
+        "filename": "v1510-workspace-compact-desktop.png",
+        "sha256": "744741c35d165836143c71145b0add46460fd58f84e577f4c27eda9ac5362ef1",
+        "result": "PASS",
+        "notes": "PASS: At 911 dp desktop width/density 240, the complete first catalog row fits the viewport, Effects Back/Add are readable, and the full playback timecode reflows above contained actions. Metadata/Fit/Compare are separate. Desktop empty-track captions remain intentionally."
+      },
+      {
+        "filename": "v1510-workspace-desktop-collapsed.png",
+        "sha256": "c0ce586220c52d148cd0ff790a40cc7a84531a8a9980803502d209218138a2d7",
+        "result": "PASS",
+        "notes": "PASS: Both side panels are collapsed and their restore handles remain visible. Central preview expands while retaining aspect fit; Fit, Compare and full transport remain reachable and separate. No obstructing transient overlay."
+      },
+      {
+        "filename": "v1510-workspace-desktop-default.png",
+        "sha256": "5bf0aa31de836216c723c770056e85378d69e0b47e936d5402af5e324e86f243",
+        "result": "PASS",
+        "notes": "PASS: Default desktop appearance is preserved: 330 px catalog with aligned header/search, equal vertical two-column cards, readable names and clean Effects Back/Add controls. Aspect-fit preview and complete transport remain contained. Desktop empty-track captions intentionally remain because the requested removal is phone-specific."
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font-custom.png",
+        "sha256": "3d78222a3686cc0e6a9a1043c2cb9c19e61e43af2f6bbb7b47d49e1624d22644",
+        "result": "PASS",
+        "notes": "PASS within documented scope: Custom 420 px catalog fills the viewport, with readable card labels and contained Inspector/monitor/transport. The inherited large-font work-session clock truncation remains; playback timecodes are complete."
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font.png",
+        "sha256": "b9543a7ad7322118cabf311bdc4cef8ec30f3ddfd420176f183934c74c4c697e",
+        "result": "PASS",
+        "notes": "PASS within documented scope: At font scale 1.5, catalog names wrap readably and remain equal-height, Effects Back/Add and playback timecodes are complete. The inherited fixed 100 dp desktop work-session clock clips its final digit; this accepted pre-existing header limitation is recorded rather than described as corrected."
+      },
+      {
+        "filename": "v1510-workspace-desktop-live-window-resize.png",
+        "sha256": "9af7154622ba27181f2e0604eba28a1a56b029b5adbe8984e94348e40809afda",
+        "result": "PASS",
+        "notes": "PASS: The actual 1180 x 900 bitmap now shows the final 420 px catalog, right Inspector and header controls at their measured locations. The 369 x 208 preview is centered between visible letterboxes; metadata elides before Fit. All nine recorded bitmap landmarks were independently recomputed and match the exact PNG SHA-256; two consecutive valid frames were obtained in four attempts. The inherited large-font header clock limit remains."
+      },
+      {
+        "filename": "v1510-workspace-desktop-minimum-center.png",
+        "sha256": "d4717dcb633484f2236c8e65e0ae8dfe690947d58b6646ce3f6951cfe9cb7774",
+        "result": "PASS",
+        "notes": "PASS within documented scope: Actual 160 px center and 96 px monitor preserve a 160 x 90 preview. Fit and Compare are separate, metadata elides, and reflowed playback timecodes/actions remain contained. The 285 px body meets the active catalog floor, with both complete first-row cards/names ending at the viewport boundary and no blank lower half. The inherited header work-clock truncation remains."
+      },
+      {
+        "filename": "v1510-workspace-desktop-reset.png",
+        "sha256": "31458228b74694932929366c76dbc46af956fa9ddfdae10068951d17da62af7f",
+        "result": "PASS",
+        "notes": "PASS: Reset returns the default 330 px catalog and original monitor/timeline dimensions while the visible playback surface stays aspect-correct. Catalog content fills the panel and transport is complete. Workspace reset is an ordinary bottom status, not an overlay."
+      },
+      {
+        "filename": "v1510-workspace-desktop-resized.png",
+        "sha256": "7e21b9c1d94d691bac01c1a3d56def97bee3e71818a0710242e21e887a3118ea",
+        "result": "PASS",
+        "notes": "PASS: The wider 510 px catalog fills its real viewport, with equal cards and readable centered names. A partial following row is normal scroll clipping. Inspector, preview and playback controls remain contained with no lower-half blank-space defect."
+      },
+      {
+        "filename": "v1510-workspace-desktop-restored.png",
+        "sha256": "959d9a5e731e8953182ee03eb303e6a52fe9204b04ddb1634409f75364f2f136",
+        "result": "PASS",
+        "notes": "PASS: The custom 486 px catalog and corresponding panel layout return, with readable equal cards and complete Inspector controls. Geometry identifies the visible playback surface, which fits the monitor; the full playback timecode and controls remain visible."
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape-gesture.png",
+        "sha256": "78fca082beb16b1ceb577fffde252a97fc3f97469bad3b39db3b0c1aa64ec0a4",
+        "result": "PASS",
+        "notes": "PASS: After landscape resizing, the side catalog has complete equal first-row cards/names, preview controls and five playback actions remain contained, and the timeline boundary is visible. The taller monitor has a separate 540P badge and fullscreen action. Saving and Opening workspace are ordinary status labels, not obstructing overlays."
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape.png",
+        "sha256": "492545b78e7f9dcabe04e6c2848bef6d30b3fb26696ace5b3582d93b1dbeafcc",
+        "result": "PASS",
+        "notes": "PASS: Landscape side catalog presents complete first-row previews/names. The taller monitor keeps its 540P badge inside the monitor above fullscreen without overlap; all five playback controls fit. The open catalog intentionally covers part of the timeline, with exposed timeline/layer controls still visible."
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait-gesture.png",
+        "sha256": "8957cd3470af048859e89c5a3a01c2993eb5e80d30dfc6a86675e73ad997c47a",
+        "result": "PASS",
+        "notes": "PASS: After the phone gesture fixture, preview aspect/outline, full timecode/fullscreen and five playback actions remain intact; the resized timeline and selected fixture are visible. Header title ellipsis is deliberate and Save/Back are matched. Empty tracks have no Drop media here captions. No obstructing Toast."
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait.png",
+        "sha256": "0d067ccf8b2888d6dd7feff1f99a5c793929ab6c894c32ae5c8a00bf0323b9ce",
+        "result": "PASS",
+        "notes": "PASS: At phone portrait/font scale 1.3, the catalog sheet has aligned header/search, equal previews and complete first-row labels. The preview outline, timecode/fullscreen and five playback actions are visible. Green selection handles are intentional layer-selection UI rather than the light-blue monitor outline."
+      },
+      {
+        "filename": "v1510-workspace-tablet-large-font.png",
+        "sha256": "f5ef279bd834639fb8a6c4f0461e11451fc3232e425e6a6717a0b30bb18bf5ad",
+        "result": "PASS",
+        "notes": "PASS: At 800 x 960 dp and font scale 1.5, the tablet preview retains aspect fit and complete outer outline, timecode and fullscreen. The five playback actions remain separate. The catalog sheet has aligned header/search, full first-row names, equal card bounds and preserved preview ratios. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-device-files-picker.png",
+        "sha256": "47e0e2a3b782a203df8fff4198ef7e5239b0bfbfe393e19b079fc9210da8b5f0",
+        "result": "PASS",
+        "notes": "The actual DocumentsUI screenshot visibly shows 2 selected, two blue selected check indicators and the Select action. Its exact PNG hash/dimensions match the accepted receipt: two stable frames spanning 94ms, with both selected indicators passing the native reference comparison."
+      },
+      {
+        "filename": "v1511-import-desktop-resized.png",
+        "sha256": "e837977c7820aa88df7cd49b0783975bbc3c4551b9406a7b241ab7c060ebb21e",
+        "result": "PASS",
+        "notes": "After desktop resize, the window remains inside the display with both selected-file entries, retained query/Image filter, two checked cards and accessible Clear/Done; no stale selection frame or toast is visible."
+      },
+      {
+        "filename": "v1511-import-desktop.png",
+        "sha256": "8e1bc24f05189cfe45d124d76653a949d6f45c77f5d7d86cd2acf73b10c360c4",
+        "result": "PASS",
+        "notes": "Desktop import window shows both removable selected-file rows, retained query/Image filter, two checked cards, 2 selected and clear Done confirmation while the project media pool and timeline remain empty."
+      },
+      {
+        "filename": "v1511-import-device-files-selected.png",
+        "sha256": "ddbf1a7fa0b387012007a5ee3807f18292dbaec877689739fcb50b2a27ae3db0",
+        "result": "PASS",
+        "notes": "The top-of-window controlled-result capture clearly shows Browse in BLACK ICE, Open Device Files, both selected-file rows and 2 selected/Clear/Done. This image is explicitly an injected-result case, separate from the real DocumentsUI evidence."
+      },
+      {
+        "filename": "v1511-import-phone-landscape.png",
+        "sha256": "cfe7a644a6dd3183e8a165bbe2603b95e0cf38e081fcec857029bb7035e71d7e",
+        "result": "PASS",
+        "notes": "Actual short landscape frame shows both checked cards and complete filenames, 2 selected and reachable Clear/Done; scrolling exposes the selection while the header and footer stay fixed. No toast obscures content."
+      },
+      {
+        "filename": "v1511-import-phone-large-font.png",
+        "sha256": "92ad4631bd2c3af6cdce815ce1489205215e80728be2945663f08838ef0e6672",
+        "result": "PASS",
+        "notes": "The enlarged-font import window uses one column and readable controls with both selection indicators visible; the lower card meets the scroll boundary while the fixed 2 selected/Clear/Done footer stays accessible. No toast is present."
+      },
+      {
+        "filename": "v1511-import-phone-portrait.png",
+        "sha256": "c9fd03fbab2eaec1103aa2c8388ca9f5f09dd04059dbe4bb17e6d0264a28a6d8",
+        "result": "PASS",
+        "notes": "Actual portrait frame shows the V1511 Import query, selected Image filter, two checked equal cards, 2 selected and reachable Clear/Done, without a toast or overlapping footer. Source choices are above the deliberately scrolled viewport."
+      },
+      {
+        "filename": "v1511-patch-notes.png",
+        "sha256": "6d432a71d5b514e10cb881e1bece24a7c8499d960906a5a12a2ea77f24b6738f",
+        "result": "PASS",
+        "notes": "PASS: BLACK ICE v1.5.11/build 55, branding and the phone preview, control and dismissal notes are readable at the small dialog capture size. Upper Close and fixed Continue actions are reachable. The next import section continues below the visible scroll boundary as expected; no obstructing overlay."
+      },
+      {
+        "filename": "v1511-phone-landscape-add-dismissed.png",
+        "sha256": "56f2400aef396ae5c6e93f178f526a6938b76c8a7772adc2b60f3e950e786cb1",
+        "result": "PASS",
+        "notes": "PASS: The final compact landscape capture after native background/foreground interruption and outside dismissal shows the drawer closed, Add restored and the original clip/playhead/preview intact. Resolution badge remains in its reserved tools-row slot; timecode, fullscreen and all five playback actions are complete. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-landscape-filled.png",
+        "sha256": "b54f7eda452656eb2cf03d4c9f0167da1843ff2fc8cf5a5b067c3d762a195880",
+        "result": "PASS",
+        "notes": "PASS: The compact 60 dp-high monitor preserves the centered square project and its aspect-correct fixture, pure black unused areas and continuous inset outline. Timecode and fullscreen are separate. The same 48 dp 540P badge occupies the reserved tools-row slot without overlap; further tools remain in the horizontal scroller. Five playback actions and matching Back/Save are intact. Opening workspace is an ordinary bottom status, not an obstructing overlay."
+      },
+      {
+        "filename": "v1511-phone-portrait-add-dismissed.png",
+        "sha256": "85033089bf352293ff92e04ea2a2d00839ec09a722b6d805aa20510745357a25",
+        "result": "PASS",
+        "notes": "PASS: The Add Media drawer is closed and Add is visible after the exercised outside gesture. Preview, clip, playhead and all five playback controls remain intact and contained. Back/Save and the complete preview outline are visible. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-portrait-empty.png",
+        "sha256": "7c21236f8313af64024497e024f07d7a8837a8d2c1f0fc2c5d593491216c3c0d",
+        "result": "PASS",
+        "notes": "PASS: Compared with the private phone guide. Unused preview area is black; the inset light-blue rounded outline is visible on all four sides. Back and Save match, title spacing is clear, and the five playback actions have appropriate empty-project disabled states. Empty tracks have no Drop media here caption; the intentional monitor add-media prompt remains. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-portrait-filled.png",
+        "sha256": "f72cb9c1794552c6c5b050d3aa6460db514a81bf00389b7aa68d5ce407f512b6",
+        "result": "PASS",
+        "notes": "PASS: Centered aspect-correct fixture with black unused preview areas and continuous light-blue outline. Back/Save spacing, full timecode/fullscreen, and Undo/Redo/Backward/Play/Forward order are clear. Enabled and disabled states are distinguishable; clip content remains visible. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-portrait-large-font.png",
+        "sha256": "a8c3fa39f891e099163db06d5cff72cdb29501fe213fa6dd0a250e418d7cde31",
+        "result": "PASS",
+        "notes": "PASS: At 360 dp width and font scale 1.5 the header reflows into two rows, with matching Back/Save dimensions and a deliberate ellipsis in the project title. Export, Save, full playback timecode and fullscreen remain readable. Black letterboxing, all four outline edges and the five 48 dp actions remain visible. No obstructing Toast."
+      }
+    ],
+    "source_workflow_run": 48003456854,
+    "qa_artifact_id": 16145686164,
+    "apk_sha256": "1498eb09f690afe179b1d683bb8ef601ee5b056019fd7fa4d29d18dbdbf4219e"
+  },
+  "visual_manifest_sha256": "f87226911f2f75f1e816102358ed164f2e4922a228154c030fafafe6cd06b8eb",
+  "required_visual_captures": 42,
+  "qualification": "automated-qualified Preview; physical-device validation pending",
+  "physical_device_tested": false,
+  "visual_review_evidence": {
+    "screenshots_directory": "source-screenshots",
+    "review_file": "source-visual-review.json",
+    "review_sha256": "a60b7120d9483cb024d648dbb5685b4abb44fdd305562d8d43029f08fbb754c5",
+    "source_commit": "3ead4b5d9c0bb4ecf718e6a9d886266d7587214f",
+    "source_workflow_run": 48003456854,
+    "qa_artifact_id": 16145686164,
+    "geometry_reports": [
+      {
+        "filename": "v1510-workspace-desktop-geometry.json",
+        "sha256": "6ef8009195cc808d8417e0dc0f4cfe1f47c7bc7caba0a05cb7699a257f0a976d"
+      },
+      {
+        "filename": "v1510-workspace-matrix-geometry.json",
+        "sha256": "2770c4fce69224623822b4317dabc89c1eac2e31c611925d8f5c9c9e47249497"
+      },
+      {
+        "filename": "v1511-phone-geometry.json",
+        "sha256": "55e01c509b819a73ce9310c42813a6e65e58a774c3eb5374606886f79b4fba4d"
+      },
+      {
+        "filename": "v1511-import-geometry.json",
+        "sha256": "a86c10e984a002b425b5d8d6a364aa68e002ff7bd6054254d168c4bf981133e7"
+      }
+    ],
+    "system_picker_report": {
+      "filename": "v1511-device-files-evidence.json",
+      "sha256": "f93b6445272980f3fb5015fff5b576a630272cf3b28c36317739e6b1a6fb47c1"
+    }
+  },
+  "signed_visual_review": {
+    "source_commit": "3ead4b5d9c0bb4ecf718e6a9d886266d7587214f",
+    "result": "PASS",
+    "physical_device_tested": false,
+    "environment": "Android API 35 emulator",
+    "reviewers": [
+      "catalog-import",
+      "phone-workspace"
+    ],
+    "notes": [
+      "Individually viewed every one of these 20 actual final signed full-suite PNGs from artifact 16145956830. Hashes were computed directly from that signed qa directory; no source, preflight, phone-focused, archived, cancelled-run or diagnostic images were substituted.",
+      "Compared signed catalog composition with the private approved Effect Catalog mockup and import choices/Done with private guide section 7. References remain private and were not copied into publication output.",
+      "All 13 signed catalog states preserve vertical previews above centered names, consistent equal cards, green headings and aligned navigation/search. Narrow and enlarged-font states reflow; compact Balanced, retained Expand timeline and short search viewports show complete first rows.",
+      "All six signed import geometry observations identify Preview build 55, two staged files, empty pool/timeline/overlays before confirmation, zero scoped Guardian issues, accessible source choices, synchronized presentation and a drained toast queue. Scrolled lists intentionally permit partial later items while the confirmation footer remains fixed.",
+      "Actual signed DocumentsUI evidence separately records two system selections, cancellation retaining the draft, pool growth from zero to two only after Done, zero timeline clips before/after, unchanged original bytes and matching decoded private copies. The visible picker state agrees with the strict exact-PNG presentation receipt. The device-files-selected import capture remains explicitly labeled as the controlled callback case.",
+      "The scope is catalog, import and system-picker presentation; static images do not independently establish animation scheduling, every interaction, battery use or sustained performance. Existing enlarged-font desktop main-header limitations remain outside this scoped visual pass.",
+      "Android emulator evidence only; no physical phone/tablet, Samsung DeX or external input hardware test is claimed. This signed review is recorded separately from the source review and is one part of the complete release gate.",
+      "Actual final signed full-suite images only: qualification workflow 48004350721, head 450e30bdecae6c4254368447064dad0b0923ef73, source commit 3ead4b5d9c0bb4ecf718e6a9d886266d7587214f, artifact 16145956830. All 22 assigned images were opened and inspected independently from the source review. Every hash was computed from this signed artifact; no source, preflight or canceled-run PNG was substituted.",
+      "Phone controls, spacing, black unused preview space and outer light-blue border were compared with the private phone guide. Retained workspace areas were checked against the accepted v1.5.10 catalog/workspace design. Private references are not included in this artifact.",
+      "All six phone observations and all twelve recorded desktop/matrix observations identify com.blackice.bc1.preview build 55 and Guardian issues 0. The six signed phone bitmaps independently reproduce the twelve geometry-selected pure-black patches with zero nonblack pixels. Recorded outline thickness is [2,2,2,2] in each phone capture and agrees with the visible continuous outline.",
+      "Geometry SHA-256: v1511-phone-geometry.json 55e01c509b819a73ce9310c42813a6e65e58a774c3eb5374606886f79b4fba4d; v1510-workspace-desktop-geometry.json 6ef8009195cc808d8417e0dc0f4cfe1f47c7bc7caba0a05cb7699a257f0a976d; v1510-workspace-matrix-geometry.json 6610f5dbea4a65371030572b1a1fcc781b2de1f70a95ba59652955e798edb2f7. The phone and desktop geometry hashes happen to match source because those measured fixtures are deterministic; they were read and verified from this signed artifact.",
+      "The signed standalone live-window presentation receipt equals its matrix receipt and binds the exact reviewed PNG SHA-256 c18d74867c6d897e735bc80bf4717919b4ace821d689ea333376d87524e0a1a2. Independently recomputed all nine actual pixel landmarks. Blue spans are [424,791] and [150,356], within 3 px of measured preview bounds; both letterbox patches match 16/16 pixels. Two consecutive accepted frames in two attempts; final bounds and all recorded controls agree with the visible signed image.",
+      "No transient Toast obscured the required controls or comparison areas in these 22 signed images. Saved, Saving, Opening workspace and Workspace reset are ordinary app status labels. An enlarged icon in some emulator status bars is outside the app UI and does not obstruct the reviewed app controls.",
+      "Known inherited limitation: the desktop fixed 100 dp work-session clock can clip its final digit at font scale 1.5. This review records that accepted pre-existing issue without claiming an unrelated header redesign. Playback timecodes and the requested phone/workspace controls remain complete.",
+      "This is a scoped visual and measured-geometry review of emulator captures. Static screenshots do not independently prove lifecycle/input consumption, project history, engine identity, battery performance or physical device behavior; the accompanying native suite supplies functional evidence. No physical Samsung phone, tablet, DeX or external hardware testing is claimed."
+    ],
+    "screenshots": [
+      {
+        "filename": "v1510-catalog-compact-desktop.png",
+        "sha256": "f7742e2f8c4719932f832e3d436e3e1ffa5c10292b0fa08c2c1151bdce66765c",
+        "result": "PASS",
+        "notes": "Signed compact Balanced capture shows both complete first-row cards and names; the deliberately wrapped title and navigation/search controls remain within their bounds."
+      },
+      {
+        "filename": "v1510-catalog-compact-expanded-timeline.png",
+        "sha256": "a61c858fecfb1f84797da9ca57ed12fde19b8f6d1717964e1a23d20282aa57db",
+        "result": "PASS",
+        "notes": "Signed retained Expand timeline capture visibly reserves room for the complete first two cards and captions without losing navigation or search access."
+      },
+      {
+        "filename": "v1510-catalog-desktop-large-text.png",
+        "sha256": "444549daa4f3792fb79a1cd321bf7e4b1148da486526194cdef5efaa83660bb3",
+        "result": "PASS",
+        "notes": "Signed large-font desktop capture adapts the catalog to one column; first-row labels and catalog controls remain readable. Inherited desktop main-header limits are outside this scoped pass."
+      },
+      {
+        "filename": "v1510-catalog-desktop.png",
+        "sha256": "32d2d2fb3426e55a19de5537c26762221ef04ecd615f1aa450b24ed313335b88",
+        "result": "PASS",
+        "notes": "Signed default desktop capture follows the approved navy/green vertical-card design with two equal columns, centered names, compact corner mode badges and consistent gaps."
+      },
+      {
+        "filename": "v1510-catalog-landscape.png",
+        "sha256": "851c8645f8066e059261a8545ce1f6002215026c3d103b4fa01f40f8317653f2",
+        "result": "PASS",
+        "notes": "Signed landscape capture keeps the complete two-card first row inside the catalog boundary; preview proportions, centered names and header/search alignment are retained."
+      },
+      {
+        "filename": "v1510-catalog-phone-large-text.png",
+        "sha256": "d8f9038bc2b6ebb0a3d370c700fc4d3f9f96b430597782de26707b6b1bb7527e",
+        "result": "PASS",
+        "notes": "Signed enlarged-font phone capture keeps both first-row labels and mode access fully visible, with readable title/category/search and separated header actions."
+      },
+      {
+        "filename": "v1510-catalog-phone.png",
+        "sha256": "de45e60e0292355fdb0e24a6ca2f56c33cd4a3fde42609cd94089e11c16aacba",
+        "result": "PASS",
+        "notes": "Signed portrait capture has two equal preview-above-name cards with complete Light/Tone Curve captions, green headings, aligned search and accessible Back/Close."
+      },
+      {
+        "filename": "v1510-catalog-search-180.png",
+        "sha256": "f16f8f4ec7b32f127b324633c0855a22db9e1ca05ca471267bff5908841cbc43",
+        "result": "PASS",
+        "notes": "Signed 180dp panel retains query a and one-column cards with readable centered names, proportional previews and bounded scroll content."
+      },
+      {
+        "filename": "v1510-catalog-search-250.png",
+        "sha256": "76101953af2347d9501a0076cd125f1750449b11773bd9f09eec8dcbe14f618f",
+        "result": "PASS",
+        "notes": "Signed 250dp panel retains query a and two equal columns; Hue & Selective Color wraps onto two readable lines inside its card."
+      },
+      {
+        "filename": "v1510-catalog-search-420.png",
+        "sha256": "ae5d43472d970777232e2b106edec67740e93faf25f8b57c244a576a69c3c26e",
+        "result": "PASS",
+        "notes": "Signed 420dp panel retains query a, two equal columns, proportional previews, consistent spacing and accessible preview-corner modes."
+      },
+      {
+        "filename": "v1510-catalog-search-short-viewport.png",
+        "sha256": "ad5cf2fd371d7c64b5eaa65fd1b91a02e0167ad69b97adaa446c97a1f7c10d91",
+        "result": "PASS",
+        "notes": "Signed short search viewport shows both first-row names and complete card boundaries, with the mode badge visible and the central fixture preserving its aspect ratio."
+      },
+      {
+        "filename": "v1510-catalog-tablet-large-text.png",
+        "sha256": "022824a478368b1bd0126b5a4baaa00a6ab351b3377d213681c7a72e2c0fc1a8",
+        "result": "PASS",
+        "notes": "Signed enlarged-font tablet capture retains complete first-row captions and mode access above the viewport edge; the earlier below-viewport caption defect is absent."
+      },
+      {
+        "filename": "v1510-catalog-tablet.png",
+        "sha256": "797d55b922d69bb62175f7e9e14f5185cd0102b2b0f85428630aaede56e55e06",
+        "result": "PASS",
+        "notes": "Signed tablet capture presents two equally sized cards with centered undistorted previews and complete captions below the aligned green category/header."
+      },
+      {
+        "filename": "v1510-workspace-compact-desktop.png",
+        "sha256": "b9cefd579ef3043165a0f2c8958fa836e99b53818c41d995d1cfcb8574da9539",
+        "result": "PASS",
+        "notes": "PASS: Signed compact desktop at density 240 has complete first-row labels/cards, aligned Effects Back/Add, separate Fit/Compare and full timecode above the contained playback/fullscreen actions. The timeline is short and scrollable; desktop empty-track captions intentionally remain. No obstructing Toast."
+      },
+      {
+        "filename": "v1510-workspace-desktop-collapsed.png",
+        "sha256": "a4b774ed1a5f19d2a8214f206d5c15a792c5922036744eb22e252f94ada5b93e",
+        "result": "PASS",
+        "notes": "PASS: Both signed side panels are collapsed with restore grips visible. The central preview expands and remains aspect-correct between side letterboxes. Fit/Compare and the full transport are separate and accessible. Saving is a normal header status, not an overlay."
+      },
+      {
+        "filename": "v1510-workspace-desktop-default.png",
+        "sha256": "437e56be4f7374921ffa953727a363ca8a5f7940964c5832068e21ecdacce78d",
+        "result": "PASS",
+        "notes": "PASS: Signed default desktop retains the 330 px catalog, aligned header/search, equal two-column vertical cards and readable names. Effects Back/Add are aligned; aspect-fit preview, Fit/Compare and complete transport remain contained. Desktop empty-track captions are intentionally preserved."
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font-custom.png",
+        "sha256": "ba5f891b0e4a9515f33604dcc691c1c4f418ce3f87cb3ffc73166f9b0cf01633",
+        "result": "PASS",
+        "notes": "PASS within documented scope: The signed 420 px custom catalog fills the viewport, with equal readable cards and contained Inspector/monitor/transport. The playback timecode is complete. The inherited font-1.5 work-session clock truncation remains."
+      },
+      {
+        "filename": "v1510-workspace-desktop-large-font.png",
+        "sha256": "8bc3217aa7b952ed0875ad98928205d5a1816c5982cf6356dabeb146c310f97b",
+        "result": "PASS",
+        "notes": "PASS within documented scope: At font scale 1.5, card names wrap readably, Effects Back/Add are complete and the full playback timecode remains visible. The inherited fixed-width desktop work-session clock still clips its final digit; this pre-existing limitation is explicitly retained."
+      },
+      {
+        "filename": "v1510-workspace-desktop-live-window-resize.png",
+        "sha256": "c18d74867c6d897e735bc80bf4717919b4ace821d689ea333376d87524e0a1a2",
+        "result": "PASS",
+        "notes": "PASS: This exact signed 1180 x 900 bitmap displays the final 420 px catalog, right Inspector and header controls at their measured positions. The 369 x 208 preview has visible upper/lower letterboxes, metadata elides before Fit, and transport reflows completely. All nine bitmap landmarks were independently recomputed against the exact receipt/hash; two valid frames were obtained in two attempts. The known desktop work-clock limitation remains."
+      },
+      {
+        "filename": "v1510-workspace-desktop-minimum-center.png",
+        "sha256": "a4af81572e440f6a63f7063eccf65c6f8f0a1c855e96807478e8aec7015aa75c",
+        "result": "PASS",
+        "notes": "PASS within documented scope: The signed 160 px center retains a 96 px monitor and 160 x 90 aspect-fit preview. Fit/Compare do not overlap; metadata elides before Fit. The full timecode and all six transport/fullscreen actions reflow within their bounds. The 285 px catalog/body floor preserves complete equal first-row cards and names, including the Tone Curve three-dot mode badge. No blank lower half; inherited work-clock truncation remains."
+      },
+      {
+        "filename": "v1510-workspace-desktop-reset.png",
+        "sha256": "e2fa72f717ce42ce7220f1f1156b6751ddf4ee3a5185cb5fdf54b23f717cc5b0",
+        "result": "PASS",
+        "notes": "PASS: Signed Reset returns the original 330 px catalog and default monitor/timeline geometry while retaining the correctly fitted playback surface. Cards and Effects controls remain complete. Workspace reset is a bottom status label rather than an obstructing Toast."
+      },
+      {
+        "filename": "v1510-workspace-desktop-resized.png",
+        "sha256": "44fe25e19a9a6bff39fc59b9fc9946584b16aebf66d0492e7db40c52bc2cf8a8",
+        "result": "PASS",
+        "notes": "PASS: Signed 510 px catalog fills its available height with equal previews/cards and complete first two rows. The next row is partially visible at the scroll boundary as expected. Inspector, monitor and transport remain within their resized bounds; no blank lower-half defect."
+      },
+      {
+        "filename": "v1510-workspace-desktop-restored.png",
+        "sha256": "3612ade6aaec5191aca5849b746c7d7ad9ddcf7ee8eff988561154d09eccda6b",
+        "result": "PASS",
+        "notes": "PASS: The signed 486 px custom catalog and Inspector restore correctly. The recorded visible playback surface fits the monitor, and the 00:00.41 / 00:04.00 timecode is complete with all transport actions. First rows remain readable and catalog content fills its viewport."
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape-gesture.png",
+        "sha256": "18484ae91f9d4726d065a40bac3e536ec8ccd5c0f23bb6b1973bc886ba8b0c59",
+        "result": "PASS",
+        "notes": "PASS: Signed landscape gesture result shows the boundary and exposed timeline/layer controls alongside a complete equal catalog first row. Preview, separate 540P/fullscreen, five playback actions and header remain intact. Saving and Opening workspace are ordinary status text, not obstructing overlays."
+      },
+      {
+        "filename": "v1510-workspace-phone-landscape.png",
+        "sha256": "826956c1ccb5d6be5701ba316c93e73727def76dc474b27251d98d7dd702e514",
+        "result": "PASS",
+        "notes": "PASS: Signed landscape has a complete first catalog row and readable mode badge/names. The taller monitor keeps 540P inside the monitor above fullscreen without overlap; all five playback actions fit. Catalog coverage of part of the timeline is intentional while exposed timeline/layer controls remain visible."
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait-gesture.png",
+        "sha256": "8364a63ce070b4a2a9a01a6bb25007cfcb9e94d13717353f2985c0a7113fae97",
+        "result": "PASS",
+        "notes": "PASS: The actual signed gesture result keeps the resized timeline, original fixture and full playback controls visible. Preview aspect/outline and timecode/fullscreen are complete; Back/Save match and title ellipsis is intentional. Empty tracks remain clean. No obstructing Toast."
+      },
+      {
+        "filename": "v1510-workspace-phone-portrait.png",
+        "sha256": "2b480b6457a81a18eb515d5153c831d6927535db4cd96b6183e04d6c00856dd1",
+        "result": "PASS",
+        "notes": "PASS: The signed portrait/font-1.3 catalog sheet shows complete equal first-row cards and labels with aligned header/search. Outer preview outline, timecode/fullscreen and five playback controls remain visible. Green selection lines/handles are intentional layer-selection overlays, not defects in the light-blue monitor outline."
+      },
+      {
+        "filename": "v1510-workspace-tablet-large-font.png",
+        "sha256": "93de8c7669e3acf48e937e0dc4a7606990b0c57a3b86fc09a9a486253b92b7c4",
+        "result": "PASS",
+        "notes": "PASS: At 800 x 960 dp/font-1.5, the signed tablet frame retains aspect-fit content, complete preview outline/timecode/fullscreen and five separate playback actions. Catalog header/search align; the equal first-row cards retain their preview ratios and complete centered names. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-device-files-picker.png",
+        "sha256": "e2abcf3118cd7e42165ef7abfc99941dd912041303d4f27276e2e4aad5b44127",
+        "result": "PASS",
+        "notes": "The fresh signed full-suite DocumentsUI bitmap visibly reads 2 selected and shows both blue selected-check indicators plus Select. Its exact PNG hash and 824x1784 dimensions match the receipt; two accepted stable frames span 96ms and both native indicator-reference comparisons pass."
+      },
+      {
+        "filename": "v1511-import-desktop-resized.png",
+        "sha256": "a21880bbe2f90533a2b68b875c38b9e3639ce78a1f6a8eb408479a9f531393fe",
+        "result": "PASS",
+        "notes": "Signed resized desktop frame keeps the import window within the display and retains the two-file selection, query/filter and accessible Clear/Done without a stale frame or toast."
+      },
+      {
+        "filename": "v1511-import-desktop.png",
+        "sha256": "c2a6ebd5660cd71423589a5b7fdd29bca5adc1d10e2247667140868ad1afe9c5",
+        "result": "PASS",
+        "notes": "Signed desktop frame contains both removable selected-file rows, query and Image filter, both checked thumbnails and a visible Done confirmation; the underlying media pool and timeline are still empty."
+      },
+      {
+        "filename": "v1511-import-device-files-selected.png",
+        "sha256": "7c59f1028291f1d7ed00ad1096e982f21a4545b5ffb70817454f70a4c09db25f",
+        "result": "PASS",
+        "notes": "Signed controlled-result frame shows both labeled entry points, Browse in BLACK ICE and Open Device Files, two removable selected-file rows and the 2 selected/Clear/Done footer. This is explicitly the injected-result fixture, separate from the actual system picker."
+      },
+      {
+        "filename": "v1511-import-phone-landscape.png",
+        "sha256": "b3a02dbeaf2e4ef1b374e00e80e35a6b34bcae344c4c3d9e0b162ec6d846b5ac",
+        "result": "PASS",
+        "notes": "Signed landscape frame shows both checked images and full filenames above the pinned 2 selected/Clear/Done footer; title and Close remain accessible in the short window, with no toast."
+      },
+      {
+        "filename": "v1511-import-phone-large-font.png",
+        "sha256": "f5652a8704e60f9f90e4980762d92abb3d5497423aa23056854adb7914500a78",
+        "result": "PASS",
+        "notes": "Signed 1.5x-font frame uses one column with readable import controls and both selected checkmarks. The scroll edge can partly clip a later item while the fixed selection count/Clear/Done remain fully accessible."
+      },
+      {
+        "filename": "v1511-import-phone-portrait.png",
+        "sha256": "35e964fd29497d582d58530c368a81893072f2fd0136ef80fd4ec7e7c0ed6bb1",
+        "result": "PASS",
+        "notes": "Signed portrait frame visibly shows query V1511 Import, selected Image filter, both checked media cards, 2 selected and reachable Clear/Done; no toast obscures the selection. Source choices are above the deliberate scroll position."
+      },
+      {
+        "filename": "v1511-patch-notes.png",
+        "sha256": "7388ee4765fca60b2bed822bcc59ab581b4cac6486f6fd3ce588c365266e042a",
+        "result": "PASS",
+        "notes": "PASS: The actual signed startup dialog identifies version 1.5.11/build 55 and presents readable phone preview, clearer controls and dismissal notes. Close and the fixed Continue button are visible. Import text continues below the expected scroll boundary. No obstructing transient overlay."
+      },
+      {
+        "filename": "v1511-phone-landscape-add-dismissed.png",
+        "sha256": "7570a31c515db98b010422eafcd82d758f3ce31f65760d50631f0eeb68c61d9f",
+        "result": "PASS",
+        "notes": "PASS: After the signed native background/foreground interruption and outside-dismissal fixture, Add is visible, the drawer is closed, and the same clip/playhead/preview remain. Short-monitor resolution reflow, full timecode/fullscreen, header spacing and all five playback actions are intact. No obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-landscape-filled.png",
+        "sha256": "236dbfc97e87ebe74899783596f2e0f13e01e985d121ca3bfad0a4379f9692ab",
+        "result": "PASS",
+        "notes": "PASS: The signed short landscape monitor centers the square project and aspect-correct blue fixture with black unused regions. The full rounded outline, timecode and fullscreen are separate. The 48 dp 540P badge is fully visible in the reserved existing tools-row slot, and all five playback controls fit. Remaining tools continue in their horizontal scroller. Saved and Opening workspace are ordinary status labels."
+      },
+      {
+        "filename": "v1511-phone-portrait-add-dismissed.png",
+        "sha256": "069c4c4820d230946532d824e47d3d102325b5ef82409b1f556361910c5f0992",
+        "result": "PASS",
+        "notes": "PASS: The signed outside-dismissal result shows the drawer closed and Add restored without changing the visible fixture, clip or playhead. Header spacing, full preview outline, timecode/fullscreen and five playback actions are intact. No obstructing transient overlay."
+      },
+      {
+        "filename": "v1511-phone-portrait-empty.png",
+        "sha256": "11e35dfd6dead3c027a2106a2334c775e20ee5a755def077d6e9682a0f5fdb83",
+        "result": "PASS",
+        "notes": "PASS: The signed empty-project frame has a pure black preview, continuous light-blue rounded outline on all four sides, matched Back/Save and a clear project-title gap. Five playback actions are visibly disabled. Empty tracks have no Drop media here caption; the monitor add-media prompt is intentional. No Toast or other transient overlay obstructs controls."
+      },
+      {
+        "filename": "v1511-phone-portrait-filled.png",
+        "sha256": "a166f6ffebdebe13b1e714a53af3c630bf1c8aa634fb1acac5d411df154cea33",
+        "result": "PASS",
+        "notes": "PASS: Actual signed fixture is centered with its original aspect ratio inside the black project/preview space. Outline, complete timecode/fullscreen and matched Back/Save remain visible. Undo is enabled, Redo dimmed, and Back/Play/Next are enabled at the one-second playhead. The five-action order and clip are intact; no obstructing Toast."
+      },
+      {
+        "filename": "v1511-phone-portrait-large-font.png",
+        "sha256": "3c389384773af78467ac2258c5338532e0b3041f515667ef2752419ff772807d",
+        "result": "PASS",
+        "notes": "PASS: The signed 360 dp/font-1.5 frame reflows the header into two rows. Back and Save remain equal, title ellipsis is intentional, and Export/work clock/Settings stay distinct. Black preview margins, four outline edges, full playback timecode/fullscreen and five large touch targets are visible. No obstructing Toast."
+      }
+    ],
+    "qualified_signed_run": 48004350721,
+    "qualification_head_sha": "450e30bdecae6c4254368447064dad0b0923ef73",
+    "signed_qa_artifact_id": 16145956830,
+    "apk_sha256": "66adb3ed613d0748f5fb45c84bf6bcc81f4c79b735bade7e43fe031ab7a47e20"
+  },
+  "signed_visual_review_evidence": {
+    "screenshots_directory": "screenshots",
+    "review_file": "signed-visual-review.json",
+    "review_sha256": "3373630061193eff029936f8e07c7dff909ea9e5a3e3ca85bb7c142167f2d331",
+    "source_commit": "3ead4b5d9c0bb4ecf718e6a9d886266d7587214f",
+    "qualified_signed_run": 48004350721,
+    "qualification_head_sha": "450e30bdecae6c4254368447064dad0b0923ef73",
+    "signed_qa_artifact_id": 16145956830,
+    "apk_sha256": "66adb3ed613d0748f5fb45c84bf6bcc81f4c79b735bade7e43fe031ab7a47e20",
+    "geometry_reports": [
+      {
+        "filename": "v1510-workspace-desktop-geometry.json",
+        "sha256": "6ef8009195cc808d8417e0dc0f4cfe1f47c7bc7caba0a05cb7699a257f0a976d"
+      },
+      {
+        "filename": "v1510-workspace-matrix-geometry.json",
+        "sha256": "6610f5dbea4a65371030572b1a1fcc781b2de1f70a95ba59652955e798edb2f7"
+      },
+      {
+        "filename": "v1511-phone-geometry.json",
+        "sha256": "55e01c509b819a73ce9310c42813a6e65e58a774c3eb5374606886f79b4fba4d"
+      },
+      {
+        "filename": "v1511-import-geometry.json",
+        "sha256": "a86c10e984a002b425b5d8d6a364aa68e002ff7bd6054254d168c4bf981133e7"
+      }
+    ],
+    "system_picker_report": {
+      "filename": "v1511-device-files-evidence.json",
+      "sha256": "e0863ad2651af9c5206ce79e2d621b206c3b9fce0bd4479e5ad3205e09fb2d24"
+    }
+  },
+  "signed_qualification_head_sha": "450e30bdecae6c4254368447064dad0b0923ef73",
+  "signed_qa_artifact_id": 16145956830,
+  "signed_qualification_report_sha256": "33b6a1788e55055c43ffe163609e6ec111c388dcac0ad2c50e4fa89153e696c0",
+  "publication_workflow_run": 48013289391,
+  "publication_head_sha": "515c6e6e339e0fc8fc5f3122a9cf931fcf753d64"
+}
