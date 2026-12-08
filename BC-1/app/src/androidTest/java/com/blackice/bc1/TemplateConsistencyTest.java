@@ -175,13 +175,30 @@ public final class TemplateConsistencyTest {
                     }).setNegativeButton("Close",null).create();
                 shown.set(dialog);
                 dialog.show();
-                // Set selection in this same main-thread turn, before any pre-draw styling.
-                ListView list=dialog.getListView();assertNotNull(list);
-                assertTrue("Native list enters keyboard focus before its initial frame",list.requestFocusFromTouch());
-                list.setSelection(0);
+            });
+            h.inst.waitForIdleSync();
+            awaitPresentedFrame(scene,a->shown.get().getWindow().getDecorView());
+            scene.onActivity(a->{
+                ListView list=shown.get().getListView();assertNotNull(list);
+                assertTrue("Native list window is focused and laid out",list.hasWindowFocus()&&list.isLaidOut());
+                assertTrue("Native list acquires keyboard focus after window initialization",list.requestFocusFromTouch());
+            });
+            h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_MOVE_HOME);
+            h.inst.waitForIdleSync();
+            awaitPresentedFrame(scene,a->shown.get().getWindow().getDecorView());
+            scene.onActivity(a->{
+                ListView list=shown.get().getListView();
+                assertTrue("Keyboard focus belongs to the native list",list.isFocused());
+                assertFalse("Native keyboard selection is outside touch mode",list.isInTouchMode());
+                assertEquals("Home selects the first native row",0,list.getSelectedItemPosition());
+                assertTrue(list.getChildAt(0) instanceof TextView);
+                TextView row=(TextView)list.getChildAt(0);assertTrue(row.isSelected());
+                // Reproduce creation-time styling of an already-selected native row once.
+                // Its existing background must then follow selection without restyling.
+                BlackIceTheme.styleControl(row,true);
             });
             for(int selected:new int[]{0,1,0}){
-                if(rows[0]!=null)scene.onActivity(a->shown.get().getListView().setSelection(selected));
+                if(rows[0]!=null)h.inst.sendKeyDownUpSync(selected==1?android.view.KeyEvent.KEYCODE_DPAD_DOWN:android.view.KeyEvent.KEYCODE_DPAD_UP);
                 h.inst.waitForIdleSync();h.inst.getUiAutomation().waitForIdle(250,5000);
                 awaitPresentedFrame(scene,a->shown.get().getWindow().getDecorView());
                 int[][] samples=new int[2][3];
