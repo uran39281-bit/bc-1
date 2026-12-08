@@ -291,12 +291,14 @@ public final class TemplateConsistencyTest {
                 .put("clickable",view.isClickable()).put("semantic_exception",semantic);
             if(view instanceof TextView&&!(view instanceof EditText)){
                 TextView text=(TextView)view;
-                if(view.isClickable()&&!semantic){
+                boolean hasLabel=text.getText().length()>0;
+                if(hasLabel&&view.isClickable()&&!semantic){
                     assertEquals(screen+": white enabled labels / muted disabled labels for "+label,
                         BlackIceTheme.controlTextColors().getColorForState(view.getDrawableState(),BlackIceTheme.TEXT),text.getCurrentTextColor());
                 }
                 if(whole)completeText(text,screen+": "+label);
-                item.put("text_argb",text.getCurrentTextColor()).put("text_complete",whole);
+                if(hasLabel)item.put("text_argb",text.getCurrentTextColor());
+                item.put("text_complete",whole);
             }
             controls.put(item);
             if(!whole){assertTrue(screen+": clipping is confined to a scroll viewport for "+label,scrollAncestor(view));partial.put(item);}

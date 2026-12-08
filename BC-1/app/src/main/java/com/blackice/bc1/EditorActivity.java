@@ -828,7 +828,7 @@ public final class EditorActivity extends Activity {
         if(project.music!=null)inspector.addView(note("Music: "+project.music.name+" (always below the timeline layers)"));
         inspector.addView(note("Use the up/down controls to reorder without changing timing. Long-press a timeline header for layer options."));
     }
-    TextView rowToggle(String icon,String description,boolean on,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,on?CYAN:TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setSelected(on);b.setBackground(buttonBackground(on));b.setMinWidth(dp(44));return b;}
+    TextView rowToggle(String icon,String description,boolean on,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setPadding(dp(11),0,dp(11),0);BlackIceTheme.styleControl(b,on);b.setMinWidth(dp(44));return b;}
     void rowFlag(int[] r,String flag){
         if(!editable())return;
         edit(flag.equals("solo")?"Solo changed (preview only)":flag.equals("lock")?"Layer lock changed":"Layer visibility changed",()->{
