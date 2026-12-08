@@ -55,8 +55,16 @@ public class TimelineInteractionTest {
                     float scale=timeline(a).timelineScale();touch(scroll,vx(a,3000),y,vx(a,3000)+scale/2,y,false);assertEquals("Selected picture extends by half a second",3500,project(a).clips.get(0).durationMs());assertEquals(1,((java.util.Deque<?>)get(a,"undo")).size());
                     if(wide)described(root,"Undo").performClick();else a.undo(false);assertEquals(3000,project(a).clips.get(0).durationMs());if(wide)described(root,"Redo").performClick();else a.undo(true);assertEquals(3500,project(a).clips.get(0).durationMs());
                     touch(scroll,vx(a,3500),y,vx(a,3500)+scale/2,y,true);assertEquals("Cancelled trim is not committed",3500,project(a).clips.get(0).durationMs());assertEquals(1,((java.util.Deque<?>)get(a,"undo")).size());
-                    described(root,"Jump to end of selected clip").performClick();assertEquals(3500,project(a).playheadMs);described(root,"Jump to beginning of selected clip").performClick();assertEquals(0,project(a).playheadMs);
+                    if(wide){described(root,"Jump to end of selected clip").performClick();assertEquals(3500,project(a).playheadMs);described(root,"Jump to beginning of selected clip").performClick();assertEquals(0,project(a).playheadMs);}
+                    else assertTrue("Phone Play long press opens frame and jump controls",a.play.performLongClick());
                 });
+                if(!wide){
+                    WorkspaceV2Test menus=new WorkspaceV2Test();
+                    WorkflowControlsTest.click(menus,"Jump to end of selected clip");
+                    scenario.onActivity(a->{assertEquals(3500,project(a).playheadMs);assertTrue(a.play.performLongClick());});
+                    WorkflowControlsTest.click(menus,"Jump to beginning of selected clip");
+                    scenario.onActivity(a->assertEquals(0,project(a).playheadMs));
+                }
                 Thread.sleep(400);scenario.onActivity(a->{View scroll=(View)get(a,"timelineScroll");float x=scroll.getWidth()-dp(a,20);touch(scroll,x,musicY(a),x,musicY(a),false);assertEquals("Tapping empty space deselects",-1,get(a,"selected"));assertNull(text(a.getWindow().getDecorView(),"Opacity"));if(wide)described(a.getWindow().getDecorView(),"Jump to end of project").performClick();else{described(a.getWindow().getDecorView(),"Next edit point").performClick();assertEquals(3500,project(a).playheadMs);described(a.getWindow().getDecorView(),"Next edit point").performClick();}assertEquals(6500,project(a).playheadMs);a.onKeyDown(KeyEvent.KEYCODE_MOVE_HOME,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MOVE_HOME));});
                 Thread.sleep(400);scenario.onActivity(a->{View root=a.getWindow().getDecorView();long duration=project(a).durationMs();float before=(Float)get(a,"pixelsPerSecond");zoomWithKeyboard(a);assertTrue((Float)get(a,"pixelsPerSecond")>before);assertEquals(duration,project(a).durationMs());});
                 // A wide viewport can show the whole short project; zoom until there is content to scroll.

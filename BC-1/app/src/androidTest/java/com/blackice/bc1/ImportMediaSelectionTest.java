@@ -81,7 +81,7 @@ public class ImportMediaSelectionTest {
                             assertEquals("V1511 Import",a.mediaImportWindow.query);assertEquals(3,a.mediaImportWindow.filter);
                             ClipData returned=ClipData.newRawUri("Selected media",sources.get(0));
                             returned.addItem(new ClipData.Item(sources.get(1)));returned.addItem(new ClipData.Item(sources.get(0)));
-                            Intent data=new Intent().setClipData(returned).setData(sources.get(1));
+                            Intent data=new Intent().setData(sources.get(1));data.setClipData(returned);
                             a.onActivityResult(MediaImportWindow.REQUEST,Activity.RESULT_OK,data);
                             assertEquals("Repeated picker URIs do not duplicate the selection",2,a.mediaImportWindow.selection.size());
                             assertUncommitted(a);a.mediaImportWindow.scroll.scrollTo(0,0);
@@ -205,7 +205,7 @@ public class ImportMediaSelectionTest {
             }
             window.scroll.scrollTo(0,oldScroll);
             UiGuardian.Report report=UiGuardian.scan(window.content);assertEquals(name+": "+report.summary(),0,report.issues);
-            JSONObject observation=new JSONObject().put("name",name).put("package",a.getPackageName()).put("version_code",BuildConfig.VERSION_CODE)
+            JSONObject observation=new JSONObject().put("name",name).put("package",a.getPackageName()).put("version_code",ReleaseNotes.versionCode(a))
                 .put("width_dp",a.getResources().getConfiguration().screenWidthDp).put("height_dp",a.getResources().getConfiguration().screenHeightDp)
                 .put("font_scale",a.getResources().getConfiguration().fontScale).put("guardian_issues",report.issues).put("guardian",report.summary())
                 .put("popup",json(popup)).put("display_frame",json(frame)).put("header",json(screen(window.header))).put("footer",json(screen(window.footer)))
