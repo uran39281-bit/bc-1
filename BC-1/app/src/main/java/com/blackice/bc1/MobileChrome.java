@@ -99,9 +99,10 @@ final class MobileChrome {
         if(landscape){
             height=h;
             int available=Math.max(1,stage.getWidth()-content.getPaddingLeft()-content.getPaddingRight());
-            // Keep all five 48dp actions together whenever the exposed workspace can
-            // also retain a timeline header. Extreme user resizing wraps the actions.
-            int previewWidth=Math.min(Math.max(dp(240),available/2),Math.max(dp(144),available-dp(64)));
+            // A centered Play with three actions before it needs seven target widths.
+            // Use one row when it fits beside the 64dp timeline; narrower windows wrap.
+            int transportMinimum=available>=7*dp(48)+dp(64)?7*dp(48):dp(240);
+            int previewWidth=Math.min(Math.max(transportMinimum,available/2),Math.max(dp(144),available-dp(64)));
             previewWidth=Math.min(available,previewWidth);
             int transportHeight=Math.max(dp(56),playbackRow.requiredHeightForWidth(previewWidth));
             if(a.phoneTransport.getLayoutParams().height!=transportHeight){a.phoneTransport.getLayoutParams().height=transportHeight;a.phoneTransport.requestLayout();}
