@@ -1,0 +1,230 @@
+name: Qualify retained-key BLACK ICE 1.5.11
+on:
+  push:
+    branches: [black-ice-v1.5.11-phone-import]
+    paths: [v1.5.11/signing-plan.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: bc1-v1511-signed-qualification
+  # A new signing plan supersedes an obsolete candidate; it must still pass every gate.
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require exact source, successful build and immutable artifact identities
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const cp = require('child_process');
+            const plan = JSON.parse(fs.readFileSync('v1.5.11/signing-plan.json'));
+            const test = JSON.parse(fs.readFileSync('v1.5.11/test-signature.json'));
+            const certificate = '3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d';
+            const foundation = '70d30faa20deb9d11770ee5a8a40dd7a81df2b6f';
+            if (plan.version !== '1.5.11' || plan.version_code !== 55 || plan.package !== 'com.blackice.bc1.preview' || plan.certificate_sha256 !== certificate) throw new Error('Wrong qualification identity');
+            if (test.version !== plan.version || test.version_code !== plan.version_code || test.source_commit !== plan.source_commit || test.workflow_run !== plan.workflow_run || test.candidate_artifact_id !== plan.candidate_artifact_id || test.build_artifact_id !== plan.build_artifact_id || test.certificate_sha256 !== certificate || test.package !== 'com.blackice.bc1.preview.test') throw new Error('Test APK signing/source mismatch');
+            for (const key of ['workflow_run','candidate_artifact_id','build_artifact_id']) if (!Number.isSafeInteger(plan[key]) || plan[key] <= 0) throw new Error('Invalid artifact reference: '+key);
+            if (!/^[0-9a-f]{40}$/.test(plan.source_commit)) throw new Error('Invalid source SHA');
+            for (const metadata of [plan,test]) for (const key of ['ci_apk_sha256','signed_apk_sha256']) if (!/^[0-9a-f]{64}$/.test(metadata[key])) throw new Error('Invalid APK hash: '+key);
+            cp.execFileSync('git',['merge-base','--is-ancestor',foundation,plan.source_commit]);
+            const git = args => cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+            if (git(['rev-parse','HEAD']) !== context.sha) throw new Error('Qualification checkout differs from workflow head');
+            const trees = {};
+            for (const path of ['BC-1','.github/scripts']) {
+              const sourceTree = git(['rev-parse',plan.source_commit+':'+path]);
+              if (git(['rev-parse','HEAD:'+path]) !== sourceTree) throw new Error('Source tree changed before signed qualification: '+path);
+              trees[path] = sourceTree;
+            }
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo,run_id:plan.workflow_run});
+            if (run.head_sha !== plan.source_commit || run.path !== '.github/workflows/bc-1-android.yml') throw new Error('Wrong source workflow/head');
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...context.repo,run_id:plan.workflow_run,filter:'latest',per_page:100});
+            const builds = jobs.filter(job=>job.name==='build' && job.status==='completed' && job.conclusion==='success' && job.head_sha===plan.source_commit);
+            if (builds.length !== 1) throw new Error('Exact-source build job has not passed');
+            // Source native QC and screenshot review remain mandatory publication gates.
+            // They may still be running while this independent signed suite executes.
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:plan.workflow_run,per_page:100});
+            for (const [key,name] of [['candidate_artifact_id','BLACK-ICE-v1.5.11-test-bundle'],['build_artifact_id','BC-1-build-reports']]) {
+              if (!artifacts.some(a=>a.id===plan[key] && a.name===name && !a.expired && a.workflow_run?.id===plan.workflow_run && a.workflow_run?.head_sha===plan.source_commit)) throw new Error('Wrong source artifact: '+key);
+              core.setOutput(key,plan[key]);
+            }
+            fs.mkdirSync('publish',{recursive:true});
+            fs.writeFileSync('publish/source-build-check.json',JSON.stringify({source_commit:plan.source_commit,source_workflow_run:plan.workflow_run,build_job_id:builds[0].id,candidate_artifact_id:plan.candidate_artifact_id,build_artifact_id:plan.build_artifact_id,qualification_head_sha:context.sha,trees},null,2)+'\n');
+            core.setOutput('run',plan.workflow_run);
+            core.setOutput('sha',plan.source_commit);
+      - name: Download the exact application and instrumentation build
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.candidate_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: candidate
+      - name: Download the exact build and provenance reports
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.build_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: qualification/build
+      - name: Install verification and snapshot tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$bc1_sdkmanager" --install 'build-tools;35.0.0' 'platforms;android-36'
+          bc1_platform="$ANDROID_HOME/platforms/android-36"
+          bc1_stubs="$bc1_platform/android.jar:$bc1_platform/uiautomator.jar:$bc1_platform/optional/android.test.base.jar"
+          mkdir -p upgrade-tools/classes
+          javac --release 8 -classpath "$bc1_stubs" -d upgrade-tools/classes .github/scripts/Bc1UiSnapshot.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 21 --lib "$bc1_platform/android.jar" --lib "$bc1_platform/uiautomator.jar" --lib "$bc1_platform/optional/android.test.base.jar" --output upgrade-tools/bc1-ui-snapshot.jar upgrade-tools/classes/Bc1UiSnapshot.class
+      - name: Restore and verify exact signed application and instrumentation APKs
+        run: |
+          mkdir -p publish BC-1/app/build/outputs/apk/debug BC-1/app/build/outputs/apk/androidTest/debug
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.11/signing-plan.json candidate/debug/app-debug.apk publish/BLACK-ICE-v1.5.11-Preview-build55.apk
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.11/test-signature.json candidate/androidTest/debug/app-debug-androidTest.apk BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cp publish/BLACK-ICE-v1.5.11-Preview-build55.apk BC-1/app/build/outputs/apk/debug/app-debug.apk
+          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.5.11-Preview-build55.apk > publish/SIGNATURE.txt
+          "$bc1_tools/apksigner" verify --verbose --print-certs BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-SIGNATURE.txt
+          "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.5.11-Preview-build55.apk
+          "$bc1_tools/zipalign" -c -P 16 4 BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.5.11-Preview-build55.apk > publish/APK-METADATA.txt
+          "$bc1_tools/aapt2" dump badging BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-METADATA.txt
+          "$bc1_tools/aapt2" dump xmltree --file AndroidManifest.xml BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-MANIFEST.txt
+      - name: Verify static provenance, build, package identities and all APK hashes
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+
+          spec = importlib.util.spec_from_file_location('release_checks', '.github/scripts/bc1-v1511-release-record.py')
+          checks = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(checks)
+          plan = checks.read('v1.5.11/signing-plan.json')
+          test = checks.read('v1.5.11/test-signature.json')
+          provenance = checks.read('qualification/build/apk-provenance.json')
+          assert provenance['version'] == plan['version'] == checks.VERSION
+          assert provenance['version_code'] == plan['version_code'] == checks.CODE
+          assert provenance['package'] == plan['package'] == checks.PACKAGE
+          assert provenance['source_commit'] == plan['source_commit'] == test['source_commit'] == os.environ['SOURCE_SHA']
+          assert plan['workflow_run'] == test['workflow_run'] == int(os.environ['SOURCE_RUN'])
+          assert provenance['foundation_commit'] == checks.BASE
+          checks.manifest()
+          assert provenance['visual_manifest_sha256'] == checks.sha(checks.MANIFEST)
+          assert plan['certificate_sha256'] == test['certificate_sha256'] == checks.CERT
+          for role, path, metadata in [
+              ('application', Path('candidate/debug/app-debug.apk'), plan),
+              ('instrumentation', Path('candidate/androidTest/debug/app-debug-androidTest.apk'), test),
+          ]:
+              assert provenance['files'][role]['sha256'] == metadata['ci_apk_sha256'] == checks.sha(path)
+              assert provenance['files'][role]['size_bytes'] == path.stat().st_size
+          assert checks.sha(checks.APK) == plan['signed_apk_sha256']
+          assert checks.sha('BC-1/app/build/outputs/apk/debug/app-debug.apk') == plan['signed_apk_sha256']
+          assert checks.sha('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') == test['signed_apk_sha256']
+          for path in [checks.OUT / 'SIGNATURE.txt', checks.OUT / 'TEST-SIGNATURE.txt']:
+              checks.signature(path)
+          metadata = (checks.OUT / 'APK-METADATA.txt').read_text()
+          assert re.search(r"^package: name='com\.blackice\.bc1\.preview' versionCode='55' versionName='1\.5\.11'\s", metadata)
+          assert "application-label:'BLACK ICE'" in metadata
+          assert "package: name='com.blackice.bc1.preview.test'" in (checks.OUT / 'TEST-APK-METADATA.txt').read_text()
+          assert re.search(r'android:targetPackage\([^)]*\)="com\.blackice\.bc1\.preview"', (checks.OUT / 'TEST-APK-MANIFEST.txt').read_text())
+          build = checks.read('qualification/build/qualification.json')
+          assert build['tests'] >= 324 and build['failures'] == build['errors'] == build['lint_errors'] == build['skipped'] == 0
+          for source, destination in [
+              ('v1.5.11/signing-plan.json', 'signing-plan.json'),
+              ('v1.5.11/test-signature.json', 'test-signature.json'),
+              ('qualification/build/apk-provenance.json', 'apk-provenance.json'),
+              ('qualification/build/qualification.json', 'build-qualification.json'),
+              (checks.MANIFEST, 'visual-manifest.json'),
+          ]:
+              shutil.copy2(source, checks.OUT / destination)
+          print('Static source/build/signature/package/hash gates passed; native signed qualification is still required')
+          PY
+      - name: Install independent media verification tools
+        run: bash .github/scripts/bc1-install-media-tools.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Upgrade existing projects, then test the exact final signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/bc1-v1511-signed-checks.sh
+      - name: Record signed qualification only after all native gates pass
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          import json
+          import os
+
+          spec = importlib.util.spec_from_file_location('release_checks', '.github/scripts/bc1-v1511-release-record.py')
+          checks = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(checks)
+          plan = checks.read('v1.5.11/signing-plan.json')
+          test = checks.read('v1.5.11/test-signature.json')
+          assert checks.sha(checks.APK) == plan['signed_apk_sha256']
+          assert checks.sha('BC-1/app/build/outputs/apk/debug/app-debug.apk') == plan['signed_apk_sha256']
+          assert checks.sha('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk') == test['signed_apk_sha256']
+          checks.matrix()
+          count, preflight = checks.native_suite(checks.FINAL)
+          installed = checks.read(checks.FINAL / 'installed-apk-check.json')
+          assert installed['result'] == 'PASS' and installed['package'] == checks.PACKAGE
+          assert installed['installed_apk_sha256'] == installed['input_apk_sha256'] == plan['signed_apk_sha256']
+          upgrade = checks.read(checks.OUT / 'upgrade-verification.json')
+          checks.upgrade_result(upgrade, plan['signed_apk_sha256'])
+          result = {
+              'result': 'PASS', 'version': checks.VERSION, 'version_code': checks.CODE,
+              'package': checks.PACKAGE, 'test_package': test['package'],
+              'foundation_commit': checks.BASE,
+              'source_commit': plan['source_commit'], 'source_workflow_run': plan['workflow_run'],
+              'candidate_artifact_id': plan['candidate_artifact_id'], 'build_artifact_id': plan['build_artifact_id'],
+              'qualification_workflow_run': int(os.environ['GITHUB_RUN_ID']),
+              'qualification_head_sha': os.environ['GITHUB_SHA'],
+              'ci_apk_sha256': plan['ci_apk_sha256'], 'ci_test_apk_sha256': test['ci_apk_sha256'],
+              'signed_apk_sha256': plan['signed_apk_sha256'], 'signed_test_apk_sha256': test['signed_apk_sha256'],
+              'certificate_sha256': checks.CERT,
+              'signing_plan_sha256': checks.sha('v1.5.11/signing-plan.json'),
+              'test_signature_sha256': checks.sha('v1.5.11/test-signature.json'),
+              'visual_manifest_sha256': checks.sha(checks.MANIFEST),
+              'required_visual_captures': len(checks.screenshot_names()),
+              'jvm': checks.read('qualification/build/qualification.json'),
+              'android_tests': count, 'preflight_tests': preflight,
+              'installed_apk_check': installed, 'upgrade_verification': upgrade,
+              'physical_device_tested': False,
+          }
+          (checks.OUT / 'signed-qualification.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result, indent=2))
+          PY
+      - name: Preserve signed qualification evidence, including failures
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-v1.5.11-signed-checks
+          path: |
+            publish/
+            BC-1/app/build/reports/androidTests/

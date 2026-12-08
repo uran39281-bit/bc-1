@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -11,6 +12,7 @@ import android.view.MotionEvent;
 import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.media3.common.PlaybackException;
@@ -21,9 +23,13 @@ import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.ProjectStore;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -460,14 +466,19 @@ public final class DynamicWorkspaceVisualTest {
         assertSame("Live preview texture is reused",texture,a.liveView);
     }
     private void captureAndAudit(ActivityScenario<EditorActivity> scene,String name)throws Exception{
-        settled();
+        boolean liveResize="desktop-live-window-resize".equals(name);
+        // View geometry can settle before SurfaceFlinger presents the resized window.
+        // This capture must prove its pixels match that geometry, then keep those exact bytes.
+        PresentedWindow presented=liveResize?capturePresentedResize(scene,name):null;
+        if(!liveResize)settled();
         try{
             scene.onActivity(a->{
+                if(presented!=null)assertTrue("Captured resize geometry remains current",presented.frame.same(WindowFrame.read(a)));
                 View surface=a.getWindow().getDecorView().findViewWithTag("effect-catalog-surface");
                 assertNotNull("Actual catalog surface is present",surface);
                 List<EffectCardGrid> grids=effectGrids(surface);assertFalse("Actual effect cards are rendered",grids.isEmpty());
                 UiGuardian.Report report=UiGuardian.scanCatalog(surface);
-                record(a,name,grids,report);
+                record(a,name,grids,report,presented);
                 assertEquals(name+": "+report.summary(),0,report.issues);
                 assertTrue("Scoped scan is complete",report.examined<300);
                 TextView title=(TextView)surface.findViewWithTag("effect-catalog-title");assertNotNull(title);assertFullyVisible(title);
@@ -517,9 +528,9 @@ public final class DynamicWorkspaceVisualTest {
                     assertTransport(a,name);
                 }
             });
-        }finally{h.capture("v1510-workspace-"+name);}
+        }finally{if(!liveResize)h.capture("v1510-workspace-"+name);}
     }
-    private void record(EditorActivity a,String name,List<EffectCardGrid> grids,UiGuardian.Report report){
+    private void record(EditorActivity a,String name,List<EffectCardGrid> grids,UiGuardian.Report report,PresentedWindow presented){
         try{
             View preview=visiblePreview(a);
             JSONObject entry=new JSONObject().put("name",name).put("package",a.getPackageName())
@@ -528,6 +539,7 @@ public final class DynamicWorkspaceVisualTest {
                 .put("font_scale",a.getResources().getConfiguration().fontScale).put("wide",a.wideLayout)
                 .put("guardian_issues",report.issues).put("guardian",report.summary()).put("preview",rectJson(preview))
                 .put("preview_surface",preview==a.liveView?"live":"playback");
+            if(presented!=null)entry.put("presentation",presented.proof);
             if(a.wideLayout)entry.put("monitor",rectJson(a.monitor)).put("timeline",rectJson(a.workspace.timelineArea))
                 .put("workspace_body",rectJson(a.workspace.leftPanel)).put("minimum_body_height_px",a.workspace.minimumBodyHeightPx())
                 .put("catalog_viewport",rectJson(WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list")));
@@ -540,6 +552,136 @@ public final class DynamicWorkspaceVisualTest {
             File directory=new File(a.getFilesDir(),"qa");directory.mkdirs();
             try(FileOutputStream out=new FileOutputStream(new File(directory,evidenceFile))){out.write(result.toString(2).getBytes(StandardCharsets.UTF_8));}
         }catch(Exception error){throw new AssertionError("Failed to record visual evidence",error);}
+    }
+    /** Local to the live-display-resize fixture; it never changes application state. */
+    private PresentedWindow capturePresentedResize(ActivityScenario<EditorActivity> scene,String name)throws Exception{
+        assertTrue("Frame-commit evidence requires the API29+ native test environment",Build.VERSION.SDK_INT>=29);
+        AtomicReference<EditorActivity> activity=new AtomicReference<>();scene.onActivity(activity::set);
+        long deadline=SystemClock.elapsedRealtime()+12_000;int matches=0,attempts=0;
+        WindowFrame previous=null,lastFrame=null;Bitmap lastImage=null;
+        JSONObject proof=new JSONObject().put("verified",false).put("reason","No committed final-size frame yet");
+        try{
+            while(SystemClock.elapsedRealtime()<deadline){
+                CountDownLatch committed=new CountDownLatch(1);Runnable callback=committed::countDown;
+                AtomicReference<WindowFrame> before=new AtomicReference<>();
+                AtomicReference<ViewTreeObserver> observer=new AtomicReference<>();
+                h.inst.runOnMainSync(()->{
+                    WindowFrame frame=WindowFrame.read(activity.get());
+                    if(frame==null)return;
+                    View decor=frame.views[0];assertTrue("The native window uses hardware rendering",decor.isHardwareAccelerated());
+                    before.set(frame);observer.set(decor.getViewTreeObserver());
+                    observer.get().registerFrameCommitCallback(callback);decor.invalidate();
+                });
+                if(before.get()==null){matches=0;previous=null;Thread.sleep(50);continue;}
+                boolean didCommit;
+                try{didCommit=committed.await(Math.min(1000,Math.max(1,deadline-SystemClock.elapsedRealtime())),TimeUnit.MILLISECONDS);}
+                finally{h.inst.runOnMainSync(()->{ViewTreeObserver tree=observer.get();if(tree!=null&&tree.isAlive())tree.unregisterFrameCommitCallback(callback);});}
+                // A commit is submission, not presentation. Only actual screenshot pixels
+                // can reject the previous window's scaled/cropped transition surface.
+                Bitmap image=h.inst.getUiAutomation().takeScreenshot();
+                if(image==null){matches=0;previous=null;continue;}
+                if(lastImage!=null)lastImage.recycle();lastImage=image;lastFrame=before.get();attempts++;
+                AtomicReference<WindowFrame> after=new AtomicReference<>();
+                h.inst.runOnMainSync(()->after.set(WindowFrame.read(activity.get())));
+                proof=lastFrame.check(image).put("frame_commit_received",didCommit)
+                    .put("geometry_unchanged",lastFrame.same(after.get()));
+                boolean valid=didCommit&&proof.getBoolean("geometry_unchanged")&&proof.getBoolean("landmarks_passed")
+                    &&image.getWidth()==1180&&image.getHeight()==900;
+                matches=valid?(lastFrame.same(previous)?matches+1:1):0;previous=valid?lastFrame:null;
+                proof.put("matching_frames",matches).put("verified",matches>=2).put("attempts",attempts);
+                if(matches>=2)break;
+            }
+            if(lastImage==null)lastImage=h.inst.getUiAutomation().takeScreenshot();
+            assertNotNull("Android provides a native resize frame, including on failure",lastImage);
+            String filename="v1510-workspace-"+name+".png";
+            ByteArrayOutputStream encoded=new ByteArrayOutputStream();assertTrue(lastImage.compress(Bitmap.CompressFormat.PNG,100,encoded));
+            byte[] png=encoded.toByteArray();StringBuilder hash=new StringBuilder();
+            for(byte value:MessageDigest.getInstance("SHA-256").digest(png))hash.append(String.format(java.util.Locale.ROOT,"%02x",value&255));
+            proof.put("filename",filename).put("sha256",hash.toString()).put("width",lastImage.getWidth()).put("height",lastImage.getHeight());
+            File directory=new File(h.inst.getTargetContext().getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());
+            // Save the exact checked frame and diagnostics before the gate, including a timeout.
+            try(FileOutputStream out=new FileOutputStream(new File(directory,filename))){out.write(png);}
+            try(FileOutputStream out=new FileOutputStream(new File(directory,"v1510-workspace-"+name+"-presentation.json"))){out.write(proof.toString(2).getBytes(StandardCharsets.UTF_8));}
+            assertTrue("The presented resize frame matches current header, Inspector and preview bounds: "+proof,proof.optBoolean("verified"));
+            return new PresentedWindow(lastFrame,proof);
+        }finally{if(lastImage!=null)lastImage.recycle();}
+    }
+    private static final class PresentedWindow{
+        final WindowFrame frame;final JSONObject proof;
+        PresentedWindow(WindowFrame frame,JSONObject proof){this.frame=frame;this.proof=proof;}
+    }
+    private static final class WindowFrame{
+        static final String[] NAMES={"decor","left_panel","right_panel","monitor","preview","header","export","save","settings","effects","add_effects","metadata","fit","compare"};
+        final View[] views;final Rect[] bounds;final int[] ink;final int density;final float fontScale;
+        WindowFrame(View[] views,Rect[] bounds,int[] ink,int density,float fontScale){this.views=views;this.bounds=bounds;this.ink=ink;this.density=density;this.fontScale=fontScale;}
+        static WindowFrame read(EditorActivity a){
+            android.content.res.Configuration config=a.getResources().getConfiguration();
+            if(!a.wideLayout||config.screenWidthDp!=1180||config.screenHeightDp!=900||config.densityDpi!=160)return null;
+            View decor=a.getWindow().getDecorView(),preview=a.liveView!=null&&a.liveView.isShown()?a.liveView:a.surface;
+            View[] views={decor,a.workspace.leftPanel,a.workspace.rightPanel,a.monitor,preview,a.header,a.exportButton,
+                WorkspaceV2Test.described(a.header,"Save project"),WorkspaceV2Test.described(a.header,"Settings"),
+                WorkspaceV2Test.text(a.inspector,"Effects"),WorkspaceV2Test.text(a.inspector,"Add Effects"),a.monitorInfo,
+                WorkspaceV2Test.described(a.monitor,"Preview scaling, volume and fullscreen"),
+                WorkspaceV2Test.described(a.monitor,"Hold to compare with the layer before the current adjustments")};
+            Rect[] bounds=new Rect[views.length];int[] ink=new int[views.length];
+            for(int i=0;i<views.length;i++){
+                View view=views[i];if(view==null||!view.isShown()||!view.isLaidOut()||view.isLayoutRequested())return null;
+                Rect visible=new Rect();bounds[i]=rect(view);
+                if(!view.getGlobalVisibleRect(visible)||!visible.equals(bounds[i]))return null;
+                if(view instanceof TextView)ink[i]=((TextView)view).getCurrentTextColor();
+            }
+            if(!bounds[0].equals(new Rect(0,0,1180,900)))return null;
+            return new WindowFrame(views,bounds,ink,config.densityDpi,config.fontScale);
+        }
+        boolean same(WindowFrame other){
+            if(other==null||density!=other.density||fontScale!=other.fontScale)return false;
+            for(int i=0;i<views.length;i++)if(views[i]!=other.views[i]||!bounds[i].equals(other.bounds[i])||ink[i]!=other.ink[i])return false;
+            return true;
+        }
+        JSONObject check(Bitmap image)throws Exception{
+            JSONObject measured=new JSONObject();for(int i=0;i<NAMES.length;i++)measured.put(NAMES[i],array(bounds[i]));
+            JSONArray checks=new JSONArray();Rect preview=bounds[4],monitor=bounds[3],export=bounds[6];
+            checks.put(pixels(image,"header-export","solid_patch",patch(export.centerX(),export.top+8),0xff42df99,16,16));
+            checks.put(pixels(image,"header-save","text_ink",bounds[7],ink[7],12,12));
+            checks.put(pixels(image,"header-settings","text_ink",bounds[8],ink[8],12,12));
+            checks.put(pixels(image,"inspector-effects","text_ink",bounds[9],ink[9],12,12));
+            checks.put(pixels(image,"inspector-add-effects","text_ink",bounds[10],ink[10],12,12));
+            checks.put(span(image,"preview-horizontal",monitor,preview,true));
+            checks.put(span(image,"preview-vertical",monitor,preview,false));
+            Rect top=patch(preview.left+preview.width()/4,preview.top-8),bottom=patch(preview.left+preview.width()/4,preview.bottom+8);
+            Rect[] samples={top,bottom};String[] names={"preview-top-letterbox","preview-bottom-letterbox"};
+            for(int n=0;n<samples.length;n++){
+                Rect sample=samples[n];boolean unobscured=monitor.contains(sample);
+                for(int i:new int[]{11,12,13})unobscured&=!Rect.intersects(sample,bounds[i]);
+                JSONObject check=pixels(image,names[n],"solid_patch",sample,0xff02060c,4,16);
+                check.put("unobscured",unobscured).put("passed",unobscured&&check.getBoolean("passed"));checks.put(check);
+            }
+            boolean passed=true;for(int i=0;i<checks.length();i++)passed&=checks.getJSONObject(i).getBoolean("passed");
+            return new JSONObject().put("measured_bounds",measured).put("density",density).put("font_scale",fontScale)
+                .put("landmarks",checks).put("landmarks_passed",passed);
+        }
+        private static JSONObject pixels(Bitmap image,String name,String kind,Rect area,int expected,int tolerance,int minimum)throws Exception{
+            int count=0;boolean contained=new Rect(0,0,image.getWidth(),image.getHeight()).contains(area);
+            if(contained)for(int y=area.top;y<area.bottom;y++)for(int x=area.left;x<area.right;x++)if(near(image.getPixel(x,y),expected,tolerance))count++;
+            return new JSONObject().put("name",name).put("kind",kind).put("bounds",array(area)).put("expected_argb",expected)
+                .put("channel_tolerance",tolerance).put("matching_pixels",count).put("minimum_pixels",minimum)
+                .put("sample_pixels",area.width()*area.height()).put("passed",contained&&count>=minimum);
+        }
+        private static JSONObject span(Bitmap image,String name,Rect monitor,Rect preview,boolean horizontal)throws Exception{
+            int position=horizontal?preview.top+preview.height()/4:preview.left+preview.width()/4;
+            int start=horizontal?monitor.left:monitor.top,end=horizontal?monitor.right:monitor.bottom,first=-1,last=-1;
+            boolean contained=new Rect(0,0,image.getWidth(),image.getHeight()).contains(monitor);
+            if(contained)for(int i=start;i<end;i++)if(near(image.getPixel(horizontal?i:position,horizontal?position:i),0xff347990,6)){if(first<0)first=i;last=i+1;}
+            int expectedStart=horizontal?preview.left:preview.top,expectedEnd=horizontal?preview.right:preview.bottom;
+            return new JSONObject().put("name",name).put("kind","fixture_span").put("axis",horizontal?"x":"y")
+                .put("scan",new JSONArray().put(start).put(end).put(position)).put("expected_argb",0xff347990).put("channel_tolerance",6)
+                .put("expected_span",new JSONArray().put(expectedStart).put(expectedEnd)).put("observed_span",new JSONArray().put(first).put(last))
+                .put("tolerance_px",3).put("passed",contained&&first>=0&&Math.abs(first-expectedStart)<=3&&Math.abs(last-expectedEnd)<=3);
+        }
+        private static Rect patch(int x,int y){return new Rect(x-2,y-2,x+2,y+2);}
+        private static JSONArray array(Rect r){return new JSONArray().put(r.left).put(r.top).put(r.right).put(r.bottom);}
+        private static boolean near(int actual,int expected,int tolerance){return Math.abs(((actual>>16)&255)-((expected>>16)&255))<=tolerance
+            &&Math.abs(((actual>>8)&255)-((expected>>8)&255))<=tolerance&&Math.abs((actual&255)-(expected&255))<=tolerance;}
     }
     private static JSONArray rectJson(View view){Rect r=rect(view);return new JSONArray().put(r.left).put(r.top).put(r.right).put(r.bottom);}
     private static Rect rect(View view){int[] location=new int[2];view.getLocationOnScreen(location);return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());}

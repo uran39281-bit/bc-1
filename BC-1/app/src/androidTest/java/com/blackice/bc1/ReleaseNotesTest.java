@@ -55,12 +55,12 @@ public class ReleaseNotesTest {
         try (ActivityScenario<HomeActivity> scenario = ActivityScenario.launch(HomeActivity.class)) {
             awaitNotes(scenario);
             inst.waitForIdleSync();
-            new WorkspaceV2Test().capture("v160-patch-notes");
+            new WorkspaceV2Test().capture("v1511-patch-notes");
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "ICE Lite by default"));
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Resize your workspace"));
-                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Remember your layout"));
+                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Phone preview"));
+                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Clearer phone controls"));
+                assertNotNull(WorkspaceV2Test.text(dialog.getWindow().getDecorView(), "Import Media"));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));
                 dismissStartup(a);
             });

@@ -19,7 +19,7 @@ collect_qa() {
 }
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-python3 .github/scripts/bc1-v1510-apk-provenance.py installed
+python3 .github/scripts/bc1-v1511-apk-provenance.py installed
 adb logcat -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
 bc1_logcat_pid=
@@ -36,9 +36,27 @@ stop_logcat() {
 }
 start_logcat
 trap stop_logcat EXIT
+# Stop before the longer preflight/export phases if the current phone input/geometry
+# regression fails. Its evidence and project store cannot satisfy a later phase.
+mkdir -p BC-1/app/build/reports/androidTests/phone-focused
+bc1_phone_focus_failed=0
+adb shell am instrument -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
+python3 .github/scripts/bc1-v1511-release-record.py phone-focused || bc1_phone_focus_failed=1
+stop_logcat
+mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
+if [ "$bc1_phone_focus_failed" != 0 ]; then
+  bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone-focused/qa || true
+  exit 1
+fi
+bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone-focused/qa
+adb shell am force-stop "$BC1_TEST_PACKAGE"
+adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/phone-focused/reset.txt
+test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/phone-focused/reset.txt)" = Success
+adb logcat -c
+start_logcat
 # Check startup, diagnostics, input and inspector flows before the full export suite.
 # This supplements, rather than replaces, the full instrumentation run below.
-adb shell am instrument -w -r -e class com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
+adb shell am instrument -w -r -e class com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.PhoneWorkspacePolishTest,com.blackice.bc1.ImportMediaSelectionTest,com.blackice.bc1.DeviceFilesImportTest,com.blackice.bc1.MediaPoolImportTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
 if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt; then
   collect_qa || true
   exit 1
@@ -220,3 +238,7 @@ assert 1.1<float(report['format']['duration'])<1.4,report['format']
 print('Independent three-effect portrait MP4 check passed:',sys.argv[1], '180x320; decoded without errors')
 PYV154
 done
+
+# Validate the complete retained catalog/workspace and new phone/import evidence.
+python3 .github/scripts/bc1-v1511-release-record.py native
+python3 .github/scripts/bc1-v1511-release-record.py matrix
