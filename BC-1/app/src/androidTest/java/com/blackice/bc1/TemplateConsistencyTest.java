@@ -27,6 +27,7 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.ExportService;
 import com.blackice.bc1.editor.MediaImporter;
 import com.blackice.bc1.editor.ProjectStore;
 import com.blackice.bc1.editor.ShapeCatalog;
