@@ -1,0 +1,1017 @@
+{
+  "physical_device_tested": false,
+  "environment": "Android emulator",
+  "screenshots": "Native UiAutomation captures of real application windows",
+  "observations": [
+    {
+      "name": "portrait-empty",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 412,
+      "height_dp": 892,
+      "density": 320,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        152,
+        808,
+        667
+      ],
+      "preview": [
+        271,
+        158,
+        554,
+        661
+      ],
+      "canvas_ratio": "9:16",
+      "back": [
+        0,
+        48,
+        96,
+        144
+      ],
+      "save": [
+        480,
+        48,
+        576,
+        144
+      ],
+      "back_artwork": [
+        0,
+        64,
+        96,
+        128
+      ],
+      "save_artwork": [
+        480,
+        64,
+        576,
+        128
+      ],
+      "project_title": [
+        112,
+        48,
+        294,
+        144
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            140,
+            673,
+            236,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            252,
+            673,
+            348,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            364,
+            673,
+            460,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            476,
+            673,
+            572,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            588,
+            673,
+            684,
+            769
+          ],
+          "enabled": false
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            579,
+            720,
+            667
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            720,
+            579,
+            808,
+            667
+          ],
+          "parent": "monitor"
+        }
+      ],
+      "empty_track_sample": [
+        428,
+        857,
+        724,
+        901
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          142,
+          405,
+          150,
+          413
+        ],
+        [
+          674,
+          405,
+          682,
+          413
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    },
+    {
+      "name": "portrait-filled",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 412,
+      "height_dp": 892,
+      "density": 320,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        152,
+        808,
+        667
+      ],
+      "preview": [
+        271,
+        158,
+        554,
+        661
+      ],
+      "canvas_ratio": "9:16",
+      "back": [
+        0,
+        48,
+        96,
+        144
+      ],
+      "save": [
+        480,
+        48,
+        576,
+        144
+      ],
+      "back_artwork": [
+        0,
+        64,
+        96,
+        128
+      ],
+      "save_artwork": [
+        480,
+        64,
+        576,
+        128
+      ],
+      "project_title": [
+        112,
+        48,
+        294,
+        144
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            140,
+            673,
+            236,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            252,
+            673,
+            348,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            364,
+            673,
+            460,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            476,
+            673,
+            572,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            588,
+            673,
+            684,
+            769
+          ],
+          "enabled": true
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            579,
+            720,
+            667
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            720,
+            579,
+            808,
+            667
+          ],
+          "parent": "monitor"
+        }
+      ],
+      "empty_track_sample": [
+        332,
+        949,
+        628,
+        993
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          142,
+          405,
+          150,
+          413
+        ],
+        [
+          674,
+          405,
+          682,
+          413
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    },
+    {
+      "name": "portrait-add-dismissed",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 412,
+      "height_dp": 892,
+      "density": 320,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        152,
+        808,
+        667
+      ],
+      "preview": [
+        271,
+        158,
+        554,
+        661
+      ],
+      "canvas_ratio": "9:16",
+      "back": [
+        0,
+        48,
+        96,
+        144
+      ],
+      "save": [
+        480,
+        48,
+        576,
+        144
+      ],
+      "back_artwork": [
+        0,
+        64,
+        96,
+        128
+      ],
+      "save_artwork": [
+        480,
+        64,
+        576,
+        128
+      ],
+      "project_title": [
+        112,
+        48,
+        294,
+        144
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            140,
+            673,
+            236,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            252,
+            673,
+            348,
+            769
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            364,
+            673,
+            460,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            476,
+            673,
+            572,
+            769
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            588,
+            673,
+            684,
+            769
+          ],
+          "enabled": true
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            579,
+            720,
+            667
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            720,
+            579,
+            808,
+            667
+          ],
+          "parent": "monitor"
+        }
+      ],
+      "empty_track_sample": [
+        332,
+        949,
+        628,
+        993
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          142,
+          405,
+          150,
+          413
+        ],
+        [
+          674,
+          405,
+          682,
+          413
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    },
+    {
+      "name": "portrait-large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 360,
+      "height_dp": 800,
+      "density": 320,
+      "font_scale": 1.5,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        248,
+        704,
+        672
+      ],
+      "preview": [
+        244,
+        254,
+        476,
+        666
+      ],
+      "canvas_ratio": "9:16",
+      "back": [
+        0,
+        48,
+        104,
+        144
+      ],
+      "save": [
+        496,
+        144,
+        600,
+        240
+      ],
+      "back_artwork": [
+        0,
+        64,
+        104,
+        128
+      ],
+      "save_artwork": [
+        496,
+        160,
+        600,
+        224
+      ],
+      "project_title": [
+        120,
+        48,
+        560,
+        144
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            88,
+            678,
+            184,
+            774
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            200,
+            678,
+            296,
+            774
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            312,
+            678,
+            408,
+            774
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            424,
+            678,
+            520,
+            774
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            536,
+            678,
+            632,
+            774
+          ],
+          "enabled": true
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            584,
+            616,
+            672
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            616,
+            584,
+            704,
+            672
+          ],
+          "parent": "monitor"
+        }
+      ],
+      "empty_track_sample": [
+        376,
+        954,
+        672,
+        998
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          129,
+          456,
+          137,
+          464
+        ],
+        [
+          583,
+          456,
+          591,
+          464
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    },
+    {
+      "name": "landscape-filled",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 736,
+      "height_dp": 412,
+      "density": 320,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        256,
+        736,
+        376
+      ],
+      "preview": [
+        322,
+        262,
+        430,
+        370
+      ],
+      "canvas_ratio": "1:1",
+      "back": [
+        20,
+        52,
+        116,
+        148
+      ],
+      "save": [
+        220,
+        152,
+        316,
+        248
+      ],
+      "back_artwork": [
+        20,
+        68,
+        116,
+        132
+      ],
+      "save_artwork": [
+        220,
+        168,
+        316,
+        232
+      ],
+      "project_title": [
+        132,
+        52,
+        1456,
+        148
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            104,
+            384,
+            200,
+            480
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            216,
+            384,
+            312,
+            480
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            328,
+            384,
+            424,
+            480
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            440,
+            384,
+            536,
+            480
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            552,
+            384,
+            648,
+            480
+          ],
+          "enabled": true
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            280,
+            640,
+            376
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            640,
+            280,
+            736,
+            376
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "resolution",
+          "bounds": [
+            576,
+            492,
+            728,
+            588
+          ],
+          "parent": "timeline-tools"
+        }
+      ],
+      "empty_track_sample": [
+        1016,
+        334,
+        1312,
+        378
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          168,
+          268,
+          176,
+          276
+        ],
+        [
+          576,
+          268,
+          584,
+          276
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    },
+    {
+      "name": "landscape-add-dismissed",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 736,
+      "height_dp": 412,
+      "density": 320,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian_scope": "Phone header and playback controls; explicit preview and timeline pixel checks below",
+      "monitor": [
+        16,
+        256,
+        736,
+        376
+      ],
+      "preview": [
+        322,
+        262,
+        430,
+        370
+      ],
+      "canvas_ratio": "1:1",
+      "back": [
+        20,
+        52,
+        116,
+        148
+      ],
+      "save": [
+        220,
+        152,
+        316,
+        248
+      ],
+      "back_artwork": [
+        20,
+        68,
+        116,
+        132
+      ],
+      "save_artwork": [
+        220,
+        168,
+        316,
+        232
+      ],
+      "project_title": [
+        132,
+        52,
+        1456,
+        148
+      ],
+      "transport": [
+        {
+          "action": "phone-transport-undo",
+          "bounds": [
+            104,
+            384,
+            200,
+            480
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-redo",
+          "bounds": [
+            216,
+            384,
+            312,
+            480
+          ],
+          "enabled": false
+        },
+        {
+          "action": "phone-transport-backward",
+          "bounds": [
+            328,
+            384,
+            424,
+            480
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-play",
+          "bounds": [
+            440,
+            384,
+            536,
+            480
+          ],
+          "enabled": true
+        },
+        {
+          "action": "phone-transport-forward",
+          "bounds": [
+            552,
+            384,
+            648,
+            480
+          ],
+          "enabled": true
+        }
+      ],
+      "preview_controls": [
+        {
+          "action": "timecode",
+          "bounds": [
+            16,
+            280,
+            640,
+            376
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "fullscreen",
+          "bounds": [
+            640,
+            280,
+            736,
+            376
+          ],
+          "parent": "monitor"
+        },
+        {
+          "action": "resolution",
+          "bounds": [
+            576,
+            492,
+            728,
+            588
+          ],
+          "parent": "timeline-tools"
+        }
+      ],
+      "empty_track_sample": [
+        1016,
+        334,
+        1312,
+        378
+      ],
+      "physical_device_tested": false,
+      "pixel_assertions_passed": true,
+      "outline_pixels_top_right_bottom_left": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "letterbox_argb": [
+        -16777216,
+        -16777216
+      ],
+      "letterbox_sample_patches": [
+        [
+          168,
+          268,
+          176,
+          276
+        ],
+        [
+          576,
+          268,
+          584,
+          276
+        ]
+      ],
+      "letterbox_nonblack_pixels": [
+        0,
+        0
+      ],
+      "empty_track_caption_pixels": 0
+    }
+  ]
+}

@@ -1,0 +1,680 @@
+{
+  "physical_device_tested": false,
+  "environment": "Android emulator",
+  "screenshots": "Native UiAutomation capture; no generated or composited app imagery",
+  "observations": [
+    {
+      "name": "phone-portrait",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 412,
+      "height_dp": 892,
+      "density": 320,
+      "font_scale": 1.2999999523162842,
+      "wide": false,
+      "guardian_issues": 0,
+      "guardian": "21 visible nodes; 0 review warnings",
+      "preview": [
+        22,
+        190,
+        802,
+        629
+      ],
+      "preview_surface": "live",
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            1443,
+            816,
+            3590
+          ],
+          "first_card": [
+            8,
+            1443,
+            404,
+            1736
+          ]
+        }
+      ]
+    },
+    {
+      "name": "phone-landscape",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 736,
+      "height_dp": 412,
+      "density": 320,
+      "font_scale": 1,
+      "wide": false,
+      "guardian_issues": 0,
+      "guardian": "21 visible nodes; 0 review warnings",
+      "preview": [
+        39,
+        262,
+        473,
+        506
+      ],
+      "preview_surface": "live",
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            840,
+            510,
+            1464,
+            2132
+          ],
+          "first_card": [
+            840,
+            510,
+            1144,
+            728
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tablet-large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 800,
+      "height_dp": 960,
+      "density": 320,
+      "font_scale": 1.5,
+      "wide": false,
+      "guardian_issues": 0,
+      "guardian": "21 visible nodes; 0 review warnings",
+      "preview": [
+        78,
+        158,
+        1522,
+        970
+      ],
+      "preview_surface": "live",
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            1539,
+            1592,
+            3854
+          ],
+          "first_card": [
+            8,
+            1539,
+            792,
+            1856
+          ]
+        }
+      ]
+    },
+    {
+      "name": "desktop-large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1920,
+      "height_dp": 1080,
+      "density": 160,
+      "font_scale": 1.5,
+      "wide": true,
+      "guardian_issues": 0,
+      "guardian": "55 visible nodes; 0 review warnings",
+      "preview": [
+        459,
+        80,
+        1487,
+        658
+      ],
+      "preview_surface": "live",
+      "monitor": [
+        333,
+        80,
+        1612,
+        658
+      ],
+      "timeline": [
+        0,
+        784,
+        1920,
+        1024
+      ],
+      "workspace_body": [
+        0,
+        80,
+        330,
+        740
+      ],
+      "minimum_body_height_px": 266,
+      "catalog_viewport": [
+        8,
+        186,
+        322,
+        734
+      ],
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            224,
+            322,
+            1301
+          ],
+          "first_card": [
+            8,
+            224,
+            161,
+            371
+          ]
+        }
+      ]
+    },
+    {
+      "name": "desktop-large-font-custom",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1920,
+      "height_dp": 1080,
+      "density": 160,
+      "font_scale": 1.5,
+      "wide": true,
+      "guardian_issues": 0,
+      "guardian": "51 visible nodes; 0 review warnings",
+      "preview": [
+        482,
+        80,
+        1474,
+        638
+      ],
+      "preview_surface": "live",
+      "monitor": [
+        423,
+        80,
+        1532,
+        638
+      ],
+      "timeline": [
+        0,
+        764,
+        1920,
+        1024
+      ],
+      "workspace_body": [
+        0,
+        80,
+        420,
+        720
+      ],
+      "minimum_body_height_px": 245,
+      "catalog_viewport": [
+        8,
+        186,
+        412,
+        714
+      ],
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            224,
+            412,
+            1336
+          ],
+          "first_card": [
+            8,
+            224,
+            206,
+            376
+          ]
+        }
+      ]
+    },
+    {
+      "name": "desktop-live-window-resize",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1180,
+      "height_dp": 900,
+      "density": 160,
+      "font_scale": 1.5,
+      "wide": true,
+      "guardian_issues": 0,
+      "guardian": "29 visible nodes; 0 review warnings",
+      "preview": [
+        423,
+        149,
+        792,
+        357
+      ],
+      "preview_surface": "live",
+      "presentation": {
+        "measured_bounds": {
+          "decor": [
+            0,
+            0,
+            1180,
+            900
+          ],
+          "left_panel": [
+            0,
+            80,
+            420,
+            540
+          ],
+          "right_panel": [
+            800,
+            80,
+            1180,
+            540
+          ],
+          "monitor": [
+            423,
+            80,
+            792,
+            426
+          ],
+          "preview": [
+            423,
+            149,
+            792,
+            357
+          ],
+          "header": [
+            0,
+            24,
+            1180,
+            80
+          ],
+          "export": [
+            1064,
+            28,
+            1172,
+            76
+          ],
+          "save": [
+            706,
+            28,
+            806,
+            76
+          ],
+          "settings": [
+            926,
+            28,
+            1056,
+            76
+          ],
+          "effects": [
+            901,
+            112,
+            1164,
+            144
+          ],
+          "add_effects": [
+            816,
+            164,
+            1164,
+            212
+          ],
+          "metadata": [
+            423,
+            80,
+            716,
+            108
+          ],
+          "fit": [
+            716,
+            88,
+            784,
+            122
+          ],
+          "compare": [
+            715,
+            386,
+            792,
+            426
+          ]
+        },
+        "density": 160,
+        "font_scale": 1.5,
+        "landmarks": [
+          {
+            "name": "header-export",
+            "kind": "solid_patch",
+            "bounds": [
+              1116,
+              34,
+              1120,
+              38
+            ],
+            "expected_argb": -12394599,
+            "channel_tolerance": 16,
+            "matching_pixels": 16,
+            "minimum_pixels": 16,
+            "sample_pixels": 16,
+            "passed": true
+          },
+          {
+            "name": "header-save",
+            "kind": "text_ink",
+            "bounds": [
+              706,
+              28,
+              806,
+              76
+            ],
+            "expected_argb": -854278,
+            "channel_tolerance": 12,
+            "matching_pixels": 248,
+            "minimum_pixels": 12,
+            "sample_pixels": 4800,
+            "passed": true
+          },
+          {
+            "name": "header-settings",
+            "kind": "text_ink",
+            "bounds": [
+              926,
+              28,
+              1056,
+              76
+            ],
+            "expected_argb": -854278,
+            "channel_tolerance": 12,
+            "matching_pixels": 294,
+            "minimum_pixels": 12,
+            "sample_pixels": 6240,
+            "passed": true
+          },
+          {
+            "name": "inspector-effects",
+            "kind": "text_ink",
+            "bounds": [
+              901,
+              112,
+              1164,
+              144
+            ],
+            "expected_argb": -11999841,
+            "channel_tolerance": 12,
+            "matching_pixels": 403,
+            "minimum_pixels": 12,
+            "sample_pixels": 8416,
+            "passed": true
+          },
+          {
+            "name": "inspector-add-effects",
+            "kind": "text_ink",
+            "bounds": [
+              816,
+              164,
+              1164,
+              212
+            ],
+            "expected_argb": -11999841,
+            "channel_tolerance": 12,
+            "matching_pixels": 369,
+            "minimum_pixels": 12,
+            "sample_pixels": 16704,
+            "passed": true
+          },
+          {
+            "name": "preview-horizontal",
+            "kind": "fixture_span",
+            "axis": "x",
+            "scan": [
+              423,
+              792,
+              201
+            ],
+            "expected_argb": -13338224,
+            "channel_tolerance": 6,
+            "expected_span": [
+              423,
+              792
+            ],
+            "observed_span": [
+              424,
+              791
+            ],
+            "tolerance_px": 3,
+            "passed": true
+          },
+          {
+            "name": "preview-vertical",
+            "kind": "fixture_span",
+            "axis": "y",
+            "scan": [
+              80,
+              426,
+              515
+            ],
+            "expected_argb": -13338224,
+            "channel_tolerance": 6,
+            "expected_span": [
+              149,
+              357
+            ],
+            "observed_span": [
+              150,
+              356
+            ],
+            "tolerance_px": 3,
+            "passed": true
+          },
+          {
+            "name": "preview-top-letterbox",
+            "kind": "solid_patch",
+            "bounds": [
+              513,
+              139,
+              517,
+              143
+            ],
+            "expected_argb": -16644596,
+            "channel_tolerance": 4,
+            "matching_pixels": 16,
+            "minimum_pixels": 16,
+            "sample_pixels": 16,
+            "passed": true,
+            "unobscured": true
+          },
+          {
+            "name": "preview-bottom-letterbox",
+            "kind": "solid_patch",
+            "bounds": [
+              513,
+              363,
+              517,
+              367
+            ],
+            "expected_argb": -16644596,
+            "channel_tolerance": 4,
+            "matching_pixels": 16,
+            "minimum_pixels": 16,
+            "sample_pixels": 16,
+            "passed": true,
+            "unobscured": true
+          }
+        ],
+        "landmarks_passed": true,
+        "frame_commit_received": true,
+        "geometry_unchanged": true,
+        "matching_frames": 2,
+        "verified": true,
+        "attempts": 2,
+        "filename": "v1510-workspace-desktop-live-window-resize.png",
+        "sha256": "c18d74867c6d897e735bc80bf4717919b4ace821d689ea333376d87524e0a1a2",
+        "width": 1180,
+        "height": 900
+      },
+      "monitor": [
+        423,
+        80,
+        792,
+        426
+      ],
+      "timeline": [
+        0,
+        584,
+        1180,
+        844
+      ],
+      "workspace_body": [
+        0,
+        80,
+        420,
+        540
+      ],
+      "minimum_body_height_px": 245,
+      "catalog_viewport": [
+        8,
+        186,
+        412,
+        534
+      ],
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            224,
+            412,
+            1336
+          ],
+          "first_card": [
+            8,
+            224,
+            206,
+            376
+          ]
+        }
+      ]
+    },
+    {
+      "name": "desktop-minimum-center",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1180,
+      "height_dp": 900,
+      "density": 160,
+      "font_scale": 1.5,
+      "wide": true,
+      "guardian_issues": 0,
+      "guardian": "21 visible nodes; 0 review warnings",
+      "preview": [
+        632,
+        83,
+        792,
+        173
+      ],
+      "preview_surface": "live",
+      "monitor": [
+        632,
+        80,
+        792,
+        176
+      ],
+      "timeline": [
+        0,
+        409,
+        1180,
+        844
+      ],
+      "workspace_body": [
+        0,
+        80,
+        629,
+        365
+      ],
+      "minimum_body_height_px": 285,
+      "catalog_viewport": [
+        8,
+        186,
+        621,
+        359
+      ],
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            8,
+            224,
+            621,
+            1217
+          ],
+          "first_card": [
+            8,
+            224,
+            310,
+            359
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compact-desktop",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 911,
+      "height_dp": 512,
+      "density": 240,
+      "font_scale": 1,
+      "wide": true,
+      "guardian_issues": 0,
+      "guardian": "21 visible nodes; 0 review warnings",
+      "preview": [
+        500,
+        120,
+        943,
+        369
+      ],
+      "preview_surface": "live",
+      "monitor": [
+        413,
+        120,
+        1030,
+        369
+      ],
+      "timeline": [
+        0,
+        567,
+        1366,
+        696
+      ],
+      "workspace_body": [
+        84,
+        120,
+        408,
+        501
+      ],
+      "minimum_body_height_px": 381,
+      "catalog_viewport": [
+        96,
+        279,
+        396,
+        492
+      ],
+      "grids": [
+        {
+          "columns": 2,
+          "bounds": [
+            96,
+            320,
+            396,
+            1596
+          ],
+          "first_card": [
+            96,
+            320,
+            240,
+            492
+          ]
+        }
+      ]
+    }
+  ]
+}

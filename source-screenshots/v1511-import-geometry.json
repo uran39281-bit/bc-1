@@ -1,0 +1,397 @@
+{
+  "physical_device_tested": false,
+  "environment": "Android emulator",
+  "screenshots": "Native UiAutomation screenshots; controlled callback cases are labeled",
+  "observations": [
+    {
+      "name": "phone-portrait",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 360,
+      "height_dp": 640,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian": "36 visible nodes; 0 review warnings",
+      "popup": [
+        24,
+        142,
+        696,
+        1208
+      ],
+      "display_frame": [
+        0,
+        48,
+        720,
+        1232
+      ],
+      "header": [
+        48,
+        158,
+        672,
+        254
+      ],
+      "footer": [
+        48,
+        1080,
+        672,
+        1192
+      ],
+      "done": [
+        528,
+        1096,
+        672,
+        1192
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 555,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": false,
+      "columns": 2,
+      "cards": [
+        [
+          48,
+          802,
+          352,
+          1033
+        ],
+        [
+          368,
+          802,
+          672,
+          1033
+        ]
+      ]
+    },
+    {
+      "name": "phone-landscape",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 736,
+      "height_dp": 412,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian": "24 visible nodes; 0 review warnings",
+      "popup": [
+        24,
+        97,
+        1448,
+        752
+      ],
+      "display_frame": [
+        0,
+        48,
+        1472,
+        776
+      ],
+      "header": [
+        48,
+        113,
+        1424,
+        209
+      ],
+      "footer": [
+        48,
+        624,
+        1424,
+        736
+      ],
+      "done": [
+        1280,
+        640,
+        1424,
+        736
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 973,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": false,
+      "columns": 2,
+      "cards": [
+        [
+          48,
+          311,
+          728,
+          624
+        ],
+        [
+          744,
+          311,
+          1424,
+          624
+        ]
+      ]
+    },
+    {
+      "name": "phone-large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 412,
+      "height_dp": 892,
+      "font_scale": 1.5,
+      "guardian_issues": 0,
+      "guardian": "35 visible nodes; 0 review warnings",
+      "popup": [
+        24,
+        272,
+        800,
+        1712
+      ],
+      "display_frame": [
+        0,
+        48,
+        824,
+        1736
+      ],
+      "header": [
+        48,
+        288,
+        776,
+        385
+      ],
+      "footer": [
+        48,
+        1584,
+        776,
+        1696
+      ],
+      "done": [
+        632,
+        1600,
+        776,
+        1696
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 609,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": false,
+      "columns": 1,
+      "cards": [
+        [
+          48,
+          933,
+          776,
+          1262
+        ],
+        [
+          48,
+          1278,
+          776,
+          1607
+        ]
+      ]
+    },
+    {
+      "name": "desktop",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1920,
+      "height_dp": 1080,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian": "45 visible nodes; 0 review warnings",
+      "popup": [
+        312,
+        36,
+        832,
+        756
+      ],
+      "display_frame": [
+        0,
+        24,
+        1920,
+        1048
+      ],
+      "header": [
+        324,
+        44,
+        820,
+        92
+      ],
+      "footer": [
+        324,
+        692,
+        820,
+        748
+      ],
+      "done": [
+        748,
+        700,
+        820,
+        748
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 133,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": false,
+      "columns": 2,
+      "cards": [
+        [
+          324,
+          497,
+          568,
+          654
+        ],
+        [
+          576,
+          497,
+          820,
+          654
+        ]
+      ]
+    },
+    {
+      "name": "desktop-resized",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1100,
+      "height_dp": 720,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian": "42 visible nodes; 0 review warnings",
+      "popup": [
+        232,
+        36,
+        752,
+        676
+      ],
+      "display_frame": [
+        0,
+        24,
+        1100,
+        688
+      ],
+      "header": [
+        244,
+        44,
+        740,
+        92
+      ],
+      "footer": [
+        244,
+        612,
+        740,
+        668
+      ],
+      "done": [
+        668,
+        620,
+        740,
+        668
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 175,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": false,
+      "columns": 2,
+      "cards": [
+        [
+          244,
+          455,
+          488,
+          612
+        ],
+        [
+          496,
+          455,
+          740,
+          612
+        ]
+      ]
+    },
+    {
+      "name": "device-files-selected",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 55,
+      "width_dp": 1100,
+      "height_dp": 720,
+      "font_scale": 1,
+      "guardian_issues": 0,
+      "guardian": "35 visible nodes; 0 review warnings",
+      "popup": [
+        232,
+        36,
+        752,
+        676
+      ],
+      "display_frame": [
+        0,
+        24,
+        1100,
+        688
+      ],
+      "header": [
+        244,
+        44,
+        740,
+        92
+      ],
+      "footer": [
+        244,
+        612,
+        740,
+        668
+      ],
+      "done": [
+        668,
+        620,
+        740,
+        668
+      ],
+      "selection_count": 2,
+      "pool_items": 0,
+      "timeline_clips": 0,
+      "overlays": 0,
+      "music_present": false,
+      "scroll_y_px": 0,
+      "source_choices_accessible": true,
+      "presentation_synchronized": true,
+      "toast_queue_drained": true,
+      "device_result_injected": true,
+      "columns": 2,
+      "cards": [
+        [
+          244,
+          630,
+          488,
+          787
+        ],
+        [
+          496,
+          630,
+          740,
+          787
+        ]
+      ]
+    }
+  ]
+}

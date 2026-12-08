@@ -1,0 +1,108 @@
+{
+  "result": "PASS",
+  "package": "com.blackice.bc1.preview",
+  "version_code": 55,
+  "physical_device_tested": false,
+  "api_level": 35,
+  "real_system_picker": true,
+  "system_picker_package": "com.google.android.documentsui",
+  "synthetic_result_injected": false,
+  "action": "android.intent.action.OPEN_DOCUMENT",
+  "mime_types": [
+    "video\/*",
+    "image\/*",
+    "audio\/*"
+  ],
+  "allow_multiple": true,
+  "category_openable": true,
+  "selected_count": 2,
+  "pool_before_done": 0,
+  "pool_after_done": 2,
+  "timeline_before_done": 0,
+  "timeline_after_done": 0,
+  "cancel_keeps_selection": true,
+  "original_media_bytes_unchanged": true,
+  "imported_copy_hashes": [
+    "2578ecd55b68435028fa4b581807b28ac4e13f107e51c03ff5101716a5d312fd",
+    "193c44b6147c16d77e86235691159cd710da7ef25c55608e6be1803f42a22ed2"
+  ],
+  "decoded_pixels_match": true,
+  "imported_dimensions": [
+    32,
+    24
+  ],
+  "picker_capture": {
+    "filename": "v1511-device-files-picker.png",
+    "sha256": "e2abcf3118cd7e42165ef7abfc99941dd912041303d4f27276e2e4aad5b44127",
+    "width": 824,
+    "height": 1784,
+    "selected_count": 2,
+    "same_bitmap_verified": true,
+    "stable_frames": 2,
+    "stable_span_ms": 96,
+    "rgb_tolerance": 8,
+    "max_reference_mismatch_fraction": 0.02,
+    "min_blue_fraction": 0.15,
+    "min_white_fraction": 0.02,
+    "reference_icon_sha256": "ea5df3550a4baa07e7de329b940a5071e86b37d03a748413cdb6ea983fcb2b0c",
+    "reference_icon_bounds": [
+      72,
+      841,
+      132,
+      901
+    ],
+    "reference_icon_width": 60,
+    "reference_icon_height": 60,
+    "reference_icon_sampled_pixels": 3600,
+    "selected_icons": [
+      {
+        "name": "BLACK-ICE-picker-79a34584-A.png",
+        "bounds": [
+          72,
+          841,
+          132,
+          901
+        ],
+        "sampled_pixels": 3600,
+        "blue_pixels": 1702,
+        "white_pixels": 1726,
+        "reference_mismatch_pixels": 0,
+        "pixel_sha256": "2612112f824f097d9e03688c8c80c9c0f9809cba4f1d623c5ecb41c20b380c6b"
+      },
+      {
+        "name": "BLACK-ICE-picker-79a34584-B.png",
+        "bounds": [
+          444,
+          841,
+          504,
+          901
+        ],
+        "sampled_pixels": 3600,
+        "blue_pixels": 1702,
+        "white_pixels": 1726,
+        "reference_mismatch_pixels": 0,
+        "pixel_sha256": "fe37b1f194a63a6a135004dfc611fa464afd394d1cd92bb210a35499094f692f"
+      }
+    ],
+    "title": {
+      "text": "2 selected",
+      "bounds": [
+        144,
+        71,
+        309,
+        120
+      ],
+      "pixel_sha256": "7c5d7b40adb70a01ae3a602323d0903b0af5b43c843fca4ad6bb06473a72acb9",
+      "one_selected_bounds": [
+        144,
+        71,
+        309,
+        120
+      ],
+      "one_selected_pixel_sha256": "c55b7e7bc22586d920924ff741b7b8f5a138a9aa7260925a17081c3fe6701be1",
+      "changed_from_one_selected": true,
+      "ink_pixels": 1519
+    }
+  },
+  "input": "UiAutomation accessibility actions and Android Back in the actual DocumentsUI Activity"
+}
