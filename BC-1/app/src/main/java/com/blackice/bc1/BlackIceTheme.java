@@ -2,6 +2,8 @@ package com.blackice.bc1;
 
 import android.graphics.*;
 import android.graphics.drawable.*;
+import android.content.res.ColorStateList;
+import android.widget.TextView;
 
 /** Shared presentation tokens. No rendering or project state belongs in this class. */
 public final class BlackIceTheme {
@@ -11,23 +13,123 @@ public final class BlackIceTheme {
         ELEVATED=0xFF101E2C,ACCENT=0xFF48E59F,ICE=0xFF7CD5F3,
         ON_ACCENT=0xFF03130D,DISABLED=0xFF526174,TEXT=0xFFF2F6FA,MUTED=0xFF97A8BA,BORDER=0xFF213548;
     public static final int TAB_TITLE=ACCENT;
-    public static android.content.res.ColorStateList tabTextColors(){
-        return new android.content.res.ColorStateList(new int[][]{
-            new int[]{-android.R.attr.state_enabled},new int[]{}
-        },new int[]{DISABLED,ACCENT});
-    }
+    /** The compact layer-menu template, shared by controls without changing their hit targets. */
+    public static final String CONTROL_STYLE_ID="black-ice-compact-v1512";
+    public static final int CONTROL_FILL=PRIMARY,CONTROL_SELECTED_FILL=0xFF103A35,
+        CONTROL_BORDER=BORDER,CONTROL_SELECTED_BORDER=ACCENT,CONTROL_DISABLED_BORDER=0xFF192B3A,
+        CONTROL_WAVE=0x1842BAFF;
+    private static final ColorStateList CONTROL_TEXT_COLORS=new ColorStateList(new int[][]{
+        new int[]{-android.R.attr.state_enabled},new int[]{}
+    },new int[]{DISABLED,TEXT});
+    private static final ColorStateList CONTROL_ICON_COLORS=new ColorStateList(new int[][]{
+        new int[]{-android.R.attr.state_enabled},new int[]{}
+    },new int[]{DISABLED,ICE});
+    public static ColorStateList controlTextColors(){return CONTROL_TEXT_COLORS;}
+    public static ColorStateList controlIconColors(){return CONTROL_ICON_COLORS;}
+    public static ColorStateList tabTextColors(){return controlTextColors();}
     public static void styleTab(android.widget.TextView view,boolean selected){
-        // The v1.5.8 component owns its background, padding, typeface and gravity.
-        // Green tab titles are a text-color change, not a replacement of those components.
-        view.setTextColor(tabTextColors());view.setSelected(selected);
+        // Keep the caller's placement and painted/touch geometry. Only panel headings are green.
+        view.setTextColor(controlTextColors());view.setCompoundDrawableTintList(controlIconColors());view.setSelected(selected);
     }
-    /** Shared single-outline selection treatment. */
+    /** Explicit creation-time styling; callers can still apply primary/danger roles afterwards. */
+    public static void styleControl(TextView view,boolean selected){
+        view.setBackgroundTintList(null);view.setStateListAnimator(null);view.setElevation(0);
+        view.setTextColor(controlTextColors());view.setCompoundDrawableTintList(controlIconColors());view.setSelected(selected);
+        view.setBackground(controlSurface(view.getResources().getDisplayMetrics().density,
+            view.getResources().getConfiguration().fontScale,selected));
+    }
+    /** Full-bound surface for panels, numeric fields and already-inset painted control children. */
     public static GradientDrawable surface(float density,boolean active){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(active?0xFF103A35:PRIMARY);
-        d.setCornerRadius(RADIUS*density);
-        d.setStroke(Math.max(1,Math.round(density)),active?ACCENT:BORDER);
-        return d;
+        return new CompactSurface(density,1f,active,false);
+    }
+    /** Compact painted frame inside the existing native touch/focus bounds. */
+    public static GradientDrawable controlSurface(float density,float fontScale,boolean active){
+        return new CompactSurface(density,fontScale,active,true);
+    }
+    /**
+     * A solid GradientDrawable-compatible frame with cached static wave paths. It does not animate,
+     * modify layout, clip text, or retain a view. The drawable callback is consulted only to leave
+     * enough painted space for measured multiline text or compound icons.
+     */
+    public static final class CompactSurface extends GradientDrawable {
+        private final float density,fontScale;
+        private final boolean insetControl;
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF frame=new RectF();
+        private final Path outline=new Path(),waves=new Path();
+        private ColorStateList fillColors,strokeColors;
+        private float radius,strokeWidth,dashWidth,dashGap;
+        private DashPathEffect strokeDash;
+        private float[] cornerRadii;
+        private boolean geometryDirty=true;
+        private float lastInset=-1;
+        CompactSurface(float density,float fontScale,boolean active,boolean insetControl){
+            this.density=Math.max(.1f,density);this.fontScale=Math.max(1f,fontScale);this.insetControl=insetControl;
+            setColor(new ColorStateList(new int[][]{
+                new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_selected},
+                new int[]{android.R.attr.state_checked},new int[]{android.R.attr.state_activated},new int[]{}
+            },new int[]{CONTROL_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,active?CONTROL_SELECTED_FILL:CONTROL_FILL}));
+            setStroke(Math.max(1,Math.round(this.density)),new ColorStateList(new int[][]{
+                new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_focused},new int[]{android.R.attr.state_pressed},
+                new int[]{android.R.attr.state_selected},new int[]{android.R.attr.state_checked},new int[]{android.R.attr.state_activated},new int[]{}
+            },new int[]{CONTROL_DISABLED_BORDER,ICE,ICE,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,active?CONTROL_SELECTED_BORDER:CONTROL_BORDER}));
+            setCornerRadius(RADIUS*this.density);
+        }
+        public String styleId(){return CONTROL_STYLE_ID;}
+        public float radiusPx(){return radius;}
+        public float strokeWidthPx(){return strokeWidth;}
+        public boolean wavesEnabled(){return true;}
+        public boolean isInsetControl(){return insetControl;}
+        public int fillColorForState(int[] state){return fillColors==null?CONTROL_FILL:fillColors.getColorForState(state,fillColors.getDefaultColor());}
+        public int borderColorForState(int[] state){return strokeColors==null?CONTROL_BORDER:strokeColors.getColorForState(state,strokeColors.getDefaultColor());}
+        public float verticalInsetPx(){
+            if(!insetControl)return 0;
+            float minimum=32*density*fontScale;
+            if(getCallback() instanceof TextView){
+                TextView text=(TextView)getCallback();
+                android.text.Layout layout=text.getLayout();
+                float lineHeight=layout==null?text.getPaint().getFontMetricsInt(null):layout.getHeight();
+                minimum=Math.max(minimum,lineHeight+text.getCompoundPaddingTop()+text.getCompoundPaddingBottom()+2*density);
+                // The control glyphs are square. Compound extents include their width without
+                // allocating TextView.getCompoundDrawables()'s four-element array each frame.
+                int side=Math.max(text.getCompoundPaddingLeft()-text.getPaddingLeft(),text.getCompoundPaddingRight()-text.getPaddingRight());
+                int iconSide=Math.max(0,side-text.getCompoundDrawablePadding());
+                minimum=Math.max(minimum,iconSide+text.getPaddingTop()+text.getPaddingBottom()+2*density);
+            }
+            return Math.max(0,Math.min(6*density*fontScale,(getBounds().height()-minimum)/2f));
+        }
+        /** A copy in drawable coordinates, including the stroke's outside edge. */
+        public RectF paintedBounds(){Rect b=getBounds();float inset=verticalInsetPx();return new RectF(b.left,b.top+inset,b.right,b.bottom-inset);}
+        @Override public void setColor(int color){setColor(ColorStateList.valueOf(color));}
+        @Override public void setColor(ColorStateList colors){super.setColor(colors);fillColors=colors;invalidateSelf();}
+        @Override public void setStroke(int width,int color){setStroke(width,ColorStateList.valueOf(color),0,0);}
+        @Override public void setStroke(int width,ColorStateList colors){setStroke(width,colors,0,0);}
+        @Override public void setStroke(int width,int color,float dashWidth,float dashGap){setStroke(width,ColorStateList.valueOf(color),dashWidth,dashGap);}
+        @Override public void setStroke(int width,ColorStateList colors,float dashWidth,float dashGap){
+            super.setStroke(width,colors,dashWidth,dashGap);strokeWidth=width;strokeColors=colors;this.dashWidth=dashWidth;this.dashGap=dashGap;strokeDash=dashWidth>0&&dashGap>0?new DashPathEffect(new float[]{dashWidth,dashGap},0):null;geometryDirty=true;invalidateSelf();
+        }
+        @Override public void setCornerRadius(float radius){super.setCornerRadius(radius);this.radius=Math.max(0,radius);cornerRadii=null;geometryDirty=true;invalidateSelf();}
+        @Override public void setCornerRadii(float[] radii){super.setCornerRadii(radii);cornerRadii=radii==null?null:radii.clone();geometryDirty=true;invalidateSelf();}
+        @Override protected void onBoundsChange(Rect bounds){super.onBoundsChange(bounds);geometryDirty=true;}
+        private void geometry(){
+            float inset=verticalInsetPx();if(!geometryDirty&&inset==lastInset)return;
+            geometryDirty=false;lastInset=inset;Rect b=getBounds();float half=strokeWidth/2f;
+            frame.set(b.left+half,b.top+inset+half,b.right-half,b.bottom-inset-half);
+            outline.reset();if(cornerRadii==null)outline.addRoundRect(frame,radius,radius,Path.Direction.CW);else outline.addRoundRect(frame,cornerRadii,Path.Direction.CW);
+            waves.reset();float height=Math.min(frame.height(),48*density*fontScale),top=frame.bottom-height,width=frame.width();
+            for(int i=0;i<3;i++){float y=top+height*(.5f+i*.12f);waves.moveTo(frame.left,y);waves.cubicTo(frame.left+width*.35f,y-height*.28f,frame.left+width*.5f,y+height*.4f,frame.right,y);}
+        }
+        private int alphaColor(int color){return (color&0x00ffffff)|(Math.round(Color.alpha(color)*(getAlpha()/255f))<<24);}
+        @Override public void draw(Canvas canvas){
+            geometry();if(frame.isEmpty())return;
+            paint.setColorFilter(getColorFilter());paint.setPathEffect(null);paint.setStyle(Paint.Style.FILL);paint.setColor(alphaColor(fillColorForState(getState())));canvas.drawPath(outline,paint);
+            int save=canvas.save();canvas.clipPath(outline);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(.5f,.6f*density));paint.setColor(alphaColor(CONTROL_WAVE));canvas.drawPath(waves,paint);canvas.restoreToCount(save);
+            if(strokeWidth>0){paint.setStrokeWidth(strokeWidth);paint.setColor(alphaColor(borderColorForState(getState())));paint.setPathEffect(strokeDash);canvas.drawPath(outline,paint);}
+        }
+        @Override public void getOutline(Outline out){RectF bounds=paintedBounds();out.setRoundRect(Math.round(bounds.left),Math.round(bounds.top),Math.round(bounds.right),Math.round(bounds.bottom),radius);out.setAlpha(getAlpha()/255f);}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        // A base GradientDrawable constant-state clone would discard the static template decoration.
+        @Override public ConstantState getConstantState(){return null;}
     }
     /** The single primary action (Export): restrained mint fill. */
     static GradientDrawable primary(float density){

@@ -18,6 +18,8 @@ final class PhonePreviewFrame {
     static final int CONTENT_INSET_DP=3;
     static final int STROKE_DP=1;
     static final int OUTLINE_INSET_DP=1;
+    /** Subdued blue-gray frame; distinct from the brighter icon/handle accent. */
+    static final int OUTLINE_COLOR=0xFF355467;
 
     private PhonePreviewFrame(){}
 
@@ -56,7 +58,7 @@ final class PhonePreviewFrame {
             stroke=Math.max(1,Math.round(STROKE_DP*density));
             inset=Math.max(1,Math.round(OUTLINE_INSET_DP*density))+stroke/2f;
             radius=Math.max(0,radiusDp*density-inset);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setColor(BlackIceTheme.ICE);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setColor(OUTLINE_COLOR);
         }
         @Override public void draw(Canvas canvas){
             Rect b=getBounds();outline.set(b.left+inset,b.top+inset,b.right-inset,b.bottom-inset);

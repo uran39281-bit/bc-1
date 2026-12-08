@@ -1,15 +1,17 @@
 package com.blackice.bc1.menu;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
 /** Small scalable path icons. Replace with equivalent existing V1Icon assets on integration. */
 public final class MenuIconDrawable extends Drawable {
  public enum Kind {BACK,NEXT,SETTINGS,ADD,DIAMOND,LINK,EXPAND,RESET,TRASH,CURVE,SPARKLE,DOUBLE_BACK,DOUBLE_NEXT,INFO,TOGGLE}
  private final Kind kind;private final Paint paint=new Paint(3);private final int size;private int color,alpha=255;private boolean filled,dot;
+ private ColorStateList tint;
  public MenuIconDrawable(Context c,Kind kind,int color){this.kind=kind;this.color=color;size=MenuPalette.dp(c,24);}
  public void mark(int color,boolean filled,boolean dot){this.color=color;this.filled=filled;this.dot=dot;invalidateSelf();}
  @Override public int getIntrinsicWidth(){return size;}@Override public int getIntrinsicHeight(){return size;}
- @Override public void draw(Canvas c){int save=c.save();Rect b=getBounds();float side=Math.min(b.width(),b.height());c.translate(b.exactCenterX()-side/2,b.exactCenterY()-side/2);c.scale(side/24f,side/24f);paint.setColor(color);paint.setAlpha(alpha);paint.setStrokeWidth(1.7f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
+ @Override public void draw(Canvas c){int save=c.save();Rect b=getBounds();float side=Math.min(b.width(),b.height());c.translate(b.exactCenterX()-side/2,b.exactCenterY()-side/2);c.scale(side/24f,side/24f);int shown=tint==null?color:tint.getColorForState(getState(),tint.getDefaultColor());paint.setColor(shown);paint.setAlpha(Math.round(Color.alpha(shown)*alpha/255f));paint.setStrokeWidth(1.7f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
   switch(kind){
    case BACK:p.moveTo(14,5);p.lineTo(7,12);p.lineTo(14,19);c.drawPath(p,paint);break;
    case NEXT:p.moveTo(10,5);p.lineTo(17,12);p.lineTo(10,19);c.drawPath(p,paint);break;
@@ -29,6 +31,11 @@ public final class MenuIconDrawable extends Drawable {
   }c.restoreToCount(save);
  }
  @Override public void setAlpha(int alpha){this.alpha=alpha;invalidateSelf();}
+ @Override public int getAlpha(){return alpha;}
+ @Override public void setTint(int color){setTintList(ColorStateList.valueOf(color));}
+ @Override public void setTintList(ColorStateList colors){tint=colors;invalidateSelf();}
+ @Override public boolean isStateful(){return tint!=null&&tint.isStateful();}
+ @Override protected boolean onStateChange(int[] state){if(tint==null)return false;invalidateSelf();return true;}
  @Override public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
 }

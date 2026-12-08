@@ -139,7 +139,7 @@ final class MediaImportWindow {
         clear.setTextSize(13);clear.setMinWidth(a.dp(56));clear.setMinHeight(a.dp(48));clear.setContentDescription("Clear selected media");
         footer.addView(clear,new LinearLayout.LayoutParams(-2,-2));
         done=a.button("Done",v->confirm());done.setTextSize(14);done.setMinWidth(a.dp(72));done.setMinHeight(a.dp(48));
-        done.setBackground(a.buttonBackground(true));done.setTextColor(EditorActivity.CYAN);
+        BlackIceTheme.styleControl(done,true);
         done.setContentDescription("Done importing selected media");done.setTag("import-done");
         LinearLayout.LayoutParams doneLp=new LinearLayout.LayoutParams(-2,-2);doneLp.leftMargin=a.dp(6);footer.addView(done,doneLp);
         content.addView(footer,new LinearLayout.LayoutParams(-1,-2));
@@ -314,14 +314,13 @@ final class MediaImportWindow {
     }
     void render(){
         if(!showing())return;browser.setVisibility(browseExpanded?View.VISIBLE:View.GONE);
-        browseFiles.setSelected(browseExpanded);browseFiles.setBackground(a.buttonBackground(browseExpanded));
-        for(int i=0;i<filters.getChildCount();i++){TextView tab=(TextView)filters.getChildAt(i);BlackIceTheme.styleTab(tab,filter==i);tab.setBackground(a.buttonBackground(filter==i));}
+        BlackIceTheme.styleControl(browseFiles,browseExpanded);
+        for(int i=0;i<filters.getChildCount();i++)BlackIceTheme.styleControl((TextView)filters.getChildAt(i),filter==i);
         albums.removeAllViews();List<DeviceMedia.Item> matching=new ArrayList<>();
         if(items!=null)for(DeviceMedia.Item item:items)if(matches(item))matching.add(item);
         List<String> names=DeviceMedia.albums(matching);names.add(0,"All albums");if(items!=null&&!names.contains(album))album="All albums";
         for(String folder:names){
-            TextView chip=a.button(folder,v->{if(busy())return;album=folder;render();showBrowserStart();});chip.setBackground(a.buttonBackground(folder.equals(album)));
-            chip.setSelected(folder.equals(album));chip.setTextColor(folder.equals(album)?BlackIceTheme.ACCENT:BlackIceTheme.TEXT);
+            TextView chip=a.button(folder,v->{if(busy())return;album=folder;render();showBrowserStart();});BlackIceTheme.styleControl(chip,folder.equals(album));
             chip.setTextSize(12);chip.setMinHeight(a.dp(48));chip.setContentDescription("Browse album: "+folder);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=a.dp(6);lp.rightMargin=a.dp(6);albums.addView(chip,lp);
         }

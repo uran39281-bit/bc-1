@@ -1,0 +1,390 @@
+package com.blackice.bc1;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.SystemClock;
+import android.text.Layout;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.inspector.WindowInspector;
+import android.widget.EditText;
+import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.MediaImporter;
+import com.blackice.bc1.editor.ProjectStore;
+import com.blackice.bc1.editor.ShapeCatalog;
+import com.blackice.bc1.menu.MenuScreenFactory;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+/** Real native windows and pixels for the approved compact template; no synthetic screenshots. */
+@RunWith(AndroidJUnit4.class)
+public final class TemplateConsistencyTest {
+    private static final JSONArray observations=new JSONArray();
+    private static final JSONArray navigationChecks=new JSONArray();
+    private final WorkspaceV2Test h=new WorkspaceV2Test();
+    private final ArrayList<File> mediaFiles=new ArrayList<>();
+    private ProjectFixtureScope fixtures;
+    private Context context;
+    private String oldSize,oldDensity,oldFont;
+
+    @Before public void preserveState()throws Exception{
+        context=h.inst.getTargetContext();
+        fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS,
+            "keyboard-shortcuts",MenuScreenFactory.CONTROL_PREFS,ExportService.PREFS);
+        oldSize=h.override(h.shell("wm size"));oldDensity=h.override(h.shell("wm density"));
+        oldFont=h.shell("settings get system font_scale").trim();
+        context.getSharedPreferences(ReleaseNotes.PREFS,0).edit().putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit();
+    }
+
+    @After public void restoreState()throws Exception{
+        try{writeGeometry();}
+        finally{
+            try{h.shell("wm size "+oldSize);h.shell("wm density "+oldDensity);h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
+            finally{try{if(fixtures!=null)fixtures.close();}finally{for(File file:mediaFiles)file.delete();}}
+        }
+    }
+
+    @Test public void compactTemplateAcrossEveryPrimaryEditingFamily()throws Exception{
+        configure("824x1784",320,"1.0");fixture("PHONE");
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);scene.onActivity(a->{assertTrue(a.portraitPhone());a.selectOverlay(0);a.panels.reset();a.renderInspector();});
+            Snapshot baseline=snapshot(scene);
+            capture(scene,"phone-layer-menu",a->a.inspector);
+            // A retained old preference must select the existing ruler, never introduce a Slider tab.
+            scene.onActivity(a->{a.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().putString(MenuScreenFactory.POSITION_CONTROL,"SLIDER").commit();a.transformPanel.tab=0;a.panels.category("Move & Transform");});
+            noSlider(scene,true);capture(scene,"phone-position-ruler",a->a.inspector);
+            scene.onActivity(a->clickDescription(a.inspector,"Position control: Trackpad"));
+            noSlider(scene,false);capture(scene,"phone-position-trackpad",a->a.inspector);
+            scene.onActivity(a->clickText(a.inspector,"Rotation"));capture(scene,"phone-rotation",a->a.inspector);
+            scene.onActivity(a->clickText(a.inspector,"Scale"));capture(scene,"phone-scale",a->a.inspector);
+            open(scene,"Blending & Opacity");capture(scene,"phone-blending",a->a.inspector);
+            scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");});capture(scene,"phone-effects",a->a.inspector);
+            scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.category("Shape & Style");});capture(scene,"phone-shape-style",a->a.inspector);
+            open(scene,"Color & Fill");capture(scene,"phone-color-fill",a->a.inspector);
+            open(scene,"Border & Shadow");capture(scene,"phone-border-shadow",a->a.inspector);
+            scene.onActivity(a->{a.panels.reset();a.layerTools.open();});
+            String[] layerNames={"speed","reverse","screenshot","joint","copy"};
+            for(int i=0;i<layerNames.length;i++){
+                final int index=i;scene.onActivity(a->a.layerTools.select(index));capture(scene,"phone-layer-"+layerNames[i],a->a.inspector);
+            }
+            scene.onActivity(a->{a.selectOverlay(1);a.panels.reset();a.renderInspector();clickDescription(a.inspector,"Media Settings: Text & Style");});
+            capture(scene,"phone-text-style",a->a.inspector);
+            scene.onActivity(a->{a.selectClip(2,false);a.panels.reset();a.renderInspector();clickDescription(a.inspector,"Media Settings: Audio");});
+            capture(scene,"phone-audio",a->a.inspector);
+            scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.tab=2;a.renderInspector();clickText(a.inspector,"Styles");});
+            capture(scene,"phone-styles",a->a.inspector);
+            scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.tab=2;a.renderInspector();clickText(a.inspector,"Transitions");});
+            capture(scene,"phone-transitions",a->a.inspector);
+            scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.runTool("Animation");});
+            capture(scene,"phone-animation",a->a.inspector);
+            scene.onActivity(a->{a.panels.reset();a.tab=3;a.renderInspector();});capture(scene,"phone-layers",a->a.inspector);
+            scene.onActivity(LandmarkControls::show);capture(scene,"phone-markers",a->focusedDialog(a,"Timeline markers"));
+            h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);h.inst.waitForIdleSync();
+            unchanged(scene,baseline);
+        }
+    }
+
+    @Test public void compactTemplateAcrossDialogsHomeAndDesktopWindows()throws Exception{
+        configure("824x1784",320,"1.0");fixture("PHONE");
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);Snapshot baseline=snapshot(scene);
+            scene.onActivity(a->a.settingsPanel());capture(scene,"phone-settings",a->a.settingsDialog.getWindow().getDecorView());
+            scene.onActivity(a->a.settingsDialog.dismiss());
+            AtomicReference<InputMappingDialog> mapping=new AtomicReference<>();
+            scene.onActivity(a->{InputMappingDialog dialog=new InputMappingDialog(a);mapping.set(dialog);dialog.show();});
+            for(String tab:new String[]{"Keyboard","Mouse","Commands"}){
+                scene.onActivity(a->clickText(mapping.get().root,tab));
+                capture(scene,"phone-mapping-"+tab.toLowerCase(java.util.Locale.ROOT),a->mapping.get().root);
+            }
+            scene.onActivity(a->mapping.get().dialog.dismiss());
+            scene.onActivity(CaptionPanel::show);capture(scene,"phone-speech-captions",a->focusedDialog(a,"Speech & captions"));
+            h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);h.inst.waitForIdleSync();
+            scene.onActivity(EditorActivity::exportMenu);capture(scene,"phone-export",a->a.exportFormDialog.getWindow().getDecorView());
+            scene.onActivity(a->a.exportFormDialog.dismiss());unchanged(scene,baseline);
+        }
+        HomeActivity.deferRecovery();
+        try(ActivityScenario<HomeActivity> scene=ActivityScenario.launch(HomeActivity.class)){
+            capture(scene,"phone-home",a->a.getWindow().getDecorView());
+            scene.onActivity(a->clickText(a.getWindow().getDecorView(),"Projects"));capture(scene,"phone-projects",a->a.getWindow().getDecorView());
+            AtomicReference<AlertDialog> create=new AtomicReference<>();
+            scene.onActivity(a->create.set(NewProjectDialog.show(a,p->{throw new AssertionError("Visual navigation must not create a project");})));
+            capture(scene,"phone-create-project",a->create.get().getWindow().getDecorView());scene.onActivity(a->create.get().dismiss());
+        }
+        configure("1920x1080",160,"1.0");fixture("WIDE");
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);scene.onActivity(a->{assertTrue(a.wideLayout);a.selectOverlay(0);a.panels.reset();a.renderInspector();});
+            Snapshot baseline=snapshot(scene);capture(scene,"dex-layer-menu",a->a.inspector);
+            scene.onActivity(a->{a.transformPanel.tab=0;a.panels.category("Move & Transform");});noSlider(scene,false);
+            capture(scene,"dex-position",a->a.inspector);
+            scene.onActivity(EditorActivity::openMediaBrowser);capture(scene,"dex-media",a->a.mediaImportWindow.content);
+            scene.onActivity(a->{a.mediaImportWindow.close();a.settingsPanel();});capture(scene,"dex-settings",a->a.settingsDialog.getWindow().getDecorView());
+            scene.onActivity(a->a.settingsDialog.dismiss());unchanged(scene,baseline);
+        }
+    }
+
+    private void fixture(String mode)throws Exception{
+        EditProject project=fixtures.track(new EditProject());project.name="ICE template QC";project.setCanvasRatio("16:9");
+        File image=new File(context.getFilesDir(),"template-qc-"+project.id+".png");mediaFiles.add(image);
+        Bitmap bitmap=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xFF245AA6);
+        try(FileOutputStream output=new FileOutputStream(image)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));}bitmap.recycle();
+        EditProject.Clip clip=new MediaImporter(context).importClip(Uri.fromFile(image),false);trackImported(clip);clip.name="Preview fixture";clip.outMs=clip.sourceDurationMs=4000;
+        project.library.add(clip.copy());project.clips.add(clip);EditProject.Clip second=clip.copy();second.id=java.util.UUID.randomUUID().toString();second.name="Next fixture";project.clips.add(second);
+        File audio=new File(context.getFilesDir(),"template-qc-"+project.id+".wav");mediaFiles.add(audio);
+        try(InputStream source=h.inst.getContext().getAssets().open("music.wav");FileOutputStream output=new FileOutputStream(audio)){source.transferTo(output);}
+        EditProject.Clip sound=new MediaImporter(context).importClip(Uri.fromFile(audio),true);trackImported(sound);sound.name="Audio fixture";sound.track=EditProject.AUDIO_FIRST;project.clips.add(sound);project.library.add(sound.copy());
+        EditProject.Overlay shape=ShapeCatalog.create(14,0);shape.endMs=8000;shape.color=0xFF40BFFF;shape.scale=.5f;project.overlays.add(shape);
+        EditProject.Overlay text=new EditProject.Overlay();text.text="BLACK ICE";text.startMs=0;text.endMs=8000;text.x=.25f;text.y=.25f;project.overlays.add(text);
+        new ProjectStore(context).save(project);
+        context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
+        context.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().clear().commit();
+        Shortcuts.prefs(context).edit().clear().commit();
+        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode",mode)
+            .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();
+    }
+    private void trackImported(EditProject.Clip clip){Uri uri=Uri.parse(clip.uri);if("file".equals(uri.getScheme()))mediaFiles.add(new File(uri.getPath()));}
+
+    private void configure(String size,int density,String font)throws Exception{
+        h.shell("wm size "+size);h.shell("wm density "+density);h.shell("settings put system font_scale "+font);
+        int width=Math.round(Integer.parseInt(size.substring(0,size.indexOf('x')))*160f/density);float scale=Float.parseFloat(font);
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        while(SystemClock.elapsedRealtime()<deadline){
+            Configuration c=context.getResources().getConfiguration();
+            if(c.screenWidthDp==width&&c.densityDpi==density&&Math.abs(c.fontScale-scale)<.001f){h.inst.getUiAutomation().waitForIdle(300,5000);return;}
+            Thread.sleep(50);
+        }
+        fail("Display configuration was not applied: "+size+" at "+density+" dpi");
+    }
+
+    private void open(ActivityScenario<EditorActivity> scene,String category){scene.onActivity(a->{a.panels.reset();a.panels.category(category);});}
+    private void noSlider(ActivityScenario<EditorActivity> scene,boolean rulerSelected){
+        scene.onActivity(a->{
+            View ruler=WorkspaceV2Test.described(a.inspector,"Position control: Ruler"),pad=WorkspaceV2Test.described(a.inspector,"Position control: Trackpad");
+            assertNotNull("The existing ruler remains available",ruler);assertNotNull("The existing trackpad remains available",pad);
+            assertNull("No Slider mode is introduced",WorkspaceV2Test.described(a.inspector,"Position control: Slider"));
+            assertNull("No Slider tab is visible",WorkspaceV2Test.text(a.inspector,"Slider"));
+            if(rulerSelected)assertTrue("Legacy SLIDER preference migrates to the existing ruler",ruler.isSelected());
+        });
+    }
+    private static void clickDescription(View root,String description){View target=WorkspaceV2Test.described(root,description);assertNotNull(description,target);assertTrue(description,target.performClick());}
+    private static void clickText(View root,String label){View target=WorkspaceV2Test.text(root,label);assertNotNull(label,target);assertTrue(label,target.performClick());}
+    private static View focusedDialog(Activity activity,String title){
+        assertTrue("Native window inventory is available on the QC emulator",Build.VERSION.SDK_INT>=29);
+        for(View root:WindowInspector.getGlobalWindowViews())if(root.hasWindowFocus()&&root!=activity.getWindow().getDecorView()&&WorkspaceV2Test.text(root,title)!=null)return root;
+        throw new AssertionError("Focused native dialog not found: "+title);
+    }
+
+    private static final class Snapshot {String document;int undo,redo;}
+    private Snapshot snapshot(ActivityScenario<EditorActivity> scene){Snapshot result=new Snapshot();scene.onActivity(a->{result.document=document(a.project);result.undo=a.undo.size();result.redo=a.redo.size();});return result;}
+    private static String document(EditProject project){try{JSONObject document=new JSONObject(ProjectStore.encode(project));document.remove("playheadMs");return document.toString();}catch(Exception error){throw new AssertionError(error);}}
+    private void unchanged(ActivityScenario<EditorActivity> scene,Snapshot before){scene.onActivity(a->{
+        assertEquals("Tab navigation never edits the project",before.document,document(a.project));
+        assertEquals("Tab navigation creates no undo entry",before.undo,a.undo.size());assertEquals("Tab navigation preserves redo",before.redo,a.redo.size());
+        try{navigationChecks.put(new JSONObject().put("width_dp",a.getResources().getConfiguration().screenWidthDp)
+            .put("document_unchanged",true).put("undo_unchanged",true).put("redo_unchanged",true)
+            .put("undo_count",a.undo.size()).put("redo_count",a.redo.size()).put("ignored_navigation_field","playheadMs"));}
+        catch(Exception error){throw new AssertionError(error);}
+    });}
+
+    private <A extends Activity> void capture(ActivityScenario<A> scene,String name,Function<A,View> scope)throws Exception{
+        h.inst.waitForIdleSync();awaitNoAppToasts();h.inst.getUiAutomation().waitForIdle(250,5000);awaitPresentedFrame(scene,scope);
+        AtomicReference<JSONObject> record=new AtomicReference<>();ArrayList<PixelSample> samples=new ArrayList<>();
+        try{
+            scene.onActivity(a->{try{
+                View root=scope.apply(a);assertNotNull(name,root);assertTrue("Captured window owns focus",root.hasWindowFocus());
+                assertFalse("Measured scope has no pending layout",root.isLayoutRequested());
+                Rect visible=new Rect();assertTrue("The audited scope is visible",root.getGlobalVisibleRect(visible));
+                Rect display=new Rect();root.getWindowVisibleDisplayFrame(display);Rect window=rect(root.getRootView());
+                assertTrue("Audited panel remains within its native window",window.contains(visible));
+                assertNull("No new Slider mode is visible in the captured window",WorkspaceV2Test.text(root,"Slider"));
+                UiGuardian.Report guardian=UiGuardian.scan(root);JSONArray warnings=new JSONArray();int geometryIssues=0;
+                for(String issue:guardian.details){warnings.put(issue);if(issue.startsWith("Overlapping sibling")||issue.startsWith("Possible vertical text clipping")||issue.startsWith("Catalog "))geometryIssues++;}
+                assertEquals(name+": "+guardian.summary(),0,geometryIssues);
+                JSONArray controls=new JSONArray(),partial=new JSONArray(),exceptions=new JSONArray();audit(root,controls,partial,exceptions,samples,name);
+                assertTrue(name+" uses the shared compact surface",controls.length()>=2);
+                assertTrue(name+" has a visible enabled shared surface for native pixel verification",samples.size()>0);
+                Configuration cfg=a.getResources().getConfiguration();
+                record.set(new JSONObject().put("name",name).put("filename","v1512-template-"+name+".png")
+                    .put("package",a.getPackageName()).put("version_code",ReleaseNotes.versionCode(a))
+                    .put("width_dp",cfg.screenWidthDp).put("height_dp",cfg.screenHeightDp).put("density",cfg.densityDpi).put("font_scale",cfg.fontScale)
+                    .put("scope_bounds",array(rect(root))).put("scope_visible_bounds",array(visible)).put("display_frame",array(display)).put("window_bounds",array(window))
+                    .put("style_id",BlackIceTheme.CONTROL_STYLE_ID).put("controls",controls).put("scroll_clipped_controls",partial).put("semantic_exceptions",exceptions)
+                    .put("guardian_issues",guardian.issues).put("guardian_geometry_issues",geometryIssues).put("guardian_warnings",warnings)
+                    .put("guardian_examined",guardian.examined).put("guardian_scan_partial",guardian.examined>=300)
+                    .put("guardian_scope","Actual visible native subtree; compact wide targets and grouped gaps remain explicit review warnings")
+                    .put("presentation_synchronized",true).put("toast_queue_drained",true).put("no_new_position_slider",true)
+                    .put("frame_commit_received",true).put("same_bitmap_verified",false)
+                    .put("physical_device_tested",false).put("pixel_assertions_passed",false));
+            }catch(Exception error){throw new AssertionError(error);}});
+        }catch(AssertionError|RuntimeException failure){try{h.capture("v1512-template-"+name);}catch(Exception error){failure.addSuppressed(error);}throw failure;}
+        Bitmap screenshot=h.inst.getUiAutomation().takeScreenshot();assertNotNull("Native application screenshot is available",screenshot);
+        File image=new File(qaDirectory(),"v1512-template-"+name+".png");
+        try(FileOutputStream output=new FileOutputStream(image)){assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG,100,output));}
+        JSONObject observation=record.get();observation.put("sha256",sha256(image)).put("image_width",screenshot.getWidth()).put("image_height",screenshot.getHeight());
+        synchronized(observations){observations.put(observation);}writeGeometry();
+        try{
+            JSONArray pixels=new JSONArray();observation.put("fill_samples",pixels);
+            for(PixelSample sample:samples){
+                int actual=screenshot.getPixel(sample.x,sample.y);
+                pixels.put(new JSONObject().put("label",sample.label).put("point",new JSONArray().put(sample.x).put(sample.y)).put("expected_argb",sample.expected).put("actual_argb",actual));
+                assertTrue(name+": actual compact navy/selected fill for "+sample.label+" at "+sample.x+","+sample.y+" expected "+Integer.toHexString(sample.expected)+" got "+Integer.toHexString(actual),near(actual,sample.expected,8));
+            }
+            observation.put("fill_samples",pixels).put("pixel_assertions_passed",true).put("same_bitmap_verified",true);
+        }finally{try{writeGeometry();}finally{screenshot.recycle();}}
+    }
+
+    private static final class PixelSample {int x,y,expected;String label;PixelSample(int x,int y,int expected,String label){this.x=x;this.y=y;this.expected=expected;this.label=label;}}
+    private static void audit(View view,JSONArray controls,JSONArray partial,JSONArray exceptions,List<PixelSample> samples,String screen)throws Exception{
+        if(!view.isShown()||view.getAlpha()==0)return;Rect visible=new Rect();if(!view.getGlobalVisibleRect(visible))return;
+        Rect bounds=rect(view);Drawable drawable=view.getBackground();String label=label(view);
+        boolean semantic=semanticException(view);boolean whole=bounds.equals(visible);
+        if(drawable instanceof BlackIceTheme.CompactSurface){
+            BlackIceTheme.CompactSurface surface=(BlackIceTheme.CompactSurface)drawable;float density=view.getResources().getDisplayMetrics().density;
+            assertEquals(screen+": shared style id",BlackIceTheme.CONTROL_STYLE_ID,surface.styleId());
+            assertEquals(screen+": consistent corner radius for "+label,BlackIceTheme.RADIUS*density,surface.radiusPx(),.5f);
+            assertEquals(screen+": thin border for "+label,Math.max(1,Math.round(density)),surface.strokeWidthPx(),.5f);
+            assertTrue(screen+": subtle static template wave is present",surface.wavesEnabled());
+            int fill=surface.fillColorForState(view.getDrawableState()),border=surface.borderColorForState(view.getDrawableState());
+            assertTrue(screen+": navy or restrained selected fill for "+label,fill==BlackIceTheme.CONTROL_FILL||fill==BlackIceTheme.CONTROL_SELECTED_FILL);
+            if(!semantic)assertTrue(screen+": template border color for "+label,border==BlackIceTheme.CONTROL_BORDER||border==BlackIceTheme.CONTROL_SELECTED_BORDER||border==BlackIceTheme.CONTROL_DISABLED_BORDER||border==BlackIceTheme.ICE);
+            RectF painted=surface.paintedBounds();painted.offset(bounds.left,bounds.top);
+            JSONObject item=new JSONObject().put("label",label).put("class",view.getClass().getSimpleName()).put("bounds",array(bounds)).put("visible_bounds",array(visible))
+                .put("painted_bounds",new JSONArray().put(painted.left).put(painted.top).put(painted.right).put(painted.bottom))
+                .put("radius_px",surface.radiusPx()).put("stroke_px",surface.strokeWidthPx()).put("fill_argb",fill).put("border_argb",border)
+                .put("inset_control",surface.isInsetControl()).put("vertical_inset_px",surface.verticalInsetPx())
+                .put("enabled",view.isEnabled()).put("selected",view.isSelected()).put("fully_visible",whole)
+                .put("clickable",view.isClickable()).put("semantic_exception",semantic);
+            if(view instanceof TextView&&!(view instanceof EditText)){
+                TextView text=(TextView)view;
+                if(view.isClickable()&&!semantic){
+                    assertEquals(screen+": white enabled labels / muted disabled labels for "+label,
+                        BlackIceTheme.controlTextColors().getColorForState(view.getDrawableState(),BlackIceTheme.TEXT),text.getCurrentTextColor());
+                }
+                if(whole)completeText(text,screen+": "+label);
+                item.put("text_argb",text.getCurrentTextColor()).put("text_complete",whole);
+            }
+            controls.put(item);
+            if(!whole){assertTrue(screen+": clipping is confined to a scroll viewport for "+label,scrollAncestor(view));partial.put(item);}
+            if(whole&&view.isEnabled()&&opaqueAncestors(view)&&view instanceof TextView&&view.isClickable()&&painted.height()>=24*density){
+                // The top inner fill is above both centered text and the static lower-half wave.
+                int x=Math.round(painted.centerX()),y=Math.round(painted.top+3*density);
+                samples.add(new PixelSample(x,y,fill,label));
+            }
+        }else if(view instanceof TextView&&view.isClickable()&&drawable instanceof GradientDrawable){
+            assertTrue(screen+": boxed action must use shared compact styling: "+label,semantic);
+            exceptions.put(new JSONObject().put("label",label).put("role","Existing primary or destructive action"));
+        }
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;ArrayList<Rect> occupied=new ArrayList<>();
+            boolean ordered=group instanceof LinearLayout||group instanceof GridLayout;
+            for(int i=0;i<group.getChildCount();i++){
+                View child=group.getChildAt(i);Rect childVisible=new Rect();
+                if(ordered&&child.isShown()&&child.getAlpha()>0&&child.getGlobalVisibleRect(childVisible)){
+                    for(Rect previous:occupied){Rect intersection=new Rect(previous);if(intersection.intersect(childVisible))assertTrue(screen+": sibling controls do not overlap",intersection.width()<=1||intersection.height()<=1);}
+                    occupied.add(childVisible);
+                }
+                audit(child,controls,partial,exceptions,samples,screen);
+            }
+        }
+    }
+    private static boolean semanticException(View view){
+        if(!(view instanceof TextView))return false;String text=((TextView)view).getText().toString();
+        return text.equals("Export")||text.equals("Choose destination")||text.equals("Create project")||text.equals("Create")
+            ||text.equals("Remove Effect")||text.equals("Remove")||text.equals("Delete");
+    }
+    private static boolean opaqueAncestors(View view){for(View current=view;current!=null;current=current.getParent() instanceof View?(View)current.getParent():null)if(current.getAlpha()<.999f)return false;return true;}
+    private static boolean scrollAncestor(View view){for(android.view.ViewParent parent=view.getParent();parent!=null;parent=parent.getParent())if(parent instanceof ScrollView||parent instanceof HorizontalScrollView||parent instanceof android.widget.AbsListView)return true;return false;}
+    private static void completeText(TextView text,String label){
+        Layout layout=text.getLayout();if(text.getText().length()==0)return;assertNotNull(label+": text layout",layout);
+        assertTrue(label+": text has a line",layout.getLineCount()>0);int last=layout.getLineCount()-1;
+        assertTrue(label+": no vertical text clipping",layout.getLineBottom(last)<=text.getHeight()-text.getCompoundPaddingTop()-text.getCompoundPaddingBottom()+1);
+        for(int i=0;i<layout.getLineCount();i++){
+            assertEquals(label+": no truncated action label",0,layout.getEllipsisCount(i));
+            assertTrue(label+": no horizontal text clipping",layout.getLineWidth(i)<=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight()+1);
+        }
+        assertEquals(label+": all characters are laid out",text.getText().length(),layout.getLineEnd(last));
+    }
+
+    private <A extends Activity> void awaitPresentedFrame(ActivityScenario<A> scene,Function<A,View> scope)throws Exception{
+        CountDownLatch rendered=new CountDownLatch(1);View[] root=new View[1];Runnable[] committed=new Runnable[1];
+        ViewTreeObserver.OnWindowFocusChangeListener[] focus=new ViewTreeObserver.OnWindowFocusChangeListener[1];
+        scene.onActivity(a->{
+            root[0]=scope.apply(a);assertNotNull(root[0]);
+            assertTrue("QC uses a native hardware frame-commit fence",Build.VERSION.SDK_INT>=29&&root[0].isHardwareAccelerated());
+            committed[0]=()->root[0].postOnAnimation(()->root[0].postOnAnimation(rendered::countDown));
+            Runnable awaitDraw=()->{
+                root[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
+                if(Build.VERSION.SDK_INT>=29&&root[0].isHardwareAccelerated()){root[0].getViewTreeObserver().registerFrameCommitCallback(committed[0]);root[0].invalidate();}
+                else{root[0].invalidate();committed[0].run();}
+            };
+            focus[0]=hasFocus->{if(hasFocus)awaitDraw.run();};root[0].getViewTreeObserver().addOnWindowFocusChangeListener(focus[0]);
+            if(root[0].hasWindowFocus())awaitDraw.run();
+        });
+        try{assertTrue("Native window must present the final measured frame before capture",rendered.await(5,TimeUnit.SECONDS));}
+        finally{h.inst.runOnMainSync(()->{if(root[0].getViewTreeObserver().isAlive()){root[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);if(Build.VERSION.SDK_INT>=29)root[0].getViewTreeObserver().unregisterFrameCommitCallback(committed[0]);}});}
+        h.inst.waitForIdleSync();scene.onActivity(a->{assertSame("Capture retains the measured native subtree",root[0],scope.apply(a));assertTrue(root[0].hasWindowFocus());});
+    }
+    private void awaitNoAppToasts()throws Exception{
+        String packageName=context.getPackageName();assertTrue(packageName.matches("[A-Za-z0-9_.]+"));
+        long deadline=SystemClock.elapsedRealtime()+20000,quietSince=-1;
+        while(SystemClock.elapsedRealtime()<deadline){
+            String dump=h.shell("dumpsys notification --package "+packageName);
+            assertTrue("Native notification state is available",dump.contains("Current Notification Manager state"));
+            boolean queued=false,inQueue=false;
+            for(String line:dump.split("\n")){
+                if(line.trim().equals("Toast Queue:")){inQueue=true;continue;}
+                if(inQueue&&line.trim().isEmpty())break;
+                if(inQueue){assertTrue("Recognized native Toast record",line.contains("ToastRecord{"));if(line.contains(packageName)){queued=true;break;}}
+            }
+            long now=SystemClock.elapsedRealtime();if(queued)quietSince=-1;else if(quietSince<0)quietSince=now;else if(now-quietSince>=750)return;
+            Thread.sleep(150);
+        }
+        fail("App Toast queue did not clear before the native template screenshot");
+    }
+    private File qaDirectory(){File directory=new File(context.getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());return directory;}
+    private void writeGeometry()throws Exception{
+        JSONObject report=new JSONObject().put("environment","Android emulator").put("physical_device_tested",false)
+            .put("source","Actual UiAutomation screenshots after native frame commit and Toast queue drain")
+            .put("style_id",BlackIceTheme.CONTROL_STYLE_ID).put("observations",observations).put("navigation_checks",navigationChecks);
+        try(FileOutputStream output=new FileOutputStream(new File(qaDirectory(),"v1512-template-geometry.json"))){output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
+    }
+    private static String sha256(File file)throws Exception{MessageDigest digest=MessageDigest.getInstance("SHA-256");try(FileInputStream input=new FileInputStream(file)){byte[] buffer=new byte[8192];int length;while((length=input.read(buffer))>=0)digest.update(buffer,0,length);}StringBuilder result=new StringBuilder();for(byte value:digest.digest())result.append(String.format(java.util.Locale.ROOT,"%02x",value&255));return result.toString();}
+    private static Rect rect(View view){int[] location=new int[2];view.getLocationOnScreen(location);return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());}
+    private static JSONArray array(Rect rect){return new JSONArray().put(rect.left).put(rect.top).put(rect.right).put(rect.bottom);}
+    private static String label(View view){if(view.getContentDescription()!=null)return view.getContentDescription().toString();if(view instanceof TextView)return ((TextView)view).getText().toString();return view.getClass().getSimpleName();}
+    private static boolean near(int actual,int expected,int tolerance){return Math.abs(Color.red(actual)-Color.red(expected))<=tolerance&&Math.abs(Color.green(actual)-Color.green(expected))<=tolerance&&Math.abs(Color.blue(actual)-Color.blue(expected))<=tolerance;}
+}
