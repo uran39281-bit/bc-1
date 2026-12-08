@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
@@ -42,6 +43,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -57,6 +59,8 @@ public final class DeviceFilesImportTest {
     private final List<Uri> sources = new ArrayList<>();
     private final List<String> importedCopies = new ArrayList<>();
     private String pickerPackage;
+    private static final int CAPTURE_RGB_TOLERANCE = 8;
+    private static final double CAPTURE_MAX_MISMATCH = .02, CAPTURE_MIN_BLUE = .15, CAPTURE_MIN_WHITE = .02;
 
     @Test public void realDocumentsUiMultiSelectionStagesUntilDoneAndCancelKeepsDraft() throws Exception {
         assertTrue("MediaStore.Downloads fixtures require API 29 or later; qualification uses API 35", Build.VERSION.SDK_INT >= 29);
@@ -122,10 +126,15 @@ public final class DeviceFilesImportTest {
             awaitNode(pickerPackage, n -> labeled(n, secondName), "second PNG in Downloads");
             selectFile(firstName, true);
             awaitNode(pickerPackage, n -> selectionCount(n, 1), "one system-picker selection");
-            selectFile(secondName, false);
-            awaitNode(pickerPackage, n -> selectionCount(n, 2), "two system-picker selections");
-            assertEquals("Capture must show the foreign system picker", pickerPackage, activePackage());
-            h.capture("v1511-device-files-picker");
+            PickerFrame reference = presentedSelection(firstName, secondName, 1, null);
+            JSONObject pickerCapture;
+            try {
+                selectFile(secondName, false);
+                awaitNode(pickerPackage, n -> selectionCount(n, 2), "two system-picker selections");
+                PickerFrame selected = presentedSelection(firstName, secondName, 2, reference);
+                try { pickerCapture = retainPickerCapture(selected, reference); }
+                finally { selected.image.recycle(); }
+            } finally { reference.image.recycle(); }
             write("v1511-device-files-picker-tree.txt", treeSummary());
             act(pickerPackage, n -> resource(n, "action_menu_select") || labeled(n, "Open")
                     || labeled(n, "Select"), AccessibilityNodeInfo.ACTION_CLICK);
@@ -187,6 +196,7 @@ public final class DeviceFilesImportTest {
                     .put("timeline_after_done", 0).put("cancel_keeps_selection", true)
                     .put("original_media_bytes_unchanged", true).put("imported_copy_hashes", new JSONArray(actualHashes))
                     .put("decoded_pixels_match", true).put("imported_dimensions", new JSONArray(Arrays.asList(32, 24)))
+                    .put("picker_capture", pickerCapture)
                     .put("input", "UiAutomation accessibility actions and Android Back in the actual DocumentsUI Activity");
         } catch (Exception | AssertionError failure) {
             primaryFailure = failure;
@@ -334,6 +344,162 @@ public final class DeviceFilesImportTest {
             Thread.sleep(50);
         }
         throw new AssertionError("Missing " + label + " in " + pkg + ": " + treeSummary());
+    }
+
+    /** Accessibility can change before DocumentsUI's next frame is presented. Verify the pixels
+     * in freshly measured native controls, then retain that same Bitmap rather than recapturing. */
+    private PickerFrame presentedSelection(String first, String second, int count, PickerFrame reference) throws Exception {
+        try { h.inst.getUiAutomation().waitForIdle(200, 2000); }
+        catch (TimeoutException busy) { /* Pixel/state predicates below remain authoritative. */ }
+        long deadline = SystemClock.elapsedRealtime() + 10000, stableSince = 0;
+        String previous = null, reason = "No matching native picker frame";
+        PickerFrame latest = null;
+        try {
+            while (SystemClock.elapsedRealtime() < deadline) {
+                PickerState before = pickerState(first, second, count);
+                if (before != null) {
+                    Bitmap image = h.inst.getUiAutomation().takeScreenshot();
+                    if (image != null) {
+                        if (latest != null) latest.image.recycle();
+                        latest = new PickerFrame(before, image);
+                        PickerState after = pickerState(first, second, count);
+                        reason = latest.problem(reference);
+                        if (after == null || !before.key().equals(after.key())) reason = "Picker state or bounds changed during capture";
+                        if (reason == null) {
+                            String key = before.key() + latest.titleHash + Arrays.toString(latest.iconHashes);
+                            long now = SystemClock.elapsedRealtime();
+                            if (key.equals(previous) && now - stableSince >= 50) {
+                                latest.stableFrames = 2; latest.stableSpanMs = now - stableSince;
+                                PickerFrame accepted = latest; latest = null; return accepted;
+                            }
+                            previous = key; stableSince = now;
+                        } else previous = null;
+                    } else { reason = "Native screenshot unavailable"; previous = null; }
+                } else { reason = "Exact picker filenames, selection count or visible indicators not ready"; previous = null; }
+                Thread.sleep(50); // Poll cadence only; readiness requires the state and pixel predicates.
+            }
+            if (latest != null) saveBitmap("v1511-device-files-picker-presentation-failure.png", latest.image);
+            write("v1511-device-files-picker-presentation-failure.txt", "Expected selected count: " + count + "\n" + reason + "\n" + treeSummary());
+            throw new AssertionError("DocumentsUI did not present the required selected state: " + reason);
+        } finally { if (latest != null) latest.image.recycle(); }
+    }
+
+    private PickerState pickerState(String first, String second, int count) {
+        AccessibilityNodeInfo root = h.inst.getUiAutomation().getRootInActiveWindow();
+        if (root == null || !pickerPackage.contentEquals(root.getPackageName() == null ? "" : root.getPackageName()) || !root.refresh()) return null;
+        AccessibilityNodeInfo title = find(root, pickerPackage, n -> selectionCount(n, count));
+        if (title == null) return null;
+        String[] names = { first, second }; Rect[] icons = new Rect[2];
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i];
+            AccessibilityNodeInfo row = find(root, pickerPackage, n -> labeled(n, name));
+            while (row != null && !resource(row, "item_root")) row = row.getParent();
+            if (row == null) return null;
+            String icon = i < count ? "icon_check" : "icon_mime_sm";
+            AccessibilityNodeInfo indicator = find(row, pickerPackage, n -> resource(n, icon));
+            if (indicator == null) return null;
+            icons[i] = bounds(indicator);
+            Rect rowBounds = bounds(row);
+            if (icons[i].isEmpty() || !rowBounds.contains(icons[i])) return null;
+        }
+        Rect titleBounds = bounds(title);
+        return titleBounds.isEmpty() ? null : new PickerState(names, count, title.getText().toString(), titleBounds, icons);
+    }
+
+    private static Rect bounds(AccessibilityNodeInfo node) { Rect value = new Rect(); node.getBoundsInScreen(value); return value; }
+    private static JSONArray rectangle(Rect value) { return new JSONArray(Arrays.asList(value.left, value.top, value.right, value.bottom)); }
+
+    private static final class PickerState {
+        final String[] names; final int count; final String title; final Rect titleBounds; final Rect[] icons;
+        PickerState(String[] names, int count, String title, Rect titleBounds, Rect[] icons) {
+            this.names = names; this.count = count; this.title = title; this.titleBounds = titleBounds; this.icons = icons;
+        }
+        String key() { return Arrays.toString(names) + count + title + titleBounds.toShortString() + Arrays.toString(icons); }
+    }
+
+    private static final class PickerFrame {
+        final PickerState state; final Bitmap image; final int[][] icons = new int[2][];
+        final String[] iconHashes = new String[2]; final String titleHash;
+        final int[] blue = new int[2], white = new int[2], mismatches = new int[2];
+        final boolean contained; final int titleInk; int stableFrames; long stableSpanMs;
+        PickerFrame(PickerState state, Bitmap image) throws Exception {
+            this.state = state; this.image = image;
+            Rect screen = new Rect(0, 0, image.getWidth(), image.getHeight());
+            contained = screen.contains(state.titleBounds) && screen.contains(state.icons[0]) && screen.contains(state.icons[1]);
+            if (!contained) { titleHash = ""; titleInk = 0; return; }
+            int[] title = pixels(image, state.titleBounds); int ink = 0;
+            for (int pixel : title) if (Color.red(pixel) < 160 && Color.green(pixel) < 160 && Color.blue(pixel) < 160) ink++;
+            titleInk = ink; titleHash = regionHash(state.titleBounds, title);
+            for (int i = 0; i < 2; i++) {
+                icons[i] = pixels(image, state.icons[i]); iconHashes[i] = regionHash(state.icons[i], icons[i]);
+                for (int pixel : icons[i]) {
+                    if (Color.blue(pixel) >= 150 && Color.blue(pixel) - Color.red(pixel) >= 40 && Color.green(pixel) - Color.red(pixel) >= 20) blue[i]++;
+                    if (Color.red(pixel) >= 235 && Color.green(pixel) >= 235 && Color.blue(pixel) >= 235) white[i]++;
+                }
+            }
+        }
+        String problem(PickerFrame reference) {
+            if (!contained) return "Native indicator/title bounds leave screenshot";
+            if (titleInk < 20) return "Selection title has not rendered";
+            for (int i = 0; i < state.count; i++) {
+                int total = icons[i].length;
+                if (blue[i] < total * CAPTURE_MIN_BLUE || white[i] < total * CAPTURE_MIN_WHITE) return "Selected check indicator has not rendered for " + state.names[i];
+                if (reference != null) {
+                    Rect expected = reference.state.icons[0], actual = state.icons[i];
+                    if (actual.width() != expected.width() || actual.height() != expected.height()) return "Selected indicator/reference dimensions differ";
+                    int mismatch = 0;
+                    for (int p = 0; p < total; p++) {
+                        int a = icons[i][p], b = reference.icons[0][p];
+                        if (Math.abs(Color.red(a) - Color.red(b)) > CAPTURE_RGB_TOLERANCE
+                                || Math.abs(Color.green(a) - Color.green(b)) > CAPTURE_RGB_TOLERANCE
+                                || Math.abs(Color.blue(a) - Color.blue(b)) > CAPTURE_RGB_TOLERANCE) mismatch++;
+                    }
+                    mismatches[i] = mismatch;
+                    if (mismatch > total * CAPTURE_MAX_MISMATCH) return "Selected indicator pixels differ from the real selected reference for " + state.names[i];
+                }
+            }
+            if (reference != null) {
+                if (!state.titleBounds.equals(reference.state.titleBounds)) return "Selection title/reference bounds differ";
+                if (titleHash.equals(reference.titleHash)) return "Title still displays the one-selection raster";
+            }
+            return null;
+        }
+    }
+
+    private static int[] pixels(Bitmap image, Rect bounds) {
+        int[] pixels = new int[bounds.width() * bounds.height()];
+        image.getPixels(pixels, 0, bounds.width(), bounds.left, bounds.top, bounds.width(), bounds.height()); return pixels;
+    }
+    private static String regionHash(Rect bounds, int[] pixels) throws Exception {
+        ByteBuffer bytes = ByteBuffer.allocate(8 + pixels.length * 4).putInt(bounds.width()).putInt(bounds.height());
+        for (int pixel : pixels) bytes.putInt(pixel); return sha(bytes.array());
+    }
+    private byte[] saveBitmap(String name, Bitmap image) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream(); assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, output));
+        byte[] bytes = output.toByteArray(); File qa = new File(context.getFilesDir(), "qa"); assertTrue(qa.isDirectory() || qa.mkdirs());
+        Files.write(new File(qa, name).toPath(), bytes); return bytes;
+    }
+    private JSONObject retainPickerCapture(PickerFrame selected, PickerFrame reference) throws Exception {
+        assertNull(selected.problem(reference)); assertEquals(2, selected.state.count); assertEquals(2, selected.stableFrames);
+        String filename = "v1511-device-files-picker.png";
+        byte[] bytes = saveBitmap(filename, selected.image); JSONArray icons = new JSONArray();
+        for (int i = 0; i < 2; i++) icons.put(new JSONObject().put("name", selected.state.names[i])
+                .put("bounds", rectangle(selected.state.icons[i])).put("sampled_pixels", selected.icons[i].length)
+                .put("blue_pixels", selected.blue[i]).put("white_pixels", selected.white[i])
+                .put("reference_mismatch_pixels", selected.mismatches[i]).put("pixel_sha256", selected.iconHashes[i]));
+        return new JSONObject().put("filename", filename).put("sha256", sha(bytes))
+                .put("width", selected.image.getWidth()).put("height", selected.image.getHeight()).put("selected_count", 2)
+                .put("same_bitmap_verified", true).put("stable_frames", selected.stableFrames).put("stable_span_ms", selected.stableSpanMs)
+                .put("rgb_tolerance", CAPTURE_RGB_TOLERANCE).put("max_reference_mismatch_fraction", CAPTURE_MAX_MISMATCH)
+                .put("min_blue_fraction", CAPTURE_MIN_BLUE).put("min_white_fraction", CAPTURE_MIN_WHITE)
+                .put("reference_icon_sha256", reference.iconHashes[0]).put("reference_icon_bounds", rectangle(reference.state.icons[0]))
+                .put("reference_icon_width", reference.state.icons[0].width()).put("reference_icon_height", reference.state.icons[0].height())
+                .put("reference_icon_sampled_pixels", reference.icons[0].length)
+                .put("selected_icons", icons).put("title", new JSONObject().put("text", selected.state.title)
+                    .put("bounds", rectangle(selected.state.titleBounds)).put("pixel_sha256", selected.titleHash)
+                    .put("one_selected_bounds", rectangle(reference.state.titleBounds))
+                    .put("one_selected_pixel_sha256", reference.titleHash).put("changed_from_one_selected", true)
+                    .put("ink_pixels", selected.titleInk));
     }
 
     private void act(String pkg, Predicate<AccessibilityNodeInfo> condition, int action) throws Exception {

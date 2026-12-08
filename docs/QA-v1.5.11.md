@@ -97,6 +97,17 @@ be relabeled as a final-signed capture. A capture being present does not establi
 conformity. Review the guide's requested areas, resized/large-font conditions and the retained
 catalog/workspace matrix, and rerun the affected checks after any correction.
 
+The real DocumentsUI multi-selection and live desktop-window resize have additional native
+presentation gates. Main-thread idle and updated accessibility/layout bounds alone do not
+prove that the compositor has displayed the new state. Each test must observe consecutive
+screenshots whose pixels match its target state, save that exact accepted bitmap, and record
+the PNG digest and measured bounds. The picker checks both selected indicators against an
+actual one-selection reference and requires the two-selection title to have changed. The
+resize check requires the current header, inspector and preview landmarks to appear at their
+measured positions after a committed frame. Rejected frames are retained as failure evidence.
+Both source and signed release gates require these image-bound receipts. Every individual
+screenshot review entry, as well as the overall review, must pass.
+
 The versioned publisher verifies source and signed workflow success, script/source/test
 provenance, APK hashes, signature recipes, upgrade evidence, native completion, required
 geometry/picker reports and both visual-review records before publishing a direct APK.

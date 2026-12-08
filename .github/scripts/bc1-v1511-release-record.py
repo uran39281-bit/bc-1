@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import sys
 
 VERSION = "1.5.11"
@@ -50,6 +51,125 @@ def signature(path):
     assert re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]+)$", text, re.M) == [CERT]
 
 
+def capture_receipt(directory, receipt, filename):
+    """Bind a native presentation assertion to the exact PNG that was inspected."""
+    assert receipt["filename"] == filename, "Presentation receipt identifies a different capture"
+    path = Path(directory) / filename
+    assert receipt["sha256"] == sha(path), ("Presented screenshot bytes changed", filename)
+    with path.open("rb") as stream:
+        header = stream.read(24)
+    assert header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR", ("Invalid PNG header", filename)
+    width, height = struct.unpack(">II", header[16:24])
+    assert (receipt["width"], receipt["height"]) == (width, height)
+    assert width > 0 and height > 0
+    return width, height
+
+
+def capture_bounds(bounds, width, height):
+    assert isinstance(bounds, list) and len(bounds) == 4
+    assert all(type(value) is int for value in bounds)
+    left, top, right, bottom = bounds
+    assert 0 <= left < right <= width and 0 <= top < bottom <= height, ("Capture bounds outside PNG", bounds)
+    return (right - left) * (bottom - top)
+
+
+def picker_presentation(directory, picker):
+    capture = picker["picker_capture"]
+    width, height = capture_receipt(directory, capture, "v1511-device-files-picker.png")
+    assert capture["same_bitmap_verified"] is True and capture["selected_count"] == 2
+    assert capture["stable_frames"] >= 2 and capture["stable_span_ms"] >= 50
+    assert capture["rgb_tolerance"] == 8 and capture["max_reference_mismatch_fraction"] == .02
+    assert capture["min_blue_fraction"] == .15 and capture["min_white_fraction"] == .02
+    reference = capture["reference_icon_bounds"]
+    total = capture_bounds(reference, width, height)
+    assert capture["reference_icon_sampled_pixels"] == total
+    assert (capture["reference_icon_width"], capture["reference_icon_height"]) == (reference[2] - reference[0], reference[3] - reference[1])
+    assert re.fullmatch(r"[0-9a-f]{64}", capture["reference_icon_sha256"])
+    icons = capture["selected_icons"]
+    assert len(icons) == 2 and len({icon["name"] for icon in icons}) == 2
+    for icon in icons:
+        bounds = icon["bounds"]
+        assert capture_bounds(bounds, width, height) == icon["sampled_pixels"] == total
+        assert (bounds[2] - bounds[0], bounds[3] - bounds[1]) == (reference[2] - reference[0], reference[3] - reference[1])
+        assert total * .15 <= icon["blue_pixels"] <= total
+        assert total * .02 <= icon["white_pixels"] <= total
+        assert icon["blue_pixels"] + icon["white_pixels"] <= total
+        assert 0 <= icon["reference_mismatch_pixels"] <= total * .02
+        assert re.fullmatch(r"[0-9a-f]{64}", icon["pixel_sha256"])
+    first, second = (icon["bounds"] for icon in icons)
+    assert first[2] <= second[0] or second[2] <= first[0] or first[3] <= second[1] or second[3] <= first[1], "Selected indicators must occupy separate visible regions"
+    title = capture["title"]
+    title_area = capture_bounds(title["bounds"], width, height)
+    assert title["bounds"] == title["one_selected_bounds"]
+    assert re.fullmatch(r"2\s+(?:(?:files?|items?)\s+)?selected|2", title["text"].strip(), re.I)
+    assert title["changed_from_one_selected"] is True and 20 <= title["ink_pixels"] <= title_area
+    assert all(re.fullmatch(r"[0-9a-f]{64}", title[key]) for key in ["pixel_sha256", "one_selected_pixel_sha256"])
+    assert title["pixel_sha256"] != title["one_selected_pixel_sha256"], "Picker title still shows its one-selection frame"
+
+
+def workspace_presentation(directory, observation):
+    capture = observation["presentation"]
+    width, height = capture_receipt(directory, capture, "v1510-workspace-desktop-live-window-resize.png")
+    assert (width, height) == (1180, 900)
+    assert capture["verified"] is capture["frame_commit_received"] is capture["geometry_unchanged"] is True
+    assert capture["landmarks_passed"] is True and 2 <= capture["matching_frames"] <= capture["attempts"]
+    assert capture["density"] == observation["density"] == 160
+    assert capture["font_scale"] == observation["font_scale"] == 1.5
+    bounds = capture["measured_bounds"]
+    assert set(bounds) == {"decor", "left_panel", "right_panel", "monitor", "preview", "header", "export", "save", "settings", "effects", "add_effects", "metadata", "fit", "compare"}
+    for value in bounds.values():
+        capture_bounds(value, width, height)
+    assert bounds["decor"] == [0, 0, width, height]
+    assert bounds["monitor"] == observation["monitor"] and bounds["preview"] == observation["preview"]
+    assert bounds["left_panel"] == observation["workspace_body"]
+    monitor, preview = bounds["monitor"], bounds["preview"]
+    assert bounds["left_panel"][2] <= monitor[0] and monitor[2] <= bounds["right_panel"][0]
+    assert monitor[0] <= preview[0] < preview[2] <= monitor[2] and monitor[1] <= preview[1] < preview[3] <= monitor[3]
+    checks = capture["landmarks"]
+    required = {"header-export", "header-save", "header-settings", "inspector-effects", "inspector-add-effects", "preview-horizontal", "preview-vertical", "preview-top-letterbox", "preview-bottom-letterbox"}
+    assert len(checks) == len(required) and {item["name"] for item in checks} == required
+    text_bounds = {"header-save": "save", "header-settings": "settings", "inspector-effects": "effects", "inspector-add-effects": "add_effects"}
+    for item in checks:
+        name = item["name"]
+        assert item["passed"] is True, ("Rendered workspace landmark failed", name)
+        if name in {"preview-horizontal", "preview-vertical"}:
+            horizontal = name == "preview-horizontal"
+            assert item["kind"] == "fixture_span" and item["axis"] == ("x" if horizontal else "y")
+            start, end = (monitor[0], monitor[2]) if horizontal else (monitor[1], monitor[3])
+            position = preview[1] + (preview[3] - preview[1]) // 4 if horizontal else preview[0] + (preview[2] - preview[0]) // 4
+            expected = [preview[0], preview[2]] if horizontal else [preview[1], preview[3]]
+            assert item["scan"] == [start, end, position] and item["expected_span"] == expected
+            assert item["expected_argb"] & 0xffffffff == 0xff347990 and item["channel_tolerance"] == 6
+            assert item["tolerance_px"] == 3
+            observed = item["observed_span"]
+            assert isinstance(observed, list) and len(observed) == 2 and all(type(value) is int for value in observed)
+            assert start <= observed[0] < observed[1] <= end
+            assert all(abs(actual - target) <= 3 for actual, target in zip(observed, expected)), ("Preview pixels do not match resized bounds", name)
+            continue
+        area = capture_bounds(item["bounds"], width, height)
+        assert item["sample_pixels"] == area and item["minimum_pixels"] <= item["matching_pixels"] <= area
+        if name in text_bounds:
+            assert item["kind"] == "text_ink" and item["bounds"] == bounds[text_bounds[name]]
+            assert item["channel_tolerance"] == item["minimum_pixels"] == 12
+            expected_text = 0xfff2f6fa if name in {"header-save", "header-settings"} else 0xff48e59f
+            assert item["expected_argb"] & 0xffffffff == expected_text
+        else:
+            assert item["kind"] == "solid_patch" and item["minimum_pixels"] == area == 16
+            if name == "header-export":
+                export = bounds["export"]
+                x, y = (export[0] + export[2]) // 2, export[1] + 8
+                assert item["expected_argb"] & 0xffffffff == 0xff42df99 and item["channel_tolerance"] == 16
+            else:
+                x = preview[0] + (preview[2] - preview[0]) // 4
+                y = preview[1] - 8 if name == "preview-top-letterbox" else preview[3] + 8
+                assert item["expected_argb"] & 0xffffffff == 0xff02060c and item["channel_tolerance"] == 4
+                sample = item["bounds"]
+                assert monitor[0] <= sample[0] < sample[2] <= monitor[2] and monitor[1] <= sample[1] < sample[3] <= monitor[3]
+                for control in [bounds["metadata"], bounds["fit"], bounds["compare"]]:
+                    assert sample[2] <= control[0] or control[2] <= sample[0] or sample[3] <= control[1] or control[3] <= sample[1]
+            assert item["bounds"] == [x - 2, y - 2, x + 2, y + 2]
+
+
 def manifest():
     value = read(MANIFEST)
     assert value["version"] == VERSION and value["version_code"] == CODE
@@ -82,6 +202,7 @@ def reviewed_files(review, directory=None):
     names = [item["filename"] for item in items]
     assert len(names) == len(set(names)) and set(names) == screenshot_names(), "Incomplete or duplicated native visual review"
     for item in items:
+        assert item["result"] == "PASS", ("Screenshot did not pass visual review", item["filename"])
         assert isinstance(item["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
         if directory is not None:
             assert sha(Path(directory) / item["filename"]) == item["sha256"], ("Reviewed screenshot changed", item["filename"])
@@ -137,6 +258,9 @@ def matrix(directory=FINAL / "qa"):
         assert len(observed) == len(set(observed)) and set(observed) == set(item["configurations"]), item["filename"]
         assert all(entry["guardian_issues"] == 0 for entry in observations)
         assert all(entry["package"] == PACKAGE and entry["version_code"] == CODE for entry in observations)
+        for entry in observations:
+            if entry["name"] == "desktop-live-window-resize":
+                workspace_presentation(directory, entry)
     for name in screenshot_names():
         assert (directory / name).stat().st_size > 1000, ("Missing native screenshot", name)
     picker = read(directory / manifest()["system_picker_evidence"])
@@ -154,6 +278,7 @@ def matrix(directory=FINAL / "qa"):
     assert picker["decoded_pixels_match"] is True and picker["imported_dimensions"] == [32, 24]
     assert len(set(picker["imported_copy_hashes"])) == 2
     assert all(re.fullmatch(r"[0-9a-f]{64}", value) for value in picker["imported_copy_hashes"])
+    picker_presentation(directory, picker)
     print("Native catalog, workspace, phone and import geometry and all required screenshots verified")
 
 

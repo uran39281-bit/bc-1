@@ -71,6 +71,9 @@ does not claim that an APK has passed testing or been published.
 - Both the original build APK and final retained-key APK require their own native evidence,
   screenshot review and artifact hashes. Publication also requires an in-place upgrade
   from the published v1.5.10 build 54 APK with project/media/workspace state preserved.
+- System-picker and live-window-resize captures must show the tested state in their actual
+  pixels. Consecutive matching frames and image-bound evidence prevent an earlier compositor
+  frame from being accepted merely because accessibility or layout bounds have updated.
 - The primary download is a directly downloadable APK for `com.blackice.bc1.preview`.
 
 ## Known limitations
