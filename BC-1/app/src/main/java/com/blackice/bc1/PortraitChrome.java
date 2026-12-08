@@ -12,9 +12,9 @@ import java.util.*;
 /** Native portrait presentation. Wide/DeX and phone-landscape continue through MobileChrome. */
 final class PortraitChrome {
     final MobileChrome m;final EditorActivity a;final PhoneWorkspaceState state;
-    int rowHeight;private LinearLayout transport;private ListView mediaList;private MediaRows adapter;
+    int rowHeight;private ListView mediaList;private MediaRows adapter;
     private final ArrayList<PhoneActionView> filters=new ArrayList<>();
-    private boolean selectedTransport,updating;
+    private boolean updating;
     PortraitChrome(MobileChrome owner){m=owner;a=m.a;state=a.phoneState;rowHeight=a.dp(46);m.dismissed=state.dismissed;float saved=a.workspace.savedDrawerHeight();if(saved>0)state.drawerHeightDp=saved;}
     int dp(float n){return a.dp(n);}
     void build(LinearLayout root){
@@ -22,12 +22,12 @@ final class PortraitChrome {
         m.content=a.column();m.content.setPadding(dp(8),dp(4),dp(8),0);m.stage.addView(m.content,new FrameLayout.LayoutParams(-1,-1));
         m.previewColumn=a.column();m.content.addView(m.previewColumn,new LinearLayout.LayoutParams(-1,-2));
         a.phonePreview=a.buildMonitor();m.previewColumn.addView(a.phonePreview,new LinearLayout.LayoutParams(-1,dp(223)));
-        a.monitor.setClipToOutline(true);GradientDrawable frame=a.buttonBackground(false);frame.setColor(0xFF030A12);frame.setCornerRadius(dp(16));a.monitor.setBackground(frame);
+        PhonePreviewFrame.install(a.monitor,16);
         // The phone reference has an uncluttered player; its options remain in the project menu.
         a.monitorInfo.setVisibility(View.GONE);a.emptyPreview.setTextSize(12);a.emptyPreview.setTextColor(EditorActivity.MUTED);
-        m.clock=a.label("",12,EditorActivity.TEXT,false);m.clock.setPadding(dp(8),0,dp(4),0);m.clock.setGravity(Gravity.CENTER_VERTICAL);a.monitor.addView(m.clock,new FrameLayout.LayoutParams(-2,dp(44),Gravity.BOTTOM|Gravity.START));
+        m.clock=a.label("",12,EditorActivity.TEXT,false);m.clock.setPadding(dp(8),0,dp(4),0);m.clock.setGravity(Gravity.CENTER_VERTICAL);m.clock.setMaxLines(2);FrameLayout.LayoutParams timeLp=new FrameLayout.LayoutParams(-1,dp(44),Gravity.BOTTOM|Gravity.START);timeLp.rightMargin=dp(44);a.monitor.addView(m.clock,timeLp);
         TextView fullscreen=m.control("Fullscreen","Fullscreen preview",v->{a.fullscreenPreview=true;a.buildWorkspace();});fullscreen.setBackground(null);fullscreen.setPadding(dp(10),0,dp(10),0);a.monitor.addView(fullscreen,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.END));
-        a.phoneTransport=makeTransport(false);m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,dp(54)));
+        a.phoneTransport=m.transport();m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,dp(54)));
         // No idle editing toolbar. Commands remain in the project/context menus.
         a.phoneTimelineTools=a.buildTimelineTools();a.phoneTimelineTools.setVisibility(View.GONE);
         a.phoneTimelineArea=a.buildTimeline();a.phoneTimelineArea.setBackgroundColor(0xFF07111B);a.phoneTimelineArea.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(t!=ot||b-t!=ob-ot)m.stage.post(this::update);});m.content.addView(a.phoneTimelineArea,new LinearLayout.LayoutParams(-1,dp(306)));
@@ -53,25 +53,9 @@ final class PortraitChrome {
         m.nav=new HorizontalScrollView(a);m.nav.setVisibility(View.GONE);
         m.stage.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)update();});
     }
-    private View makeTransport(boolean selected){
-        transport=a.row();transport.setGravity(Gravity.CENTER);int gap=dp(selected?4:8);
-        a.jumpStart=a.jumpEnd=null;if(selected)a.jumpStart=addTransport("SkipStart","Jump to beginning of selected clip",()->a.jump(false),gap);
-        addTransport(selected?"StepBack":"SkipStart",selected?"Previous frame":"Previous edit point",()->{if(selected)a.seek(Math.max(0,a.project.playheadMs-Math.round(1000d/a.project.frameRate)));else m.boundary(false);},gap);
-        a.play=a.playbackButton();transport.addView(a.play,new LinearLayout.LayoutParams(a.play.diameterPx(),a.play.diameterPx()));
-        addTransport(selected?"StepForward":"SkipEnd",selected?"Next frame":"Next edit point",()->{if(selected)a.seek(a.project.playheadMs+Math.round(1000d/a.project.frameRate));else m.boundary(true);},gap);
-        if(selected)a.jumpEnd=addTransport("SkipEnd","Jump to end of selected clip",()->a.jump(true),gap);
-        a.syncPlayButton();
-        return transport;
-    }
-    private TextView addTransport(String icon,String label,Runnable run,int gap){TextView b=m.control(icon,label,v->run.run());b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setBackground(null);b.setPadding(dp(10),0,dp(10),0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(44),dp(48));p.setMargins(gap/2,0,gap/2,0);transport.addView(b,p);return b;}
     void header(){
-        a.header.removeAllViews();a.header.setOrientation(LinearLayout.HORIZONTAL);a.header.setPadding(0,0,dp(8),0);a.header.getLayoutParams().height=dp(Math.max(48,44*a.getResources().getConfiguration().fontScale));
-        TextView back=m.control("Back","Back to Projects",v->m.saveAndProjects());back.setBackground(a.buttonBackground(false));back.setPadding(dp(10),0,dp(10),0);a.header.addView(back,new LinearLayout.LayoutParams(dp(44),dp(48)));
-        a.projectLabel=a.label(a.project.name,12,EditorActivity.TEXT,true);a.projectLabel.setSingleLine(true);a.projectLabel.setEllipsize(TextUtils.TruncateAt.END);a.projectLabel.setGravity(Gravity.CENTER_VERTICAL);a.projectLabel.setContentDescription("Project menu: "+a.project.name);a.projectLabel.setFocusable(true);a.projectLabel.setTooltipText(a.project.name+" • project menu");a.projectLabel.setOnClickListener(v->projectMenu());a.projectLabel.setOnLongClickListener(v->{projectMenu();return true;});a.header.addView(a.projectLabel,new LinearLayout.LayoutParams(0,-1,1));
-        TextView clock=a.workClockView();clock.setTextSize(11);clock.setPadding(dp(3),0,dp(3),0);clock.setBackground(null);a.header.addView(clock,new LinearLayout.LayoutParams(Math.max(dp(89),(int)Math.ceil(clock.getPaint().measureText("◷ 00:00:00"))+dp(6)),dp(48)));
-        TextView save=a.label((a.projectSession!=null&&a.projectSession.saveFailure!=null)?"Retry":"Save",11,EditorActivity.TEXT,true);save.setGravity(Gravity.CENTER);GradientDrawable saveOutline=a.buttonBackground(false);saveOutline.setStroke(dp(1),0xFFAABDCB);save.setBackground(saveOutline);save.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);save.setContentDescription((a.projectSession!=null&&a.projectSession.saveFailure!=null)?"Retry saving project":"Save project");save.setOnClickListener(v->a.saveNow());FrameLayout saveHit=new FrameLayout(a){@Override public boolean onInterceptTouchEvent(MotionEvent e){return true;}};saveHit.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));saveHit.setContentDescription(save.getContentDescription()+". "+(a.projectSession==null?"Loading project":a.projectSession.status()));saveHit.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);saveHit.setFocusable(true);saveHit.setOnClickListener(v->a.saveNow());saveHit.addView(save,new FrameLayout.LayoutParams(-1,dp(28),Gravity.CENTER));a.header.addView(saveHit,new LinearLayout.LayoutParams(dp(52),dp(48)));
-        TextView settings=m.control("Settings","Settings",v->a.showSettingsWindow());settings.setPadding(dp(8),0,dp(8),0);settings.setBackground(null);a.header.addView(settings,new LinearLayout.LayoutParams(dp(44),dp(48)));
-        a.exportButton=a.button("Export",v->a.exportMenu());a.exportButton.setTextSize(12);a.exportButton.setFocusable(false);a.exportButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);a.exportButton.setPadding(dp(6),0,dp(6),0);a.exportButton.setMinWidth(0);a.exportButton.setMinimumWidth(0);a.exportButton.setMinHeight(0);a.exportButton.setMinimumHeight(0);a.exportButton.setTextColor(BlackIceTheme.ON_ACCENT);a.exportButton.setBackground(BlackIceTheme.primary(a.getResources().getDisplayMetrics().density));FrameLayout exportHit=new FrameLayout(a){@Override public boolean onInterceptTouchEvent(MotionEvent e){return true;}};exportHit.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));exportHit.setFocusable(true);exportHit.setContentDescription("Export video");exportHit.setOnClickListener(v->a.exportMenu());exportHit.addView(a.exportButton,new FrameLayout.LayoutParams(-1,dp(30),Gravity.CENTER));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(Math.max(dp(62),(int)Math.ceil(a.exportButton.getPaint().measureText("Export"))+dp(12)),dp(48));ep.leftMargin=dp(6);a.header.addView(exportHit,ep);
+        a.header.removeAllViews();a.header.setOrientation(LinearLayout.HORIZONTAL);a.header.setPadding(0,0,0,0);a.header.getLayoutParams().height=-2;
+        a.header.addView(new PhoneHeader(m),new LinearLayout.LayoutParams(-1,-2));
     }
     void projectMenu(){String[] commands={"Settings","Project Settings","Preview options","Undo","Redo","Add text","Add manual caption","Saved elements","Layer management","Effects","Snapping: "+(a.snapping?"on":"off"),"Selected layer actions","Media search and sorting","Fit timeline","Timeline markers"};new com.blackice.bc1.TraceDialogBuilder(a).setTitle(a.project.name).setItems(commands,(d,i)->{if(i==0){a.showSettingsWindow();return;}m.dismissed=false;switch(i){case 1:a.projectSettingsDialog();return;case 2:m.quality();return;case 3:a.undo(false);return;case 4:a.undo(true);return;case 5:m.inputText(false);return;case 6:m.inputText(true);return;case 7:a.tab=0;a.addDrawer.category=4;break;case 8:a.tab=3;break;case 9:a.tab=2;break;case 10:a.snapping=!a.snapping;a.getSharedPreferences(EditorActivity.PREFS,0).edit().putBoolean("snapping",a.snapping).apply();return;case 11:if(a.clip()!=null||a.overlay()!=null||a.multiCount()>1)a.moreMenu();else a.tell("Select a layer on the timeline first.");return;case 12:openAdd(0);libraryOptions();return;case 13:a.fitTimeline();return;case 14:LandmarkControls.show(a);return;}a.renderInspector();}).setNegativeButton("Back",null).show();}
     void capture(){state.dismissed=m.dismissed;if(mediaList!=null&&adapter!=null&&!a.loading&&adapter.projectId.equals(a.project.id)&&mediaList.getChildCount()>0){state.mediaOwner=a.project.id;state.mediaViewState=mediaList.onSaveInstanceState();state.firstMedia=mediaList.getFirstVisiblePosition();state.mediaOffset=mediaList.getChildCount()==0?0:mediaList.getChildAt(0).getTop();}if(a.phoneDrawer!=null&&!state.restoreDrawerScroll){state.drawerScroll=a.phoneDrawer.getScrollY();state.drawerOwner=a.inspectorOwner();}if(a.phoneTimelineArea instanceof ScrollView)state.timelineScroll=((ScrollView)a.phoneTimelineArea).getScrollY();}
@@ -83,8 +67,6 @@ final class PortraitChrome {
         boolean selected=a.clip()!=null||a.overlay()!=null||a.multiCount()>1;
         boolean visible=!m.dismissed&&(a.tab!=1||selected||a.effectCatalog.showing);
         state.drawer=!visible?PhoneWorkspaceState.Drawer.BASE:a.tab==0?PhoneWorkspaceState.Drawer.ADD_MEDIA:PhoneWorkspaceState.Drawer.SELECTED_LAYER;state.dismissed=m.dismissed;
-        boolean layerTransport=selected&&state.drawer==PhoneWorkspaceState.Drawer.SELECTED_LAYER;
-        if(selectedTransport!=layerTransport){selectedTransport=layerTransport;m.previewColumn.removeView(a.phoneTransport);a.phoneTransport=makeTransport(layerTransport);m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,dp(54)));}
         int w=m.stage.getWidth(),h=m.stage.getHeight();if(w<=0||h<=0)return;
         // Six complete native lanes; reserve footer space independently of which drawer is showing.
         int preview=Math.round((w-dp(16))*.65f),footer=dp(80),fixed=dp(4+54+30)+6*rowHeight+footer;
@@ -127,7 +109,7 @@ final class PortraitChrome {
         if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();a.workspace.positionMobileHandles(m);
     }finally{updating=false;}}
     void resizeTo(float pixels){int h=m.stage.getHeight();int minimumTop=dp(4)+a.phonePreview.getHeight()+dp(54+30);int max=Math.max(1,h-minimumTop),min=Math.min(dp(180),max);state.drawerHeightDp=Math.max(min,Math.min(max,pixels))/a.getResources().getDisplayMetrics().density;update();}
-    void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(a.play!=null){EditorActivity.dim(a.play,a.project.durationMs()>0);a.syncPlayButton();}}
+    void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(m.playbackRow!=null)m.playbackRow.sync();}
     void render(LinearLayout into){mediaList=null;adapter=null;filters.clear();
         if(a.tab==0&&(a.addDrawer.category==0||a.addDrawer.category==1||a.addDrawer.category==3)){library(into);return;}
         if(a.tab==0){a.addDrawer.render(into);return;}

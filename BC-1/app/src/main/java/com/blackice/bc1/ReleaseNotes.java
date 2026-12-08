@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.10"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.11"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,12 +79,12 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "Effect Catalog", "Large animated previews sit above centered effect names. Cards keep equal sizes, use two columns when space allows, and wrap names as the panel changes width. Existing categories, search and effect modes remain available.");
-        section(shell, "Resize your workspace", "Drag the edges beside Media Browser and Inspector to change their widths. Drag the timeline boundary to change its height. Touch and mouse input are supported, with arrow-key adjustments when a boundary has focus.");
-        section(shell, "Collapse and restore panels", "Use the panel boundary controls to make more room for your preview, then restore the same panel and editing tool.");
-        section(shell, "Remember your layout", "Panel sizes and collapsed states are saved separately for mobile and desktop layouts. Settings → Reset Workspace restores the original layout without changing your project.");
-        section(shell, "ICE Lite by default", "The engine initializes automatically. Existing explicit engine choices and HDR compatibility handling are preserved.");
-        section(shell, "Layout protection", "Panel limits protect the preview and editing controls. Offscreen effect previews pause automatically. The existing BLACK ICE colors, branding, editing tools and UI Guardian diagnostics are retained.");
+        section(shell, "Phone preview", "Unused preview space is pure black. The project stays centered at its original aspect ratio, with the rounded preview outline visible on every side as the workspace changes size.");
+        section(shell, "Clearer phone controls", "Back and Save use matching dimensions with more space beside the project name. Undo and Redo sit before Backward, Play/Pause and Forward, and show when an action is available. Empty timeline tracks have a clean background.");
+        section(shell, "Dismiss Add Media", "Tap or click the exposed timeline outside the Add Media panel to close it. That first gesture closes the panel without editing the timeline underneath.");
+        section(shell, "Import Media", "Choose Browse in BLACK ICE for the built-in browser, or Open Device Files for Android’s file picker. Select one or more files, review your selection, then press Done to add them to Project Media.");
+        section(shell, "Ready for your project", "Imported files stay in the media pool until you place them on the timeline. The import window adapts to phone and desktop-style windows, keeping its browsing choices and Done control accessible.");
+        section(shell, "Your existing workspace", "The v1.5.10 Effect Catalog, resizable panels, saved workspace preferences, ICE Lite integration and UI Guardian remain available. Settings → Reset Workspace restores the default layout.");
         TextView detail = BlackIceDialog.text(activity,
                 "Additional mouse buttons and system-reserved shortcuts depend on Android and the connected device. Reopen this screen from Settings → Patch notes.", 12, false);
         detail.setTextColor(BlackIceTheme.MUTED);

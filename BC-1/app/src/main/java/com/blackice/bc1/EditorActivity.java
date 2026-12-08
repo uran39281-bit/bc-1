@@ -29,6 +29,7 @@ public final class EditorActivity extends Activity {
     public static final String PREFS="bc1-editor";
     static final int IMPORT=701,MUSIC=702,OVERLAY=703,EXPORT=704,REPLACE=705,MEDIA_ACCESS=113,SUBTITLE_EXPORT=706;
     private String pendingSubtitleExport;
+    String restoredPoolImport;
     boolean captionApplying;
     static final String[] NAV={"Add","Edit","Effects","Layers"};
     final ProjectClock workClock=new ProjectClock(this);
@@ -42,6 +43,7 @@ public final class EditorActivity extends Activity {
     final java.util.TreeSet<Integer> multiClips=new java.util.TreeSet<>(),multiOverlays=new java.util.TreeSet<>();
     boolean wideLayout;
     final MappedInputDispatcher mappedInput=new MappedInputDispatcher();
+    final PhoneDrawerDismiss phoneDrawerDismiss=new PhoneDrawerDismiss(this);
     LinearLayout header,gridRow;
     String headerKey="";
     int gridCount;
@@ -182,7 +184,7 @@ public final class EditorActivity extends Activity {
         // The new portrait reference has its own space choice. Keep the legacy wide/landscape
         // preference intact instead of inheriting its 40% preview reduction on first upgrade.
         portraitWorkspaceFocus=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("portrait-workspace-focus",0);
-        if(state!=null){exportDraftName=state.getString("export-draft-name");restoreExportForm=state.getBoolean("export-form-open");restoreSettingsForm=state.getBoolean("settings-form-open");restoredNewProjectDraft=state.getBundle("new-project-form");exportPickerPending=state.getBoolean("export-picker-pending");transformPanel.menus.selectedEffectId=state.getString("selected-effect-id");transformPanel.menus.restore(state);}phoneState.restore(state);effectCatalog.restore(state);easingControls.restore(state);fillPanel.restore(state);if(state!=null){restoredPanel=state.getString("focused-panel");selectedMediaUri=state.getString("selected-media-uri");pendingSubtitleExport=state.getString("subtitle-export");transformPanel.linked=state.getBoolean("transform-linked",true);transformPanel.menus.restoreGraphSelection(state.getInt("graph-selection",0));transformPanel.tab=state.getInt("transform-tab",0);mediaSort=state.getInt("media-sort",0);mediaList=state.getBoolean("media-list",false);favoritesOnly=state.getBoolean("media-favorites",false);customTimelineHeight=state.getInt("timeline-height",0);selected=state.getInt("selected",-1);selectedOverlay=state.getInt("selected-overlay",-1);pixelsPerSecond=state.getFloat("timeline-zoom",48);tab=state.getInt("tab",0);mediaQuery=state.getString("media-query","");try{mediaKind=MediaFilter.Kind.valueOf(state.getString("media-kind","ALL"));}catch(IllegalArgumentException ignored){}}
+        if(state!=null){exportDraftName=state.getString("export-draft-name");restoreExportForm=state.getBoolean("export-form-open");restoreSettingsForm=state.getBoolean("settings-form-open");restoredNewProjectDraft=state.getBundle("new-project-form");exportPickerPending=state.getBoolean("export-picker-pending");transformPanel.menus.selectedEffectId=state.getString("selected-effect-id");transformPanel.menus.restore(state);}phoneState.restore(state);restoredPoolImport=state==null?null:state.getString("confirmed-pool-import");effectCatalog.restore(state);easingControls.restore(state);fillPanel.restore(state);if(state!=null){restoredPanel=state.getString("focused-panel");selectedMediaUri=state.getString("selected-media-uri");pendingSubtitleExport=state.getString("subtitle-export");transformPanel.linked=state.getBoolean("transform-linked",true);transformPanel.menus.restoreGraphSelection(state.getInt("graph-selection",0));transformPanel.tab=state.getInt("transform-tab",0);mediaSort=state.getInt("media-sort",0);mediaList=state.getBoolean("media-list",false);favoritesOnly=state.getBoolean("media-favorites",false);customTimelineHeight=state.getInt("timeline-height",0);selected=state.getInt("selected",-1);selectedOverlay=state.getInt("selected-overlay",-1);pixelsPerSecond=state.getFloat("timeline-zoom",48);tab=state.getInt("tab",0);mediaQuery=state.getString("media-query","");try{mediaKind=MediaFilter.Kind.valueOf(state.getString("media-kind","ALL"));}catch(IllegalArgumentException ignored){}}
         if(state==null)tab=1;
         buildWorkspace();
         String id=state==null?getIntent().getStringExtra("project-id"):state.getString("project-id",getIntent().getStringExtra("project-id"));
@@ -203,7 +205,7 @@ public final class EditorActivity extends Activity {
             if(ordinary!=null){useSession(ordinary,ordinaryHash);if(error!=null)tell(error);}
             else{openTrace.end("failure");loading=false;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Could not open project").setMessage(error==null?"Project storage is unavailable.":error).setPositiveButton("Back to Projects",(d,w)->returnHome()).setCancelable(false).show();}
         });});}
-    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}}
+    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}MediaPoolImport.attach(this);}
     void offerRecovery(EditProject ordinary,String ordinaryHash,RecoveryStore.Candidate candidate){
         String text=candidate.project.name+"\n"+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(candidate.captured))+"\n\nYour previous editing session ended unexpectedly.\nRestore the last recovery checkpoint? Edits made after this checkpoint may be unavailable.";
         if(!candidate.base.equals(ordinaryHash))text+="\n\nThe saved project also changed. Both versions will remain intact until you explicitly save or discard the recovered edits.";
@@ -224,12 +226,13 @@ public final class EditorActivity extends Activity {
     TextView saveStatusView(){saveState=label(projectSession==null?"Loading…":projectSession.status(),11,MUTED,false);saveState.setGravity(Gravity.CENTER_VERTICAL);saveState.setMaxLines(2);saveState.setPadding(dp(8),0,dp(8),0);saveState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);saveState.setLayoutParams(new LinearLayout.LayoutParams(dp(112),dp(48)));return saveState;}
 
     @Override protected void onResume(){super.onResume();workClock.resume();mediaImportWindow.resume();effectCatalog.setForeground(true);}
-    @Override protected void onPause(){mappedInput.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
+    @Override protected void onPause(){mappedInput.reset();phoneDrawerDismiss.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused)phoneDrawerDismiss.reset();}
     @Override protected void onStart(){super.onStart();active=true;main.post(pulse);if(!loading)showLive();}
     @Override protected void onStop(){cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
-    @Override protected void onDestroy(){ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();if(mediaImportWindow!=null)mediaImportWindow.close();main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
+    @Override protected void onDestroy(){ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();MediaPoolImport.detach(this,isChangingConfigurations());if(mediaImportWindow!=null)mediaImportWindow.destroy(isChangingConfigurations());main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
     @Override public void onTrimMemory(int level){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)effectCatalog.trimMemory();super.onTrimMemory(level);}
-    @Override protected void onSaveInstanceState(Bundle state){if(portraitPhone())mobile.portrait.capture();phoneState.save(state);NewProjectDialog.save(this,state);state.putBoolean("export-form-open",exportFormDialog!=null&&exportFormDialog.isShowing());state.putBoolean("settings-form-open",settingsDialog!=null&&settingsDialog.isShowing());state.putString("export-draft-name",exportDraftName);state.putBoolean("export-picker-pending",exportPickerPending);state.putString("selected-effect-id",transformPanel.menus.selectedEffectId);transformPanel.menus.save(state);if(panels.showing())state.putString("focused-panel",panels.title());easingControls.save(state);fillPanel.save(state);effectCatalog.save(state);mediaImportWindow.save(state);state.putString("selected-media-uri",selectedMediaUri);state.putString("subtitle-export",pendingSubtitleExport);state.putString("project-id",loading?openingProjectId:project.id);cancelLiveAdjust();state.putBoolean("transform-linked",transformPanel.linked);state.putInt("graph-selection",transformPanel.menus.graphSelection());state.putInt("transform-tab",transformPanel.tab);state.putInt("media-sort",mediaSort);state.putBoolean("media-list",mediaList);state.putBoolean("media-favorites",favoritesOnly);state.putInt("timeline-height",customTimelineHeight);state.putInt("selected",selected);state.putInt("selected-overlay",selectedOverlay);state.putFloat("timeline-zoom",pixelsPerSecond);state.putInt("tab",tab);state.putString("media-query",mediaQuery);state.putString("media-kind",mediaKind.name());if(projectSession!=null)projectSession.checkpoint();super.onSaveInstanceState(state);}
+    @Override protected void onSaveInstanceState(Bundle state){if(portraitPhone())mobile.portrait.capture();phoneState.save(state);NewProjectDialog.save(this,state);state.putBoolean("export-form-open",exportFormDialog!=null&&exportFormDialog.isShowing());state.putBoolean("settings-form-open",settingsDialog!=null&&settingsDialog.isShowing());state.putString("export-draft-name",exportDraftName);state.putBoolean("export-picker-pending",exportPickerPending);state.putString("selected-effect-id",transformPanel.menus.selectedEffectId);transformPanel.menus.save(state);if(panels.showing())state.putString("focused-panel",panels.title());easingControls.save(state);fillPanel.save(state);effectCatalog.save(state);mediaImportWindow.save(state);MediaPoolImport.save(this,state);state.putString("selected-media-uri",selectedMediaUri);state.putString("subtitle-export",pendingSubtitleExport);state.putString("project-id",loading?openingProjectId:project.id);cancelLiveAdjust();state.putBoolean("transform-linked",transformPanel.linked);state.putInt("graph-selection",transformPanel.menus.graphSelection());state.putInt("transform-tab",transformPanel.tab);state.putInt("media-sort",mediaSort);state.putBoolean("media-list",mediaList);state.putBoolean("media-favorites",favoritesOnly);state.putInt("timeline-height",customTimelineHeight);state.putInt("selected",selected);state.putInt("selected-overlay",selectedOverlay);state.putFloat("timeline-zoom",pixelsPerSecond);state.putInt("tab",tab);state.putString("media-query",mediaQuery);state.putString("media-kind",mediaKind.name());if(projectSession!=null)projectSession.checkpoint();super.onSaveInstanceState(state);}
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);boolean exportOpen=exportFormDialog!=null&&exportFormDialog.isShowing(),settingsOpen=settingsDialog!=null&&settingsDialog.isShowing();if(exportOpen)exportFormDialog.dismiss();if(settingsOpen)settingsDialog.dismiss();cancelLiveAdjust();buildWorkspace();if(exportOpen)ExportWorkspace.show(this);if(settingsOpen)showSettingsWindow();NewProjectDialog.reflow(this);ReleaseNotes.reflow(this);}
     boolean exporting(){return getSharedPreferences(ExportService.PREFS,MODE_PRIVATE).getBoolean("running",false)||exportLaunching;}
     boolean editable(){if(captionApplying){tell("Saving captions…");return false;}if(uiLocked){tell("UI locked • unlock editing in Settings");return false;}if(loading||importing){tell("Wait for the current import to finish.");return false;}if(exporting()){tell("Wait for export to finish, or cancel it to continue editing.");return false;}return true;}
@@ -433,15 +436,15 @@ public final class EditorActivity extends Activity {
         monitor=new FrameLayout(this){
             int frameX,frameY,frameW,frameH;
             @Override protected void onMeasure(int wSpec,int hSpec){
-                int w=View.MeasureSpec.getSize(wSpec),h=View.MeasureSpec.getSize(hSpec);float ratio=project.canvasAspect();
-                float fit=Math.min(w,h*ratio);frameW=Math.max(1,Math.round(fit*previewZoom));frameH=Math.max(1,Math.round(frameW/ratio));
-                frameX=Math.round((w-frameW)/2f+previewPanX*frameW);frameY=Math.round((h-frameH)/2f+previewPanY*frameH);
+                int w=View.MeasureSpec.getSize(wSpec),h=View.MeasureSpec.getSize(hSpec);
+                Rect frame=PhonePreviewFrame.contentBounds(this,w,h,project.canvasAspect(),previewZoom,previewPanX,previewPanY);
+                frameX=frame.left;frameY=frame.top;frameW=frame.width();frameH=frame.height();
                 for(View view:new View[]{surface,liveView}){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)view.getLayoutParams();lp.width=frameW;lp.height=frameH;lp.leftMargin=frameX;lp.topMargin=frameY;lp.rightMargin=lp.bottomMargin=0;lp.gravity=Gravity.TOP|Gravity.LEFT;}
                 super.onMeasure(wSpec,hSpec);
             }
             @Override protected void onLayout(boolean changed,int l,int t,int r,int b){super.onLayout(changed,l,t,r,b);if(previewControls!=null)previewControls.invalidate();}
         };
-        monitor.setBackgroundColor(0xFF02060C);monitor.addView(surface,new FrameLayout.LayoutParams(-1,-1));monitor.addView(liveView,new FrameLayout.LayoutParams(-1,-1));
+        monitor.setBackgroundColor(0xFF02060C);if(!wideLayout&&fullscreenPreview)PhonePreviewFrame.install(monitor,16);monitor.addView(surface,new FrameLayout.LayoutParams(-1,-1));monitor.addView(liveView,new FrameLayout.LayoutParams(-1,-1));
         emptyPreview=label("START YOUR FIRST CUT\n\n+ Import video or images",14,CYAN,true);emptyPreview.setGravity(Gravity.CENTER);emptyPreview.setContentDescription("Import video or images");emptyPreview.setFocusable(true);emptyPreview.setBackgroundColor(Color.BLACK);emptyPreview.setOnClickListener(v->{if((project.clips.isEmpty()&&project.overlays.isEmpty())){openMediaBrowser();}else if(previewPending){releasePreview();previewHint("Preview cancelled • tap to prepare");}else showLive();});emptyPreview.setVisibility((project.clips.isEmpty()&&project.overlays.isEmpty())?View.VISIBLE:View.GONE);monitor.addView(emptyPreview,new FrameLayout.LayoutParams(-1,-1));
         previewControls=new PreviewEditor(this);monitor.addView(previewControls,new FrameLayout.LayoutParams(-1,-1));
         TextView compare=button("Compare",null);compare.setTextSize(10);compare.setContentDescription("Hold to compare with the layer before the current adjustments");compare.setTooltipText(compare.getContentDescription());
@@ -456,7 +459,7 @@ public final class EditorActivity extends Activity {
         return monitor;
     }
     void previewOptions(){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Preview view only").setItems(new String[]{"Fit canvas","Fill viewport (cropped)","100% preview pixels","Preview volume","Fullscreen preview"},(d,i)->{
-        if(i<3){resetPreviewView();float ratio=project.canvasAspect();float fit=Math.max(1,Math.min(monitor.getWidth(),monitor.getHeight()*ratio));if(i==1)previewZoom=Math.max(monitor.getWidth()/fit,monitor.getHeight()*ratio/fit);if(i==2)previewZoom=project.canvasSize(project.previewHeight)[0]/fit;monitor.requestLayout();}
+        if(i<3){resetPreviewView();float ratio=project.canvasAspect();int inset=PhonePreviewFrame.contentInset(monitor),width=Math.max(1,monitor.getWidth()-2*inset),height=Math.max(1,monitor.getHeight()-2*inset);float fit=Math.max(1,Math.min(width,height*ratio));if(i==1)previewZoom=Math.max(width/fit,height*ratio/fit);if(i==2)previewZoom=project.canvasSize(project.previewHeight)[0]/fit;monitor.requestLayout();}
         else if(i==3){LinearLayout f=form();double[] volume={monitorVolume*100},before={monitorVolume*100};com.blackice.bc1.menu.RulerView volumeRuler=new com.blackice.bc1.menu.RulerView(this,"Preview volume percent",0,100,1,new com.blackice.bc1.menu.RulerView.Binding(){public double value(){return volume[0];}public void begin(){before[0]=volume[0];}public void preview(double n){volume[0]=n;}public void commit(){}public void cancel(){volume[0]=before[0];}});f.addView(volumeRuler);new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Preview volume (export unchanged)").setView(f).setPositiveButton("Apply",(x,w)->{monitorVolume=(float)volume[0]/100f;if(player!=null)player.setVolume(monitorVolume);}).setNegativeButton("Cancel",null).show();}
         else {fullscreenPreview=true;buildWorkspace();}
     }).show();}
@@ -1330,7 +1333,7 @@ public final class EditorActivity extends Activity {
         try{startActivityForResult(intent,request);}catch(ActivityNotFoundException e){tell("No document picker is installed.");}
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
-        super.onActivityResult(request,result,data);if(request==EXPORT){exportPickerPending=false;if(result!=RESULT_OK||data==null){ExportWorkspace.show(this);return;}}if(result!=RESULT_OK||data==null){
+        super.onActivityResult(request,result,data);if(mediaImportWindow!=null&&mediaImportWindow.onActivityResult(request,result,data))return;if(request==EXPORT){exportPickerPending=false;if(result!=RESULT_OK||data==null){ExportWorkspace.show(this);return;}}if(result!=RESULT_OK||data==null){
             if(request==SUBTITLE_EXPORT&&pendingSubtitleExport!=null){new java.io.File(pendingSubtitleExport).delete();pendingSubtitleExport=null;}return;}
         if(request==SUBTITLE_EXPORT){
             String snapshot=pendingSubtitleExport;pendingSubtitleExport=null;Uri target=data.getData();
@@ -1350,6 +1353,12 @@ public final class EditorActivity extends Activity {
         if(request!=IMPORT&&request!=MUSIC&&request!=OVERLAY&&request!=AUDIO_LAYER)return;
         java.util.List<Uri> uris=new ArrayList<>();if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)uris.add(data.getClipData().getItemAt(i).getUri());}else if(data.getData()!=null)uris.add(data.getData());
         importUris(uris,request);
+    }
+    /** Confirmed Import Media selections commit to the pool once, including after recreation. */
+    void importUris(java.util.List<Uri> uris,int request,java.util.function.Consumer<MediaImportResult> completion){
+        if(completion==null){importUris(uris,request);return;}
+        if(request!=IMPORT){completion.accept(new MediaImportResult(Collections.emptyList(),Collections.singletonList("This selection must be added to Project Media.")));return;}
+        MediaPoolImport.begin(this,uris,completion);
     }
     /** Copies media into the app. Video, pictures and audio layers go to Project Media, ready to drag onto
      * the timeline; music and overlay pictures are placed directly. One undo step. */
@@ -1434,8 +1443,8 @@ public final class EditorActivity extends Activity {
         }
         return mappedInput.key(this,event)||super.dispatchKeyEvent(event);
     }
-    @Override public boolean dispatchTouchEvent(MotionEvent event){return mappedInput.touch(this,event)||super.dispatchTouchEvent(event);}
-    @Override public boolean dispatchGenericMotionEvent(MotionEvent event){return mappedInput.motion(this,event)||super.dispatchGenericMotionEvent(event);}
+    @Override public boolean dispatchTouchEvent(MotionEvent event){return phoneDrawerDismiss.handle(event)||mappedInput.touch(this,event)||super.dispatchTouchEvent(event);}
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent event){return phoneDrawerDismiss.handle(event)||mappedInput.motion(this,event)||super.dispatchGenericMotionEvent(event);}
     @Override public boolean onKeyDown(int key,KeyEvent event){
         if(key==KeyEvent.KEYCODE_BACK&&mobile!=null){mobile.back();return true;}
         if(key==KeyEvent.KEYCODE_BACK&&!wideLayout&&!fullscreenPreview&&tab==0){tab=1;renderInspector();return true;}
