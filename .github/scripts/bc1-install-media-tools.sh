@@ -47,6 +47,30 @@ def stanzas(text):
 def official_uri(uri):
     parsed = urllib.parse.urlsplit(uri)
     host = (parsed.hostname or "").rstrip(".")
+    if parsed.scheme == "mirror+file":
+        mirror = pathlib.Path(urllib.parse.unquote(parsed.path)).resolve()
+        apt_root = pathlib.Path(sys.argv[1]).resolve().parent
+        if parsed.netloc or parsed.query or parsed.fragment or mirror.parent != apt_root or not re.fullmatch(r"[A-Za-z0-9._-]*mirror[A-Za-z0-9._-]*\.txt", mirror.name):
+            raise ValueError("Unsupported local APT mirror-list location")
+        canonical = set()
+        for line in mirror.read_text(encoding="utf-8").splitlines():
+            tokens = line.split()
+            if not tokens or tokens[0].startswith("#"):
+                continue
+            if not tokens[0].startswith(("http://", "https://")) or any(not re.fullmatch(r"(?:priority|arch|codename|component|lang|suite|type):[A-Za-z0-9_.+/*,-]+", token) for token in tokens[1:]):
+                raise ValueError("Unsupported local APT mirror-list entry")
+            mapped = official_uri(tokens[0])
+            if mapped is None:
+                raise ValueError("APT mirror list contains a non-Ubuntu endpoint")
+            canonical.add(mapped)
+        if not canonical:
+            raise ValueError("APT mirror list has no Ubuntu endpoints")
+        # Runner images use this same list for archive and security stanzas.
+        # The full official archive serves both suites; retain each stanza's
+        # original suites/components/architectures/Signed-By unchanged.
+        for endpoint in ("https://archive.ubuntu.com/ubuntu/", "https://security.ubuntu.com/ubuntu/", "https://ports.ubuntu.com/ubuntu-ports/"):
+            if endpoint in canonical:
+                return endpoint
     if parsed.scheme not in ("http", "https") or parsed.username or parsed.password or parsed.port or parsed.query or parsed.fragment:
         return None
     if parsed.path.rstrip("/") == "/ubuntu" and re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*archive\.ubuntu\.com", host):
