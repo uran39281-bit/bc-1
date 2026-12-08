@@ -151,9 +151,14 @@ public final class PhoneWorkspacePolishTest {
         scene.onActivity(a->{
             // An actual inside click must still reach the filter and keep Add Media open.
             View filter=WorkspaceV2Test.described(a.inspector,a.portraitPhone()?"Filter Image":"Add Project Media");
-            assertNotNull(filter);Rect inside=rect(filter);long start=SystemClock.uptimeMillis();
+            assertNotNull(filter);fullyVisible(filter,rect(a.mobile.sheet));assertTrue(filter.isEnabled());
+            Rect inside=rect(filter);long start=SystemClock.uptimeMillis();
             dispatch(a,start,MotionEvent.ACTION_DOWN,inside.centerX(),inside.centerY(),source);
             dispatch(a,start,MotionEvent.ACTION_UP,inside.centerX(),inside.centerY(),source);
+        });
+        // Native View dispatch posts performClick; let that UI task finish before reading its result.
+        settled();
+        scene.onActivity(a->{
             assertEquals(a.portraitPhone()?MediaFilter.Kind.IMAGE:MediaFilter.Kind.ALL,a.mediaKind);
             assertEquals(View.VISIBLE,a.mobile.sheet.getVisibility());
             if(source==InputDevice.SOURCE_MOUSE){
@@ -212,9 +217,13 @@ public final class PhoneWorkspacePolishTest {
         if(pause){scene.moveToState(Lifecycle.State.STARTED);scene.moveToState(Lifecycle.State.RESUMED);}
         settled();
         scene.onActivity(a->{
-            Rect add=rect(a.mobile.add);assertTrue(a.mobile.add.isShown());long down=SystemClock.uptimeMillis();
+            fullyVisible(a.mobile.add,rect(a.mobile.stage));assertTrue(a.mobile.add.isEnabled());
+            Rect add=rect(a.mobile.add);long down=SystemClock.uptimeMillis();
             dispatch(a,down,MotionEvent.ACTION_DOWN,add.centerX(),add.centerY(),source);
             dispatch(a,down,MotionEvent.ACTION_UP,add.centerX(),add.centerY(),source);
+        });
+        settled();
+        scene.onActivity(a->{
             assertEquals("The next actual tap after an interrupted dismissal reaches Add content",View.VISIBLE,a.mobile.sheet.getVisibility());
             assertEquals(document.get(),PortraitWorkspaceTest.document(a.project));
             assertEquals(history[0],a.undo.size());assertEquals(history[1],a.redo.size());

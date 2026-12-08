@@ -13,6 +13,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.*;
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.*;
 import org.junit.Test;
@@ -127,7 +129,8 @@ public class ImportMediaSelectionTest {
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
                 h.waitLoaded(scene);scene.onActivity(a->{ReleaseNotes.dismiss(a);a.openMediaBrowser();});waitWindow(scene);
                 scene.onActivity(a->{a.onActivityResult(MediaImportWindow.REQUEST,Activity.RESULT_OK,new Intent().setData(selected));assertEquals(1,a.mediaImportWindow.selection.size());assertUncommitted(a);});
-                context.getContentResolver().delete(selected,null,null);
+                int removed=context.getContentResolver().delete(selected,null,null);source=null;
+                assertEquals("The selected source is actually removed before confirming import",1,removed);
                 scene.onActivity(a->a.mediaImportWindow.confirm());waitImport(scene);
                 scene.onActivity(a->{
                     assertTrue("An unreadable source stays available for removal or retry",a.mediaImportWindow.selection.contains(selected.toString()));
@@ -186,7 +189,86 @@ public class ImportMediaSelectionTest {
         h.inst.waitForIdleSync();
     }
     private void capture(ActivityScenario<EditorActivity> scene,String name)throws Exception{
-        h.inst.waitForIdleSync();scene.onActivity(a->observe(a,name));h.capture("v1511-import-"+name);
+        h.inst.waitForIdleSync();scene.onActivity(a->assertReachable(a,name));
+        awaitNoAppToasts();
+        h.inst.getUiAutomation().waitForIdle(250,5000);
+        awaitPopupFrame(scene);
+        // Reachability checks temporarily scroll. All of them finish before the presentation
+        // barrier; final geometry and the native screenshot now observe the same untouched UI.
+        scene.onActivity(a->observe(a,name));h.capture("v1511-import-"+name);
+    }
+    private void assertReachable(EditorActivity a,String name){
+        MediaImportWindow window=a.mediaImportWindow;int oldScroll=window.scroll.getScrollY();
+        try{
+            for(String label:new String[]{"Browse in BLACK ICE","Open Device Files"}){
+                View action=WorkspaceV2Test.described(window.content,label);assertNotNull(action);
+                action.requestRectangleOnScreen(new Rect(0,0,action.getWidth(),action.getHeight()),true);
+                assertComplete(action,name+": "+label);assertTrue(action.isEnabled());
+            }
+            View group=window.grid.findViewWithTag("import-media-grid");
+            if(group instanceof MediaImportGrid){
+                MediaImportGrid tiles=(MediaImportGrid)group;
+                for(int i=0;i<tiles.getChildCount();i++){
+                    View item=tiles.getChildAt(i);
+                    item.requestRectangleOnScreen(new Rect(0,0,item.getWidth(),item.getHeight()),true);
+                    assertComplete(item,name+": selected card "+i+" is reachable");
+                }
+            }
+        }finally{window.scroll.scrollTo(0,oldScroll);}
+    }
+    private void awaitPopupFrame(ActivityScenario<EditorActivity> scene)throws Exception{
+        CountDownLatch rendered=new CountDownLatch(1);View[] root=new View[1];
+        ViewTreeObserver.OnWindowFocusChangeListener[] focus=new ViewTreeObserver.OnWindowFocusChangeListener[1];
+        Runnable[] committed=new Runnable[1];
+        scene.onActivity(a->{
+            root[0]=a.mediaImportWindow.content;assertTrue(a.mediaImportWindow.showing());
+            committed[0]=()->root[0].postOnAnimation(()->root[0].postOnAnimation(rendered::countDown));
+            Runnable awaitDraw=()->{
+                root[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
+                if(android.os.Build.VERSION.SDK_INT>=29&&root[0].isHardwareAccelerated()){
+                    root[0].getViewTreeObserver().registerFrameCommitCallback(committed[0]);root[0].invalidate();
+                }else{root[0].invalidate();committed[0].run();}
+            };
+            focus[0]=hasFocus->{if(hasFocus)awaitDraw.run();};
+            root[0].getViewTreeObserver().addOnWindowFocusChangeListener(focus[0]);
+            if(root[0].hasWindowFocus())awaitDraw.run();
+        });
+        try{assertTrue("Import window must own focus and present its final selection before capture",rendered.await(5,TimeUnit.SECONDS));}
+        finally{h.inst.runOnMainSync(()->{
+            if(root[0].getViewTreeObserver().isAlive()){
+                root[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
+                if(android.os.Build.VERSION.SDK_INT>=29)root[0].getViewTreeObserver().unregisterFrameCommitCallback(committed[0]);
+            }
+        });}
+        h.inst.waitForIdleSync();scene.onActivity(a->{
+            assertSame("Capture keeps the measured popup",root[0],a.mediaImportWindow.content);
+            assertTrue("The import popup owns the captured window",root[0].hasWindowFocus());
+            assertFalse("Final capture has no pending popup layout",root[0].isLayoutRequested());
+        });
+    }
+    private void awaitNoAppToasts()throws Exception{
+        String packageName=context.getPackageName();assertTrue(packageName.matches("[A-Za-z0-9_.]+"));
+        long deadline=SystemClock.elapsedRealtime()+20000,quietSince=-1;
+        while(SystemClock.elapsedRealtime()<deadline){
+            // Read the package-filtered native queue. Never hide, dismiss, or alter Toasts.
+            String dump=h.shell("dumpsys notification --package "+packageName);
+            assertTrue("Native notification state is available for capture synchronization",dump.contains("Current Notification Manager state"));
+            boolean queued=false,inQueue=false;
+            for(String line:dump.split("\\n")){
+                if(line.trim().equals("Toast Queue:")){inQueue=true;continue;}
+                if(inQueue&&line.trim().isEmpty())break;
+                if(inQueue){
+                    assertTrue("Native Toast queue exposes a recognized record",line.contains("ToastRecord{"));
+                    if(line.contains(packageName)){queued=true;break;}
+                }
+            }
+            long now=SystemClock.elapsedRealtime();
+            if(queued)quietSince=-1;
+            else if(quietSince<0)quietSince=now;
+            else if(now-quietSince>=750)return;
+            Thread.sleep(150);
+        }
+        fail("App Toast queue did not clear before the native import screenshot");
     }
     private void observe(EditorActivity a,String name){
         try{
@@ -197,13 +279,7 @@ public class ImportMediaSelectionTest {
             assertComplete(window.done,name+": Done");assertComplete(WorkspaceV2Test.described(window.content,"Close Import Media"),name+": Close");
             assertTrue("Done keeps a touch target",window.done.getWidth()>=a.dp(48)&&window.done.getHeight()>=a.dp(48));
             assertEquals("2 selected",window.selectedCount.getText().toString());assertUncommitted(a);
-            int oldScroll=window.scroll.getScrollY();
-            for(String label:new String[]{"Browse in BLACK ICE","Open Device Files"}){
-                View action=WorkspaceV2Test.described(window.content,label);
-                action.requestRectangleOnScreen(new Rect(0,0,action.getWidth(),action.getHeight()),true);
-                assertComplete(action,name+": "+label);assertTrue(action.isEnabled());
-            }
-            window.scroll.scrollTo(0,oldScroll);
+            assertEquals("V1511 Import",window.search.getText().toString());assertEquals(3,window.filter);
             UiGuardian.Report report=UiGuardian.scan(window.content);assertEquals(name+": "+report.summary(),0,report.issues);
             JSONObject observation=new JSONObject().put("name",name).put("package",a.getPackageName()).put("version_code",ReleaseNotes.versionCode(a))
                 .put("width_dp",a.getResources().getConfiguration().screenWidthDp).put("height_dp",a.getResources().getConfiguration().screenHeightDp)
@@ -211,16 +287,12 @@ public class ImportMediaSelectionTest {
                 .put("popup",json(popup)).put("display_frame",json(frame)).put("header",json(screen(window.header))).put("footer",json(screen(window.footer)))
                 .put("done",json(screen(window.done))).put("selection_count",window.selection.size()).put("pool_items",a.project.library.size())
                 .put("timeline_clips",a.project.clips.size()).put("overlays",a.project.overlays.size()).put("music_present",a.project.music!=null)
+                .put("scroll_y_px",window.scroll.getScrollY()).put("source_choices_accessible",true)
+                .put("presentation_synchronized",true).put("toast_queue_drained",true)
                 .put("device_result_injected","device-files-selected".equals(name));
             View group=window.grid.findViewWithTag("import-media-grid");
             if(group instanceof MediaImportGrid){
                 MediaImportGrid tiles=(MediaImportGrid)group;observation.put("columns",tiles.columns());JSONArray rectangles=new JSONArray();
-                for(int i=0;i<tiles.getChildCount();i++){
-                    View item=tiles.getChildAt(i);
-                    item.requestRectangleOnScreen(new Rect(0,0,item.getWidth(),item.getHeight()),true);
-                    assertComplete(item,name+": selected card "+i+" is reachable");
-                }
-                window.scroll.scrollTo(0,oldScroll);
                 for(int i=0;i<tiles.getChildCount();i++){
                     View item=tiles.getChildAt(i);assertTrue(((Checkable)item).isChecked());
                     assertEquals(tiles.getChildAt(0).getWidth(),item.getWidth());assertEquals(tiles.getChildAt(0).getHeight(),item.getHeight());
