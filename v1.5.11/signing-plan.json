@@ -2,12 +2,12 @@
   "version": "1.5.11",
   "version_code": 55,
   "package": "com.blackice.bc1.preview",
-  "source_commit": "ef4a532e313f641d541a1ce608e521d0c4adbb88",
-  "workflow_run": 47992420360,
-  "candidate_artifact_id": 16137347226,
-  "build_artifact_id": 16136149955,
+  "source_commit": "66a64cc520f39d01f6e652b91c31e9caa46faa2d",
+  "workflow_run": 48001471680,
+  "candidate_artifact_id": 16142015445,
+  "build_artifact_id": 16141990525,
   "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
-  "ci_apk_sha256": "258742e27cd57eb33dd30c104d0ec85801615399493a314b55d6b30b391ca4f6",
+  "ci_apk_sha256": "db64d3386406849e757fe9a6a0924408c68679453b70694202adbb50ca80cf0e",
   "signed_apk_sha256": "66adb3ed613d0748f5fb45c84bf6bcc81f4c79b735bade7e43fe031ab7a47e20",
   "segments": [
     {
