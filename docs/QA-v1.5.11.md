@@ -21,6 +21,9 @@ ratio and available monitor space. Native screenshots are sampled for black unus
 pixels and the four sides of the light-blue outline. Assertions also cover equal Back/Save
 bounds, spacing before the project name, complete header/transport controls, the requested
 five-action order, disabled undo/redo state, actual undo/redo, clean empty tracks and input.
+Preview-control bounds must remain separate in short landscape windows. Black-space samples
+must come from measured letterbox areas outside the rendered controls; control backgrounds
+are not unused preview pixels. Native diagnostic captures are retained before pixel assertions.
 
 Touch and mouse dismissal exercise the Activity dispatch path. A dismissal gesture must
 close Add Media without changing selection, project data or undo history; inside-panel

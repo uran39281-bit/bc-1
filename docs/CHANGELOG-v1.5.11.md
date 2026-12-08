@@ -19,7 +19,9 @@ does not claim that an APK has passed testing or been published.
 - Back and Save share dimensions and 48 dp touch targets. The project title has an explicit
   gap after Back; the portrait header uses a second row when the available width or font
   scale requires it. The full project name remains available through its existing menu.
-- The preview timecode has bounded space beside the fullscreen action.
+- The preview timecode has bounded space beside the fullscreen action. In short landscape
+  previews, the resolution button moves to the existing timeline-tools strip so its 48 dp
+  target cannot overlap fullscreen; it returns to the preview when enough height is available.
 - Empty timeline tracks retain their interactions without repeated “Drop media here” text.
 
 ## Phone playback and Add Media

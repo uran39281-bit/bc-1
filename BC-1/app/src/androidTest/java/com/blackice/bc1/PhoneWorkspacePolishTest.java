@@ -21,6 +21,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -146,9 +147,23 @@ public final class PhoneWorkspacePolishTest {
 
     private void outsideDismissal(ActivityScenario<EditorActivity> scene,int source)throws Exception{
         AtomicReference<String> document=new AtomicReference<>();AtomicReference<Object> engine=new AtomicReference<>(),surface=new AtomicReference<>(),texture=new AtomicReference<>(),transport=new AtomicReference<>();
+        AtomicReference<View> resolution=new AtomicReference<>();
         int[] counts=new int[4];float[] point=new float[2];long down=SystemClock.uptimeMillis();
-        scene.onActivity(a->{a.selectClip(0,false);a.mobile.openAdd(0);});settled();
         scene.onActivity(a->{
+            if(!a.portraitPhone()){
+                resolution.set(a.mobile.badge);
+                assertTrue("Short landscape fixture exercises the compact resolution location",a.monitor.getHeight()<a.dp(100));
+                assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
+            }
+            a.selectClip(0,false);engine.set(a.live);surface.set(a.surface);texture.set(a.liveView);transport.set(a.phoneTransport);
+            a.mobile.openAdd(0);
+        });settled();
+        scene.onActivity(a->{
+            if(!a.portraitPhone()){
+                assertTrue("Opening the drawer gives the landscape monitor enough vertical room",a.monitor.getHeight()>=a.dp(100));
+                assertSame("The same resolution control returns to the taller monitor",resolution.get(),a.mobile.badge);
+                assertSame(a.monitor,a.mobile.badge.getParent());auditPreviewChrome(a);
+            }
             // An actual inside click must still reach the filter and keep Add Media open.
             View filter=WorkspaceV2Test.described(a.inspector,a.portraitPhone()?"Filter Image":"Add Project Media");
             assertNotNull(filter);fullyVisible(filter,rect(a.mobile.sheet));assertTrue(filter.isEnabled());
@@ -166,7 +181,7 @@ public final class PhoneWorkspacePolishTest {
                 assertEquals(Shortcuts.Command.NEXT,Shortcuts.resolve(a,InputBindings.mouse(InputBindings.PRIMARY,0)));
             }
             document.set(PortraitWorkspaceTest.document(a.project));counts[0]=a.undo.size();counts[1]=a.redo.size();counts[2]=a.selected;counts[3]=a.selectedOverlay;
-            engine.set(a.live);surface.set(a.surface);texture.set(a.liveView);transport.set(a.phoneTransport);
+            assertSame(engine.get(),a.live);assertSame(surface.get(),a.surface);assertSame(texture.get(),a.liveView);assertSame(transport.get(),a.phoneTransport);
             Rect time=rect(a.phoneTimelineArea),sheet=rect(a.mobile.sheet);
             point[0]=time.left+Math.max(a.dp(64),time.width()*.65f);
             point[1]=Math.min(time.top+a.dp(30)+a.timeline.rowHeight()/2f,sheet.top>a.dp(100)?sheet.top-a.dp(12):time.bottom-a.dp(12));
@@ -186,6 +201,11 @@ public final class PhoneWorkspacePolishTest {
             assertEquals("Dismissal consumes the entire gesture without seeking or editing",document.get(),PortraitWorkspaceTest.document(a.project));
             assertEquals(counts[0],a.undo.size());assertEquals(counts[1],a.redo.size());assertEquals(counts[2],a.selected);assertEquals(counts[3],a.selectedOverlay);
             assertSame(engine.get(),a.live);assertSame(surface.get(),a.surface);assertSame(texture.get(),a.liveView);assertSame(transport.get(),a.phoneTransport);
+            if(!a.portraitPhone()){
+                assertTrue(a.monitor.getHeight()<a.dp(100));
+                assertSame("Resizing back reuses the resolution control in the tools row",resolution.get(),a.mobile.badge);
+                assertSame(a.mobile.previewTools,a.mobile.badge.getParent());auditPreviewChrome(a);
+            }
             a.deselect();a.mobile.dismiss();
             if(source==InputDevice.SOURCE_MOUSE)Shortcuts.resetInput(a,InputBindings.mouse(InputBindings.PRIMARY,0));
         });settled();
@@ -233,7 +253,8 @@ public final class PhoneWorkspacePolishTest {
 
     private void captureAndAudit(ActivityScenario<EditorActivity> scene,String name,boolean filled)throws Exception{
         settled();AtomicReference<JSONObject> record=new AtomicReference<>();AtomicReference<Rect> monitor=new AtomicReference<>(),frame=new AtomicReference<>(),emptyTrack=new AtomicReference<>();int[] density={0};
-        scene.onActivity(a->{try{
+        AtomicReference<List<Rect>> chromeBounds=new AtomicReference<>();
+        try{scene.onActivity(a->{try{
             assertFalse(a.wideLayout);assertNotNull(a.mobile);assertFalse(a.effectCatalog.showing);
             Rect outer=rect(a.monitor),content=rect(shownSurface(a));monitor.set(outer);frame.set(content);density[0]=a.dp(1);
             assertTrue("The aspect-correct content remains inside the complete preview frame",outer.contains(content));
@@ -261,6 +282,11 @@ public final class PhoneWorkspacePolishTest {
             assertEquals(filled,a.play.isEnabled());
             View fullscreen=WorkspaceV2Test.described(a.monitor,"Fullscreen preview");assertNotNull(fullscreen);fullyVisible(fullscreen,outer);
             completeText(a.mobile.clock);assertFalse("Timecode and fullscreen do not overlap",Rect.intersects(rect(a.mobile.clock),rect(fullscreen)));
+            chromeBounds.set(auditPreviewChrome(a));
+            JSONArray chrome=new JSONArray().put(new JSONObject().put("action","timecode").put("bounds",array(rect(a.mobile.clock))).put("parent","monitor"))
+                .put(new JSONObject().put("action","fullscreen").put("bounds",array(rect(fullscreen))).put("parent","monitor"));
+            if(a.mobile.badge!=null)chrome.put(new JSONObject().put("action","resolution").put("bounds",array(rect(a.mobile.badge)))
+                .put("parent",a.mobile.badge.getParent()==a.monitor?"monitor":"timeline-tools"));
             UiGuardian.Report headerReport=UiGuardian.scan(a.header),transportReport=UiGuardian.scan(row);
             assertEquals(headerReport.summary(),0,headerReport.issues);assertEquals(transportReport.summary(),0,transportReport.issues);
             Rect timeVisible=new Rect();assertTrue(a.timeline.getGlobalVisibleRect(timeVisible));int[] origin=new int[2];a.timeline.getLocationOnScreen(origin);
@@ -277,9 +303,15 @@ public final class PhoneWorkspacePolishTest {
                 .put("guardian_issues",headerReport.issues+transportReport.issues).put("guardian_scope","Phone header and playback controls; explicit preview and timeline pixel checks below")
                 .put("monitor",array(outer)).put("preview",array(content)).put("canvas_ratio",a.project.ratioName()).put("back",array(rect(back))).put("save",array(rect(save)))
                 .put("back_artwork",array(rect(backArt))).put("save_artwork",array(rect(saveArt))).put("project_title",array(rect(a.projectLabel)))
-                .put("transport",controls).put("empty_track_sample",array(emptyTrack.get())));
-        }catch(Exception failure){throw new AssertionError(failure);}});
+                .put("transport",controls).put("preview_controls",chrome).put("empty_track_sample",array(emptyTrack.get()))
+                .put("physical_device_tested",false).put("pixel_assertions_passed",false));
+        }catch(Exception failure){throw new AssertionError(failure);}});}
+        catch(AssertionError|RuntimeException failure){try{h.capture("v1511-phone-"+name);}catch(Exception captureFailure){failure.addSuppressed(captureFailure);}throw failure;}
         Bitmap image=h.inst.getUiAutomation().takeScreenshot();assertNotNull("Native screenshot is available",image);
+        File directory=new File(h.inst.getTargetContext().getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());
+        // Keep the actual failing frame and its candidate geometry, not only successful captures.
+        try(FileOutputStream output=new FileOutputStream(new File(directory,"v1511-phone-"+name+".png"))){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}
+        observations.put(record.get());writePhoneGeometry(directory);
         try{
             Rect outer=monitor.get(),content=frame.get();int unit=density[0];JSONArray stroke=new JSONArray();
             int[] sides={0,0,0,0};
@@ -289,23 +321,66 @@ public final class PhoneWorkspacePolishTest {
                 if(near(image.getPixel(outer.centerX(),outer.bottom-1-offset),BlackIceTheme.ICE,8))sides[2]++;
                 if(near(image.getPixel(outer.left+offset,outer.centerY()),BlackIceTheme.ICE,8))sides[3]++;
             }
-            for(int count:sides){assertTrue("The actual light-blue outline is visible on each side",count>0);assertEquals("Outline thickness is consistent",sides[0],count,1);stroke.put(count);}
-            assertTrue("Fixture exposes left and right letterboxing",content.left-outer.left>8*unit&&outer.right-content.right>8*unit);
-            int leftPixel=image.getPixel(outer.left+6*unit,outer.centerY()),rightPixel=image.getPixel(outer.right-1-6*unit,outer.centerY());
-            assertEquals("Unused preview space is pure black",Color.BLACK,leftPixel);assertEquals("Both side letterboxes are pure black",Color.BLACK,rightPixel);
+            for(int count:sides)stroke.put(count);
+            Rect left=unusedLetterboxPatch(outer,content,chromeBounds.get(),false,unit),right=unusedLetterboxPatch(outer,content,chromeBounds.get(),true,unit);
+            int leftPixel=image.getPixel(left.centerX(),left.centerY()),rightPixel=image.getPixel(right.centerX(),right.centerY());
+            int leftNonblack=nonblackPixels(image,left),rightNonblack=nonblackPixels(image,right);
             Rect empty=emptyTrack.get();int labelPixels=0;
             for(int y=empty.top;y<empty.bottom;y++)for(int x=empty.left;x<empty.right;x++)if(near(image.getPixel(x,y),EditorActivity.MUTED,8))labelPixels++;
-            assertEquals("No Drop media here caption remains in the rendered empty lane",0,labelPixels);
             record.get().put("outline_pixels_top_right_bottom_left",stroke).put("letterbox_argb",new JSONArray().put(leftPixel).put(rightPixel))
-                .put("empty_track_caption_pixels",labelPixels).put("physical_device_tested",false);
-            File directory=new File(h.inst.getTargetContext().getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());
-            try(FileOutputStream output=new FileOutputStream(new File(directory,"v1511-phone-"+name+".png"))){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}
-            observations.put(record.get());
-            JSONObject report=new JSONObject().put("physical_device_tested",false).put("environment","Android emulator")
-                .put("screenshots","Native UiAutomation captures of real application windows").put("observations",observations);
-            try(FileOutputStream output=new FileOutputStream(new File(directory,"v1511-phone-geometry.json"))){output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
-        }finally{image.recycle();}
+                .put("letterbox_sample_patches",new JSONArray().put(array(left)).put(array(right)))
+                .put("letterbox_nonblack_pixels",new JSONArray().put(leftNonblack).put(rightNonblack)).put("empty_track_caption_pixels",labelPixels);
+            writePhoneGeometry(directory);
+            for(int count:sides){assertTrue("The actual light-blue outline is visible on each side",count>0);assertEquals("Outline thickness is consistent",sides[0],count,1);}
+            assertTrue("Fixture exposes left and right letterboxing",content.left-outer.left>8*unit&&outer.right-content.right>8*unit);
+            assertEquals("Unused left letterbox patch is pure black",0,leftNonblack);
+            assertEquals("Unused right letterbox patch is pure black",0,rightNonblack);
+            assertEquals("No Drop media here caption remains in the rendered empty lane",0,labelPixels);
+            record.get().put("pixel_assertions_passed",true);
+        }finally{try{writePhoneGeometry(directory);}finally{image.recycle();}}
     }
+
+    private void writePhoneGeometry(File directory)throws Exception{
+        JSONObject report=new JSONObject().put("physical_device_tested",false).put("environment","Android emulator")
+            .put("screenshots","Native UiAutomation captures of real application windows").put("observations",observations);
+        try(FileOutputStream output=new FileOutputStream(new File(directory,"v1511-phone-geometry.json"))){output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
+    }
+
+    private static List<Rect> auditPreviewChrome(EditorActivity a){
+        View fullscreen=WorkspaceV2Test.described(a.monitor,"Fullscreen preview");assertNotNull(fullscreen);
+        ArrayList<View> controls=new ArrayList<>();controls.add(a.mobile.clock);controls.add(fullscreen);
+        if(a.mobile.badge!=null){
+            controls.add(a.mobile.badge);assertTrue(a.mobile.badge.getWidth()>=a.dp(48));assertTrue(a.mobile.badge.getHeight()>=a.dp(48));completeText(a.mobile.badge);
+            assertEquals("The existing tools row keeps its height",a.dp(52),a.mobile.previewTools.getHeight());
+            assertTrue("Timeline commands retain their horizontal scroller",a.phoneTimelineTools instanceof android.widget.HorizontalScrollView);
+            assertTrue("The remaining scroll viewport fits a complete tool target",a.phoneTimelineTools.getWidth()>=a.dp(48));
+            assertSame("Only short monitors move resolution into the tools row",a.monitor.getHeight()<a.dp(100)?a.mobile.previewTools:a.monitor,a.mobile.badge.getParent());
+        }
+        ArrayList<Rect> bounds=new ArrayList<>();
+        for(View control:controls){
+            Rect current=rect(control);fullyVisible(control,rect((View)control.getParent()));
+            for(Rect previous:bounds)assertFalse("Preview timecode, fullscreen and resolution never overlap",Rect.intersects(previous,current));
+            bounds.add(current);
+        }
+        return bounds;
+    }
+
+    /** Choose by geometry only: never search for a color that would satisfy the assertion. */
+    private static Rect unusedLetterboxPatch(Rect outer,Rect content,List<Rect> controls,boolean right,int unit){
+        int size=4*unit;Rect available=new Rect(right?content.right+3*unit:outer.left+6*unit,outer.top+6*unit,
+            right?outer.right-6*unit:content.left-3*unit,outer.bottom-6*unit);
+        assertTrue("The fixture exposes an unused side region",available.width()>=size&&available.height()>=size);
+        int x=available.centerX()-size/2;int preferred=outer.centerY()-size/2;
+        for(int step=-unit;step<=available.height()-size;step+=unit){
+            int y=step<0?preferred:available.top+step;Rect patch=new Rect(x,y,x+size,y+size);
+            if(!available.contains(patch))continue;
+            boolean covered=false;for(Rect control:controls)if(Rect.intersects(patch,control)){covered=true;break;}
+            if(!covered)return patch;
+        }
+        throw new AssertionError("No unobscured letterbox patch remains beside the preview controls");
+    }
+
+    private static int nonblackPixels(Bitmap image,Rect patch){int count=0;for(int y=patch.top;y<patch.bottom;y++)for(int x=patch.left;x<patch.right;x++)if(image.getPixel(x,y)!=Color.BLACK)count++;return count;}
 
     private static boolean near(int actual,int expected,int tolerance){return Math.abs(Color.red(actual)-Color.red(expected))<=tolerance&&Math.abs(Color.green(actual)-Color.green(expected))<=tolerance&&Math.abs(Color.blue(actual)-Color.blue(expected))<=tolerance;}
     private static View shownSurface(EditorActivity a){return a.liveView!=null&&a.liveView.isShown()?a.liveView:a.surface;}
