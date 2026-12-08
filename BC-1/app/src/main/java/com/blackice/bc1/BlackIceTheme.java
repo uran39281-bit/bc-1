@@ -36,7 +36,7 @@ public final class BlackIceTheme {
         view.setBackgroundTintList(null);view.setStateListAnimator(null);view.setElevation(0);
         view.setTextColor(controlTextColors());view.setCompoundDrawableTintList(controlIconColors());view.setSelected(selected);
         view.setBackground(controlSurface(view.getResources().getDisplayMetrics().density,
-            view.getResources().getConfiguration().fontScale,selected));
+            view.getResources().getConfiguration().fontScale,false));
     }
     /** Full-bound surface for panels, numeric fields and already-inset painted control children. */
     public static GradientDrawable surface(float density,boolean active){
@@ -84,7 +84,7 @@ public final class BlackIceTheme {
         public int borderColorForState(int[] state){return strokeColors==null?CONTROL_BORDER:strokeColors.getColorForState(state,strokeColors.getDefaultColor());}
         public float verticalInsetPx(){
             if(!insetControl)return 0;
-            float minimum=32*density*fontScale;
+            float minimum=32*density*fontScale,maxInset=6*density*fontScale;
             if(getCallback() instanceof TextView){
                 TextView text=(TextView)getCallback();
                 android.text.Layout layout=text.getLayout();
@@ -95,8 +95,12 @@ public final class BlackIceTheme {
                 int side=Math.max(text.getCompoundPaddingLeft()-text.getPaddingLeft(),text.getCompoundPaddingRight()-text.getPaddingRight());
                 int iconSide=Math.max(0,side-text.getCompoundDrawablePadding());
                 minimum=Math.max(minimum,iconSide+text.getPaddingTop()+text.getPaddingBottom()+2*density);
+                // Vertical compound icons stay at their edge padding even with centered text.
+                // Keep that anchored content inside the painted frame without moving the view.
+                if(text.getCompoundPaddingTop()>text.getPaddingTop())maxInset=Math.min(maxInset,text.getPaddingTop());
+                if(text.getCompoundPaddingBottom()>text.getPaddingBottom())maxInset=Math.min(maxInset,text.getPaddingBottom());
             }
-            return Math.max(0,Math.min(6*density*fontScale,(getBounds().height()-minimum)/2f));
+            return Math.max(0,Math.min(maxInset,(getBounds().height()-minimum)/2f));
         }
         /** A copy in drawable coordinates, including the stroke's outside edge. */
         public RectF paintedBounds(){Rect b=getBounds();float inset=verticalInsetPx();return new RectF(b.left,b.top+inset,b.right,b.bottom-inset);}

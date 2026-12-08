@@ -22,6 +22,7 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
@@ -125,6 +126,7 @@ public final class TemplateConsistencyTest {
         configure("824x1784",320,"1.0");fixture("PHONE");
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
             h.waitLoaded(scene);Snapshot baseline=snapshot(scene);
+            nativeListSelectionFollowsState(scene);
             scene.onActivity(a->a.settingsPanel());capture(scene,"phone-settings",a->a.settingsDialog.getWindow().getDecorView());
             scene.onActivity(a->a.settingsDialog.dismiss());
             AtomicReference<InputMappingDialog> mapping=new AtomicReference<>();
@@ -156,6 +158,74 @@ public final class TemplateConsistencyTest {
             scene.onActivity(EditorActivity::openMediaBrowser);capture(scene,"dex-media",a->a.mediaImportWindow.content);
             scene.onActivity(a->{a.mediaImportWindow.close();a.settingsPanel();});capture(scene,"dex-settings",a->a.settingsDialog.getWindow().getDecorView());
             scene.onActivity(a->a.settingsDialog.dismiss());unchanged(scene,baseline);
+        }
+    }
+
+    private void nativeListSelectionFollowsState(ActivityScenario<EditorActivity> scene)throws Exception{
+        AtomicReference<AlertDialog> shown=new AtomicReference<>();
+        TextView[] rows=new TextView[2];Drawable[] backgrounds=new Drawable[2];
+        boolean[] originalTouchMode=new boolean[1];
+        scene.onActivity(a->originalTouchMode[0]=a.getWindow().getDecorView().isInTouchMode());
+        awaitNoAppToasts();
+        try{
+            scene.onActivity(a->{
+                AlertDialog dialog=new TraceDialogBuilder(a).setTitle("Selection highlight QC")
+                    .setItems(new String[]{"First row","Second row","Third row"},(d,which)->{
+                        throw new AssertionError("Selection navigation must not invoke a row action");
+                    }).setNegativeButton("Close",null).create();
+                shown.set(dialog);
+                dialog.show();
+                // Set selection in this same main-thread turn, before any pre-draw styling.
+                ListView list=dialog.getListView();assertNotNull(list);
+                assertTrue("Native list enters keyboard focus before its initial frame",list.requestFocusFromTouch());
+                list.setSelection(0);
+            });
+            for(int selected:new int[]{0,1,0}){
+                if(rows[0]!=null)scene.onActivity(a->shown.get().getListView().setSelection(selected));
+                h.inst.waitForIdleSync();h.inst.getUiAutomation().waitForIdle(250,5000);
+                awaitPresentedFrame(scene,a->shown.get().getWindow().getDecorView());
+                int[][] samples=new int[2][3];
+                scene.onActivity(a->{
+                    ListView list=shown.get().getListView();
+                    assertEquals("Plain native list has no persistent checked items",ListView.CHOICE_MODE_NONE,list.getChoiceMode());
+                    assertEquals("Native selection moved to the requested row",selected,list.getSelectedItemPosition());
+                    assertEquals("Both observed rows remain onscreen",0,list.getFirstVisiblePosition());
+                    assertTrue("Native rows are laid out",list.getChildCount()>=2);
+                    for(int i=0;i<2;i++){
+                        assertTrue(list.getChildAt(i) instanceof TextView);TextView row=(TextView)list.getChildAt(i);
+                        if(rows[i]==null){rows[i]=row;backgrounds[i]=row.getBackground();}
+                        assertSame("Selection retains the existing native row",rows[i],row);
+                        assertSame("Selection changes must not require restyling",backgrounds[i],row.getBackground());
+                        assertTrue(row.getBackground() instanceof BlackIceTheme.CompactSurface);
+                        assertEquals("Only the native selected row is selected",i==selected,row.isSelected());
+                        assertFalse("No row is activated",row.isActivated());
+                        assertFalse("Selection does not press a row",row.isPressed());
+                        assertFalse("Focus belongs to the native list, not the label",row.isFocused());
+                        assertFullyVisible(row,"Native selection row "+i);
+                        BlackIceTheme.CompactSurface surface=(BlackIceTheme.CompactSurface)row.getBackground();
+                        int expectedFill=i==selected?BlackIceTheme.CONTROL_SELECTED_FILL:BlackIceTheme.CONTROL_FILL;
+                        int expectedBorder=i==selected?BlackIceTheme.CONTROL_SELECTED_BORDER:BlackIceTheme.CONTROL_BORDER;
+                        assertEquals("Fill follows current native selection",expectedFill,surface.fillColorForState(row.getDrawableState()));
+                        assertEquals("Border follows current native selection",expectedBorder,surface.borderColorForState(row.getDrawableState()));
+                        Rect bounds=rect(row);RectF painted=surface.paintedBounds();painted.offset(bounds.left,bounds.top);
+                        float density=row.getResources().getDisplayMetrics().density;
+                        // Plain one-line native rows: above their centered text and lower-half waves.
+                        samples[i][0]=Math.round(painted.centerX());samples[i][1]=Math.round(painted.top+3*density);
+                        samples[i][2]=expectedFill;
+                    }
+                });
+                Bitmap screenshot=h.inst.getUiAutomation().takeScreenshot();assertNotNull(screenshot);
+                try{
+                    for(int i=0;i<2;i++){
+                        int actual=screenshot.getPixel(samples[i][0],samples[i][1]);
+                        assertTrue("Native row "+i+" pixel follows selection "+selected+": expected "+
+                            Integer.toHexString(samples[i][2])+" got "+Integer.toHexString(actual),near(actual,samples[i][2],8));
+                    }
+                }finally{screenshot.recycle();}
+            }
+        }finally{
+            scene.onActivity(a->{if(shown.get()!=null&&shown.get().isShowing())shown.get().dismiss();});
+            h.inst.setInTouchMode(originalTouchMode[0]);h.inst.waitForIdleSync();
         }
     }
 
@@ -330,9 +400,7 @@ public final class TemplateConsistencyTest {
             controls.put(item);
             if(!whole){assertTrue(screen+": clipping is confined to a scroll viewport for "+label,scrollAncestor(view));partial.put(item);}
             if(whole&&view.isEnabled()&&opaqueAncestors(view)&&view instanceof TextView&&view.isClickable()&&painted.height()>=24*density){
-                // The top inner fill is above both centered text and the static lower-half wave.
-                int x=Math.round(painted.centerX()),y=Math.round(painted.top+3*density);
-                samples.add(new PixelSample(x,y,fill,label));
+                samples.add(fillSample((TextView)view,surface,painted,bounds,density,fill,label));
             }
         }else if(view instanceof TextView&&view.isClickable()&&drawable instanceof GradientDrawable){
             assertTrue(screen+": boxed action must use shared compact styling: "+label,semantic);
@@ -350,6 +418,37 @@ public final class TemplateConsistencyTest {
                 audit(child,controls,partial,exceptions,samples,screen);
             }
         }
+    }
+    private static PixelSample fillSample(TextView text,BlackIceTheme.CompactSurface surface,RectF painted,Rect bounds,float density,int fill,String label){
+        ArrayList<RectF> foreground=new ArrayList<>();Layout layout=text.getLayout();
+        if(layout!=null&&text.getText().length()>0){
+            float left=bounds.left+text.getCompoundPaddingLeft()-text.getScrollX(),top=bounds.top+text.getTotalPaddingTop()-text.getScrollY();
+            for(int i=0;i<layout.getLineCount();i++)foreground.add(new RectF(left+layout.getLineLeft(i),top+layout.getLineTop(i),left+layout.getLineRight(i),top+layout.getLineBottom(i)));
+        }
+        // Physical compound-drawable positions follow TextView's draw geometry, including
+        // top icons (Home navigation) and side icons. These can occupy the top fill strip.
+        Drawable[] icons=text.getCompoundDrawables();
+        float contentLeft=bounds.left+text.getCompoundPaddingLeft(),contentTop=bounds.top+text.getCompoundPaddingTop();
+        float contentWidth=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight();
+        float contentHeight=text.getHeight()-text.getCompoundPaddingTop()-text.getCompoundPaddingBottom();
+        for(int i=0;i<icons.length;i++)if(icons[i]!=null){
+            int width=icons[i].getBounds().width(),height=icons[i].getBounds().height();if(width<=0||height<=0)continue;
+            float x,y;
+            if(i==0){x=bounds.left+text.getPaddingLeft();y=contentTop+(contentHeight-height)/2f;}
+            else if(i==2){x=bounds.right-text.getPaddingRight()-width;y=contentTop+(contentHeight-height)/2f;}
+            else{x=contentLeft+(contentWidth-width)/2f;y=i==1?bounds.top+text.getPaddingTop():bounds.bottom-text.getPaddingBottom()-height;}
+            foreground.add(new RectF(x,y,x+width,y+height));
+        }
+        for(RectF area:foreground)area.inset(-density,-density); // Avoid glyph antialiasing at its edge.
+        // Stay above the static lower-half waves and inside the straight portion of the
+        // rounded border. Preserve the original center sample whenever no foreground covers it.
+        int y=Math.round(painted.top+3*density);float edge=surface.radiusPx()+3*density;
+        for(float candidate:new float[]{painted.centerX(),painted.left+edge,painted.right-edge}){
+            int x=Math.round(candidate);boolean covered=false;
+            for(RectF area:foreground)if(area.contains(x,y)){covered=true;break;}
+            if(!covered&&x>=painted.left+edge&&x<=painted.right-edge)return new PixelSample(x,y,fill,label);
+        }
+        throw new AssertionError("No unobstructed inner fill sample for "+label+"; painted="+painted+", foreground="+foreground);
     }
     private static boolean semanticException(View view){
         if(!(view instanceof TextView))return false;String text=((TextView)view).getText().toString();
