@@ -59,9 +59,11 @@ followed by both app and instrumentation APK assembly. The intended minimum is
 build reports. Existing lint warnings are recorded rather than represented as a
 warning-free build.
 
-Each source/signed run separately requires one phone-focused test, 46 preflight
+Each source/signed run separately requires one phone-focused test, 48 preflight
 tests and at least 151 full native tests, with exact required classes and passing
-completion records. The focus and preflight repeats are reported separately and
+completion records. The preflight includes the disabled-action appearance and
+shape/selection alignment regressions, so either blocks the later export suite.
+The focus and preflight repeats are reported separately and
 are not added to the full-suite count. Their verified disposable-data resets and
 failure evidence remain intact. Existing independent export/decode and reverse
 audio checks remain required.
@@ -98,3 +100,15 @@ do not establish physical Android/Samsung DeX/peripheral testing. No report may
 claim physical devices, battery or thermal performance passed without separate
 named hardware evidence. Known limitations and nonblocking warnings remain in
 the completed release report.
+
+## December 9 QC corrections
+
+Two inherited test assumptions caused the December 8 qualification failure. The
+compact-template action uses native stateful text, icon and border colors while
+retaining an opaque shared fill; its test now verifies all of those properties
+at the effect limit, after removing an effect, and after undo. The alignment
+check now identifies the exact fixture fill within a 12-per-channel RGB tolerance
+instead of counting unrelated cyan controls such as the Fullscreen icon. It
+still scans the entire viewport and retains the existing six-pixel geometric
+tolerance. These corrections do not change application rendering or relax the
+source, signed-APK, upgrade, export or screenshot qualification gates.

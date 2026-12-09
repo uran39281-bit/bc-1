@@ -20,6 +20,33 @@ public class MenuConsistencyTest {
     final WorkspaceV2Test h=new WorkspaceV2Test();
     static <T extends View> T find(View v,Class<T> type){if(type.isInstance(v))return type.cast(v);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){T found=find(((ViewGroup)v).getChildAt(i),type);if(found!=null)return found;}return null;}
     static void keys(View v){if(v instanceof KeyframeButton){assertTrue("Keyframe has measurable bounds",v.getWidth()>0);assertEquals("Square keyframe box",v.getWidth(),v.getHeight());}if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)keys(((ViewGroup)v).getChildAt(i));}
+    private static void addEffectsAppearance(View inspector,boolean enabled){
+        TextView action=(TextView)WorkspaceV2Test.text(inspector,"Add Effects");assertNotNull(action);
+        assertEquals("Effect limit controls the native enabled state",enabled,action.isEnabled());
+        // The shared v1.5.12 frame stays opaque; stateful text, icon and border colors
+        // replace the old v1.5.4 whole-button alpha. Check what the native views display.
+        assertEquals("The compact frame keeps its shared fill",1f,action.getAlpha(),0);
+        assertEquals("Action text reflects availability",enabled?BlackIceTheme.TEXT:BlackIceTheme.DISABLED,action.getCurrentTextColor());
+        assertTrue("Action keeps the shared compact frame",action.getBackground() instanceof BlackIceTheme.CompactSurface);
+        BlackIceTheme.CompactSurface frame=(BlackIceTheme.CompactSurface)action.getBackground();
+        assertEquals("Availability does not change the shared box fill",BlackIceTheme.CONTROL_FILL,frame.fillColorForState(frame.getState()));
+        int border=frame.borderColorForState(frame.getState());
+        if(enabled)assertNotEquals("Available action restores its border",BlackIceTheme.CONTROL_DISABLED_BORDER,border);
+        else assertEquals("Capped action has the disabled border",BlackIceTheme.CONTROL_DISABLED_BORDER,border);
+        android.graphics.drawable.Drawable icon=action.getCompoundDrawablesRelative()[0];assertNotNull("Add action keeps its icon",icon);
+        Rect bounds=icon.getBounds();assertTrue("Icon has drawable bounds",bounds.width()>0&&bounds.height()>0);
+        Bitmap pixels=Bitmap.createBitmap(bounds.width(),bounds.height(),Bitmap.Config.ARGB_8888);
+        try{
+            Canvas canvas=new Canvas(pixels);canvas.translate(-bounds.left,-bounds.top);icon.draw(canvas);
+            int painted=Color.TRANSPARENT;
+            for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++)if(Color.alpha(pixels.getPixel(x,y))>Color.alpha(painted))painted=pixels.getPixel(x,y);
+            int expected=enabled?BlackIceTheme.ICE:BlackIceTheme.DISABLED;
+            assertTrue("Availability icon is visibly painted",Color.alpha(painted)>=240);
+            assertEquals("Icon red reflects availability",Color.red(expected),Color.red(painted),2);
+            assertEquals("Icon green reflects availability",Color.green(expected),Color.green(painted),2);
+            assertEquals("Icon blue reflects availability",Color.blue(expected),Color.blue(painted),2);
+        }finally{pixels.recycle();}
+    }
     @Test public void rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         try{for(boolean wide:new boolean[]{true,false}){
@@ -33,9 +60,9 @@ public class MenuConsistencyTest {
                     scene.onActivity(a->{a.panels.reset();if(route.equals("Color & Fill")||route.equals("Shape & Style"))a.selectOverlay(0);else a.selectClip(0,false);if(route.equals("Effects"))a.edit("Stack review",()->{a.clip().addEffect(9);a.clip().addEffect(25);a.clip().addEffect(4);});if(route.equals("Color & Fill")){a.edit("Fill curve review",()->{a.overlay().fill=new FillStyle(Color.RED);a.overlay().fill.solid.toggle(0);a.overlay().fill.solid.set(2000,Color.BLUE);});a.easingControls.selectFill("Fill color and alpha",a.overlay().fill.solid,0);}a.panels.category(route);assertNull(route+" has no conventional slider",find(a.inspector,SeekBar.class));if(route.equals("Shape & Style")){for(String duplicate:new String[]{"Move & Transform","Duration","Animation"})assertNull(duplicate,WorkspaceV2Test.text(a.inspector,duplicate));}});
                     Thread.sleep(200);scene.onActivity(a->keys(a.inspector));h.capture("v154-"+(wide?"wide":"phone")+"-"+route.toLowerCase(java.util.Locale.ROOT).replace(" & ","-").replace(" ","-"));
                     if(route.equals("Effects"))scene.onActivity(a->{
-                        assertEquals(3,a.clip().effects().size());assertFalse(WorkspaceV2Test.text(a.inspector,"Add Effects").isEnabled());assertTrue("Capped action must look disabled",WorkspaceV2Test.text(a.inspector,"Add Effects").getAlpha()<.5f);String last=a.clip().effects().get(2).id;float first=a.clip().intensity;a.transformPanel.menus.selectedEffectId=last;a.renderInspector();EditText strength=WorkspaceV2Test.field(a.inspector,"Effect strength exact value in percent");strength.setText("65");strength.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);assertEquals(.65f,a.clip().effect(last).intensity,1e-5);assertEquals("Other instance's strength is independent",first,a.clip().intensity,0);
+                        assertEquals(3,a.clip().effects().size());addEffectsAppearance(a.inspector,false);String last=a.clip().effects().get(2).id;float first=a.clip().intensity;a.transformPanel.menus.selectedEffectId=last;a.renderInspector();EditText strength=WorkspaceV2Test.field(a.inspector,"Effect strength exact value in percent");strength.setText("65");strength.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);assertEquals(.65f,a.clip().effect(last).intensity,1e-5);assertEquals("Other instance's strength is independent",first,a.clip().intensity,0);
                         KeyframeButton key=find(a.inspector,KeyframeButton.class);assertNotNull(key);key.performClick();assertEquals(1,a.clip().effect(last).motion.curves.get(Motion.INTENSITY).size());assertTrue(a.clip().motion.curves.get(Motion.INTENSITY).isEmpty());a.undo(false);assertTrue(a.clip().effect(last).motion.curves.get(Motion.INTENSITY).isEmpty());
-                        String middle=a.clip().effects().get(1).id;a.transformPanel.menus.selectedEffectId=middle;a.renderInspector();WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();assertEquals(2,a.clip().effects().size());assertNotNull(a.clip().effect(last));assertTrue(WorkspaceV2Test.text(a.inspector,"Add Effects").isEnabled());assertEquals(1f,WorkspaceV2Test.text(a.inspector,"Add Effects").getAlpha(),0);a.undo(false);assertEquals(middle,a.clip().effects().get(1).id);
+                        String middle=a.clip().effects().get(1).id;a.transformPanel.menus.selectedEffectId=middle;a.renderInspector();WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();assertEquals(2,a.clip().effects().size());assertNotNull(a.clip().effect(last));addEffectsAppearance(a.inspector,true);a.undo(false);assertEquals(middle,a.clip().effects().get(1).id);addEffectsAppearance(a.inspector,false);
                     });
                     if(route.equals("Color & Fill")){
                         scene.onActivity(a->{CollapsibleSection section=find(a.inspector,CollapsibleSection.class);assertFalse(section.expanded());int undo=a.undo.size();section.getChildAt(0).performClick();assertEquals(undo,a.undo.size());CurveEditorView graph=find(section,CurveEditorView.class);assertTrue(graph.isEnabled());graph.onKeyDown(KeyEvent.KEYCODE_DPAD_UP,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_UP));assertEquals(undo+1,a.undo.size());assertEquals(-1,a.overlay().fill.solid.interval(0).easing);a.undo(false);assertEquals(0,a.overlay().fill.solid.interval(0).easing);a.undo(true);assertEquals(-1,a.overlay().fill.solid.interval(0).easing);});
