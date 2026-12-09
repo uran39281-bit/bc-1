@@ -104,3 +104,10 @@ covers Activity replacement within the running process, not operating-system
 process-death resumption. The previously documented enlarged-font desktop work
 clock and highest-font-size project-title limitations remain subject to the
 actual screenshot review; this change does not claim an unrelated header redesign.
+
+An earlier signed qualification attempt encountered a native Android codec crash
+while canceling a background preview. The evidence supports a platform teardown
+race; no application workaround was added on that evidence. The failed run and
+diagnosis are preserved in the [codec crash note](https://github.com/uran39281-bit/bc-1/blob/ddd8b23ba6834dff0064571f4e74b5f8b1e810f0/docs/QA-v1.5.12-codec-crash.md).
+A later passing emulator run does not establish that the race is eliminated on
+affected Android builds.
