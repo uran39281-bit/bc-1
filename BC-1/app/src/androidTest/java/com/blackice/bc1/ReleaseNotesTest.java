@@ -4,14 +4,23 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
+import android.os.Build;
 import android.view.View;
+import android.view.ViewTreeObserver;
+import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.File;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.After;
 import org.junit.Before;
@@ -50,12 +59,81 @@ public class ReleaseNotesTest {
         throw new AssertionError("Patch notes did not open after launch");
     }
 
+    private void capturePresentedNotes(ActivityScenario<HomeActivity> scenario, AlertDialog dialog) throws Exception {
+        CountDownLatch presented = new CountDownLatch(1);
+        View[] decor = new View[1];
+        Runnable[] committed = new Runnable[1];
+        ViewTreeObserver.OnWindowFocusChangeListener[] focus = new ViewTreeObserver.OnWindowFocusChangeListener[1];
+        scenario.onActivity(a -> {
+            assertSame("Capture keeps the open patch-notes dialog", dialog, ReleaseNotes.visibleDialog(a));
+            decor[0] = dialog.getWindow().getDecorView();
+            assertTrue("Patch-notes QC requires the native frame-commit API", Build.VERSION.SDK_INT >= 29);
+            // A shown Dialog object and an idle main queue do not establish that its surface was drawn.
+            committed[0] = () -> decor[0].post(() -> decor[0].postOnAnimation(
+                    () -> decor[0].postOnAnimation(presented::countDown)));
+            Runnable awaitDraw = () -> {
+                decor[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
+                if (Build.VERSION.SDK_INT >= 29)
+                    decor[0].getViewTreeObserver().registerFrameCommitCallback(committed[0]);
+                decor[0].invalidate();
+            };
+            focus[0] = hasFocus -> { if (hasFocus) awaitDraw.run(); };
+            decor[0].getViewTreeObserver().addOnWindowFocusChangeListener(focus[0]);
+            if (decor[0].hasWindowFocus()) awaitDraw.run();
+        });
+        try {
+            assertTrue("Patch notes must present a native frame before capture", presented.await(5, TimeUnit.SECONDS));
+        } finally {
+            inst.runOnMainSync(() -> {
+                ViewTreeObserver observer = decor[0].getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.removeOnWindowFocusChangeListener(focus[0]);
+                    if (Build.VERSION.SDK_INT >= 29) observer.unregisterFrameCommitCallback(committed[0]);
+                }
+            });
+        }
+        inst.waitForIdleSync();
+        Rect headingPixels = new Rect();
+        int[] headingColor = new int[1];
+        scenario.onActivity(a -> {
+            assertSame("Presented patch notes remain open", dialog, ReleaseNotes.visibleDialog(a));
+            assertTrue("Patch-notes window has focus", decor[0].hasWindowFocus());
+            assertTrue("Presented patch notes use hardware rendering", decor[0].isHardwareAccelerated());
+            TextView heading = (TextView) WorkspaceV2Test.text(decor[0], "Patch notes");
+            assertNotNull("Patch-notes heading exists", heading);
+            assertTrue("Patch-notes heading is shown", heading.isShown());
+            assertTrue("Patch-notes heading has visible pixels", heading.getGlobalVisibleRect(headingPixels));
+            // Global visible bounds are relative to the dialog root; screenshots use screen coordinates.
+            int[] origin = new int[2];
+            decor[0].getLocationOnScreen(origin);
+            headingPixels.offset(origin[0], origin[1]);
+            headingColor[0] = heading.getCurrentTextColor();
+        });
+        new WorkspaceV2Test().capture("v1511-patch-notes");
+        Bitmap saved = BitmapFactory.decodeFile(new File(context.getFilesDir(), "qa/v1511-patch-notes.png").getPath());
+        assertNotNull("Saved patch-notes PNG can be decoded", saved);
+        try {
+            assertTrue("Visible heading belongs to the saved screenshot",
+                    !headingPixels.isEmpty() && headingPixels.left >= 0 && headingPixels.top >= 0
+                    && headingPixels.right <= saved.getWidth() && headingPixels.bottom <= saved.getHeight());
+            int drawn = 0;
+            for (int y = headingPixels.top; y < headingPixels.bottom; y++)
+                for (int x = headingPixels.left; x < headingPixels.right; x++) {
+                    int pixel = saved.getPixel(x, y);
+                    if (Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel))) > 32
+                            && Math.abs(Color.red(pixel) - Color.red(headingColor[0])) <= 24
+                            && Math.abs(Color.green(pixel) - Color.green(headingColor[0])) <= 24
+                            && Math.abs(Color.blue(pixel) - Color.blue(headingColor[0])) <= 24) drawn++;
+                }
+            assertTrue("Saved PNG must contain the presented patch-notes heading, not a black app surface; matching pixels=" + drawn,
+                    drawn >= 16);
+        } finally { saved.recycle(); }
+    }
+
     @Test public void notesOpenOncePerVersionAndReopenFromHomeSettings() throws Exception {
         assertTrue(ReleaseNotes.needsAcknowledgement(context));
         try (ActivityScenario<HomeActivity> scenario = ActivityScenario.launch(HomeActivity.class)) {
-            awaitNotes(scenario);
-            inst.waitForIdleSync();
-            new WorkspaceV2Test().capture("v1511-patch-notes");
+            AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
                 for (String section : new String[]{"Consistent BLACK ICE controls", "Play back in the center",
@@ -63,8 +141,9 @@ public class ReleaseNotesTest {
                     assertNotNull("Current patch notes include " + section,
                             WorkspaceV2Test.text(dialog.getWindow().getDecorView(), section));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));
-                dismissStartup(a);
             });
+            capturePresentedNotes(scenario, opened);
+            scenario.onActivity(ReleaseNotesTest::dismissStartup);
             inst.waitForIdleSync();
             assertFalse(ReleaseNotes.needsAcknowledgement(context));
             scenario.recreate();

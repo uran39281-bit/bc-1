@@ -1523,9 +1523,10 @@ public final class EditorActivity extends Activity {
         search.setTextColor(TEXT);search.setHintTextColor(MUTED);search.setHint("Search media…");
         search.setContentDescription("Search project media");search.setText(mediaQuery);
         search.setPadding(dp(10),0,dp(8),0);search.setBackground(buttonBackground(false));search.setCompoundDrawables(icon("Search",MUTED),null,null,null);search.setCompoundDrawablePadding(dp(8));
-        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(0,dp(42),1);searchLp.topMargin=dp(8);searchRow.addView(search,searchLp);
-        TextView layout=headerIcon(mediaList?"Grid":"List",mediaList?"Grid / List: show grid":"Grid / List: show list",v->{mediaList=!mediaList;mediaColumns=mediaList?1:mediaGridColumns;renderMediaBrowser();});LinearLayout.LayoutParams layoutLp=new LinearLayout.LayoutParams(dp(44),dp(42));layoutLp.topMargin=dp(8);layoutLp.leftMargin=dp(6);searchRow.addView(layout,layoutLp);
-        mediaBrowser.addView(searchRow);
+        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(0,dp(42),1);searchRow.addView(search,searchLp);
+        TextView layout=headerIcon(mediaList?"Grid":"List",mediaList?"Grid / List: show grid":"Grid / List: show list",v->{mediaList=!mediaList;mediaColumns=mediaList?1:mediaGridColumns;renderMediaBrowser();});LinearLayout.LayoutParams layoutLp=new LinearLayout.LayoutParams(dp(44),dp(42));layoutLp.leftMargin=dp(6);searchRow.addView(layout,layoutLp);
+        // Keep shared spacing outside the centered row so both controls fit its measured height.
+        LinearLayout.LayoutParams searchRowLp=new LinearLayout.LayoutParams(-1,-2);searchRowLp.topMargin=dp(8);mediaBrowser.addView(searchRow,searchRowLp);
         mediaCount=note("");mediaCount.setTextSize(10);mediaBrowser.addView(mediaCount);
         mediaGrid=column();mediaGrid.setContentDescription("Project media grid");mediaBrowser.addView(mediaGrid);
         search.addTextChangedListener(new android.text.TextWatcher(){

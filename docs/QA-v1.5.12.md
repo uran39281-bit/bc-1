@@ -56,6 +56,10 @@ the serialized project. The existing selected/disabled-state regressions are
 updated to expect the approved white-label style without dropping their behavior
 or geometry checks.
 
+The startup patch-notes capture also waits for its focused native dialog to
+commit a frame, then verifies visible dialog pixels in the saved screenshot.
+Finding the dialog object alone is not proof that its surface was presented.
+
 Native choice lists additionally require equal content-width rows, including all
 nine Speech & Captions actions, while the Close footer remains compact. The
 labels, order, padding, native click handler and keyboard-selection behavior
@@ -65,6 +69,8 @@ The existing import captures additionally verify that sidebar media filters
 retain their full single-line labels, icons, actions and selection state as the
 pane narrows. Cells remain equal and the existing sidebar scroller must keep
 search and media content reachable after the extra row appears.
+The search row's shared top spacing belongs to the row rather than its centered
+children; full-height reachability assertions remain unchanged.
 
 ## Build, native regression and upgrade gates
 
@@ -149,3 +155,9 @@ The source run also exposed a post-scroll preview assertion sampled after a fixe
 viewport, released offscreen animation, visible posters and drained decode queue.
 It enforces the existing animation cap at every observation and retains all
 settled-state resource checks, with counter values in failure diagnostics.
+
+An earlier signed candidate stopped in Android's native codec teardown while
+canceling a background preview. Its exact failed-run evidence and the supported
+platform-race diagnosis are retained in [the codec crash note](QA-v1.5.12-codec-crash.md).
+The application lifecycle and API 35 coverage are unchanged on that evidence;
+fresh source and signed runs still have to pass every required gate.

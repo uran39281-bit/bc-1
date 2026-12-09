@@ -31,6 +31,9 @@ must be established by the versioned release record and its linked evidence.
 - Project Media filters choose one, two or three equal columns from their label
   and icon widths. Narrow panes keep complete words and the existing text size,
   touch targets and scrollable sidebar.
+- Search and the Grid/List control retain their complete 42 dp height. Shared
+  spacing sits outside their centered row, preventing the bottom edge from being
+  clipped while preserving the row's total vertical footprint.
 
 ## Centered Play and a quieter preview outline
 
@@ -76,6 +79,8 @@ owned by the device and is not replaced or restyled by this update.
 - The preview-scroll regression waits for the actual viewport and decoder state
   instead of sampling after a fixed delay; animation limits remain checked
   throughout and settled-state resource assertions are retained.
+- The patch-notes screenshot waits for a committed native dialog frame and
+  verifies visible content, preventing a premature blank capture from passing.
 
 ## Qualification requirements
 
