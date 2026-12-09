@@ -87,6 +87,7 @@ stop_logcat
 mkdir -p BC-1/app/build/reports/androidTests/preflight
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
 bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
+python3 .github/scripts/bc1-v1512-release-record.py matrix BC-1/app/build/reports/androidTests/preflight/qa | tee BC-1/app/build/reports/androidTests/preflight/presentation-validation.txt
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/preflight/reset.txt)" = Success

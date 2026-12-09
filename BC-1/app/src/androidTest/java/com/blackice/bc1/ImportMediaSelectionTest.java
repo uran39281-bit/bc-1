@@ -32,7 +32,8 @@ public class ImportMediaSelectionTest {
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         String font=h.shell("settings get system font_scale").trim();
         List<Uri> sources=new ArrayList<>();
-        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+            assertTrue("Geometry profiles start from default panel widths and visibility",context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit());
             grantGallery();
             sources.add(image("V1511 Import Amber.png",0xFFD59A54));
             sources.add(image("V1511 Import Blue.png",0xFF347FA0));
@@ -215,6 +216,21 @@ public class ImportMediaSelectionTest {
                 }
             }
         }finally{window.scroll.scrollTo(0,oldScroll);}
+        if(a.wideLayout){
+            assertTrue("Sidebar keeps its existing vertical scroller",a.mediaBrowser.getParent() instanceof ScrollView);
+            ScrollView sidebar=(ScrollView)a.mediaBrowser.getParent();int sidebarScroll=sidebar.getScrollY();
+            try{
+                View search=WorkspaceV2Test.described(a.mediaBrowser,"Search project media");assertNotNull(search);
+                search.requestRectangleOnScreen(new Rect(0,0,search.getWidth(),search.getHeight()),true);
+                assertComplete(search,name+": sidebar search remains reachable after filter reflow");
+                View media=a.mediaGrid;assertNotNull(media);
+                int visibleHeight=Math.min(media.getHeight(),a.dp(48));assertTrue("Sidebar media has content",visibleHeight>0);
+                media.requestRectangleOnScreen(new Rect(0,0,media.getWidth(),visibleHeight),true);
+                Rect visible=new Rect();assertTrue(name+": sidebar media stays reachable",media.getGlobalVisibleRect(visible));
+                assertEquals(name+": sidebar media has no horizontal overflow",media.getWidth(),visible.width());
+                assertTrue(name+": sidebar media exposes a usable visible area",visible.height()>=visibleHeight);
+            }finally{sidebar.scrollTo(0,sidebarScroll);}
+        }
     }
     private void awaitPopupFrame(ActivityScenario<EditorActivity> scene)throws Exception{
         CountDownLatch rendered=new CountDownLatch(1);View[] root=new View[1];
@@ -272,6 +288,7 @@ public class ImportMediaSelectionTest {
     }
     private void observe(EditorActivity a,String name){
         try{
+            JSONArray sidebarFilters=a.wideLayout?assertReadableSidebarFilters(a,name):new JSONArray();
             MediaImportWindow window=a.mediaImportWindow;Rect popup=screen(window.content),frame=new Rect();
             a.getWindow().getDecorView().getWindowVisibleDisplayFrame(frame);
             assertTrue(name+": popup stays in visible display",frame.contains(popup));
@@ -289,6 +306,7 @@ public class ImportMediaSelectionTest {
                 .put("timeline_clips",a.project.clips.size()).put("overlays",a.project.overlays.size()).put("music_present",a.project.music!=null)
                 .put("scroll_y_px",window.scroll.getScrollY()).put("source_choices_accessible",true)
                 .put("presentation_synchronized",true).put("toast_queue_drained",true)
+                .put("sidebar_filters",sidebarFilters)
                 .put("device_result_injected","device-files-selected".equals(name));
             View group=window.grid.findViewWithTag("import-media-grid");
             if(group instanceof MediaImportGrid){
@@ -302,6 +320,33 @@ public class ImportMediaSelectionTest {
             }
             observations.put(observation);
         }catch(JSONException error){throw new AssertionError(error);}
+    }
+    private static JSONArray assertReadableSidebarFilters(EditorActivity a,String name)throws JSONException{
+        assertNotNull(name+": Project Media is present",a.mediaBrowser);
+        View found=a.mediaBrowser.findViewWithTag("project-media-filters");assertTrue(name+": adaptive sidebar filters are present",found instanceof MediaFilterGrid);
+        MediaFilterGrid grid=(MediaFilterGrid)found;assertEquals("All five media kinds and Favorites remain available",6,grid.getChildCount());
+        if("desktop".equals(name))assertEquals("Normal desktop keeps the three-column layout",3,grid.columns());
+        if("desktop-resized".equals(name))assertTrue("Narrow sidebar reflows before labels wrap",grid.columns()<3);
+        String[] labels={"All","Video","Audio","Image","Shapes","Favorites"};JSONArray rows=new JSONArray();
+        for(int i=0;i<labels.length;i++){
+            assertTrue(grid.getChildAt(i) instanceof TextView);TextView text=(TextView)grid.getChildAt(i);
+            assertEquals("Filter label is preserved",labels[i],text.getText().toString());
+            assertTrue(name+": "+labels[i]+" remains actionable",text.isEnabled()&&text.hasOnClickListeners());
+            assertNotNull(name+": "+labels[i]+" retains its icon",text.getCompoundDrawables()[0]);
+            assertComplete(text,name+": sidebar "+labels[i]);
+            assertTrue(name+": filter stays within the grid",text.getLeft()>=grid.getPaddingLeft()&&text.getRight()<=grid.getWidth()-grid.getPaddingRight());
+            assertEquals("Filter cells have equal widths",grid.getChildAt(0).getWidth(),text.getWidth());
+            assertEquals("Filter cells have equal heights",grid.getChildAt(0).getHeight(),text.getHeight());
+            android.text.Layout layout=text.getLayout();assertNotNull(layout);
+            assertEquals(name+": "+labels[i]+" does not split mid-word",1,layout.getLineCount());
+            assertEquals(name+": "+labels[i]+" is not ellipsized",0,layout.getEllipsisCount(0));
+            assertEquals(name+": "+labels[i]+" includes every character",text.length(),layout.getLineEnd(0));
+            assertTrue(name+": "+labels[i]+" fits beside its icon",layout.getLineWidth(0)<=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight()+1);
+            if(i<5)assertEquals("Media-kind selection is preserved",i==a.mediaKind.ordinal(),text.isSelected());
+            else assertEquals("Favorites selection is preserved",a.favoritesOnly,text.isSelected());
+            rows.put(new JSONObject().put("label",labels[i]).put("bounds",json(screen(text))).put("columns",grid.columns()).put("text_complete",true).put("single_line",true));
+        }
+        return rows;
     }
     private static Rect screen(View view){int[] xy=new int[2];view.getLocationOnScreen(xy);return new Rect(xy[0],xy[1],xy[0]+view.getWidth(),xy[1]+view.getHeight());}
     private static JSONArray json(Rect rect){return new JSONArray(Arrays.asList(rect.left,rect.top,rect.right,rect.bottom));}

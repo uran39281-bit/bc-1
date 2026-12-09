@@ -6,6 +6,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Movie;
+import android.graphics.Rect;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -73,7 +75,8 @@ public class EffectPreviewTest {
                     Thread.sleep(1600);
                     h.capture("v156-effects-"+(wide?"wide":"phone"));
                     scene.onActivity(a->((ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list")).fullScroll(View.FOCUS_DOWN));
-                    Thread.sleep(350);scene.onActivity(a->{ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");assertTrue("Bottom scroll moves the inner list",list.getScrollY()>0);assertFalse("Offscreen animation released",first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().queuedCount()<=EffectPreviewPlayer.MAX_ANIMATED);});
+                    waitForScrolledPreviews(scene,first.get(),owner.get(),wide);
+                    scene.onActivity(a->{ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");assertTrue("Bottom scroll moves the inner list",list.getScrollY()>0);assertFalse("Offscreen animation released",first.get().animating());assertTrue("Animated preview budget after scroll: "+owner.get().activeCount(),owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue("Settled preview decoder queue: "+owner.get().queuedCount(),owner.get().queuedCount()<=EffectPreviewPlayer.MAX_ANIMATED);});
                     if(wide){
                         int[] position={0};scene.onActivity(a->position[0]=((ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list")).getScrollY());
                         scene.recreate();h.waitLoaded(scene);waitForAnimation(scene);
@@ -123,6 +126,38 @@ public class EffectPreviewTest {
             if(playing[0])return;Thread.sleep(100);
         }
         fail("Visible effect previews did not start");
+    }
+    private void waitForScrolledPreviews(ActivityScenario<EditorActivity> scene,
+            EffectPreviewPlayer.Preview first,EffectPreviewPlayer owner,boolean wide)throws Exception {
+        // fullScroll animates and the single decoder also loads static posters beyond the six
+        // animation slots. A fixed delay can sample those transient poster requests on a busy
+        // emulator. Wait for the real viewport and decode state, retaining the animation cap
+        // at every observation and failing with the observed state if work does not settle.
+        long deadline=SystemClock.uptimeMillis()+6000;
+        String[] observed={"No viewport observation"};
+        do {
+            boolean[] settled={false};
+            scene.onActivity(a->{
+                ScrollView list=(ScrollView)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Effect preview list");
+                int active=owner.activeCount(),queued=owner.queuedCount(),visible=0,ready=0;
+                Rect bounds=new Rect();
+                for(EffectPreviewPlayer.Preview preview:cards(list)){
+                    if(preview.isShown()&&preview.getGlobalVisibleRect(bounds)&&!bounds.isEmpty()){
+                        visible++;if(preview.ready())ready++;
+                    }
+                }
+                boolean bottom=list.getScrollY()>0&&!list.canScrollVertically(1);
+                observed[0]=(wide?"wide":"phone")+" scroll="+list.getScrollY()+" bottom="+bottom
+                        +" oldAnimating="+first.animating()+" active="+active+" queued="+queued
+                        +" visible="+visible+" ready="+ready;
+                assertTrue("Animated preview budget while scrolling: "+observed[0],
+                        active<=EffectPreviewPlayer.MAX_ANIMATED);
+                settled[0]=bottom&&!first.animating()&&queued==0&&visible>0&&ready==visible;
+            });
+            if(settled[0])return;
+            Thread.sleep(100);
+        }while(SystemClock.uptimeMillis()<deadline);
+        fail("Scrolled effect previews did not settle: "+observed[0]);
     }
     private static List<EffectPreviewPlayer.Preview> cards(View root){List<EffectPreviewPlayer.Preview> out=new ArrayList<>();collect(root,out);return out;}
     private static void collect(View root,List<EffectPreviewPlayer.Preview> out){if(root instanceof EffectPreviewPlayer.Preview)out.add((EffectPreviewPlayer.Preview)root);if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++)collect(((ViewGroup)root).getChildAt(i),out);}

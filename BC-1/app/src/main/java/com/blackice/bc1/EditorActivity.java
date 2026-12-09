@@ -1507,15 +1507,15 @@ public final class EditorActivity extends Activity {
         if(!shapeShelf){
         TextView importButton=button("Import Media",v->openMediaBrowser());importButton.setContentDescription("+ Import media");importButton.setCompoundDrawables(icon("Add",TEXT),null,null,null);importButton.setCompoundDrawablePadding(dp(8));importButton.setTextSize(13);
         LinearLayout.LayoutParams importLp=new LinearLayout.LayoutParams(-1,dp(48));importLp.topMargin=dp(10);importLp.bottomMargin=dp(8);mediaBrowser.addView(importButton,importLp);
-        GridLayout filters=new GridLayout(this);filters.setColumnCount(3);
+        MediaFilterGrid filters=new MediaFilterGrid(this);
         String[] names={"All","Video","Audio","Image","Shapes"};
         for(MediaFilter.Kind kind:MediaFilter.Kind.values()){
             TextView filter=button(names[kind.ordinal()],v->{mediaKind=kind;renderMediaGrid();});
-            filter.setTextSize(11);filter.setPadding(dp(4),0,dp(4),0);filter.setCompoundDrawables(icon(new String[]{"Grid","Video","Audio","Image","Shapes"}[kind.ordinal()],TEXT),null,null,null);filter.setCompoundDrawablePadding(dp(4));
+            filter.setTextSize(11);filter.setSingleLine(true);filter.setHorizontallyScrolling(false);filter.setEllipsize(null);filter.setPadding(dp(4),0,dp(4),0);filter.setCompoundDrawables(icon(new String[]{"Grid","Video","Audio","Image","Shapes"}[kind.ordinal()],TEXT),null,null,null);filter.setCompoundDrawablePadding(dp(4));
             filter.setContentDescription("Filter media: "+names[kind.ordinal()]);
-            mediaFilterButtons.add(filter);GridLayout.LayoutParams lp=new GridLayout.LayoutParams();lp.width=0;lp.height=dp(48);lp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);lp.setMargins(dp(2),dp(2),dp(2),dp(2));filters.addView(filter,lp);
+            mediaFilterButtons.add(filter);filters.addView(filter);
         }
-        TextView favorites=button("Favorites",v->{favoritesOnly=!favoritesOnly;renderMediaGrid();});favorites.setTextSize(11);favorites.setPadding(dp(3),0,dp(3),0);favorites.setTag("favorites");favorites.setCompoundDrawables(icon("Star",TEXT),null,null,null);GridLayout.LayoutParams favoriteLp=new GridLayout.LayoutParams();favoriteLp.width=0;favoriteLp.height=dp(48);favoriteLp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);filters.addView(favorites,favoriteLp);
+        TextView favorites=button("Favorites",v->{favoritesOnly=!favoritesOnly;renderMediaGrid();});favorites.setTextSize(11);favorites.setSingleLine(true);favorites.setHorizontallyScrolling(false);favorites.setEllipsize(null);favorites.setPadding(dp(3),0,dp(3),0);favorites.setTag("favorites");favorites.setCompoundDrawables(icon("Star",TEXT),null,null,null);filters.addView(favorites);
         mediaBrowser.addView(filters);
         }
         LinearLayout searchRow=row();searchRow.setGravity(Gravity.CENTER_VERTICAL);

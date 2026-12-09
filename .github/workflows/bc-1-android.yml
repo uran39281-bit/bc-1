@@ -115,7 +115,8 @@ jobs:
   gpu-tests:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    # Keep the complete preflight and native suite on slower hosted emulators.
+    timeout-minutes: 90
     # Write access is used only to publish reduced QA screenshots to a qa-screenshots/<branch> ref.
     permissions:
       contents: write

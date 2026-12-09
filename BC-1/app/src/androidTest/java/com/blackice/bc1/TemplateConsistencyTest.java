@@ -137,6 +137,19 @@ public final class TemplateConsistencyTest {
             }
             scene.onActivity(a->mapping.get().dialog.dismiss());
             scene.onActivity(CaptionPanel::show);capture(scene,"phone-speech-captions",a->focusedDialog(a,"Speech & captions"));
+            scene.onActivity(a->{
+                View dialog=focusedDialog(a,"Speech & captions");ListView list=MenuConsistencyTest.find(dialog,ListView.class);assertNotNull(list);
+                assertEquals("All nine caption actions remain in the native adapter",9,list.getCount());
+                assertEquals("All nine caption rows fit this portrait viewport",9,list.getChildCount());
+                assertNotNull("Caption selection keeps its native click handler",list.getOnItemClickListener());
+                assertNativeChoiceRowsFillWidth(list,"Speech & captions");
+                String[] labels={"Generate auto captions","Review / edit captions","Export subtitles (.srt)","Export subtitles (.vtt)","Speech models","Resume saved transcription","Review pending result","Discard saved transcription","Shift caption timing"};
+                for(int i=0;i<labels.length;i++)assertEquals("Caption action order and labels are unchanged",labels[i],((TextView)list.getChildAt(i)).getText().toString());
+                TextView close=dialog.findViewById(android.R.id.button2);assertNotNull(close);
+                assertEquals("Native footer label is preserved","Close",close.getText().toString());
+                assertTrue("Native footer remains enabled and clickable",close.isEnabled()&&close.isClickable());
+                assertTrue("Close remains a compact footer, not a stretched choice row",close.getWidth()<list.getChildAt(0).getWidth()/2);
+            });
             h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);h.inst.waitForIdleSync();
             scene.onActivity(EditorActivity::exportMenu);capture(scene,"phone-export",a->a.exportFormDialog.getWindow().getDecorView());
             scene.onActivity(a->a.exportFormDialog.dismiss());unchanged(scene,baseline);
@@ -204,6 +217,7 @@ public final class TemplateConsistencyTest {
                 int[][] samples=new int[2][3];
                 scene.onActivity(a->{
                     ListView list=shown.get().getListView();
+                    assertNativeChoiceRowsFillWidth(list,"Native keyboard selection");
                     assertEquals("Plain native list has no persistent checked items",ListView.CHOICE_MODE_NONE,list.getChoiceMode());
                     assertEquals("Native selection moved to the requested row",selected,list.getSelectedItemPosition());
                     assertEquals("Both observed rows remain onscreen",0,list.getFirstVisiblePosition());
@@ -243,6 +257,20 @@ public final class TemplateConsistencyTest {
         }finally{
             scene.onActivity(a->{if(shown.get()!=null&&shown.get().isShowing())shown.get().dismiss();});
             h.inst.setInTouchMode(originalTouchMode[0]);h.inst.waitForIdleSync();
+        }
+    }
+
+    private static void assertNativeChoiceRowsFillWidth(ListView list,String label){
+        int left=list.getListPaddingLeft(),right=list.getWidth()-list.getListPaddingRight();
+        assertTrue(label+": list has usable content width",right>left);
+        assertTrue(label+": native rows are visible",list.getChildCount()>0);
+        for(int i=0;i<list.getChildCount();i++){
+            View row=list.getChildAt(i);assertTrue(label+": direct choice label is native TextView",row instanceof TextView);
+            assertEquals(label+": direct choice retains native identity",android.R.id.text1,row.getId());
+            assertEquals(label+": row "+i+" starts at list content edge",left,row.getLeft());
+            assertEquals(label+": row "+i+" fills list content width",right,row.getRight());
+            assertTrue(label+": row "+i+" retains text padding",row.getPaddingStart()>0&&row.getPaddingEnd()>0);
+            assertTrue(label+": row "+i+" keeps the compact frame",row.getBackground() instanceof BlackIceTheme.CompactSurface);
         }
     }
 

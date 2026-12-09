@@ -26,6 +26,11 @@ must be established by the versioned release record and its linked evidence.
   original touch geometry. Numeric fields and panel surfaces use full bounds.
 - Dialog options and actions share the control family while retaining their native
   click handlers, checkmarks, focus and accessibility behavior.
+- Native choice-list rows, including all nine Speech & Captions actions, fill
+  the same available row width. Footer buttons retain their compact geometry.
+- Project Media filters choose one, two or three equal columns from their label
+  and icon widths. Narrow panes keep complete words and the existing text size,
+  touch targets and scrollable sidebar.
 
 ## Centered Play and a quieter preview outline
 
@@ -36,6 +41,9 @@ must be established by the versioned release record and its linked evidence.
 - At narrow widths, Undo and Redo reflow above the centered playback trio. Preview,
   timeline, Add and drawer height calculations reserve that measured transport
   height, avoiding a fixed-height overlap.
+- At the minimum desktop center width, Previous / Play / Next remain centered
+  together; Start, End and Fullscreen move to a second row with their original
+  actions and touch targets preserved.
 - The phone preview outline is dark steel blue (`#355467`), with the existing
   stroke, rounded corners, inward clearance and four visible edges preserved.
   Unused preview space remains pure black and the project's aspect ratio is retained.
@@ -48,9 +56,30 @@ project compatibility, ICE Lite, export and the resizable persistent workspace
 remain on their existing paths. Android's own document-picker interface is still
 owned by the device and is not replaced or restyled by this update.
 
+## QC corrections
+
+- Menu icons now use their button's current enabled state when a panel is rebuilt,
+  including immediately after Undo. Disabled icons stay muted alongside their
+  labels and borders, while the shared box fill stays consistent.
+- The availability regression checks text, icon pixels, border and native enabled
+  state at the effect limit, after removing an effect, and after Undo restores it.
+- The shape alignment check identifies the fixture's fill precisely, so the
+  Fullscreen icon cannot be mistaken for part of the shape. The entire preview
+  is still scanned with the same strict geometric tolerance.
+- Both corrected regressions run in a short focused phase before the longer
+  phone, preflight and complete native suites, with separate test data and reports.
+- The host report checker now recognizes the same three exact unobstructed-fill
+  sample positions as the Android test, including Java's rounding. Screenshot
+  hashes, expected fills and color tolerances remain enforced.
+- The complete preflight screenshot/geometry matrix is validated before the
+  full native suite, so a report-checker failure is caught earlier.
+- The preview-scroll regression waits for the actual viewport and decoder state
+  instead of sampling after a fixed delay; animation limits remain checked
+  throughout and settled-state resource assertions are retained.
+
 ## Qualification requirements
 
-The source and retained-key application each require the phone focus check,
+The source and retained-key application each require both focused UI regressions, the phone focus check,
 complete preflight and full native suite, export/decode checks, UI Guardian,
 actual screenshot review and exact artifact hashes. The existing 42-shot matrix
 is retained and 35 native tab/panel captures are added. Centered Play, dark-border
@@ -68,5 +97,5 @@ separate hardware testing. No measured resource or battery improvement is claime
 Existing media limits and provider/codec constraints remain. Import continuation
 covers Activity replacement within the running process, not operating-system
 process-death resumption. The previously documented enlarged-font desktop work
-clock limitation remains subject to the actual screenshot review; this change
-does not claim an unrelated header redesign.
+clock and highest-font-size project-title limitations remain subject to the
+actual screenshot review; this change does not claim an unrelated header redesign.

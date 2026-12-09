@@ -306,6 +306,20 @@ def phone_template(directory, entry):
     assert len(entry["letterbox_argb"]) == 2 and all(value & 0xffffffff == 0xff000000 for value in entry["letterbox_argb"])
 
 
+def template_fill_points(control, density):
+    """Mirror TemplateConsistencyTest.fillSample's three unobstructed-fill candidates."""
+    left, top, right, _ = control["painted_bounds"]
+    edge = control["radius_px"] + 3 * density
+    # Java Math.round(float) rounds a positive half upward, unlike Python round().
+    y = math.floor(top + 3 * density + .5)
+    points = []
+    for candidate in [(left + right) / 2, left + edge, right - edge]:
+        x = math.floor(candidate + .5)
+        if left + edge <= x <= right - edge:
+            points.append((x, y))
+    return points
+
+
 def template_presentation(directory, entry):
     filename = "v1512-template-" + entry["name"] + ".png"
     receipt = {"filename": entry["filename"], "sha256": entry["sha256"], "width": entry["image_width"], "height": entry["image_height"]}
@@ -352,7 +366,10 @@ def template_presentation(directory, entry):
         assert expected & 0xffffffff in {0xff0c1825, 0xff103a35}
         assert all(abs(((actual >> shift) & 255) - ((expected >> shift) & 255)) <= 8 for shift in [0, 8, 16])
         candidates = [control for control in controls if control["label"] == sample["label"] and control["enabled"] and control["fully_visible"] and control["clickable"]]
-        assert any(control["fill_argb"] == expected and abs(x - (control["painted_bounds"][0] + control["painted_bounds"][2]) / 2) <= .5 and abs(y - control["painted_bounds"][1] - 3 * density) <= .5 for control in candidates), sample
+        # Native sampling moves off center when text or a compound icon occupies that
+        # point. Accept only the same three rounded positions inside the straight fill
+        # strip; the receipt's exact capture hash and RGB checks remain mandatory.
+        assert any(control["fill_argb"] == expected and (x, y) in template_fill_points(control, density) for control in candidates), sample
 
 
 def matrix(directory=FINAL / "qa"):
@@ -505,6 +522,7 @@ Certificate SHA-256: `{CERT}`
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "matrix": matrix, "ui-focused": lambda: print(ui_focused(FINAL, False)),
+    {"prepare": prepare, "matrix": lambda: matrix(Path(sys.argv[2]) if len(sys.argv) > 2 else FINAL / "qa"),
+     "ui-focused": lambda: print(ui_focused(FINAL, False)),
      "phone-focused": lambda: print(phone_focused(FINAL, False)),
      "native": lambda: print(native_suite(FINAL)), "complete": complete}[sys.argv[1]]()
