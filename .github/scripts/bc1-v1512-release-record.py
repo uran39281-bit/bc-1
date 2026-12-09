@@ -217,6 +217,7 @@ def reviewed_files(review, directory=None):
 
 def native_suite(directory):
     directory = Path(directory)
+    ui_focused(directory)
     phone_focused(directory)
     full = passed(directory / "instrumentation.txt", MIN_ANDROID_TESTS)
     preflight = passed(directory / "inspector-preflight.txt", MIN_PREFLIGHT_TESTS)
@@ -225,6 +226,19 @@ def native_suite(directory):
         assert REQUIRED_NEW_CLASSES <= classes, (filename, "Required phone/import/template tests did not run", REQUIRED_NEW_CLASSES - classes)
     assert (directory / "preflight/reset.txt").read_text().strip() == "Success", "Full-suite project store must be independent of preflight"
     return full, preflight
+
+
+def ui_focused(directory, require_reset=True):
+    directory = Path(directory) / "ui-focused"
+    transcript = directory / "instrumentation.txt"
+    count = passed(transcript, 2)
+    assert count == 2, "The focused UI gate must execute both release-blocker regressions"
+    tests = re.findall(r"^INSTRUMENTATION_STATUS: test=(\S+)\s*$", transcript.read_text(), re.M)
+    required = ["rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces", "catalogIsInPlaceRestoresMediaAndSurvivesResize"]
+    assert sorted(tests) == sorted(required * 2), "Focused UI start/results must identify both regressions"
+    if require_reset:
+        assert (directory / "reset.txt").read_text().strip() == "Success", "Phone test data must be independent of the focused UI checks"
+    return count
 
 
 def phone_focused(directory, require_reset=True):
@@ -471,7 +485,7 @@ Foundation: published v1.5.11 development commit `{BASE}`. Qualified source: `{r
 - [Source build and regression](https://github.com/{repo}/actions/runs/{release['workflow_run']}).
 - [Final signed-package regression and upgrade](https://github.com/{repo}/actions/runs/{result['signed_workflow_run']}).
 - {build['tests']} JVM tests; zero failures/errors/skips; lint {build['lint_errors']} errors and {build['lint_warnings']} warnings.
-- One separate focused phone check, {preflight} preflight tests and {count} full-suite Android tests on the final signed application in an API 35 emulator; each phase has its own evidence and a verified app-data reset before the next phase.
+- Two separate focused UI regressions, one focused phone check, {preflight} preflight tests and {count} full-suite Android tests on the final signed application in an API 35 emulator; each phase has its own evidence and a verified app-data reset before the next phase.
 - Actual installed APK bytes were pulled back from the emulator and matched to the published SHA-256.
 - Independent FFmpeg/FFprobe checks validate exported video/audio from the same signed suite.
 - Retained-key v1.5.11 build 55 → v1.5.12 build 56 install-r upgrade passed with a saved project and media; no data clearing during the upgrade test.
@@ -491,5 +505,6 @@ Certificate SHA-256: `{CERT}`
 
 
 if __name__ == "__main__":
-    {"prepare": prepare, "matrix": matrix, "phone-focused": lambda: print(phone_focused(FINAL, False)),
+    {"prepare": prepare, "matrix": matrix, "ui-focused": lambda: print(ui_focused(FINAL, False)),
+     "phone-focused": lambda: print(phone_focused(FINAL, False)),
      "native": lambda: print(native_suite(FINAL)), "complete": complete}[sys.argv[1]]()

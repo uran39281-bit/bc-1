@@ -36,6 +36,24 @@ stop_logcat() {
 }
 start_logcat
 trap stop_logcat EXIT
+# Exercise the two release blockers before longer phone, preflight and export phases.
+# Keep their disposable data and evidence separate from every qualification phase.
+mkdir -p BC-1/app/build/reports/androidTests/ui-focused
+bc1_ui_focus_failed=0
+adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
+python3 .github/scripts/bc1-v1512-release-record.py ui-focused || bc1_ui_focus_failed=1
+stop_logcat
+mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
+if [ "$bc1_ui_focus_failed" != 0 ]; then
+  bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-focused/qa || true
+  exit 1
+fi
+bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-focused/qa
+adb shell am force-stop "$BC1_TEST_PACKAGE"
+adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/ui-focused/reset.txt
+test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/ui-focused/reset.txt)" = Success
+adb logcat -c
+start_logcat
 # Stop before the longer preflight/export phases if the current phone input/geometry
 # regression fails. Its evidence and project store cannot satisfy a later phase.
 mkdir -p BC-1/app/build/reports/androidTests/phone-focused

@@ -3,6 +3,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.widget.TextView;
 /** Small scalable path icons. Replace with equivalent existing V1Icon assets on integration. */
 public final class MenuIconDrawable extends Drawable {
  public enum Kind {BACK,NEXT,SETTINGS,ADD,DIAMOND,LINK,EXPAND,RESET,TRASH,CURVE,SPARKLE,DOUBLE_BACK,DOUBLE_NEXT,INFO,TOGGLE}
@@ -11,7 +12,19 @@ public final class MenuIconDrawable extends Drawable {
  public MenuIconDrawable(Context c,Kind kind,int color){this.kind=kind;this.color=color;size=MenuPalette.dp(c,24);}
  public void mark(int color,boolean filled,boolean dot){this.color=color;this.filled=filled;this.dot=dot;invalidateSelf();}
  @Override public int getIntrinsicWidth(){return size;}@Override public int getIntrinsicHeight(){return size;}
- @Override public void draw(Canvas c){int save=c.save();Rect b=getBounds();float side=Math.min(b.width(),b.height());c.translate(b.exactCenterX()-side/2,b.exactCenterY()-side/2);c.scale(side/24f,side/24f);int shown=tint==null?color:tint.getColorForState(getState(),tint.getDefaultColor());paint.setColor(shown);paint.setAlpha(Math.round(Color.alpha(shown)*alpha/255f));paint.setStrokeWidth(1.7f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
+ private ColorStateList effectiveTint(){
+  if(getCallback() instanceof TextView){ColorStateList compound=((TextView)getCallback()).getCompoundDrawableTintList();if(compound!=null)return compound;}
+  return tint;
+ }
+ private int displayedColor(){
+  ColorStateList colors=effectiveTint();if(colors==null)return color;
+  // Relative compound icons can precede TextView's resolved left/right drawables.
+  // Read the owner's current state so a rebuilt or toggled action never paints an
+  // enabled icon until the next layout catches up with its disabled text/frame.
+  int[] state=getCallback() instanceof TextView?((TextView)getCallback()).getDrawableState():getState();
+  return colors.getColorForState(state,colors.getDefaultColor());
+ }
+ @Override public void draw(Canvas c){int save=c.save();Rect b=getBounds();float side=Math.min(b.width(),b.height());c.translate(b.exactCenterX()-side/2,b.exactCenterY()-side/2);c.scale(side/24f,side/24f);int shown=displayedColor();paint.setColor(shown);paint.setAlpha(Math.round(Color.alpha(shown)*alpha/255f));paint.setStrokeWidth(1.7f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
   switch(kind){
    case BACK:p.moveTo(14,5);p.lineTo(7,12);p.lineTo(14,19);c.drawPath(p,paint);break;
    case NEXT:p.moveTo(10,5);p.lineTo(17,12);p.lineTo(10,19);c.drawPath(p,paint);break;
@@ -34,8 +47,8 @@ public final class MenuIconDrawable extends Drawable {
  @Override public int getAlpha(){return alpha;}
  @Override public void setTint(int color){setTintList(ColorStateList.valueOf(color));}
  @Override public void setTintList(ColorStateList colors){tint=colors;invalidateSelf();}
- @Override public boolean isStateful(){return tint!=null&&tint.isStateful();}
- @Override protected boolean onStateChange(int[] state){if(tint==null)return false;invalidateSelf();return true;}
+ @Override public boolean isStateful(){ColorStateList colors=effectiveTint();return colors!=null&&colors.isStateful();}
+ @Override protected boolean onStateChange(int[] state){if(effectiveTint()==null)return false;invalidateSelf();return true;}
  @Override public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
 }
