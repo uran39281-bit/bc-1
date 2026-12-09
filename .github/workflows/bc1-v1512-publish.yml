@@ -1,0 +1,359 @@
+name: Publish retained-key BLACK ICE 1.5.12
+on:
+  push:
+    branches: [black-ice-v1.5.12-template-qc]
+    paths: [v1.5.12/release.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bc1-v1512-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require exact source, successful source and signed regressions, and reviewed screenshots
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const cp = require('child_process');
+            const release = JSON.parse(fs.readFileSync('v1.5.12/release.json'));
+            const test = JSON.parse(fs.readFileSync('v1.5.12/test-signature.json'));
+            const review = JSON.parse(fs.readFileSync('v1.5.12/visual-review.json'));
+            const signedReview = JSON.parse(fs.readFileSync('v1.5.12/signed-visual-review.json'));
+            const certificate = '3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d';
+            if (release.version !== '1.5.12' || release.version_code !== 56 || release.package !== 'com.blackice.bc1.preview' || release.certificate_sha256 !== certificate) throw new Error('Wrong release identity');
+            if (test.version !== release.version || test.version_code !== release.version_code || test.candidate_artifact_id !== release.candidate_artifact_id || test.source_commit !== release.source_commit || test.workflow_run !== release.workflow_run || test.certificate_sha256 !== certificate || test.package !== 'com.blackice.bc1.preview.test') throw new Error('Test APK signing/source mismatch');
+            if (review.source_commit !== release.source_commit || review.source_workflow_run !== release.workflow_run || review.qa_artifact_id !== release.qa_artifact_id || review.apk_sha256 !== release.ci_apk_sha256 || review.result !== 'PASS' || review.physical_device_tested !== false) throw new Error('Exact-source artifact screenshot review is required');
+            const manifest = JSON.parse(fs.readFileSync('.github/scripts/bc1-v1512-visual-manifest.json'));
+            if (manifest.version !== release.version || manifest.version_code !== release.version_code) throw new Error('Wrong visual qualification manifest');
+            const requiredCaptures = Object.entries(manifest.screenshots).flatMap(([prefix,names])=>names.map(name=>prefix+'-'+name+'.png')).sort();
+            if (requiredCaptures.length !== 77 || new Set(requiredCaptures).size !== requiredCaptures.length) throw new Error('Complete retained and new visual matrix is required');
+            const reviewedNames = (value,label) => {
+              if (!Array.isArray(value.screenshots) || value.screenshots.length !== requiredCaptures.length) throw new Error(label+' must review every required native capture');
+              const names = value.screenshots.map(item => {
+                if (!item || typeof item.filename !== 'string' || !/^v151[012]-[a-z0-9-]+\.png$/.test(item.filename) || typeof item.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(item.sha256)) throw new Error('Unsafe filename or invalid screenshot hash in '+label);
+                return item.filename;
+              }).sort();
+              if (new Set(names).size !== names.length || JSON.stringify(names) !== JSON.stringify(requiredCaptures)) throw new Error('Missing or duplicate required capture in '+label);
+              return names;
+            };
+            if (JSON.stringify(reviewedNames(review,'source review')) !== JSON.stringify(reviewedNames(signedReview,'signed review'))) throw new Error('Source and signed reviews must cover the same captures');
+            for (const key of ['workflow_run','candidate_artifact_id','build_artifact_id','qa_artifact_id','qualified_signed_run','signed_qa_artifact_id']) if (!Number.isSafeInteger(release[key]) || release[key] <= 0) throw new Error('Invalid artifact reference ' + key);
+            if (!/^[0-9a-f]{40}$/.test(release.source_commit)) throw new Error('Invalid source SHA');
+            cp.execFileSync('git',['merge-base','--is-ancestor','515c6e6e339e0fc8fc5f3122a9cf931fcf753d64',release.source_commit]);
+            const objectAt = (ref,path) => cp.execFileSync('git',['rev-parse',ref+':'+path],{encoding:'utf8'}).trim();
+            for (const path of ['BC-1','.github/scripts']) if (objectAt('HEAD',path) !== objectAt(release.source_commit,path)) throw new Error('Source changed after qualification: '+path);
+            const {data: run} = await github.rest.actions.getWorkflowRun({...context.repo,run_id:release.workflow_run});
+            if (run.head_sha !== release.source_commit || run.status !== 'completed' || run.conclusion !== 'success' || run.path !== '.github/workflows/bc-1-android.yml') throw new Error('Exact-source workflow has not passed');
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...context.repo,run_id:release.workflow_run,filter:'latest',per_page:100});
+            for (const name of ['build','gpu-tests']) if (!jobs.some(job=>job.name===name && job.status==='completed' && job.conclusion==='success' && job.head_sha===release.source_commit)) throw new Error('Missing successful job: '+name);
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:release.workflow_run,per_page:100});
+            for (const [key,name] of [['candidate_artifact_id','BLACK-ICE-v1.5.12-test-bundle'],['qa_artifact_id','BC-1-GPU-test-reports']]) {
+              if (!artifacts.some(a=>a.id===release[key] && a.name===name && !a.expired && a.workflow_run?.id===release.workflow_run && a.workflow_run?.head_sha===release.source_commit)) throw new Error('Wrong artifact: '+key);
+              core.setOutput(key,release[key]);
+            }
+            const buildReports = artifacts.filter(a=>a.name==='BC-1-build-reports' && !a.expired && a.workflow_run?.id===release.workflow_run && a.workflow_run?.head_sha===release.source_commit);
+            if (buildReports.length !== 1 || buildReports[0].id !== release.build_artifact_id) throw new Error('The exact source build report artifact is required');
+            const {data: signedRun} = await github.rest.actions.getWorkflowRun({...context.repo,run_id:release.qualified_signed_run});
+            if (!/^[0-9a-f]{40}$/.test(signedRun.head_sha) || signedRun.status !== 'completed' || signedRun.conclusion !== 'success' || signedRun.path !== '.github/workflows/bc1-v1512-qualify.yml') throw new Error('Exact signed qualification workflow has not passed');
+            if (signedReview.result !== 'PASS' || signedReview.physical_device_tested !== false || signedReview.source_commit !== release.source_commit || signedReview.qualified_signed_run !== release.qualified_signed_run || signedReview.qualification_head_sha !== signedRun.head_sha || signedReview.signed_qa_artifact_id !== release.signed_qa_artifact_id || signedReview.apk_sha256 !== release.signed_apk_sha256) throw new Error('The exact signed artifact requires its own completed screenshot review');
+            cp.execFileSync('git',['merge-base','--is-ancestor',release.source_commit,signedRun.head_sha]);
+            cp.execFileSync('git',['merge-base','--is-ancestor',signedRun.head_sha,'HEAD']);
+            for (const path of ['BC-1','.github/scripts']) if (objectAt(signedRun.head_sha,path) !== objectAt(release.source_commit,path)) throw new Error('Signed qualification used different source: '+path);
+            for (const path of ['.github/workflows/bc1-v1512-qualify.yml','v1.5.12/signing-plan.json','v1.5.12/test-signature.json']) if (objectAt(signedRun.head_sha,path) !== objectAt('HEAD',path)) throw new Error('Qualification implementation or signing recipe changed: '+path);
+            const signedJobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,{...context.repo,run_id:release.qualified_signed_run,filter:'latest',per_page:100});
+            if (!signedJobs.some(job=>job.name==='qualify' && job.status==='completed' && job.conclusion==='success' && job.head_sha===signedRun.head_sha)) throw new Error('Missing successful exact-head signed qualification job');
+            const signedArtifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,{...context.repo,run_id:release.qualified_signed_run,per_page:100});
+            if (!signedArtifacts.some(a=>a.id===release.signed_qa_artifact_id && a.name==='BLACK-ICE-v1.5.12-signed-checks' && !a.expired && a.workflow_run?.id===release.qualified_signed_run && a.workflow_run?.head_sha===signedRun.head_sha)) throw new Error('Wrong signed qualification artifact');
+            core.setOutput('build_artifact_id',buildReports[0].id);
+            core.setOutput('signed_run',release.qualified_signed_run);
+            core.setOutput('signed_head',signedRun.head_sha);
+            core.setOutput('signed_artifact_id',release.signed_qa_artifact_id);
+            core.setOutput('run',release.workflow_run);
+            core.setOutput('sha',release.source_commit);
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.candidate_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.qa_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: qualification/device
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.build_artifact_id }}
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: qualification/build
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.signed_artifact_id }}
+          run-id: ${{ steps.source.outputs.signed_run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: qualified-signed
+      - name: Install APK verification tools
+        run: |
+          bc1_sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -n "$bc1_sdkmanager"
+          "$bc1_sdkmanager" --install 'build-tools;35.0.0'
+      - name: Restore and verify exact signed application and instrumentation APKs
+        run: |
+          mkdir -p publish BC-1/app/build/outputs/apk/debug BC-1/app/build/outputs/apk/androidTest/debug
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.12/release.json candidate/debug/app-debug.apk publish/BLACK-ICE-v1.5.12-Preview-build56.apk
+          python3 .github/scripts/bc1-restore-signed-apk.py v1.5.12/test-signature.json candidate/androidTest/debug/app-debug-androidTest.apk BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          cp publish/BLACK-ICE-v1.5.12-Preview-build56.apk BC-1/app/build/outputs/apk/debug/app-debug.apk
+          bc1_tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$bc1_tools/apksigner" verify --verbose --print-certs publish/BLACK-ICE-v1.5.12-Preview-build56.apk > publish/SIGNATURE.txt
+          "$bc1_tools/apksigner" verify --verbose --print-certs BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-SIGNATURE.txt
+          "$bc1_tools/zipalign" -c -P 16 4 publish/BLACK-ICE-v1.5.12-Preview-build56.apk
+          "$bc1_tools/zipalign" -c -P 16 4 BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$bc1_tools/aapt2" dump badging publish/BLACK-ICE-v1.5.12-Preview-build56.apk > publish/APK-METADATA.txt
+          "$bc1_tools/aapt2" dump badging BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-METADATA.txt
+          "$bc1_tools/aapt2" dump xmltree --file AndroidManifest.xml BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > publish/TEST-APK-MANIFEST.txt
+          python3 .github/scripts/bc1-v1512-release-record.py prepare
+      - name: Verify prior signed qualification and exact artifact bytes
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+          BUILD_ARTIFACT_ID: ${{ steps.source.outputs.build_artifact_id }}
+          SIGNED_RUN: ${{ steps.source.outputs.signed_run }}
+          SIGNED_HEAD: ${{ steps.source.outputs.signed_head }}
+          SIGNED_ARTIFACT_ID: ${{ steps.source.outputs.signed_artifact_id }}
+        run: |
+          python3 - <<'PY'
+          import filecmp
+          import importlib.util
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+
+          spec = importlib.util.spec_from_file_location('release_checks', '.github/scripts/bc1-v1512-release-record.py')
+          checks = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(checks)
+          release = checks.read('v1.5.12/release.json')
+          plan = checks.read('v1.5.12/signing-plan.json')
+          test = checks.read('v1.5.12/test-signature.json')
+          signed = Path('qualified-signed')
+          qualified = signed / 'publish'
+          reports = signed / checks.FINAL
+          report = checks.read(qualified / 'signed-qualification.json')
+          # The final release adds publication references to the original, unchanged recipe.
+          for key, value in plan.items():
+              assert release.get(key) == value, ('Release differs from qualified signing plan', key)
+          assert report['result'] == 'PASS' and report['physical_device_tested'] is False
+          assert report['version'] == release['version'] == checks.VERSION
+          assert report['version_code'] == release['version_code'] == checks.CODE
+          assert report['package'] == release['package'] == checks.PACKAGE
+          assert report['test_package'] == test['package'] == 'com.blackice.bc1.preview.test'
+          assert report['foundation_commit'] == checks.BASE
+          assert report['source_commit'] == release['source_commit'] == test['source_commit'] == os.environ['SOURCE_SHA']
+          assert report['source_workflow_run'] == release['workflow_run'] == test['workflow_run'] == int(os.environ['SOURCE_RUN'])
+          assert report['qualification_workflow_run'] == release['qualified_signed_run'] == int(os.environ['SIGNED_RUN'])
+          assert report['qualification_head_sha'] == os.environ['SIGNED_HEAD']
+          assert release['signed_qa_artifact_id'] == int(os.environ['SIGNED_ARTIFACT_ID'])
+          assert report['candidate_artifact_id'] == release['candidate_artifact_id'] == test['candidate_artifact_id']
+          assert report['build_artifact_id'] == plan['build_artifact_id'] == test['build_artifact_id'] == int(os.environ['BUILD_ARTIFACT_ID'])
+          assert report['certificate_sha256'] == release['certificate_sha256'] == test['certificate_sha256'] == checks.CERT
+          assert report['signing_plan_sha256'] == checks.sha('v1.5.12/signing-plan.json') == checks.sha(qualified / 'signing-plan.json')
+          assert report['test_signature_sha256'] == checks.sha('v1.5.12/test-signature.json') == checks.sha(qualified / 'test-signature.json')
+          assert report['visual_manifest_sha256'] == checks.sha(checks.MANIFEST) == checks.sha(qualified / 'visual-manifest.json')
+          assert report['required_visual_captures'] == len(checks.screenshot_names())
+          assert report['ci_apk_sha256'] == release['ci_apk_sha256'] == checks.sha('candidate/debug/app-debug.apk')
+          assert report['ci_test_apk_sha256'] == test['ci_apk_sha256'] == checks.sha('candidate/androidTest/debug/app-debug-androidTest.apk')
+          assert report['signed_apk_sha256'] == release['signed_apk_sha256'] == checks.sha(checks.APK)
+          assert report['signed_test_apk_sha256'] == test['signed_apk_sha256'] == checks.sha('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')
+          assert filecmp.cmp(qualified / checks.APK.name, checks.APK, shallow=False), 'Qualified and independently reconstructed APK bytes differ'
+          assert checks.sha(qualified / checks.APK.name) == report['signed_apk_sha256']
+          for name in ['SIGNATURE.txt', 'TEST-SIGNATURE.txt']:
+              checks.signature(qualified / name)
+          source_check = checks.read(qualified / 'source-build-check.json')
+          for key in ['source_commit', 'source_workflow_run', 'candidate_artifact_id', 'build_artifact_id', 'qualification_head_sha']:
+              assert source_check[key] == report[key], ('Source evidence mismatch', key)
+          for path in ['BC-1', '.github/scripts']:
+              assert source_check['trees'][path] == subprocess.check_output(['git', 'rev-parse', release['source_commit'] + ':' + path], text=True).strip()
+          assert checks.read(qualified / 'apk-provenance.json') == checks.read('qualification/build/apk-provenance.json')
+          assert report['jvm'] == checks.read(qualified / 'build-qualification.json') == checks.read('qualification/build/qualification.json')
+          count, preflight = checks.native_suite(reports)
+          assert type(report['android_tests']) is int and report['android_tests'] == count
+          assert type(report['preflight_tests']) is int and report['preflight_tests'] == preflight
+          installed = checks.read(reports / 'installed-apk-check.json')
+          assert installed == report['installed_apk_check']
+          assert installed['result'] == 'PASS' and installed['package'] == checks.PACKAGE
+          assert installed['installed_apk_sha256'] == installed['input_apk_sha256'] == report['signed_apk_sha256']
+          upgrade = checks.read(qualified / 'upgrade-verification.json')
+          assert upgrade == report['upgrade_verification']
+          checks.upgrade_result(upgrade, report['signed_apk_sha256'])
+          checks.matrix(reports / 'qa')
+          assert not checks.FINAL.exists(), 'Refuse to combine prior or unverified native reports'
+          checks.FINAL.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copytree(reports, checks.FINAL)
+          for name in ['upgrade-verification.json', 'signed-qualification.json']:
+              shutil.copy2(qualified / name, checks.OUT / name)
+          print('Exact signed artifact, qualification run/head, installed bytes, upgrade and native counts verified:', count, preflight)
+          PY
+      - name: Record signed qualification and direct download contents
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+          SOURCE_QA_ARTIFACT_ID: ${{ steps.source.outputs.qa_artifact_id }}
+          SIGNED_RUN: ${{ steps.source.outputs.signed_run }}
+          SIGNED_HEAD: ${{ steps.source.outputs.signed_head }}
+          SIGNED_ARTIFACT_ID: ${{ steps.source.outputs.signed_artifact_id }}
+        run: |
+          python3 .github/scripts/bc1-v1512-release-record.py complete
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+
+          output = Path('publish')
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+          import importlib.util
+          spec = importlib.util.spec_from_file_location('release_checks', '.github/scripts/bc1-v1512-release-record.py')
+          checks = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(checks)
+          reviewed_files = checks.reviewed_files
+
+          source_review_path = Path('v1.5.12/visual-review.json')
+          signed_review_path = Path('v1.5.12/signed-visual-review.json')
+          source_review = json.loads(source_review_path.read_text())
+          signed_review = json.loads(signed_review_path.read_text())
+          source_files, signed_files = reviewed_files(source_review), reviewed_files(signed_review)
+          assert source_files.keys() == signed_files.keys(), 'Source and signed reviews cover different captures'
+          record_path = output / 'release.json'
+          record = json.loads(record_path.read_text())
+          report_path = output / 'signed-qualification.json'
+          report = json.loads(report_path.read_text())
+          signed_run, publication_run = int(os.environ['SIGNED_RUN']), int(os.environ['GITHUB_RUN_ID'])
+          assert record['apk_sha256'] == report['signed_apk_sha256']
+          assert record['signed_android_tests'] == report['android_tests']
+          assert record['signed_preflight_tests'] == report['preflight_tests']
+          assert report['qualification_workflow_run'] == signed_run
+          assert report['qualification_head_sha'] == os.environ['SIGNED_HEAD']
+          assert record['visual_review'] == source_review, 'Keep the original source review unchanged'
+          assert source_review['source_commit'] == record['source_commit'] == os.environ['SOURCE_SHA']
+          assert source_review['result'] == signed_review['result'] == 'PASS'
+          assert signed_review['physical_device_tested'] is False
+          assert signed_review['source_commit'] == record['source_commit']
+          assert signed_review['qualified_signed_run'] == signed_run
+          assert signed_review['qualification_head_sha'] == os.environ['SIGNED_HEAD']
+          assert signed_review['signed_qa_artifact_id'] == int(os.environ['SIGNED_ARTIFACT_ID'])
+          assert signed_review['apk_sha256'] == record['apk_sha256']
+
+          # Source and signed jobs produce different actual captures. Publish both and
+          # bind each review to its own bytes; never relabel the source review as signed QA.
+          source_images = output / 'source-screenshots'
+          source_images.mkdir(exist_ok=False)
+          for name, digest in source_files.items():
+              original = Path('qualification/device/qa') / name
+              assert sha(original) == digest, ('Reviewed source screenshot changed', name)
+              shutil.copy2(original, source_images / name)
+              assert sha(source_images / name) == digest
+          for name, digest in signed_files.items():
+              assert sha(output / 'screenshots' / name) == digest, ('Published signed screenshot was not reviewed', name)
+          geometry = [item['filename'] for item in checks.manifest()['geometry']]
+          source_geometry, signed_geometry = [], []
+          for name in geometry:
+              original = Path('qualification/device/qa') / name
+              shutil.copy2(original, source_images / name)
+              assert sha(source_images / name) == sha(original)
+              source_geometry.append({'filename': name, 'sha256': sha(source_images / name)})
+              signed_original = Path('BC-1/app/build/reports/androidTests/qa') / name
+              assert sha(output / 'screenshots' / name) == sha(signed_original)
+              signed_geometry.append({'filename': name, 'sha256': sha(output / 'screenshots' / name)})
+          picker_name = checks.manifest()['system_picker_evidence']
+          source_picker = Path('qualification/device/qa') / picker_name
+          shutil.copy2(source_picker, source_images / picker_name)
+          assert sha(source_images / picker_name) == sha(source_picker)
+          signed_picker = Path('BC-1/app/build/reports/androidTests/qa') / picker_name
+          assert sha(output / 'screenshots' / picker_name) == sha(signed_picker)
+          shutil.copy2(source_review_path, output / 'source-visual-review.json')
+          shutil.copy2(signed_review_path, output / 'signed-visual-review.json')
+          assert sha(source_review_path) == sha(output / 'source-visual-review.json')
+          assert sha(signed_review_path) == sha(output / 'signed-visual-review.json')
+          record['visual_review_evidence'] = {
+              'screenshots_directory': 'source-screenshots', 'review_file': 'source-visual-review.json',
+              'review_sha256': sha(output / 'source-visual-review.json'), 'source_commit': record['source_commit'],
+              'source_workflow_run': int(os.environ['SOURCE_RUN']), 'qa_artifact_id': int(os.environ['SOURCE_QA_ARTIFACT_ID']),
+              'geometry_reports': source_geometry,
+              'system_picker_report': {'filename': picker_name, 'sha256': sha(source_images / picker_name)},
+          }
+          record['signed_visual_review'] = signed_review
+          record['signed_visual_review_evidence'] = {
+              'screenshots_directory': 'screenshots', 'review_file': 'signed-visual-review.json',
+              'review_sha256': sha(output / 'signed-visual-review.json'), 'source_commit': record['source_commit'],
+              'qualified_signed_run': signed_run, 'qualification_head_sha': os.environ['SIGNED_HEAD'],
+              'signed_qa_artifact_id': int(os.environ['SIGNED_ARTIFACT_ID']), 'apk_sha256': record['apk_sha256'],
+              'geometry_reports': signed_geometry,
+              'system_picker_report': {'filename': picker_name, 'sha256': sha(output / 'screenshots' / picker_name)},
+          }
+          record['signed_workflow_run'] = signed_run
+          record['signed_qualification_head_sha'] = os.environ['SIGNED_HEAD']
+          record['signed_qa_artifact_id'] = int(os.environ['SIGNED_ARTIFACT_ID'])
+          record['signed_qualification_report_sha256'] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+          record['publication_workflow_run'] = publication_run
+          record['publication_head_sha'] = os.environ['GITHUB_SHA']
+          record_path.write_text(json.dumps(record, indent=2) + '\n')
+          qa_path = output / 'QA.md'
+          qa = qa_path.read_text()
+          base = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/'
+          previous = '- [Final signed-package regression and upgrade](' + base + str(publication_run) + ').'
+          assert qa.count(previous) == 1, 'The signed qualification link must be replaced exactly once'
+          actual = '- [Final signed-package regression and upgrade](' + base + str(signed_run) + ').'
+          actual += '\n- [Publication verification](' + base + str(publication_run) + ').'
+          qa = qa.replace(previous, actual)
+          previous_images = '- Actual native screenshots and measured catalog/workspace geometry are included in `screenshots/`.'
+          assert qa.count(previous_images) == 1, 'Screenshot origins must be identified exactly once'
+          image_evidence = '- [Original source captures and geometry](source-screenshots/) from source run ' + str(int(os.environ['SOURCE_RUN'])) + ', artifact ' + str(int(os.environ['SOURCE_QA_ARTIFACT_ID'])) + '; [source visual review and exact image hashes](source-visual-review.json).'
+          image_evidence += '\n- [Exact signed-APK captures and geometry](screenshots/) from qualifier run ' + str(signed_run) + ', artifact ' + str(int(os.environ['SIGNED_ARTIFACT_ID'])) + '; [signed visual review and exact image hashes](signed-visual-review.json).'
+          image_evidence += '\n- Both sets are actual native emulator captures. Their separately reviewed hashes are checked against their respective published files; timestamps and frames can differ between runs. Neither set represents physical-device testing.'
+          qa_path.write_text(qa.replace(previous_images, image_evidence))
+          print('Recorded actual signed-qualification and publication workflow identities:', signed_run, publication_run)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-v1.5.12-signed-qualification
+          path: |
+            publish/
+            BC-1/app/build/reports/androidTests/
+      - name: Publish direct APK only after all signed gates pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run }}
+        run: |
+          cd publish
+          git init -q
+          git checkout -q -b release
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add BLACK-ICE-v1.5.12-Preview-build56.apk SIGNATURE.txt APK-METADATA.txt SHA256SUMS.txt release.json QA.md CHANGELOG.md screenshots source-screenshots source-visual-review.json signed-visual-review.json upgrade-verification.json signed-qualification.json visual-manifest.json
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "BLACK ICE 1.5.12: signed APK, regression, upgrade and screenshot evidence"
+          git push -q origin "release:refs/heads/test-apk/preview/v1.5.12-run${SOURCE_RUN}"

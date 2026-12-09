@@ -1,0 +1,187 @@
+{
+  "version": "1.5.12",
+  "version_code": 56,
+  "screenshots": {
+    "v1510-catalog": [
+      "phone",
+      "phone-large-text",
+      "landscape",
+      "tablet",
+      "tablet-large-text",
+      "desktop",
+      "desktop-large-text",
+      "compact-desktop",
+      "compact-expanded-timeline",
+      "search-180",
+      "search-420",
+      "search-250",
+      "search-short-viewport"
+    ],
+    "v1510-workspace": [
+      "desktop-default",
+      "desktop-resized",
+      "desktop-collapsed",
+      "desktop-restored",
+      "desktop-reset",
+      "phone-portrait",
+      "phone-landscape",
+      "tablet-large-font",
+      "desktop-large-font",
+      "compact-desktop",
+      "desktop-large-font-custom",
+      "desktop-live-window-resize",
+      "desktop-minimum-center",
+      "phone-portrait-gesture",
+      "phone-landscape-gesture"
+    ],
+    "v1511-phone": [
+      "portrait-empty",
+      "portrait-filled",
+      "portrait-large-font",
+      "landscape-filled",
+      "portrait-add-dismissed",
+      "landscape-add-dismissed"
+    ],
+    "v1511-import": [
+      "phone-portrait",
+      "phone-landscape",
+      "phone-large-font",
+      "desktop",
+      "desktop-resized",
+      "device-files-selected"
+    ],
+    "v1511": [
+      "patch-notes",
+      "device-files-picker"
+    ],
+    "v1512-template": [
+      "phone-layer-menu",
+      "phone-position-ruler",
+      "phone-position-trackpad",
+      "phone-rotation",
+      "phone-scale",
+      "phone-blending",
+      "phone-effects",
+      "phone-shape-style",
+      "phone-color-fill",
+      "phone-border-shadow",
+      "phone-layer-speed",
+      "phone-layer-reverse",
+      "phone-layer-screenshot",
+      "phone-layer-joint",
+      "phone-layer-copy",
+      "phone-text-style",
+      "phone-audio",
+      "phone-styles",
+      "phone-transitions",
+      "phone-animation",
+      "phone-layers",
+      "phone-markers",
+      "phone-settings",
+      "phone-mapping-keyboard",
+      "phone-mapping-mouse",
+      "phone-mapping-commands",
+      "phone-speech-captions",
+      "phone-export",
+      "phone-home",
+      "phone-projects",
+      "phone-create-project",
+      "dex-layer-menu",
+      "dex-position",
+      "dex-media",
+      "dex-settings"
+    ]
+  },
+  "geometry": [
+    {
+      "filename": "v1510-workspace-desktop-geometry.json",
+      "screenshot_prefix": "v1510-workspace-",
+      "configurations": [
+        "desktop-default",
+        "desktop-resized",
+        "desktop-restored",
+        "desktop-reset"
+      ]
+    },
+    {
+      "filename": "v1510-workspace-matrix-geometry.json",
+      "screenshot_prefix": "v1510-workspace-",
+      "configurations": [
+        "phone-portrait",
+        "phone-landscape",
+        "tablet-large-font",
+        "desktop-large-font",
+        "compact-desktop",
+        "desktop-large-font-custom",
+        "desktop-live-window-resize",
+        "desktop-minimum-center"
+      ]
+    },
+    {
+      "filename": "v1511-phone-geometry.json",
+      "screenshot_prefix": "v1511-phone-",
+      "configurations": [
+        "portrait-empty",
+        "portrait-filled",
+        "portrait-large-font",
+        "landscape-filled",
+        "portrait-add-dismissed",
+        "landscape-add-dismissed"
+      ]
+    },
+    {
+      "filename": "v1511-import-geometry.json",
+      "screenshot_prefix": "v1511-import-",
+      "configurations": [
+        "phone-portrait",
+        "phone-landscape",
+        "phone-large-font",
+        "desktop",
+        "desktop-resized",
+        "device-files-selected"
+      ]
+    },
+    {
+      "filename": "v1512-template-geometry.json",
+      "screenshot_prefix": "v1512-template-",
+      "configurations": [
+        "phone-layer-menu",
+        "phone-position-ruler",
+        "phone-position-trackpad",
+        "phone-rotation",
+        "phone-scale",
+        "phone-blending",
+        "phone-effects",
+        "phone-shape-style",
+        "phone-color-fill",
+        "phone-border-shadow",
+        "phone-layer-speed",
+        "phone-layer-reverse",
+        "phone-layer-screenshot",
+        "phone-layer-joint",
+        "phone-layer-copy",
+        "phone-text-style",
+        "phone-audio",
+        "phone-styles",
+        "phone-transitions",
+        "phone-animation",
+        "phone-layers",
+        "phone-markers",
+        "phone-settings",
+        "phone-mapping-keyboard",
+        "phone-mapping-mouse",
+        "phone-mapping-commands",
+        "phone-speech-captions",
+        "phone-export",
+        "phone-home",
+        "phone-projects",
+        "phone-create-project",
+        "dex-layer-menu",
+        "dex-position",
+        "dex-media",
+        "dex-settings"
+      ]
+    }
+  ],
+  "system_picker_evidence": "v1511-device-files-evidence.json"
+}

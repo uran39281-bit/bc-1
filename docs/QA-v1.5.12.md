@@ -1,0 +1,100 @@
+# BLACK ICE v1.5.12 — compact-template verification contract
+
+This is the required verification contract, **not a completed test report**.
+Release qualification requires successful exact-source and retained-key runs,
+their actual captures, completed review and the published versioned QA record.
+
+## Identity and inheritance
+
+Version 1.5.12, Android code 56, starts at v1.5.11 commit
+`515c6e6e339e0fc8fc5f3122a9cf931fcf753d64`. The existing Preview package and signing
+certificate must match the published predecessor. All inherited catalog,
+workspace, import, playback/export, project and input regressions remain gates.
+The approved compact before screenshot is a private design reference, not an
+application test capture. Test evidence uses synthetic fixtures in the actual app.
+
+## Phone placement and outline
+
+The pure transport geometry is tested independently for narrow and wide widths,
+density rounding, touch-target size, separation and reading order. Native
+`PhoneWorkspacePolishTest` additionally measures Play against the preview center
+with at most one physical pixel of error. Narrow layouts may put history on a
+separate row; Play and the main navigation remain centered and bounded.
+
+The phone test retains its preview aspect, pure-black unused area, full outline,
+equal Back/Save, header spacing, undo/redo, empty-track and touch/mouse dismissal
+checks. All four outline edges must render the requested dark steel blue, and its
+computed luminance must be below the previous outline. These measured outcomes
+are saved beside the existing six phone screenshots.
+
+## Shared surfaces and tab captures
+
+`TemplateConsistencyTest` adds two native tests and 35 actual captures. Phone
+captures cover the layer menu; Position Ruler/Trackpad, Rotation and Scale;
+Blending; Effects; Shape & Style, Color & Fill and Border & Shadow; five Layer
+Tools states; Text & Style; Audio; Styles; Transitions; Animation; Layers; Markers;
+Settings; three input-mapping tabs; Speech & Captions; Export; Home; Projects;
+and Create Project. Four wide-layout captures cover layer menu, Position, media
+and Settings. Desktop-sized profiles are not physical DeX certification.
+
+The `v1512-template-geometry.json` record binds each observation to its PNG hash,
+dimensions, package, version, profile, displayed scope and measured controls.
+Checks cover shared surface identity, actual painted and touch bounds, colors,
+radius/stroke, white enabled labels, complete text and intentional scroll clipping.
+UI Guardian reports are retained. Scoped overlap and clipping are blocking;
+diagnostic warnings outside those contracts remain visible in the evidence.
+
+Fresh-frame synchronization and Toast exclusion keep temporary overlays or stale
+compositor frames out of the accepted reference captures. Position must expose
+Ruler and Trackpad without a Slider option, and styling/navigation must preserve
+the serialized project. The existing selected/disabled-state regressions are
+updated to expect the approved white-label style without dropping their behavior
+or geometry checks.
+
+## Build, native regression and upgrade gates
+
+The build requires all JVM tests, zero failures/errors/skips and zero lint errors,
+followed by both app and instrumentation APK assembly. The intended minimum is
+334 JVM tests (including six added transport cases); actual counts come from the
+build reports. Existing lint warnings are recorded rather than represented as a
+warning-free build.
+
+Each source/signed run separately requires one phone-focused test, 46 preflight
+tests and at least 151 full native tests, with exact required classes and passing
+completion records. The focus and preflight repeats are reported separately and
+are not added to the full-suite count. Their verified disposable-data resets and
+failure evidence remain intact. Existing independent export/decode and reverse
+audio checks remain required.
+
+The retained-key run installs the verified public v1.5.11 build 55 APK, saves real
+fixture media/project/workspace state, and installs build 56 in place without
+clearing application data. Package, signature, file hashes, serialized project,
+media bytes, effect/keyframe identities, work clock and desktop/mobile workspace
+preferences must survive. The later regression suite uses separate disposable
+test data.
+
+## Evidence and publication
+
+`.github/scripts/bc1-v1512-visual-manifest.json` defines all **77** required PNGs,
+five geometry reports and the real DocumentsUI picker report. The inherited 42
+captures and native picker/live-resize presentation receipts remain mandatory.
+No focused or preflight capture may stand in for a missing full-suite capture.
+
+Original source captures and final signed captures receive separate reviews.
+Every named image must have an individual outcome and its actual SHA-256; a
+source image may never be relabeled as a signed image. A correction requires a
+new passing build/native run and review of the changed exact APK.
+
+Publication checks source and signed workflow success, immutable source/scripts,
+exact app/test APK provenance, signature recipes, upgrade evidence, native
+completion, geometry/picker receipts and both image reviews. Only then may a
+direct APK be published and the main repository's download table updated after
+verifying its public bytes. A ZIP is not the primary download.
+
+## Explicit limits
+
+Emulator captures, simulated font/density changes and injected touch/mouse input
+do not establish physical Android/Samsung DeX/peripheral testing. No report may
+claim physical devices, battery or thermal performance passed without separate
+named hardware evidence. Known limitations and nonblocking warnings remain in
+the completed release report.

@@ -29,7 +29,7 @@ final class FillPanel {
  void build(LinearLayout into){
   easingGroups.clear();
   owner=a.overlay().id;draft=a.overlay().fill==null?new FillStyle(a.overlay().color):a.overlay().fill;List<String> ids=style().ids(time());if(!ids.contains(stopId))stopId=ids.get(0);renderedStop=stopId;
-  LinearLayout modes=a.row();for(boolean gradient:new boolean[]{false,true}){TextView b=button(gradient?"Linear gradient":"Solid color",()->commit("Fill mode updated",()->style().gradient=gradient));b.setSelected(style().gradient==gradient);b.setTextColor(style().gradient==gradient?MenuPalette.GREEN:EditorActivity.TEXT);b.setBackground(MenuPalette.surface(a,b.isSelected()));modes.addView(b,new LinearLayout.LayoutParams(0,a.dp(48),1));}into.addView(modes);
+  LinearLayout modes=a.row();for(boolean gradient:new boolean[]{false,true}){TextView b=button(gradient?"Linear gradient":"Solid color",()->commit("Fill mode updated",()->style().gradient=gradient));BlackIceTheme.styleControl(b,style().gradient==gradient);modes.addView(b,new LinearLayout.LayoutParams(0,a.dp(48),1));}into.addView(modes);
   KeyNavigation navigation=new KeyNavigation(a,48,()->jump(false),()->jump(true));previous=navigation.previous;next=navigation.next;into.addView(navigation);
   ramp=null;position=null;positionKey=null;angle=null;angleKey=null;
   if(style().gradient){

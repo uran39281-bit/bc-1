@@ -689,7 +689,7 @@ public final class EditorActivity extends Activity {
     }
     private void renderInspectorContents() {
         if(inspector==null)return;if(portraitPhone())mobile.portrait.capture();sizePhoneDrawer();renderTimelineTools();if(selected>=0)selectedOverlay=-1;pruneSelection();renderHeader();updateMediaSelection();if(timeline!=null)timeline.invalidate();if(previewControls!=null)previewControls.invalidate();updateJumpLabels();inspector.removeAllViews();contextualRow=null;contextualCount=0;gridRow=null;gridCount=0;
-        for(int i=0;i<navTabs.size();i++){BlackIceTheme.styleTab(navTabs.get(i),i==tab);navTabs.get(i).setBackground(navBackground(i==tab));for(android.graphics.drawable.Drawable icon:navTabs.get(i).getCompoundDrawables())if(icon!=null)icon.setTint(i==tab?CYAN:TEXT);}
+        for(int i=0;i<navTabs.size();i++)BlackIceTheme.styleControl(navTabs.get(i),i==tab);
         if(portraitPhone()){mobile.portrait.render(inspector);return;}
         if(panels.showing()&&"Effects".equals(panels.title())){panels.render(inspector);return;}
         if(mobile!=null){mobile.inspectorTitle(inspector);}
@@ -828,7 +828,7 @@ public final class EditorActivity extends Activity {
         if(project.music!=null)inspector.addView(note("Music: "+project.music.name+" (always below the timeline layers)"));
         inspector.addView(note("Use the up/down controls to reorder without changing timing. Long-press a timeline header for layer options."));
     }
-    TextView rowToggle(String icon,String description,boolean on,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,on?CYAN:TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setSelected(on);b.setBackground(buttonBackground(on));b.setMinWidth(dp(44));return b;}
+    TextView rowToggle(String icon,String description,boolean on,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setPadding(dp(11),0,dp(11),0);BlackIceTheme.styleControl(b,on);b.setMinWidth(dp(44));return b;}
     void rowFlag(int[] r,String flag){
         if(!editable())return;
         edit(flag.equals("solo")?"Solo changed (preview only)":flag.equals("lock")?"Layer lock changed":"Layer visibility changed",()->{
@@ -906,7 +906,7 @@ public final class EditorActivity extends Activity {
     TextView workClockView(){TextView work=button(workClock.label==null?"◷ 00:00:00":workClock.label.getText().toString(),null);work.setOnClickListener(null);work.setClickable(false);work.setLongClickable(false);work.setTextSize(11);work.setBackgroundColor(android.graphics.Color.TRANSPARENT);work.setTypeface(android.graphics.Typeface.MONOSPACE);work.setSingleLine(true);work.setPadding(dp(6),0,dp(6),0);work.setContentDescription("Project work clock "+work.getText()+". Read only.");work.setLayoutParams(new LinearLayout.LayoutParams(dp(100),dp(48)));workClock.label=work;return work;}
     /** Top-bar section tabs exist only in roomy wide windows. */
     boolean topTabs(){return wideLayout&&getResources().getConfiguration().screenWidthDp>=1100;}
-    TextView labelledIcon(String icon,String title,String description,View.OnClickListener l){TextView b=button(title,l);b.setContentDescription(description);b.setTextSize(13);b.setTypeface(Typeface.DEFAULT);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setCompoundDrawablePadding(dp(8));b.setPadding(dp(12),0,dp(14),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(BlackIceTheme.CONTROL));lp.leftMargin=dp(BlackIceTheme.SPACE);b.setLayoutParams(lp);return b;}
+    TextView labelledIcon(String icon,String title,String description,View.OnClickListener l){TextView b=button(title,l);b.setContentDescription(description);b.setTextSize(13);b.setTypeface(Typeface.DEFAULT);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setCompoundDrawablePadding(dp(8));b.setPadding(dp(12),0,dp(14),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(BlackIceTheme.CONTROL));lp.leftMargin=dp(BlackIceTheme.SPACE);b.setLayoutParams(lp);return b;}
     android.graphics.drawable.Drawable panelBackground(){GradientDrawable d=new GradientDrawable();d.setColor(0xF0081320);d.setCornerRadius(dp(8));d.setStroke(dp(1),0xFF132A3D);return d;}
     /** Thin divider with a grip in the middle, for the resizable panel and timeline edges. */
     android.graphics.drawable.Drawable splitter(boolean vertical){return new android.graphics.drawable.Drawable(){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1545,9 +1545,9 @@ public final class EditorActivity extends Activity {
         if(loading){mediaGrid.addView(note("Loading project media…"));return;}
         for(int i=0;i<mediaFilterButtons.size();i++){
             TextView filter=mediaFilterButtons.get(i);boolean chosen=i==mediaKind.ordinal();
-            BlackIceTheme.styleTab(filter,chosen);filter.setBackground(buttonBackground(chosen));
+            BlackIceTheme.styleControl(filter,chosen);
         }
-        View favorites=mediaBrowser==null?null:mediaBrowser.findViewWithTag("favorites");if(favorites instanceof TextView){BlackIceTheme.styleTab((TextView)favorites,favoritesOnly);favorites.setBackground(buttonBackground(favoritesOnly));}
+        View favorites=mediaBrowser==null?null:mediaBrowser.findViewWithTag("favorites");if(favorites instanceof TextView)BlackIceTheme.styleControl((TextView)favorites,favoritesOnly);
         ArrayList<EditProject.Clip> matches=new ArrayList<>();
         for(EditProject.Clip asset:project.library)if((!favoritesOnly||favoriteMedia.contains(asset.uri))&&MediaFilter.matches(asset,mediaKind,mediaQuery))matches.add(asset);
         if(mediaSort==1)matches.sort((a,b)->a.name.compareToIgnoreCase(b.name));else if(mediaSort==2)matches.sort((a,b)->Long.compare(a.durationMs(),b.durationMs()));
@@ -1702,9 +1702,9 @@ public final class EditorActivity extends Activity {
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     TextView label(String text,float size,int color,boolean bold){TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
     TextView note(String text){TextView v=label(text,12,MUTED,false);v.setPadding(0,dp(7),0,dp(10));return v;}
-    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);UiGuardian.standardAction(b);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);b.setSelected(title.startsWith("● "));b.setBackground(buttonBackground(b.isSelected()));if(b.isSelected())b.setTextColor(BlackIceTheme.ACCENT);b.setTooltipText(title);b.setOnClickListener(listener);b.setOnHoverListener((v,e)->{v.setAlpha(e.getAction()==MotionEvent.ACTION_HOVER_EXIT?1f:.82f);return false;});return b;}
-    TextView iconButton(String name,View.OnClickListener action){TextView view=button(name,action);view.setTextSize(10);view.setTypeface(Typeface.DEFAULT);view.setPadding(dp(6),dp(3),dp(6),dp(3));V1Icon icon=new V1Icon(name,TEXT);icon.setBounds(0,0,dp(22),dp(22));view.setCompoundDrawables(null,icon,null,null);view.setCompoundDrawablePadding(dp(3));view.setBackground(navBackground(false));return view;}
-    android.graphics.drawable.Drawable navBackground(boolean selected){return BlackIceTheme.tab(getResources().getDisplayMetrics().density,selected);}
+    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);UiGuardian.standardAction(b);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);BlackIceTheme.styleControl(b,title.startsWith("● "));b.setTooltipText(title);b.setOnClickListener(listener);b.setOnHoverListener((v,e)->{v.setAlpha(e.getAction()==MotionEvent.ACTION_HOVER_EXIT?1f:.82f);return false;});return b;}
+    TextView iconButton(String name,View.OnClickListener action){TextView view=button(name,action);view.setTextSize(10);view.setTypeface(Typeface.DEFAULT);view.setPadding(dp(6),dp(3),dp(6),dp(3));V1Icon icon=new V1Icon(name,BlackIceTheme.ICE);icon.setBounds(0,0,dp(22),dp(22));view.setCompoundDrawables(null,icon,null,null);view.setCompoundDrawablePadding(dp(3));return view;}
+    android.graphics.drawable.Drawable navBackground(boolean selected){return BlackIceTheme.controlSurface(getResources().getDisplayMetrics().density,getResources().getConfiguration().fontScale,selected);}
     GradientDrawable buttonBackground(boolean selected){return BlackIceTheme.surface(getResources().getDisplayMetrics().density,selected); }
     void addAction(String title,Runnable action){TextView b=button(title,v->action.run());if(tab==4){b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setCompoundDrawables(icon(BlackIceDialog.iconFor(title),CYAN),null,null,null);b.setCompoundDrawablePadding(dp(12));}if(tab==1&&!title.startsWith("Duration:")){if(contextualRow==null||contextualCount%2==0){contextualRow=row();LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,-2);rowParams.topMargin=dp(6);inspector.addView(contextualRow,rowParams);}LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,dp(56),1);cell.rightMargin=dp(4);contextualRow.addView(b,cell);contextualCount++;return;}LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(6);inspector.addView(b,params);}
     interface IndexAction{void apply(int index);}

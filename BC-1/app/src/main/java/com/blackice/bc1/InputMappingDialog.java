@@ -64,8 +64,8 @@ final class InputMappingDialog {
     private LinearLayout column(){LinearLayout view=new LinearLayout(a);view.setOrientation(LinearLayout.VERTICAL);return view;}
     private LinearLayout row(){LinearLayout view=new LinearLayout(a);view.setOrientation(LinearLayout.HORIZONTAL);view.setGravity(Gravity.CENTER_VERTICAL);return view;}
     private TextView text(String value,int sp,boolean bold){TextView view=new TextView(a);view.setText(value);view.setTextColor(BlackIceTheme.TEXT);view.setTextSize(sp);if(bold)view.setTypeface(null,Typeface.BOLD);return view;}
-    private TextView action(String label,Runnable action){TextView view=text(label,13,true);view.setGravity(Gravity.CENTER);view.setMinHeight(dp(48));view.setPadding(dp(8),dp(6),dp(8),dp(6));view.setFocusable(true);view.setClickable(true);view.setContentDescription(label);view.setBackground(surface(false,false));view.setForeground(new RippleDrawable(ColorStateList.valueOf(0x2448E59F),null,null));view.setOnClickListener(v->action.run());view.setOnFocusChangeListener((v,focus)->{if(!inputs.containsKey(v)&&!modifiers.containsKey(v)&&!tabs.contains(v))v.setBackground(surface(false,focus));});return view;}
-    private GradientDrawable surface(boolean selected,boolean assigned){GradientDrawable background=new GradientDrawable();background.setColor(selected?BlackIceTheme.ACCENT:BlackIceTheme.ELEVATED);background.setCornerRadius(dp(6));background.setStroke(dp(selected?2:1),assigned||selected?BlackIceTheme.ACCENT:BlackIceTheme.BORDER);return background;}
+    private TextView action(String label,Runnable action){TextView view=text(label,13,true);view.setGravity(Gravity.CENTER);view.setMinHeight(dp(48));view.setPadding(dp(8),dp(6),dp(8),dp(6));view.setFocusable(true);view.setClickable(true);view.setContentDescription(label);BlackIceTheme.styleControl(view,false);view.setForeground(new RippleDrawable(ColorStateList.valueOf(0x2448E59F),null,null));view.setOnClickListener(v->action.run());return view;}
+    private GradientDrawable surface(boolean selected,boolean assigned){GradientDrawable background=BlackIceTheme.controlSurface(a.getResources().getDisplayMetrics().density,a.getResources().getConfiguration().fontScale,selected);if(assigned&&!selected)background.setStroke(dp(1),BlackIceTheme.ACCENT);return background;}
 
     private void toggleModifier(int modifier){activeModifiers^=modifier;selected=InputBindings.isMouse(selected)?InputBindings.mouse(InputBindings.code(selected),activeModifiers):InputBindings.key(InputBindings.code(selected),activeModifiers);refresh();}
     private void select(String token){selected=InputBindings.isMouse(token)?InputBindings.mouse(InputBindings.code(token),activeModifiers):InputBindings.key(InputBindings.code(token),activeModifiers);refresh();}
@@ -122,12 +122,12 @@ final class InputMappingDialog {
         Map<String,Shortcuts.Command> owners=Shortcuts.owners(a);Shortcuts.Command selectedCommand=owners.get(selected);boolean reserved=reserved();
         selectedLabel.setText(a.getString(R.string.input_mapping_selection,Shortcuts.label(selected),reserved?"Reserved by Android / DeX":selectedCommand==null?InputBindings.isMouse(selected)?"Unassigned · normal pointer behavior":"Unassigned":selectedCommand.title));
         assignButton.setEnabled(!reserved);resetButton.setEnabled(!reserved);assignButton.setAlpha(reserved?.45f:1);resetButton.setAlpha(reserved?.45f:1);
-        for(int i=0;i<tabs.size();i++){TextView item=tabs.get(i);item.setSelected(tab==i);item.setTextColor(BlackIceTheme.ACCENT);item.setBackground(BlackIceTheme.tab(a.getResources().getDisplayMetrics().density,tab==i));}
-        for(Map.Entry<View,Integer> entry:modifiers.entrySet()){TextView item=(TextView)entry.getKey();boolean on=(activeModifiers&entry.getValue())!=0;item.setSelected(on);item.setBackground(surface(on,on));item.setTextColor(on?BlackIceTheme.ON_ACCENT:BlackIceTheme.TEXT);}
+        for(int i=0;i<tabs.size();i++)BlackIceTheme.styleControl(tabs.get(i),tab==i);
+        for(Map.Entry<View,Integer> entry:modifiers.entrySet()){TextView item=(TextView)entry.getKey();boolean on=(activeModifiers&entry.getValue())!=0;item.setSelected(on);item.setBackground(surface(on,on));item.setTextColor(BlackIceTheme.controlTextColors());}
         for(Map.Entry<View,String> entry:inputs.entrySet()){
             TextView item=(TextView)entry.getKey();String base=entry.getValue();String token=InputBindings.isMouse(base)?InputBindings.mouse(InputBindings.code(base),activeModifiers):InputBindings.key(InputBindings.code(base),activeModifiers);
             Shortcuts.Command owner=owners.get(token);boolean chosen=token.equals(selected),system=!InputBindings.isMouse(token)&&Shortcuts.reserved(InputBindings.code(token),activeModifiers);
-            item.setSelected(chosen);item.setBackground(surface(chosen,owner!=null));item.setTextColor(chosen?BlackIceTheme.ON_ACCENT:system?BlackIceTheme.DISABLED:owner!=null?BlackIceTheme.ACCENT:BlackIceTheme.TEXT);
+            item.setSelected(chosen);item.setBackground(surface(chosen,owner!=null));item.setTextColor(BlackIceTheme.controlTextColors());
             String description=Shortcuts.label(token)+": "+(system?"system reserved":owner==null?"unassigned":owner.title)+(chosen?", selected":"");item.setContentDescription(description);item.setTooltipText(description);
         }
     }

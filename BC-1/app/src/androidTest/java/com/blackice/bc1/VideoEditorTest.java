@@ -7,6 +7,7 @@ import android.media.*;
 import android.net.Uri;
 import android.view.SurfaceView;
 import androidx.media3.common.*;
+import androidx.media3.effect.DebugTraceUtil;
 import androidx.media3.effect.MultipleInputVideoGraph;
 import androidx.media3.transformer.*;
 import androidx.test.core.app.ActivityScenario;
@@ -94,8 +95,14 @@ public class VideoEditorTest {
     @Test public void missingMediaRecordsRedactedCauseAndNextExportRecovers() throws Exception {
         android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
         String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
+        boolean previousTracing=DebugTraceUtil.enableTracing;
+        ExportEngine diagnosticEngine=null;String diagnosticPhase="setup";
         try{
+            // Keep the bounded first/last Media3 events for this recovery test only. A codec
+            // buffer-transfer failure must retain its blocked track without retrying the export.
+            DebugTraceUtil.enableTracing=true;
             for(ExportEngine engine:new ExportEngine[]{ExportEngine.BC_CORE,ExportEngine.MEDIA3}){
+                diagnosticEngine=engine;diagnosticPhase="missing-media";DebugTraceUtil.reset();
                 // Exercise the missing preference/default route, then a deliberate compatibility choice.
                 android.content.SharedPreferences.Editor setup=prefs.edit().remove(ExportService.LAST_FAILURE);
                 if(engine==ExportEngine.BC_CORE)setup.remove(ExportEngine.PREF_KEY);else setup.putString(ExportEngine.PREF_KEY,engine.name());
@@ -114,6 +121,7 @@ public class VideoEditorTest {
                 assertFalse(report.contains("private-missing-video"));assertFalse(report.contains("file://"));
                 File[] leftovers=context.getCacheDir().listFiles((d,n)->n.startsWith("bc1-export-")&&n.endsWith(".mp4"));
                 assertNotNull(leftovers);assertEquals("Failed temporary export removed",0,leftovers.length);
+                diagnosticPhase="valid-recovery";DebugTraceUtil.reset();
                 File recovered=serviceExport(project(0),false);
                 try{
                     assertEquals("Success preserves last failure for support",report,prefs.getString(ExportService.LAST_FAILURE,""));
@@ -121,10 +129,30 @@ public class VideoEditorTest {
                     java.nio.file.Files.copy(recovered.toPath(),new File(qa,engine==ExportEngine.BC_CORE?"recovery-1080p.mp4":"recovery-media3-1080p.mp4").toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }finally{recovered.delete();}
             }
+        }catch(Exception|AssertionError failure){
+            writeRecoveryFailure(diagnosticEngine,diagnosticPhase,prefs,failure);
+            throw failure;
         }finally{
+            DebugTraceUtil.enableTracing=previousTracing;
             android.content.SharedPreferences.Editor restore=prefs.edit();
             if(previousEngine==null)restore.remove(ExportEngine.PREF_KEY);else restore.putString(ExportEngine.PREF_KEY,previousEngine);
             assertTrue("Engine preference restored",restore.commit());
+        }
+    }
+    private void writeRecoveryFailure(ExportEngine engine,String phase,android.content.SharedPreferences prefs,Throwable failure){
+        try{
+            File qa=new File(context.getFilesDir(),"qa");
+            if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create export recovery evidence directory");
+            String evidence="Engine: "+engine+"\nPhase: "+phase+"\nService running: "+ExportService.isRunning()
+                    +"\nStatus: "+prefs.getString("status","")+"\nPlan: "+prefs.getString("plan","")
+                    +"\nRoute: "+prefs.getString("route","")+"\nLast failure:\n"+prefs.getString(ExportService.LAST_FAILURE,"")
+                    +"\nTest failure:\n"+android.util.Log.getStackTraceString(failure)
+                    +"\nMedia3 trace:\n"+DebugTraceUtil.generateTraceSummary()+"\n";
+            java.nio.file.Files.write(new File(qa,"export-recovery-failure.txt").toPath(),evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            android.util.Log.e("ExportRecoveryQC","Recovery evidence saved: engine="+engine+", phase="+phase);
+        }catch(Exception diagnosticFailure){
+            failure.addSuppressed(diagnosticFailure);
+            android.util.Log.e("ExportRecoveryQC","Could not save recovery evidence",diagnosticFailure);
         }
     }
     @Test public void videoEffectsAndTimedImageOverlayReachTheExport() throws Exception {

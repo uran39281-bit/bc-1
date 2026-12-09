@@ -29,7 +29,7 @@ public final class UiContinuationTest {
             for(boolean selected:new boolean[]{false,true,false}){
                 BlackIceTheme.styleTab(tab,selected);
                 assertEquals(selected,tab.isSelected());
-                assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
+                assertEquals(BlackIceTheme.TEXT,tab.getCurrentTextColor());
                 assertSame("Existing v1.5.8 background is not replaced",background,tab.getBackground());
                 assertSame("Existing typography is retained",type,tab.getTypeface());
                 assertEquals(gravity,tab.getGravity());
@@ -58,7 +58,7 @@ public final class UiContinuationTest {
                     assertEquals(selected?0xff103a35:BlackIceTheme.PRIMARY,bg.getColor().getDefaultColor());
                     assertSame(type,action.text.getTypeface());
                     assertEquals(gravity,action.text.getGravity());
-                    assertEquals(BlackIceTheme.ACCENT,action.text.getCurrentTextColor());
+                    assertEquals(BlackIceTheme.TEXT,action.text.getCurrentTextColor());
                 }
             });
         }

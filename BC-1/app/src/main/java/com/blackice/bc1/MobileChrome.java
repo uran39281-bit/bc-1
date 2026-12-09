@@ -80,7 +80,7 @@ final class MobileChrome {
     void boundary(boolean next){long now=a.project.playheadMs,best=next?a.project.durationMs():0;for(EditProject.Placement p:a.project.placements())for(long t:new long[]{p.startMs,p.endMs})if(next?t>now&&t<best:t<now&&t>best)best=t;for(EditProject.Overlay o:a.project.overlays)for(long t:new long[]{o.startMs,o.endMs})if(next?t>now&&t<best:t<now&&t>best)best=t;for(long t:a.project.markers)if(next?t>now&&t<best:t<now&&t>best)best=t;a.seek(best);}
     boolean dismiss(){if(portrait!=null){return portrait.dismiss();}if(sheet.getVisibility()!=View.VISIBLE)return false;dismissed=true;a.tab=1;a.renderInspector();return true;}
     void inspectorTitle(LinearLayout into){if(portrait!=null){return;}if(a.tab==0||a.panels.footage())return;LinearLayout title=a.row();TextView label=a.label(a.tab==0?"ADD CONTENT":a.tab==4?"SETTINGS":"SELECTED LAYER",12,EditorActivity.CYAN,true);title.addView(label,new LinearLayout.LayoutParams(0,dp(48),1));if(a.tab!=0&&(a.clip()!=null||a.overlay()!=null)){TextView compare=a.button("Compare",v->a.compare(!a.comparing));compare.setTextSize(11);compare.setContentDescription("Hold to compare before adjustments; activate to toggle with keyboard");compare.setTooltipText("Hold to compare before adjustments");compare.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN)a.compare(true);else if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL)a.compare(false);return true;});title.addView(compare,new LinearLayout.LayoutParams(dp(72),dp(48)));}title.addView(control("Close","Close media browser and return to timeline",v->dismiss()),new LinearLayout.LayoutParams(dp(48),dp(48)));into.addView(title);}
-    void update(){if(portrait!=null){portrait.update();return;}if(stage==null)return;if(a.tab==1)activeNav=0;else if(a.tab==2)activeNav=3;else if(a.tab==0)activeNav=overlayInsert?4:a.addDrawer.category==1?1:a.addDrawer.category==2?2:0;for(int i=0;i<navigation.size();i++){TextView b=navigation.get(i);boolean on=i==activeNav;BlackIceTheme.styleTab(b,on);for(android.graphics.drawable.Drawable d:b.getCompoundDrawables())if(d!=null)d.setTint(on?EditorActivity.CYAN:EditorActivity.TEXT);b.setBackground(a.navBackground(on));}int selected=a.selected*1000+a.selectedOverlay;if(selection!=selected){selection=selected;dismissed=false;}
+    void update(){if(portrait!=null){portrait.update();return;}if(stage==null)return;if(a.tab==1)activeNav=0;else if(a.tab==2)activeNav=3;else if(a.tab==0)activeNav=overlayInsert?4:a.addDrawer.category==1?1:a.addDrawer.category==2?2:0;for(int i=0;i<navigation.size();i++){TextView b=navigation.get(i);boolean on=i==activeNav;BlackIceTheme.styleControl(b,on);}int selected=a.selected*1000+a.selectedOverlay;if(selection!=selected){selection=selected;dismissed=false;}
         boolean catalog=a.effectCatalog.showing;catalogHost.setVisibility(catalog?View.VISIBLE:View.GONE);a.phoneDrawer.setVisibility(catalog?View.GONE:View.VISIBLE);
         boolean visible=!dismissed&&(catalog||a.tab!=1||a.clip()!=null||a.overlay()!=null||a.multiCount()>1);int h=stage.getHeight();if(h<=0)h=dp(a.getResources().getConfiguration().screenHeightDp-150);
         boolean landscape=stage.getWidth()>h;boolean footage=visible&&!catalog&&a.panels.footage();handle.setVisibility(footage||catalog&&landscape?View.GONE:View.VISIBLE);
@@ -99,9 +99,10 @@ final class MobileChrome {
         if(landscape){
             height=h;
             int available=Math.max(1,stage.getWidth()-content.getPaddingLeft()-content.getPaddingRight());
-            // Keep all five 48dp actions together whenever the exposed workspace can
-            // also retain a timeline header. Extreme user resizing wraps the actions.
-            int previewWidth=Math.min(Math.max(dp(240),available/2),Math.max(dp(144),available-dp(64)));
+            // A centered Play with three actions before it needs seven target widths.
+            // Use one row when it fits beside the 64dp timeline; narrower windows wrap.
+            int transportMinimum=available>=7*dp(48)+dp(64)?7*dp(48):dp(240);
+            int previewWidth=Math.min(Math.max(transportMinimum,available/2),Math.max(dp(144),available-dp(64)));
             previewWidth=Math.min(available,previewWidth);
             int transportHeight=Math.max(dp(56),playbackRow.requiredHeightForWidth(previewWidth));
             if(a.phoneTransport.getLayoutParams().height!=transportHeight){a.phoneTransport.getLayoutParams().height=transportHeight;a.phoneTransport.requestLayout();}

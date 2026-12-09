@@ -19,8 +19,8 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - name: Verify published v1.5.10 foundation
-        run: git merge-base --is-ancestor 70d30faa20deb9d11770ee5a8a40dd7a81df2b6f HEAD
+      - name: Verify published v1.5.11 foundation
+        run: git merge-base --is-ancestor 515c6e6e339e0fc8fc5f3122a9cf931fcf753d64 HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -94,15 +94,15 @@ jobs:
           lint = ET.parse(output / 'lint-results-debug.xml').getroot()
           counts['lint_errors'] = sum(issue.attrib.get('severity') in ['Error','Fatal'] for issue in lint.findall('issue'))
           counts['lint_warnings'] = sum(issue.attrib.get('severity') == 'Warning' for issue in lint.findall('issue'))
-          assert counts['tests'] >= 324 and counts['failures'] == counts['errors'] == counts['lint_errors'] == counts['skipped'] == 0, counts
+          assert counts['tests'] >= 334 and counts['failures'] == counts['errors'] == counts['lint_errors'] == counts['skipped'] == 0, counts
           (output / 'qualification.json').write_text(json.dumps(counts, indent=2) + '\n')
           print(json.dumps(counts))
           PY
       - name: Record exact application and test APK hashes
-        run: python3 .github/scripts/bc1-v1511-apk-provenance.py record
+        run: python3 .github/scripts/bc1-v1512-apk-provenance.py record
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.11-test-bundle
+          name: BLACK-ICE-v1.5.12-test-bundle
           path: |
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -127,14 +127,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.11-test-bundle
+          name: BLACK-ICE-v1.5.12-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1511-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1512-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Enable emulator acceleration

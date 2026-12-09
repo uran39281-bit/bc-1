@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.11"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.12"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,12 +79,11 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "Phone preview", "Unused preview space is pure black. The project stays centered at its original aspect ratio, with the rounded preview outline visible on every side as the workspace changes size.");
-        section(shell, "Clearer phone controls", "Back and Save use matching dimensions with more space beside the project name. Undo and Redo sit before Backward, Play/Pause and Forward, and show when an action is available. Empty timeline tracks have a clean background.");
-        section(shell, "Dismiss Add Media", "Tap or click the exposed timeline outside the Add Media panel to close it. That first gesture closes the panel without editing the timeline underneath.");
-        section(shell, "Import Media", "Choose Browse in BLACK ICE for the built-in browser, or Open Device Files for Android’s file picker. Select one or more files, review your selection, then press Done to add them to Project Media.");
-        section(shell, "Ready for your project", "Imported files stay in the media pool until you place them on the timeline. The import window adapts to phone and desktop-style windows, keeping its browsing choices and Done control accessible.");
-        section(shell, "Your existing workspace", "The v1.5.10 Effect Catalog, resizable panels, saved workspace preferences, ICE Lite integration and UI Guardian remain available. Settings → Reset Workspace restores the default layout.");
+        section(shell, "Consistent BLACK ICE controls", "Editing tabs, media, settings and export use the same compact navy boxes, restrained outlines, cyan icons and white labels. Selected controls keep a clear green accent, and touch targets remain comfortable as text and window sizes change.");
+        section(shell, "Play back in the center", "Play/Pause stays centered beneath the preview. Backward and Forward flank it, while Undo and Redo remain accessible on the left. Narrow windows give history controls their own row so the controls cannot overlap.");
+        section(shell, "A quieter preview outline", "The phone preview border is a darker blue-gray, with all four rounded edges visible. Pure-black unused space, the project aspect ratio and existing zoom and pan controls are preserved.");
+        section(shell, "Your existing tools", "Position keeps its Ruler and Trackpad choices. The Effect Catalog, layer tools, audio controls, keyboard and mouse mappings, ICE Lite integration and UI Guardian remain available.");
+        section(shell, "Import and workspace", "Import Media still offers Browse in BLACK ICE and Open Device Files, followed by Done to add selected files to Project Media. Resizable panels and saved workspace preferences are retained; Settings → Reset Workspace restores the default layout.");
         TextView detail = BlackIceDialog.text(activity,
                 "Additional mouse buttons and system-reserved shortcuts depend on Android and the connected device. Reopen this screen from Settings → Patch notes.", 12, false);
         detail.setTextColor(BlackIceTheme.MUTED);
