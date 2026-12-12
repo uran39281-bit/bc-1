@@ -15,7 +15,9 @@ public final class InspectorStyle {
  }
  public static void apply(View root,boolean wide){
   if(!wide){if(!com.blackice.bc1.ActionTrace.phone(root.getContext()))return;
-   int target=MenuPalette.dp(root.getContext(),Math.max(44,44*root.getResources().getConfiguration().fontScale));
+   // Keep the Effects navigation action reachable at the standard phone touch size.
+   int minimumTargetDp="effects-back".equals(root.getTag())?48:44;
+   int target=MenuPalette.dp(root.getContext(),Math.max(minimumTargetDp,44*root.getResources().getConfiguration().fontScale));
    if(root instanceof TextView&&root.isClickable()&&!(root instanceof KeyframeButton)){
     TextView t=(TextView)root;ViewGroup.LayoutParams lp=t.getLayoutParams();if(lp!=null&&lp.height>=target&&lp.height<=MenuPalette.dp(root.getContext(),56))lp.height=target;
     t.setMinimumHeight(target);t.setPadding(t.getPaddingLeft(),MenuPalette.dp(root.getContext(),2),t.getPaddingRight(),MenuPalette.dp(root.getContext(),2));

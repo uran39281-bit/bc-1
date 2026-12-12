@@ -36,6 +36,25 @@ stop_logcat() {
 }
 start_logcat
 trap stop_logcat EXIT
+# Reproduce the two reported phone Guardian warnings on actual native controls first.
+# This scoped check supplements every existing qualification phase below.
+mkdir -p BC-1/app/build/reports/androidTests/guardian-focused
+bc1_guardian_failed=0
+adb shell am instrument -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
+if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt; then bc1_guardian_failed=1; fi
+rg -q '^OK \(1 tests?\)' BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
+stop_logcat
+mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
+if [ "$bc1_guardian_failed" != 0 ]; then
+  bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guardian-focused/qa || true
+  exit 1
+fi
+bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guardian-focused/qa
+adb shell am force-stop "$BC1_TEST_PACKAGE"
+adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/guardian-focused/reset.txt
+test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/guardian-focused/reset.txt)" = Success
+adb logcat -c
+start_logcat
 # Exercise the two release blockers before longer phone, preflight and export phases.
 # Keep their disposable data and evidence separate from every qualification phase.
 mkdir -p BC-1/app/build/reports/androidTests/ui-focused

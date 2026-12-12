@@ -1,0 +1,223 @@
+package com.blackice.bc1;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.text.Layout;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.ProjectStore;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.function.Function;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+/** Reproduces the two reported phone warnings in their real native control hierarchies. */
+@RunWith(AndroidJUnit4.class)
+public final class UiGuardianPhoneRegressionTest {
+    private final WorkspaceV2Test h=new WorkspaceV2Test();
+    private final ArrayList<File> mediaFiles=new ArrayList<>();
+    private ProjectFixtureScope fixtures;
+    private Context context;
+    private String oldSize,oldDensity,oldFont;
+
+    @Before public void preserveState()throws Exception{
+        context=h.inst.getTargetContext();
+        fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS);
+        oldSize=h.override(h.shell("wm size"));oldDensity=h.override(h.shell("wm density"));
+        oldFont=h.shell("settings get system font_scale").trim();
+        context.getSharedPreferences(ReleaseNotes.PREFS,0).edit()
+            .putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit();
+        context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
+    }
+
+    @After public void restoreState()throws Exception{
+        try{
+            try{if(oldSize!=null)h.shell("wm size "+oldSize);}
+            finally{
+                try{if(oldDensity!=null)h.shell("wm density "+oldDensity);}
+                finally{if(oldFont!=null)h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
+            }
+        }finally{
+            try{if(fixtures!=null)fixtures.close();}
+            finally{for(File file:mediaFiles)file.delete();}
+        }
+    }
+
+    @Test public void phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont()throws Exception{
+        for(float font:new float[]{1f,1.3f}){
+            configurePhone(font);EditProject project=fixture();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);String[] document={null};int[] undo={0},redo={0};
+                scene.onActivity(a->{
+                    Configuration config=a.getResources().getConfiguration();
+                    assertEquals("Reported phone width",384,config.screenWidthDp);
+                    assertEquals("Reported phone height",832,config.screenHeightDp);
+                    assertEquals(font,config.fontScale,.001f);assertTrue(a.portraitPhone());
+                    assertEquals(project.id,a.project.id);
+                    a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");
+                    document[0]=PortraitWorkspaceTest.document(a.project);undo[0]=a.undo.size();redo[0]=a.redo.size();
+                });
+                awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
+                float[] edge=new float[2];
+                scene.onActivity(a->{
+                    View back=a.inspector.findViewWithTag("effects-back");
+                    assertTrue("Back keeps a 48dp native target",back.getWidth()>=a.dp(48)&&back.getHeight()>=a.dp(48));
+                    assertTrue("Back retains its native action and keyboard focus",back.isEnabled()&&back.isClickable()&&back.isFocusable());
+                    Rect visible=fullyVisible(back,"Effects Back");
+                    UiGuardian.Report report=UiGuardian.scan(back);
+                    assertEquals("The real Back control clears the generic scan: "+report.summary(),0,report.issues);
+                    // Hit the bottom edge through the window, including the restored touch area.
+                    edge[0]=visible.exactCenterX();edge[1]=visible.bottom-a.dp(1);
+                });
+                h.capture(font==1f?"v1512-guardian-phone-inspector":"v1512-guardian-phone-inspector-large-font");
+                tap(edge[0],edge[1]);
+                scene.onActivity(a->{
+                    assertFalse("Bottom-edge tap executes Back",a.panels.showing());
+                    assertEquals(0,a.selected);unchanged(a,document[0],undo[0],redo[0]);
+                    a.effectCatalog.open();searchBlur(a);
+                });
+                awaitLayout(scene,UiGuardianPhoneRegressionTest::chooser);
+                int[] selected={0},beforeEffect={0};
+                scene.onActivity(a->{
+                    Spinner mode=chooser(a);auditChooser(a,mode);
+                    assertTrue("Blur exposes multiple preview modes",mode.getCount()>1);
+                    beforeEffect[0]=preview(mode).effectId();
+                    selected[0]=(mode.getSelectedItemPosition()+1)%mode.getCount();
+                    mode.setSelection(selected[0]);
+                });
+                awaitLayout(scene,UiGuardianPhoneRegressionTest::chooser);
+                scene.onActivity(a->{
+                    Spinner mode=chooser(a);auditChooser(a,mode);
+                    assertEquals(selected[0],mode.getSelectedItemPosition());
+                    assertNotEquals("Changing the selector changes the actual preview",beforeEffect[0],preview(mode).effectId());
+                    unchanged(a,document[0],undo[0],redo[0]);
+                });
+                h.capture(font==1f?"v1512-guardian-phone-catalog":"v1512-guardian-phone-catalog-large-font");
+                scene.onActivity(a->{a.effectCatalog.close();a.effectCatalog.open();searchBlur(a);});
+                awaitLayout(scene,UiGuardianPhoneRegressionTest::chooser);
+                scene.onActivity(a->{
+                    Spinner mode=chooser(a);auditChooser(a,mode);
+                    assertEquals("Reopening the catalog retains the selected preview mode",selected[0],mode.getSelectedItemPosition());
+                    unchanged(a,document[0],undo[0],redo[0]);a.effectCatalog.close();
+                });
+            }
+        }
+    }
+
+    private static void searchBlur(EditorActivity a){
+        View search=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...");
+        assertTrue("The real catalog search is present",search instanceof EditText);
+        ((EditText)search).setText("Blur");
+    }
+
+    private static Spinner chooser(EditorActivity a){
+        View view=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");
+        return view instanceof Spinner?(Spinner)view:null;
+    }
+
+    private static EffectPreviewPlayer.Preview preview(Spinner mode){
+        View picture=((ViewGroup)mode.getParent()).getChildAt(0);
+        assertTrue("Selector remains beside the real effect preview",picture instanceof EffectPreviewPlayer.Preview);
+        return (EffectPreviewPlayer.Preview)picture;
+    }
+
+    private static void auditChooser(EditorActivity a,Spinner mode){
+        assertNotNull(mode);assertTrue("Preview mode remains a 48dp native target",mode.getWidth()>=a.dp(48)&&mode.getHeight()>=a.dp(48));
+        assertTrue("Preview mode retains native action and focus",mode.isEnabled()&&mode.isClickable()&&mode.isFocusable());
+        Rect bounds=fullyVisible(mode,"Preview mode");
+        Rect parent=new Rect();assertTrue(((View)mode.getParent()).getGlobalVisibleRect(parent));
+        assertTrue("Selector remains inside its preview frame",parent.contains(bounds));
+        View selected=mode.getSelectedView();assertTrue(selected instanceof ViewGroup);
+        assertEquals("The decorative adapter child is hidden from accessibility",View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,selected.getImportantForAccessibility());
+        TextView badge=WorkspaceV2Test.text(selected,"\u22ef");assertNotNull("The complete ellipsis remains visible",badge);
+        assertFalse("The badge does not become a second action",badge.isClickable());
+        assertFalse("The badge does not take keyboard focus",badge.isFocusable());
+        fullyVisible(badge,"Preview-mode ellipsis");Layout layout=badge.getLayout();assertNotNull(layout);
+        int lines=layout.getLineCount();assertTrue(lines>0);
+        assertEquals("The full badge text is laid out",badge.getText().length(),layout.getLineEnd(lines-1));
+        assertTrue("Natural font metrics fit the badge",layout.getLineBottom(lines-1)<=badge.getHeight()-badge.getCompoundPaddingTop()-badge.getCompoundPaddingBottom());
+        for(int line=0;line<lines;line++)assertEquals("The badge is not ellipsized",0,layout.getEllipsisCount(line));
+        UiGuardian.Report report=UiGuardian.scan(mode);
+        assertEquals("The selected adapter view clears generic Guardian checks: "+report.summary(),0,report.issues);
+        AccessibilityNodeInfo info=mode.createAccessibilityNodeInfo();
+        try{
+            assertEquals("Preview mode for Blur",String.valueOf(info.getContentDescription()));
+            assertEquals("TalkBack receives the mode name",String.valueOf(mode.getSelectedItem()),String.valueOf(info.getText()));
+            assertTrue("The accessible selector remains actionable",info.isClickable());
+        }finally{info.recycle();}
+    }
+
+    private static Rect fullyVisible(View view,String label){
+        int[] location=new int[2];view.getLocationOnScreen(location);
+        Rect full=new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());
+        Rect visible=new Rect();assertTrue(label+" is visible",view.getGlobalVisibleRect(visible));
+        assertEquals(label+" is not clipped by a parent",full,visible);return visible;
+    }
+
+    private static void unchanged(EditorActivity a,String document,int undo,int redo){
+        assertEquals("Navigation and preview modes never edit the project",document,PortraitWorkspaceTest.document(a.project));
+        assertEquals("Undo history is unchanged",undo,a.undo.size());assertEquals("Redo history is unchanged",redo,a.redo.size());
+    }
+
+    private void tap(float x,float y){
+        long downTime=SystemClock.uptimeMillis();
+        MotionEvent down=MotionEvent.obtain(downTime,downTime,MotionEvent.ACTION_DOWN,x,y,0);
+        MotionEvent up=MotionEvent.obtain(downTime,downTime+16,MotionEvent.ACTION_UP,x,y,0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try{h.inst.sendPointerSync(down);h.inst.sendPointerSync(up);}finally{down.recycle();up.recycle();}
+        h.inst.waitForIdleSync();
+    }
+
+    private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+5000;boolean[] ready={false};
+        do{
+            h.inst.waitForIdleSync();
+            scene.onActivity(a->{View view=find.apply(a);ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();});
+            if(ready[0])return;Thread.sleep(50);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        fail("The reported phone control did not complete its native layout");
+    }
+
+    private void configurePhone(float font)throws Exception{
+        h.shell("wm size 768x1664");h.shell("wm density 320");h.shell("settings put system font_scale "+font);
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        while(SystemClock.elapsedRealtime()<deadline){
+            Configuration c=context.getResources().getConfiguration();
+            if(c.screenWidthDp==384&&c.densityDpi==320&&Math.abs(c.fontScale-font)<.001f){
+                h.inst.getUiAutomation().waitForIdle(300,5000);return;
+            }
+            Thread.sleep(50);
+        }
+        fail("The 384 x 832dp phone configuration did not settle");
+    }
+
+    private EditProject fixture()throws Exception{
+        EditProject project=fixtures.track(new EditProject());project.name="UI Guardian phone regression";
+        File image=File.createTempFile("guardian-phone-",".png",context.getFilesDir());mediaFiles.add(image);
+        Bitmap bitmap=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xff347990);
+        try(FileOutputStream output=new FileOutputStream(image)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));}finally{bitmap.recycle();}
+        EditProject.Clip clip=new EditProject.Clip();clip.image=true;clip.name="Guardian fixture";clip.uri=Uri.fromFile(image).toString();clip.outMs=clip.sourceDurationMs=4000;
+        project.clips.add(clip);new ProjectStore(context).save(project);
+        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","PHONE")
+            .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();
+        return project;
+    }
+}

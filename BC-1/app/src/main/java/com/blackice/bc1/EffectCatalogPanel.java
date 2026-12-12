@@ -345,8 +345,9 @@ final class EffectCatalogPanel {
                 @Override public View getView(int position,View convert,ViewGroup parent){
                     FrameLayout target=new FrameLayout(a);target.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
                     TextView badge=a.label("\u22ef",18,BlackIceTheme.TEXT,true);badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,18);
-                    badge.setGravity(Gravity.CENTER);badge.setIncludeFontPadding(false);badge.setBackground(a.buttonBackground(false));
-                    FrameLayout.LayoutParams mark=new FrameLayout.LayoutParams(a.dp(28),a.dp(18),Gravity.TOP|Gravity.START);mark.topMargin=a.dp(2);mark.setMarginStart(a.dp(2));
+                    badge.setGravity(Gravity.CENTER);badge.setIncludeFontPadding(false);badge.setMinHeight(a.dp(18));badge.setBackground(a.buttonBackground(false));
+                    // The glyph's line height can exceed its nominal text size on device fonts.
+                    FrameLayout.LayoutParams mark=new FrameLayout.LayoutParams(a.dp(28),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.TOP|Gravity.START);mark.topMargin=a.dp(2);mark.setMarginStart(a.dp(2));
                     target.addView(badge,mark);return target;
                 }
                 @Override public View getDropDownView(int position,View convert,ViewGroup parent){

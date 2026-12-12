@@ -1,14 +1,14 @@
 name: Qualify retained-key BLACK ICE 1.5.12
 on:
   push:
-    branches: [black-ice-v1.5.12-template-qc]
+    branches: [black-ice-v1.5.12-template-qc, black-ice-v1.5.12-guardian-fixes]
     paths: [v1.5.12/signing-plan.json]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: bc1-v1512-signed-qualification
+  group: bc1-v1512-signed-qualification-${{ github.ref }}
   # A new signing plan supersedes an obsolete candidate; it must still pass every gate.
   cancel-in-progress: true
 jobs:
