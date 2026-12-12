@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "result": "PASS",
+  "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+  "qualification_head_sha": "b10ec89cc888d7570fd0f4a96ac5f49fc6fe661e",
+  "source": {
+    "source_run": 48920036657,
+    "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+    "artifact_id": 16596195605,
+    "full_tests": 152,
+    "preflight_tests": 48,
+    "guardian_focused_tests": 1,
+    "guardian_in_full_suite": true,
+    "ci_apk_sha256": "d369b90bb46e6427292201693003ae95a966c1c5e5bc5d178a4d316c6b437347",
+    "installed_apk_check": {
+      "package": "com.blackice.bc1.preview",
+      "installed_apk_sha256": "d369b90bb46e6427292201693003ae95a966c1c5e5bc5d178a4d316c6b437347",
+      "input_apk_sha256": "d369b90bb46e6427292201693003ae95a966c1c5e5bc5d178a4d316c6b437347",
+      "result": "PASS"
+    },
+    "manifest_screenshots": 77,
+    "new_guardian_captures": [
+      "v1512-guardian-phone-inspector.png",
+      "v1512-guardian-phone-inspector-large-font.png",
+      "v1512-guardian-phone-catalog.png",
+      "v1512-guardian-phone-catalog-large-font.png"
+    ]
+  },
+  "signed": {
+    "result": "PASS",
+    "artifact_id": 16595807024,
+    "signed_qualification": {
+      "result": "PASS",
+      "version": "1.5.12",
+      "version_code": 56,
+      "package": "com.blackice.bc1.preview",
+      "test_package": "com.blackice.bc1.preview.test",
+      "foundation_commit": "515c6e6e339e0fc8fc5f3122a9cf931fcf753d64",
+      "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+      "source_workflow_run": 48920036657,
+      "candidate_artifact_id": 16593083586,
+      "build_artifact_id": 16593063572,
+      "qualification_workflow_run": 48920602394,
+      "qualification_head_sha": "b10ec89cc888d7570fd0f4a96ac5f49fc6fe661e",
+      "ci_apk_sha256": "d369b90bb46e6427292201693003ae95a966c1c5e5bc5d178a4d316c6b437347",
+      "ci_test_apk_sha256": "6ad2aa631214fad79c1e6f958223e10d155f6c3e2314ec8db00fd9af59e87e1e",
+      "signed_apk_sha256": "3366e5b07b5b90ba3f770cac2aa4a2c0de75de71e07f7089ab5eab012211dc7d",
+      "signed_test_apk_sha256": "7803608005a312f23ee3abbcb93f1a69a2550776f5b8954b3025b225908bd52c",
+      "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+      "signing_plan_sha256": "00feff607295f60bdead95f55febf1e3db8dbaf32b546d4247b4fb360c6e5dc7",
+      "test_signature_sha256": "bd9a873fce496178f48385731d94de9f0252dcaaea2d10a9e40a6e285956413e",
+      "visual_manifest_sha256": "c80733281c2f15e8e4388ac677cb9ecbe5fefb37015404b5c2ff5ea094c365cd",
+      "required_visual_captures": 77,
+      "jvm": {
+        "tests": 334,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "lint_errors": 0,
+        "lint_warnings": 130
+      },
+      "android_tests": 152,
+      "preflight_tests": 48,
+      "installed_apk_check": {
+        "package": "com.blackice.bc1.preview",
+        "installed_apk_sha256": "3366e5b07b5b90ba3f770cac2aa4a2c0de75de71e07f7089ab5eab012211dc7d",
+        "input_apk_sha256": "3366e5b07b5b90ba3f770cac2aa4a2c0de75de71e07f7089ab5eab012211dc7d",
+        "result": "PASS"
+      },
+      "upgrade_verification": {
+        "result": "PASS",
+        "from_version": "1.5.11 (55)",
+        "to_version": "1.5.12 (56)",
+        "package": "com.blackice.bc1.preview",
+        "project_id": "v1512-upgrade-fixture",
+        "source_sha256": "246c8cfa22a569e9750f7c1af62cdd61b5555607ac86507a89d4e712ad1976a4",
+        "verified": [
+          "Install -r accepted original Preview signing lineage",
+          "Project saved by 1.5.11 opens in 1.5.12 and saves again as schema 12",
+          "Source URI and original image bytes retained",
+          "Trim, opacity, rotation, scale, position and rotation keyframes retained",
+          "Custom cubic handles and the legacy Ease Out preset keep their stored ids, discriminators and coordinates",
+          "Shape, timing, opacity and legacy linear gradient/color keys retained",
+          "Canvas and frame rate unchanged",
+          "Saved clip effect retained",
+          "Existing foreground-only work-clock total is retained",
+          "Pool-only image remains in the project media pool without creating a timeline clip",
+          "Desktop and mobile-landscape panel dimensions remain separate and unchanged",
+          "Saved wide/landscape Expand timeline choice survives; Samsung-shaped portrait opens at full Balanced reference height",
+          "Portrait Add Media opens with all six real filters; Back retains the saved graph and original source bytes",
+          "Foreground work time continues after upgrade and stops while the app is in the background"
+        ],
+        "signed_apk_sha256": "3366e5b07b5b90ba3f770cac2aa4a2c0de75de71e07f7089ab5eab012211dc7d",
+        "previous_apk_sha256": "66adb3ed613d0748f5fb45c84bf6bcc81f4c79b735bade7e43fe031ab7a47e20",
+        "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
+        "physical_device_tested": false,
+        "workspace_preferences": {
+          "desktop.left": "344",
+          "desktop.right": "286",
+          "desktop.timeline": "224",
+          "desktop.left-collapsed": "false",
+          "desktop.right-collapsed": "false",
+          "mobile-landscape.left": "240",
+          "mobile-landscape.timeline": "128"
+        },
+        "media_pool_items": 2,
+        "timeline_clips": 1,
+        "work_clock": {
+          "legacy_total_ms": 123456,
+          "legacy_foreground_total_retained": true,
+          "foreground_sample_ms": 131614,
+          "background_checkpoint_ms": 143273,
+          "background_observation_ms": 2000,
+          "after_upgrade_total_ms": 123456
+        }
+      },
+      "physical_device_tested": false
+    },
+    "guardian_focused_tests": 1,
+    "guardian_in_full_suite": true,
+    "delivery_matches_exact_tested_apk": true,
+    "delivery_filename": "BLACK-ICE-v1.5.12-UI-Guardian-Fix.apk"
+  },
+  "artifacts": {
+    "source": {
+      "id": 16596195605,
+      "workflow_run": 48920036657,
+      "zip_sha256": "4b0bb28e78fc587a26406a850b1f5bc7bee076f5f4da6058a31a23d0a5f16dab"
+    },
+    "signed": {
+      "id": 16595807024,
+      "workflow_run": 48920602394,
+      "zip_sha256": "1e8b2442aedc37b90f50deba206368ce45934ede39597f081b9b9de938dae8bc"
+    }
+  },
+  "visual_review": {
+    "source_required_captures": 77,
+    "signed_required_captures": 77,
+    "additional_guardian_captures_per_run": 4,
+    "source": "PASS",
+    "signed": "PASS"
+  },
+  "physical_device_tested": false,
+  "upgrade_scope": "Automated v1.5.11 (55) to v1.5.12 (56) fixture upgrade. No physical-device or same-version installation test is claimed."
+}

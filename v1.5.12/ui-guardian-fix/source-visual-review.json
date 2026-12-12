@@ -1,0 +1,766 @@
+{
+  "schema_version": 1,
+  "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+  "source_workflow_run": 48920036657,
+  "apk_sha256": "d369b90bb46e6427292201693003ae95a966c1c5e5bc5d178a4d316c6b437347",
+  "result": "PASS",
+  "physical_device_tested": false,
+  "environment": "Android API35 x86_64 emulator; native phone, tablet and wide-window captures.",
+  "reviewers": [
+    "/root/review_catalog",
+    "/root/review_workspace",
+    "/root/build_workflow",
+    "/root"
+  ],
+  "review_groups": [
+    {
+      "reviewer": "/root/review_catalog",
+      "reviewed": 26,
+      "result": "PASS",
+      "summary": "Independently opened and visually inspected all 26 assigned original PNGs from the verified source full-suite QA report. Catalog layouts and search widths, import selection footers and picker, patch notes, phone settings and wide template layouts are readable within the captured viewports. Compact navy controls, thin blue borders, cyan icons, white labels, fine line decoration and visible ellipsis badges show no new visual blocker in this repair scope.",
+      "limitations": [
+        "Still images do not establish animation or touch behavior, dp target dimensions, or physical Samsung/DeX coverage.",
+        "No unavailable earlier BEFORE mockup was used for pixel comparison.",
+        "Visible inherited header truncation and partial content at pane/scroll boundaries are recorded without treating them as new repair blockers."
+      ]
+    },
+    {
+      "reviewer": "/root/review_workspace",
+      "reviewed": 26,
+      "result": "PASS",
+      "summary": "All 26 assigned original PNGs from source run 48920036657 were independently opened and visually inspected. No new visual blocker was found in the desktop/phone/tablet workspaces, empty/filled/dismissed phone states, Layers, Markers, Home, Projects or Create project screens. Play is centered where shown, unused editor preview regions are black, complete dark preview/pane boundaries are retained, and visible navy controls, blue outlines, cyan icons and white labels remain clear. Documented title/work-clock truncation and partial content at viewport/dock/scroll boundaries are recorded per screenshot.",
+      "limitations": [
+        "Exact old BEFORE mockup unavailable; no pixel-match claim.",
+        "Still screenshots cannot prove gestures, animations, or physical Samsung/DeX testing.",
+        "Inherited largest-font main-header, work-clock and title truncation, and partial content at scroll boundaries are recorded where visible.",
+        "This visual review does not measure dp semantics or establish interactive hit areas; it assesses the actual rendered screenshots."
+      ]
+    },
+    {
+      "reviewer": "/root/build_workflow",
+      "reviewed": 25,
+      "result": "PASS",
+      "summary": "25/25 original source full-suite template screenshots independently viewed; no new visible blocker observed in the reviewed controls.",
+      "limitations": [
+        "Reviewed original full-suite Android emulator captures; no physical-device testing.",
+        "Review covers visible controls and geometry. Scroll content at viewport boundaries is distinguished from text clipping. Screenshots alone do not establish hit-target dimensions or interaction behavior.",
+        "Source and signed captures are opened and assessed independently.",
+        "Some template headers have no rendered Back button in the capture; visible-control review does not establish navigation availability. This capture variation was reported to the parent reviewer."
+      ]
+    }
+  ],
+  "notes": [
+    "All 77 required original full-suite PNGs in this artifact were individually opened and visually reviewed. Source and signed images were inspected separately.",
+    "Inherited header/work-clock/title truncation and partial content at viewport or scroll boundaries are documented per image. PASS means no new visible blocker within this repair scope.",
+    "Only visible controls are assessed; a control absent from a particular still is not evidence of its interactive behavior.",
+    "The four additional Guardian phone captures and root Settings spot check are recorded in guardian-phone-review.json.",
+    "No physical Samsung/DeX coverage or exact pixel comparison to an unavailable earlier BEFORE mockup is claimed."
+  ],
+  "screenshots": [
+    {
+      "filename": "v1510-catalog-compact-desktop.png",
+      "sha256": "91de36dc81f8b6120633c14eff5847a7607aad4757dcfcd7cd8011b5e5e67c1d",
+      "width": 1366,
+      "height": 768,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Effect Catalog wraps to two readable lines; search and two effect cards fit the narrow left pane with intact labels and ellipsis. Main preview and media settings occupy distinct panes. Lower media cards and timeline content are partial at their viewport boundaries.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-compact-expanded-timeline.png",
+      "sha256": "91de36dc81f8b6120633c14eff5847a7607aad4757dcfcd7cd8011b5e5e67c1d",
+      "width": 1366,
+      "height": 768,
+      "result": "PASS",
+      "notes": "Visually inspected this original PNG independently. Compact left catalog has a two-line heading, contained search and two readable effect cards; cyan Back/close controls and the white ellipsis are intact. Lower right cards and timeline content are partial at pane edges in this captured state.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-desktop-large-text.png",
+      "sha256": "216b5927422abf305f6c71d15adc27257e21ccd308f07e6d55d194e53a96ff1c",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Catalog uses a readable single-column layout with full Light and Tone Curve cards and an intact ellipsis badge; another card is partial at the bottom scroll boundary. Media Settings labels wrap within their cards. Main secondary header and work clock show the documented clipping/truncation limitation.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-desktop.png",
+      "sha256": "2b15f5b896163b9de8c44b37daaef7c2c706f9eaf08a951e8a52ad820bf6257c",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Left catalog shows an orderly two-column grid with readable effect names, cyan category heading and contained search. The right Media Settings cards and central preview are separated cleanly. Navy controls, white labels, cyan icons, thin borders and wave detail are visible throughout.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-landscape.png",
+      "sha256": "ec35886d6245056e16cb3b852c7d8562875421bf0b778077833d3d92c280f711",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Right-side catalog presents a full heading, search field and two readable effect cards; cyan Back/close and thin blue card borders remain distinct. Preview and catalog stay in separate panes; timeline content is only partially visible at the intervening pane boundary.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-phone-large-text.png",
+      "sha256": "76ec9f9a7f4c941b69fc58cf51c3529a5d35b0d719fc89987ba239374acc40a3",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Enlarged Effect Catalog, search and Color & Light labels fit the sheet; Light and Tone Curve labels remain readable and contained. Three white dots fit the navy badge. Main header title is ellipsized; no additional catalog overlap is visible.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-phone.png",
+      "sha256": "9f4cdd569861c2a1b63f0b00fa9566c466006f4947c63589de49520d03714b88",
+      "width": 720,
+      "height": 1280,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Effect Catalog sheet has readable cyan heading, contained search field and two bordered Light/Tone Curve cards. White labels and three-dot badge are visible against navy; cyan Back/close icons and subtle wave detail remain clear. Main title is ellipsized in the narrow header.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-search-180.png",
+      "sha256": "e078f8cacc42e25bf09d0df6ce748b624150df4417cc323ba11267e840f90aaf",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Narrow catalog uses a two-line heading and one-column effect list; entered search character is readable. Light, Tone Curve and White Balance labels fit; the next card is partial at the bottom scroll edge. Navy controls, cyan icons and thin outlines are distinct.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-search-250.png",
+      "sha256": "83f868ac8ebe4550a1149358a3394d75bb4a30fdbf535540f69d9afac48522c2",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Intermediate-width catalog holds two columns; long Hue & Selective Color wraps to two lines within its card while other visible names fit. Search and header controls are contained; the lower row is partial at the scroll boundary.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-search-420.png",
+      "sha256": "852bd2fd06b0e3551ada85daa634467881ef9d68b7795535476978c0b0abe1ee",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Wider catalog has contained search and two columns with full Light, Tone Curve, White Balance, Color Intensity, Hue & Selective Color and HSL labels. Three-dot badges fit their navy shapes. The next row is partial at the viewport bottom.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-search-short-viewport.png",
+      "sha256": "bbcc69c911e1dabdd00febbdfd272b5d994d5b0e50efad99bbae37bd56f9e1c8",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Short top workspace retains the catalog title, search, category and a full pair of Light/Tone Curve cards with readable labels and intact ellipsis. The right pane shows its first card row; the expanded timeline is visually separate below.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-tablet-large-text.png",
+      "sha256": "f37ea43b9599826de67fee12d27011374d878241aa317b5df85ed312b70b5f73",
+      "width": 1600,
+      "height": 1920,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Enlarged catalog heading, category and white card labels fit their surfaces; search text is contained and the three-dot badge is intact. Cyan Back/close, thin blue outlines and subtle waves are visible. The main clock has tight spacing next to Save.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-catalog-tablet.png",
+      "sha256": "501a5585a2045471850ef220f941fd61a301028d3c97ff83fd0ec682d4d5c46b",
+      "width": 1600,
+      "height": 1920,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Wide bottom catalog sheet contains search, category heading and two large effect cards with readable white labels. Cyan icons, thin blue borders and fine line detail remain visible; the ellipsis badge contains all three dots.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1510-workspace-compact-desktop.png",
+      "sha256": "588b869a6bac02843b10e77ae1fcf6e9c964f28146f0d6454e6b75cbdbf01709",
+      "width": 1366,
+      "height": 768,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Compact desktop left rail, two-card catalog, preview and Effects pane fit their outlined bounds; centered Play, black unused preview and cyan controls remain clear. Only the upper edge of the selected clip appears near the bottom timeline boundary.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-collapsed.png",
+      "sha256": "10198c6a66b86f0ff6cecc567c83fc6dda47615dcb1a4cc967c52b02cc7fecf3",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Collapsed side panes leave a broad black preview surround with an intact centered teal fixture and bounded timeline; Play remains centered and toolbar spacing is orderly.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-default.png",
+      "sha256": "c271da9614fb5a29f89facb5566bd56dd43e3683a6c5ec035a6e50c35ab6362e",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Desktop catalog, preview, Effects pane and timeline stay within their dark outlined regions; controls and labels are readable. Play is centered under the preview, unused preview margins are black, and the teal fixture has intact green bounds.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font-custom.png",
+      "sha256": "69ca358b6781c25cdbd20c93bff350228e45a3d051413298d1c08d534eaa1abd",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Custom large-font pane widths retain readable catalog labels and Effects controls, intact dark/blue panel boundaries and centered Play. Header clock is visibly clipped on the right; lower catalog cards are partial at the scroll boundary.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font.png",
+      "sha256": "b39c9254fd6d1903431252556f868f4e8977718587650a337ed818f18cd536cc",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Enlarged catalog labels wrap within cards; Effects controls remain readable, pane boundaries are intact, unused preview margins black and Play centered. Header work-clock is visibly clipped at its right edge, and the lower catalog row is partial at the scroll boundary; these are recorded inherited limitations.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-live-window-resize.png",
+      "sha256": "c99370914b7e423a28cfc180624b334294637ef5d6df9ba1ea41060aea1e56bb",
+      "width": 1180,
+      "height": 900,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Narrow resized center preview retains black unused bands and centered Play; side catalog and Effects controls fit. Preview metadata is ellipsized and header clock is clipped on the right, consistent with documented title/work-clock limitations.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-minimum-center.png",
+      "sha256": "6a8639dc630de60de44aad0cd3d5b2984d0f0c0d5ca7cb6c5f24046311d437ae",
+      "width": 1180,
+      "height": 900,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. At the minimum center width, Play remains centered, time readout wraps into two readable lines and transport icons occupy separate rows. Tiny preview metadata is ellipsized with Fit/Compare occupying substantial canvas space; header work-clock remains clipped at the right edge. Side cards and Effects pane stay bounded.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-reset.png",
+      "sha256": "2af41da9908f2849126ab5c5dba35467b750de60ba7d41e5f2deb94b98e09588",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Reset desktop layout has a readable two-column catalog, bounded Effects pane, black preview side margins, centered Play and orderly timeline controls.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-resized.png",
+      "sha256": "254e1d6d966733433c283b42a42be9f60d2bce472610cf444684dcbb82f9f75f",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Wider catalog and resized center/right panes retain legible controls, thin blue outlines, cyan icons and white labels; Play remains centered in the preview area. Lower catalog thumbnails are partially visible at the scroll boundary; no new blocker.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-desktop-restored.png",
+      "sha256": "0a34a850c87ba3ce91e5a495f657f8d114a227632730508d1457344506370616",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Restored catalog and Effects panes have intact borders and readable labels; preview and centered Play remain correctly bounded. Bottom catalog row is partial at the scroll boundary; fixture/time position is visible.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape-gesture.png",
+      "sha256": "9b47f933975f0b3eb2493b803a24ce1e950a2a68e44e192f93db441927519177",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Compact left preview has black side margins, a complete dark border and centered Play below; the catalog dock remains readable and well bounded. Timeline fixture text is partial behind the dock boundary. This still image does not prove the named gesture.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape.png",
+      "sha256": "84fe2cc285f86d76d19efc484cfe4ecff009480cce0af03caf722adbc3bac1cc",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Landscape preview has a complete rounded dark border, black side margins and centered Play. Effect Catalog dock is readable with navy cards and thin outlines; timeline/toolbar content is partly obscured or partial at dock boundaries.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait-gesture.png",
+      "sha256": "017e2a95159b019adcacbc8b578425163457be5ab9c870e27d56909f8b2bcfe6",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Portrait state shows a complete dark rounded preview border, centered Play and a readable timeline fixture with ample Add-button spacing. Header title is ellipsized; this still image does not prove the named gesture.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait.png",
+      "sha256": "27e78d7fddaa5c44f3177639f468eb5d8f0831d3f2721675eee3f8c93e1db8f4",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Rounded preview border is complete, unused top/bottom preview bands are black, and Play is centered. Catalog sheet, cyan icons and white labels remain readable. Main-header project name is visibly ellipsized to Workspac..., an inherited title-width limitation.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1510-workspace-tablet-large-font.png",
+      "sha256": "fbaf8d2cdc3e5c06037aecc512e8d11b3fd4c528f084f0fa6158e3dcd6fd3296",
+      "width": 1600,
+      "height": 1920,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Large-font title, clock, primary controls and catalog labels are readable; large preview has intact dark boundary and black side margins, and Play remains centered. Timeline is partially covered by the lower catalog sheet as shown.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-device-files-picker.png",
+      "sha256": "66283e0d0cc4126ccd7b3854ff7afcc3bbb88f410cb94b74b00228f8a15d2c57",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. System Downloads picker shows 2 selected, a clear Select action and two blue-outlined selected file cards. Filenames are ellipsized within the cards and a category chip is partial at the horizontal boundary. This is the white system picker surface, not the app navy control surface.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-desktop-resized.png",
+      "sha256": "5ee617c22e33a23f327028520e35b7685f978020540d297704667f75e0b6ac80",
+      "width": 1100,
+      "height": 720,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Resized import panel keeps the visible selected files, search/filter controls and both thumbnail labels readable; footer count, Clear and Done fit without overlapping. Underlying workspace has partial content at its pane edges.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-desktop.png",
+      "sha256": "3fad33a22fd317094405931d588acebe561bdf73369d579c55e81e83e9467971",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Desktop import panel displays selected-file rows, search and filters, two selected thumbnail cards with full filenames, readiness text and a contained count/Clear/Done footer. Compact navy controls with white text, green selections and thin borders are legible.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-device-files-selected.png",
+      "sha256": "5e95603a0fa034151c8deb6fabcafcc8227244fc6f5696697b810c2a6b9cb37e",
+      "width": 1100,
+      "height": 720,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Browse in BLACK ICE and Open Device Files actions are fully visible above two readable selected-file rows and remove controls. Search, category/album filters and media-access action fit the panel; count/Clear/Done are visible in the footer, with scroll content meeting its upper edge.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-phone-landscape.png",
+      "sha256": "b93f5790d466a085e68d0df6c928337149ad23bd7b03aaac32f8eb1ef9c87275",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Landscape import dialog shows two large selected thumbnails, readable filenames and selection checkmarks. Title/close, Clear search and fixed bottom count/Clear/Done fit within the dialog; navy surfaces and thin blue/green borders are distinct.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-phone-large-font.png",
+      "sha256": "f8dd5c98b3dd054674858c4678287570a9ae4ccf0bf08a3853cf45a2e2e6746f",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Large-font import controls and filenames are readable; selected cards use a single column and the footer count, Clear and Done stay contained. The second card reaches the footer/scroll boundary. Main title is ellipsized and clock-to-Save spacing is tight.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-import-phone-portrait.png",
+      "sha256": "5b72b0dc5bf9536de7a175f3df907293ad8c102b134f8fda0c5ba0a470eee51f",
+      "width": 720,
+      "height": 1280,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Import dialog contains the title, search, category and album controls, management/search actions and two selected thumbnails with full filenames. Footer count, Clear and Done are fully visible with clear spacing. The narrow main header title is ellipsized.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-patch-notes.png",
+      "sha256": "a43e1d1ac5dedfdaa078f272a72cd3385bb9e2a74c0af3dfefafe31b7e818b8c",
+      "width": 320,
+      "height": 640,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Patch notes header, Version 1.5.12 (build 56), close button and cyan section headings are readable in the narrow panel. Body text wraps within the content area; the last paragraph is partial at the lower scroll boundary above a fully visible Continue button.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1511-phone-landscape-add-dismissed.png",
+      "sha256": "bbe6a71f4a950d864660f21bd3e8487ccdad82dea767e8f19945c6057dd1dfa5",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Dismissed-add landscape state has a clean black preview surround, intact rounded border and centered Play; bottom tool cards and timeline labels are readable. No residual add sheet or dialog is visible; vertical timeline scrollbar is present at the right.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-phone-landscape-filled.png",
+      "sha256": "6f6e1c8212f16f985de24566ee8b33eb77a36185588d612df570bf379aa60894",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Landscape blue fixture sits within black preview and a complete rounded dark border; Play is centered beneath this preview. Bottom Edit/Audio/Text/Effects/Overlay/Captions controls use readable white labels and cyan icons in navy outlined boxes. Timeline and Add button stay within the visible workspace.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-phone-portrait-add-dismissed.png",
+      "sha256": "6fcc45f5d8a70c28b01eb0764f4de50bad2ebac6467c6765edbbf7e758af62cf",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Dismissed-add portrait state shows the expected clear black preview around the centered blue fixture, complete preview outline, centered Play and readable timeline controls. Header title is ellipsized; no visible residual dialog or sheet.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-phone-portrait-empty.png",
+      "sha256": "7176946b4291771642302d3a9f0270c51e20be635792ebe7e402e4726481baee",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Empty preview is black with a fully visible rounded dark/blue border and readable add-media prompt. Disabled Play is centered, timeline is clear, and Add button has adequate surrounding space. Header title is ellipsized.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-phone-portrait-filled.png",
+      "sha256": "12ffd69728ca795dd2640b0281f3570693d1165d582e82c49a858a2c95386186",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Blue fixture is centered within a black preview with an intact rounded dark border; time and fullscreen controls remain clear. Play is centered and timeline fixture label, cyan controls and Add button are readable. Header project title is ellipsized.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1511-phone-portrait-large-font.png",
+      "sha256": "897dd234340139fa7c7e8dd01844029ab34d25238360d0fff0b40d32bedb27d3",
+      "width": 720,
+      "height": 1600,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Large-font header uses two rows with readable Save/clock/settings/export; long title is ellipsized. Centered blue fixture, black unused preview, complete rounded border and centered Play are clear. Clip continues beyond the right timeline viewport boundary.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-dex-layer-menu.png",
+      "sha256": "892186921ba4ea8a4cda6e51deee5d951bf75a9d50f57472b180efbfd4068828",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Wide layout separates project media, blue preview and Media Settings cards; Move & Transform, Blending & Opacity, Effects, Shape & Style and Layer Tools labels are readable. Cyan icons and thin borders are distinct, and the populated timeline labels are contained.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1512-template-dex-media.png",
+      "sha256": "0be91e87d915254564ac81c3e3a19013fb755b14badb567c6255bf8940ff16ae",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Wide Import Media panel contains Browse in BLACK ICE and Open Device Files actions, instructions and No files selected text. Footer shows 0 selected and visibly dimmed Clear/Done; the title and close control fit, with restrained borders and fine line detail.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1512-template-dex-position.png",
+      "sha256": "92750b7e4fbb8eacb202f9db84458b0e2a8cd5ed5ac9766209090184bfa405cc",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Wide Move & Transform panel contains Back, Position/Rotation/Scale, key controls, Reset all, Ruler/Trackpad and X/Y ruler cards. Values, units, Reset labels and tick labels fit within the right pane; Easing Curve Editor status is readable below.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1512-template-dex-settings.png",
+      "sha256": "69a87cdbb0a0d25504e8bf5557d86b440c522e149e5fd3874eaaebc26797a5f0",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Centered wide Settings dialog has readable compact rows, cyan icons, white labels and thin blue borders over a dimmed workspace. Long setting labels stay within their rows; close and Back to editing fit. A following row is partial at the lower content boundary.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1512-template-phone-animation.png",
+      "sha256": "001406031f14e38b34c100758e94edfeb53eb862e042e9f17406408650fc2901",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Animation heading fit, and the multi-line keyframe explanation wraps cleanly. Previous/Next Key, No keyframe at the playhead, Copy keyframes and Paste at playhead are readable and separated. No new text overlap in the visible sheet.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-audio.png",
+      "sha256": "aefd02728935f965434c2e8732dcebf8742367b79fff9e5064833cd08b401e16",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Audio heading, Speech to Text and Mute rows, and Volume 70.00 percent field are fully readable. Keyframe button and value field remain distinct. The volume ruler begins at the lower viewport boundary as expected.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-blending.png",
+      "sha256": "0d6828ad4bd0c6d37975b665bad6884fd5b2d60f8b99cad3f0d9f53dbeb77f29",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Blending & Opacity heading are readable with clear spacing. Key navigation, Opacity label, 100.00 value, percent unit and upper ruler labels are visible. Ruler continues beyond the lower scroll boundary; no overlap among visible controls.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-border-shadow.png",
+      "sha256": "fac86281d34c9f3faa3b0b8dc7f64e180982e972938a42468d82d8098b67999b",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Border & Shadow heading fit. Border width, 0.00 percent field, ruler ticks, Apply and Reset are legible and aligned. Border-color content starts at the lower scroll boundary; this expected viewport cut does not affect the complete visible row controls.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-color-fill.png",
+      "sha256": "1a09b02641172b43e609efdf13f048e8ee2f0128ba1822a1259547edf768dfe3",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Color & Fill heading are unobscured. Solid color and Linear gradient tabs are readable, with selected state visible; Fill color label and keyframe control are separated. Further fill content lies below the viewport, with no new clipping within visible controls.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-create-project.png",
+      "sha256": "862f0ff7430ab4676bb9f7347ffce35cf71e64a75cf9037c27c2a670f28be773",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Create new project modal fits fully within the phone with readable title/name field, aspect-ratio options, canvas preview and resolution line. Close, Cancel and Create project controls are clearly bounded with sufficient spacing; 16:9 selection is visible and background is dimmed.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-phone-effects.png",
+      "sha256": "11b9da15bce95b29d40097a3ac06fc4ac1ac41acef2b25d96f26ac61ce8b8490",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Effects heading and Back are fully visible, with a full-width Add Effects control below and clear spacing. Selected preview fixture handles are intentional overlays on the preview. No clipped or overlapping visible sheet control.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-export.png",
+      "sha256": "153c3a6314828666731215ee2240de8b7aa88ad8655dc055b584fbb4049dfde7",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Export dialog title, close control, filename, video-setting values and bitrate/unit are readable. Output-summary rows have aligned labels/values. Fixed footer Back and Choose destination remain fully visible; lower summary content is behind the expected scroll boundary above that footer.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-home.png",
+      "sha256": "58606950d6845200209fa55839f8fe29d79d11a7392f5652207d91aab51db672",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Home screen shows readable New project/Import project buttons, sort/view controls and project cards with thin blue outlines, cyan icons and white labels. Bottom Home/Projects/Settings navigation fits with clear selection styling; a following card is partial behind the lower navigation boundary.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-phone-layer-copy.png",
+      "sha256": "f5c0143078efb6e35565f8c2415207523256608bcd9c43197ec02008d3823208",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Copy All selected tab, Copy All heading, Source: Rectangle and Transformations and effects explanation are complete. Layer-order row and five tool tabs maintain spacing. Lower actions continue outside the scroll viewport; no new visible control defect.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layer-joint.png",
+      "sha256": "897e81a15335b36278ba6ef264d4db9930a94fb63f67110aaa25e7fc8174aa27",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Joint Movement selected tab and section heading are legible. Parent & Child, Child: Rectangle and Current Parent: None lines remain separated and readable. Visible tool tabs fit the width without collision.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layer-menu.png",
+      "sha256": "d065cdb5e1d0b641792863bd760934dd66022a5d6753424ce9b902983d35ee85",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Layer sheet contains readable Remove, Duplicate, Move & Transform, Blending & Opacity, Shape & Style, Layer Tools and More footage tools labels with separated borders. Disabled trim/split/effects are subdued. Preview, transport and timeline remain distinct; no new overlap or clipped enabled text.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layer-reverse.png",
+      "sha256": "a5813e9c43329d9874de51a53fca9c9a71fb68a0b69fb6229d1cfdb5934e7a85",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Layer Tools title and five tool tabs fit the phone width. Reverse selected state, Reverse heading and footage-only explanation are readable and separated; no visible clipping or collision.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layer-screenshot.png",
+      "sha256": "e4d552a4f7ca70f5030fe84e31437fb55ac06162cadc5625998ec4c174924fa2",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back, Layer Tools title, layer-order row and all tool tabs fit. Screenshot heading and capture time are complete. Take Screenshot row begins at the bottom scroll boundary; the partial row is expected scroll content, with no clipping in the fully visible controls.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layer-speed.png",
+      "sha256": "3ebe32f20706e48e146c630624b1bc6675b1cbc969eecdcf26f4c8a74800403c",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Layer Tools title, layer-order buttons and all five Speed/Reverse/Screenshot/Joint Movement/Copy All tabs are fully legible. Speed selected and its unavailable-for-shape explanation are visible without overlap; disabled Move Layer Down has consistent subdued styling.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-layers.png",
+      "sha256": "1eea0ea974920ced52e9618eed7b03532f7cdb7de51c64300af179892d93b33f",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Layers sheet has readable explanatory copy and white layer labels, cyan visibility/solo/lock icons, thin blue outlined navy controls and appropriate row spacing. Lower Layer 1 row is partial at the scroll boundary. Preview retains complete dark border, black letterbox bands and centered Play.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-commands.png",
+      "sha256": "e87de4fb3ebb8a3fa011aef98937a52d9a157c0942f44345bd758bba2c061e4d",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Keyboard & Mouse Mapping title and close control fit. Commands tab, modifier controls, search prompt, eight command rows and bottom Assign command/Reset input actions are readable with distinct boundaries; multiline shortcut rows do not clip vertically.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-keyboard.png",
+      "sha256": "e0811aafa00c540851ba8f15e73cc99df9bc9aa9f275d0e51880f8ec291b210a",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Dialog heading, selected Keyboard tab, modifiers, media-key rows and fixed Assign command/Reset input footer are legible. The virtual keyboard is intentionally wider than its horizontal viewport, evidenced by its scrollbar; partially visible right-edge keys and Space are that scroll boundary, not new label clipping.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-mouse.png",
+      "sha256": "e7d8b07f7587484e5657b8b14ff3bcb6c57c6054b353ac4f101cdd82d782625c",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Mouse tab selected; diagram labels Back, Forward, Left, Middle, Right and wheel arrows are readable within distinct controls. Explanatory text wraps within the dialog, and Assign command/Reset input footer is fully visible. A lower list row is cut by the content scroll boundary above the footer, not a new clipped control label.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-markers.png",
+      "sha256": "5cf7d9edd99946656bb48022e5e16e8144c083e73fb6601bae3baba849cdba46",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Centered Timeline markers dialog fits within the phone, with readable Add marker at playhead 0/5 and Close controls in navy outlined boxes. Background is consistently dimmed; the layered preview border and black letterbox bands remain visible behind the modal.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-phone-position-ruler.png",
+      "sha256": "3ee39ff63e6722428dd33d8f5b833e3c695a25e0467f4933f1ff4524f5cbc9a4",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Ruler and Trackpad tabs are readable, with Ruler selected. X value, px unit, Reset and ruler ticks fit their containers. The next Y card begins at the lower scroll boundary; this is offscreen content, not a clipped label defect.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-position-trackpad.png",
+      "sha256": "dd86a29ca1355b55586ab3b7ce2649da8fea3ecef7da12aa8c468a414fca1916",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Trackpad selected beside Ruler. Both X and Y numeric rows, keyframe diamonds, px units and Reset controls are fully readable and separated. Trackpad surface continues below the viewport as expected; no added Slider option or overlap.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-projects.png",
+      "sha256": "79d0f7e397945c9c88ed58278786e769323ae791feca20711fd633b97d81221b",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Original source PNG visually inspected. Projects screen has readable heading/count, Last edited selector, view toggles, card titles and metadata; per-card ellipsis buttons are clearly bounded. Bottom navigation remains distinct and the final visible card meets the scrolling boundary without a new blocker.",
+      "reviewer": "/root/review_workspace"
+    },
+    {
+      "filename": "v1512-template-phone-rotation.png",
+      "sha256": "728c93d60d1755af6c44afb9ee9d899b3f419c0b70aa48cf67b834be0f1044f1",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back label and Move & Transform title are fully visible and separated. Position, selected Rotation, and Scale fit evenly across the sheet. Disabled key navigation is readable; the dial continues below the scroll viewport without obscuring top controls.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-scale.png",
+      "sha256": "da75a05f8da55a89abb6feb6dd66694aee63fc506ff430a0834025e73bb404a2",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Move & Transform title fit without collision. Selected Scale tab is distinct from Position and Rotation; key navigation and Fit Canvas/Fill Canvas buttons remain aligned with complete labels. No new text clipping in the visible sheet.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-settings.png",
+      "sha256": "5996a69442e1503377696d08d13465eeb26b7a3147e80409f7627312ab1a3a11",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Visually inspected original PNG. Phone Settings has clear cyan icons and white labels inside slim navy bordered rows; long preview, codec and snapping descriptions fit. Close and Back to editing are contained and readable. A following row is partial above the footer scroll boundary.",
+      "reviewer": "/root/review_catalog"
+    },
+    {
+      "filename": "v1512-template-phone-shape-style.png",
+      "sha256": "b709ee174438f876d2bcdfcefad2eda8ff9331f3bdbbaadb5014e9a23a19842d",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Shape & Style heading, Back, Shape: Rectangle, Color & Fill and Border & Shadow all have complete visible labels within separate rows. Additional content begins below the lower viewport; no new defect in the visible rows.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-speech-captions.png",
+      "sha256": "092c17ac4610432527919ea92a19a731da83ef84201d3f40204f1e7ce4ae0ca0",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Speech & captions dialog title, all nine action labels and Close button are fully visible with adequate row spacing. Long labels including Resume/Discard saved transcription fit without truncation; modal backdrop and underlying editor remain separate.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-styles.png",
+      "sha256": "94912ffd7a86108993056cdd4f5a351f074970f634992c1020119ca50a55e4c2",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Styles title are clear. Color & Fill, Border & Shadow and Blending & Opacity rows have complete centered labels and separated borders. Further content is below the viewport; visible controls show no new overlap or clipping.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-text-style.png",
+      "sha256": "2f12619f4f3d4185babee5d4b6eb5dcf9c05dceb1f0c18d570c2008a69a51a31",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Text & Style heading are legible. Edit Text/Font, Size/Color and Alignment/Transform pairs are evenly separated with complete labels. Opacity/Duration row begins at the scroll boundary. Selection handles over the preview text are intentional editing overlays, not sheet text clipping.",
+      "reviewer": "/root/build_workflow"
+    },
+    {
+      "filename": "v1512-template-phone-transitions.png",
+      "sha256": "189d50c9e081ffaa546c62f255db5fbe96380f63a75bbb65e9ee503f48657ead",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "Back and Transitions heading fit, transition timing explanation wraps within the sheet, and selected None and Dissolve rows are fully visible. Directional Wipe begins at the lower scroll boundary; no new clipping in complete visible controls. Preview selection handles are intentional overlays.",
+      "reviewer": "/root/build_workflow"
+    }
+  ],
+  "root_spot_checks": [
+    {
+      "filename": "v1512-template-phone-settings.png",
+      "sha256": "5996a69442e1503377696d08d13465eeb26b7a3147e80409f7627312ab1a3a11",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The Settings sheet has readable white labels, cyan icons, compact navy rows and complete thin borders. ICE Lite (default) is visible. The header Close and footer Back to editing controls are clear. A partial next row appears at the scrolling content boundary above the fixed footer, rather than overlapping it.",
+      "reviewer": "/root"
+    }
+  ],
+  "qa_artifact_id": 16596195605
+}

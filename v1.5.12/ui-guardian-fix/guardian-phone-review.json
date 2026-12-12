@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "result": "PASS",
+  "physical_device_tested": false,
+  "source": {
+    "reviewer": "/root",
+    "artifact_kind": "source",
+    "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+    "workflow_run": 48920036657,
+    "qa_artifact_id": 16596195605,
+    "result": "PASS",
+    "physical_device_tested": false,
+    "scope": "Four additional full-suite Guardian phone captures at 384 x 832 dp and font scales 1.0/1.3, independently displayed as originals. These are separate from the 77-image existing manifest.",
+    "screenshots": [
+      {
+        "filename": "v1512-guardian-phone-inspector.png",
+        "sha256": "d99ed5b09a4b02cf4abb1725c38745831a2664dab4dcaad8855625d848d2856c",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The normal-font Effects drawer shows a complete Back outline, readable Back label and cyan chevron, a clear Effects heading, and a contained Add Effects row. The native touch bounds and lower-edge action are verified separately by the passed test; this visual review does not infer touch size from the inset drawn border.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-inspector-large-font.png",
+        "sha256": "b1d16e72e5b63a5be1d52e1f11fbe48fa2851281134cf2316ad1070099605498",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The enlarged-font Effects drawer retains a complete Back outline and uncropped Back label/chevron. Effects and Add Effects remain readable with clear separation and contained borders. The header project title uses an ellipsis; the inspected navigation control is fully visible.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-catalog.png",
+        "sha256": "b042606a5e7f50a86504fa469e86cd5f5b2add1b81a7af7c0dd2ea7cadbb8664",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The normal-font Blur card shows all three white dots completely within the small selector badge, with a complete badge outline and no overlap with the card label. Catalog title, search value, category and Blur label remain readable. This still shows a loading placeholder in the preview image area; it does not establish a persistent preview defect or prove animation.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-catalog-large-font.png",
+        "sha256": "760a22b61b45b44e743f372ed04b78e53cb2ca0fbb8e55e4bd6c0e5a7f0c2eb6",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The enlarged-font Blur card displays the complete three-dot selector on its preview, with intact badge border and no vertical glyph cutoff. Catalog title, Blur search, category and effect caption are readable and separated. A rendered blurred preview is visible in this still; animation and input are covered separately by native tests.",
+        "reviewer": "/root"
+      }
+    ],
+    "spot_checks": [
+      {
+        "filename": "v1512-template-phone-settings.png",
+        "sha256": "5996a69442e1503377696d08d13465eeb26b7a3147e80409f7627312ab1a3a11",
+        "width": 824,
+        "height": 1784,
+        "result": "PASS",
+        "notes": "The Settings sheet has readable white labels, cyan icons, compact navy rows and complete thin borders. ICE Lite (default) is visible. The header Close and footer Back to editing controls are clear. A partial next row appears at the scrolling content boundary above the fixed footer, rather than overlapping it.",
+        "reviewer": "/root"
+      }
+    ],
+    "limitations": [
+      "Android API35 emulator screenshots; no physical Samsung/DeX test or exact comparison to an unavailable older BEFORE image.",
+      "A still screenshot does not demonstrate touch behavior, animation, or continued absence of loading."
+    ],
+    "qa_path_in_artifact": "qa/"
+  },
+  "signed": {
+    "reviewer": "/root",
+    "artifact_kind": "signed",
+    "source_commit": "ac78aefb7399f160105608f7490f14b0424a6659",
+    "qualification_head_sha": "b10ec89cc888d7570fd0f4a96ac5f49fc6fe661e",
+    "workflow_run": 48920602394,
+    "qa_artifact_id": 16595807024,
+    "apk_sha256": "3366e5b07b5b90ba3f770cac2aa4a2c0de75de71e07f7089ab5eab012211dc7d",
+    "result": "PASS",
+    "physical_device_tested": false,
+    "scope": "Four additional signed full-suite Guardian phone originals independently opened, separate from the source images and the 77-image existing manifest. Test profile is 384 x 832 dp, fonts 1.0/1.3.",
+    "screenshots": [
+      {
+        "filename": "v1512-guardian-phone-inspector.png",
+        "sha256": "448779badd459d8b74c0d060522063959df83518c3410c380ffb499b35c51b73",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The signed normal-font Effects drawer shows a readable Back label and complete cyan chevron within the outlined control. Effects heading and Add Effects row remain separated and contained. The fixture is rendered above the centered Play control. Native target size and bottom-edge tapping are established separately by the passed instrumentation test.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-inspector-large-font.png",
+        "sha256": "61203ca70a903d3ff27b64089e6323c9b09a753795b48a3159b48e2f069cfbf4",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The signed enlarged-font drawer retains fully readable Back, Effects and Add Effects text with intact control outlines and no glyph cutoff. The main preview appears black in this particular still, while its selected-item handles and timeline fixture are present; the subsequent signed large-font catalog capture shows the fixture rendered. This still is not treated as proof of a persistent preview defect.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-catalog.png",
+        "sha256": "db75455bd6494e8c5cacad3d17226c92d3659967d4d32a9973057e20d91cb900",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The signed normal-font Blur card contains all three white dots inside the complete selector badge, with visible space around the glyph and no overlap with the rendered blurred preview or Blur caption. The title, navigation buttons, search field and category are readable. The single matching card occupies the left column as expected for this filtered result.",
+        "reviewer": "/root"
+      },
+      {
+        "filename": "v1512-guardian-phone-catalog-large-font.png",
+        "sha256": "b14c326e669f9665a315474a03bcf1696237b30bc3276d220d6a0cffcf90dbdf",
+        "width": 768,
+        "height": 1664,
+        "result": "PASS",
+        "notes": "The signed enlarged-font capture shows a complete three-dot badge over the rendered Blur preview; no vertical dot cutoff or border intrusion is visible. The enlarged catalog title, search value, category and Blur caption all remain contained. The main fixture is rendered here, following the earlier black inspector-preview frame. Touch behavior and animation are not inferred from this still.",
+        "reviewer": "/root"
+      }
+    ],
+    "spot_checks": [
+      {
+        "filename": "v1512-template-phone-settings.png",
+        "sha256": "7dee4b10f3d8a03b7fad2a684f4189ed25af9d389fc2b291595b96a23ff3524e",
+        "width": 824,
+        "height": 1784,
+        "result": "PASS",
+        "notes": "The signed Settings sheet retains a complete header and Close action, readable white labels and cyan icons, and consistent navy rows with thin outlines. ICE Lite (default) is readable. The bottom Back to editing control is clear and separate from the scroll viewport; the partial next row is confined above its divider.",
+        "reviewer": "/root"
+      }
+    ],
+    "limitations": [
+      "Android API35 emulator evidence; no physical Samsung/DeX testing or exact comparison to an unavailable earlier BEFORE image.",
+      "Still images do not establish animation or continuous rendering; the new test captures can include transient preview-loading frames."
+    ],
+    "qa_path_in_artifact": "BC-1/app/build/reports/androidTests/qa/"
+  }
+}
