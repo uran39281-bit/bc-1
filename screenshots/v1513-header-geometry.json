@@ -1,0 +1,1651 @@
+{
+  "schema_version": 1,
+  "package": "com.blackice.bc1.preview",
+  "environment": "Android emulator",
+  "physical_device_tested": false,
+  "version_name": "1.5.13",
+  "version_code": 57,
+  "observations": [
+    {
+      "name": "desktop",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 1920,
+      "height_dp": 1080,
+      "density_dpi": 160,
+      "font_scale": 1,
+      "row_count": 1,
+      "header_bounds": [
+        10,
+        24,
+        1912,
+        80
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "visible_bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "visible_bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            1471,
+            76
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            1471,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            1479,
+            43,
+            1561,
+            60
+          ],
+          "visible_bounds": [
+            1479,
+            43,
+            1561,
+            60
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:00",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12,
+          "matching_ink_pixels": 48,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            1569,
+            28,
+            1653,
+            76
+          ],
+          "visible_bounds": [
+            1569,
+            28,
+            1653,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 30,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            1661,
+            44,
+            1707,
+            59
+          ],
+          "visible_bounds": [
+            1661,
+            44,
+            1707,
+            59
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 11,
+          "matching_ink_pixels": 14,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            1715,
+            28,
+            1818,
+            76
+          ],
+          "visible_bounds": [
+            1715,
+            28,
+            1818,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 50,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            1826,
+            28,
+            1912,
+            76
+          ],
+          "visible_bounds": [
+            1826,
+            28,
+            1912,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 14,
+          "matching_ink_pixels": 92,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            32,
+            1467,
+            55
+          ],
+          "visible_bounds": [
+            116,
+            32,
+            1467,
+            55
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 17,
+          "matching_ink_pixels": 278,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            55,
+            1467,
+            72
+          ],
+          "visible_bounds": [
+            116,
+            55,
+            1467,
+            72
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 12,
+          "matching_ink_pixels": 214,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 119,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-desktop.png",
+      "sha256": "33ff923209e509ef61fc2289f4c4abbb3c8e28e6abadc03420ccb0f14a57c79e",
+      "image_width": 1920,
+      "image_height": 1080
+    },
+    {
+      "name": "live-resize",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 1000,
+      "height_dp": 800,
+      "density_dpi": 160,
+      "font_scale": 1,
+      "row_count": 1,
+      "header_bounds": [
+        10,
+        24,
+        992,
+        80
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "visible_bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "visible_bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "visible_bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:01",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12,
+          "matching_ink_pixels": 49,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "visible_bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 30,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "visible_bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 11,
+          "matching_ink_pixels": 15,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "visible_bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 50,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "visible_bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 14,
+          "matching_ink_pixels": 92,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "visible_bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 17,
+          "matching_ink_pixels": 278,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "visible_bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 12,
+          "matching_ink_pixels": 235,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 44,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-live-resize.png",
+      "sha256": "0ff9335fc15a80b2f7cae6080698e5e7197116a5f95081fb7c3a7372efb1938b",
+      "image_width": 1000,
+      "image_height": 800
+    },
+    {
+      "name": "keyboard-focus",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 1000,
+      "height_dp": 800,
+      "density_dpi": 160,
+      "font_scale": 1,
+      "row_count": 1,
+      "header_bounds": [
+        10,
+        24,
+        992,
+        80
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "visible_bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "visible_bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "visible_bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:01",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12,
+          "matching_ink_pixels": 49,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "visible_bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 30,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "visible_bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 11,
+          "matching_ink_pixels": 14,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "visible_bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": true,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 50,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "visible_bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 14,
+          "matching_ink_pixels": 92,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "visible_bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 17,
+          "matching_ink_pixels": 278,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "visible_bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 12,
+          "matching_ink_pixels": 230,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 58,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-keyboard-focus.png",
+      "sha256": "b74608ab99ba3c2c4fc044248dd7bf202dd0f619f554504def2fae4906539c8e",
+      "image_width": 1000,
+      "image_height": 800
+    },
+    {
+      "name": "large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 1920,
+      "height_dp": 1080,
+      "density_dpi": 160,
+      "font_scale": 2,
+      "row_count": 1,
+      "header_bounds": [
+        10,
+        24,
+        1912,
+        105
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            40,
+            58,
+            88
+          ],
+          "visible_bounds": [
+            10,
+            40,
+            58,
+            88
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": true,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 24
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            45,
+            104,
+            83
+          ],
+          "visible_bounds": [
+            66,
+            45,
+            104,
+            83
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            1264,
+            101
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            1264,
+            101
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            1272,
+            47,
+            1425,
+            81
+          ],
+          "visible_bounds": [
+            1272,
+            47,
+            1425,
+            81
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:00",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 24,
+          "matching_ink_pixels": 295,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            1433,
+            40,
+            1543,
+            88
+          ],
+          "visible_bounds": [
+            1433,
+            40,
+            1543,
+            88
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 25,
+          "matching_ink_pixels": 178,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            1551,
+            49,
+            1627,
+            79
+          ],
+          "visible_bounds": [
+            1551,
+            49,
+            1627,
+            79
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 22,
+          "matching_ink_pixels": 169,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            1635,
+            40,
+            1782,
+            88
+          ],
+          "visible_bounds": [
+            1635,
+            40,
+            1782,
+            88
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 25,
+          "matching_ink_pixels": 338,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            1790,
+            40,
+            1912,
+            88
+          ],
+          "visible_bounds": [
+            1790,
+            40,
+            1912,
+            88
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 26,
+          "matching_ink_pixels": 432,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            28,
+            1260,
+            67
+          ],
+          "visible_bounds": [
+            116,
+            28,
+            1260,
+            67
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 29,
+          "matching_ink_pixels": 1053,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            67,
+            1260,
+            101
+          ],
+          "visible_bounds": [
+            116,
+            67,
+            1260,
+            101
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 24,
+          "matching_ink_pixels": 1480,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 78,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-large-font.png",
+      "sha256": "596e74c8e36072431178a5ed8755cdca27b17752db89d2e5b1ab0f43f1e5acb2",
+      "image_width": 1920,
+      "image_height": 1080
+    },
+    {
+      "name": "narrow",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 1000,
+      "height_dp": 800,
+      "density_dpi": 160,
+      "font_scale": 1,
+      "row_count": 1,
+      "header_bounds": [
+        10,
+        24,
+        992,
+        80
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "visible_bounds": [
+            10,
+            28,
+            58,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": true,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "visible_bounds": [
+            66,
+            33,
+            104,
+            71
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            551,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "visible_bounds": [
+            559,
+            43,
+            641,
+            60
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:00",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 12,
+          "matching_ink_pixels": 48,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "visible_bounds": [
+            649,
+            28,
+            733,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 30,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "visible_bounds": [
+            741,
+            44,
+            787,
+            59
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 11,
+          "matching_ink_pixels": 14,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "visible_bounds": [
+            795,
+            28,
+            898,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 13,
+          "matching_ink_pixels": 50,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "visible_bounds": [
+            906,
+            28,
+            992,
+            76
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 14,
+          "matching_ink_pixels": 92,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "visible_bounds": [
+            116,
+            32,
+            547,
+            55
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 17,
+          "matching_ink_pixels": 278,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "visible_bounds": [
+            116,
+            55,
+            547,
+            72
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 12,
+          "matching_ink_pixels": 230,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 41,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-narrow.png",
+      "sha256": "9f1eb879a012f117d5d35da5c301677257d065a04fb9184469be1a33940c84a6",
+      "image_width": 1000,
+      "image_height": 800
+    },
+    {
+      "name": "narrow-large-font",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "geometry_passed": true,
+      "same_bitmap_verified": true,
+      "width_dp": 700,
+      "height_dp": 800,
+      "density_dpi": 160,
+      "font_scale": 2,
+      "row_count": 2,
+      "header_bounds": [
+        10,
+        24,
+        692,
+        157
+      ],
+      "controls": [
+        {
+          "name": "back",
+          "bounds": [
+            10,
+            40,
+            58,
+            88
+          ],
+          "visible_bounds": [
+            10,
+            40,
+            58,
+            88
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": true,
+          "text": "",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 24
+        },
+        {
+          "name": "logo",
+          "bounds": [
+            66,
+            45,
+            104,
+            83
+          ],
+          "visible_bounds": [
+            66,
+            45,
+            104,
+            83
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false
+        },
+        {
+          "name": "project",
+          "bounds": [
+            112,
+            28,
+            692,
+            101
+          ],
+          "visible_bounds": [
+            112,
+            28,
+            692,
+            101
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false
+        },
+        {
+          "name": "clock",
+          "bounds": [
+            52,
+            112,
+            205,
+            146
+          ],
+          "visible_bounds": [
+            52,
+            112,
+            205,
+            146
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "◷ 00:00:00",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 24,
+          "matching_ink_pixels": 295,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "save",
+          "bounds": [
+            213,
+            105,
+            323,
+            153
+          ],
+          "visible_bounds": [
+            213,
+            105,
+            323,
+            153
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Save",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 25,
+          "matching_ink_pixels": 178,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "status",
+          "bounds": [
+            331,
+            114,
+            407,
+            144
+          ],
+          "visible_bounds": [
+            331,
+            114,
+            407,
+            144
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "Saved",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 22,
+          "matching_ink_pixels": 169,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "settings",
+          "bounds": [
+            415,
+            105,
+            562,
+            153
+          ],
+          "visible_bounds": [
+            415,
+            105,
+            562,
+            153
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Settings",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 25,
+          "matching_ink_pixels": 338,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "export",
+          "bounds": [
+            570,
+            105,
+            692,
+            153
+          ],
+          "visible_bounds": [
+            570,
+            105,
+            692,
+            153
+          ],
+          "clickable": true,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "text": "Export",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -16575731,
+          "font_px": 26,
+          "matching_ink_pixels": 432,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "wordmark",
+          "bounds": [
+            116,
+            28,
+            688,
+            67
+          ],
+          "visible_bounds": [
+            116,
+            28,
+            688,
+            67
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -854278,
+          "font_px": 29,
+          "matching_ink_pixels": 1053,
+          "minimum_ink_pixels": 8
+        },
+        {
+          "name": "project-title",
+          "bounds": [
+            116,
+            67,
+            688,
+            101
+          ],
+          "visible_bounds": [
+            116,
+            67,
+            688,
+            101
+          ],
+          "clickable": false,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "text": "BLACK ICE header readability and resize QC  ▾",
+          "text_complete": true,
+          "intentional_title_ellipsis": false,
+          "text_color": -6838086,
+          "font_px": 24,
+          "matching_ink_pixels": 1484,
+          "minimum_ink_pixels": 8
+        }
+      ],
+      "document_unchanged": true,
+      "history_unchanged": true,
+      "presentation_attempts": 1,
+      "presentation_elapsed_ms": 32,
+      "presentation_last_failure": "",
+      "filename": "v1513-header-narrow-large-font.png",
+      "sha256": "29a912c98ca07b4ee29b19e4d1d984b62e282c9d2eae92233add51563cb5f087",
+      "image_width": 700,
+      "image_height": 800
+    }
+  ],
+  "keyboard_settings_activated": true,
+  "keyboard_save_focus_retained": true,
+  "all_assertions_passed": true
+}

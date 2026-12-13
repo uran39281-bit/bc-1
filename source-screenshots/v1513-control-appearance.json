@@ -1,0 +1,1638 @@
+{
+  "style_id": "black-ice-compact-v1513",
+  "environment": "Android emulator",
+  "physical_device_tested": false,
+  "source": "Actual UiAutomation screenshots of production controls after native input and hardware frame commit",
+  "contrast_audit": [
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15984603,
+      "contrast": 16.48608256848951,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15984603,
+      "contrast": 7.35374742327147,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15984603,
+      "contrast": 10.800448169539957,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15785937,
+      "contrast": 15.251370239995632,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15785937,
+      "contrast": 6.802994230909211,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15785937,
+      "contrast": 9.991557006172942,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15713739,
+      "contrast": 11.51999356690584,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15713739,
+      "contrast": 5.138584175882816,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15713739,
+      "contrast": 7.547038110230693,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15581121,
+      "contrast": 10.562381725194854,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15581121,
+      "contrast": 4.711433845643894,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15581121,
+      "contrast": 6.919682459185641,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15588042,
+      "contrast": 14.392649150148237,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15588042,
+      "contrast": 6.419954902097167,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15588042,
+      "contrast": 9.428987178898481,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15455169,
+      "contrast": 13.229077907211035,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15455169,
+      "contrast": 5.900934753193097,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15455169,
+      "contrast": 8.666702333562911,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15320758,
+      "contrast": 11.254592293641137,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15320758,
+      "contrast": 5.02019984041105,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15320758,
+      "contrast": 7.373167047525712,
+      "minimum": 3
+    },
+    {
+      "role": "label",
+      "foreground_argb": -854278,
+      "background_argb": -15188141,
+      "contrast": 10.315086418503729,
+      "minimum": 4.5
+    },
+    {
+      "role": "muted",
+      "foreground_argb": -6838086,
+      "background_argb": -15188141,
+      "contrast": 4.601125819658216,
+      "minimum": 4.5
+    },
+    {
+      "role": "icon",
+      "foreground_argb": -8595981,
+      "background_argb": -15188141,
+      "contrast": 6.757673071485923,
+      "minimum": 3
+    },
+    {
+      "role": "idle-border",
+      "foreground_argb": -11703678,
+      "background_argb": -15984603,
+      "contrast": 3.1538871613403847,
+      "minimum": 3
+    },
+    {
+      "role": "disabled-label",
+      "foreground_argb": -9141095,
+      "background_argb": -15984603,
+      "contrast": 4.691462977725788,
+      "minimum": 4
+    }
+  ],
+  "observations": [
+    {
+      "name": "disabled",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native mouse hover over the unavailable Effects action",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Effects",
+          "expected_state": "disabled",
+          "bounds": [
+            20,
+            1447,
+            408,
+            1543
+          ],
+          "label_bounds": [
+            20,
+            1463,
+            408,
+            1527
+          ],
+          "painted_bounds": [
+            20,
+            1463,
+            408,
+            1527
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": false,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              214,
+              1469
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                214,
+                1464
+              ],
+              "expected_argb": -15127750,
+              "actual_argb": -15127750
+            },
+            {
+              "point": [
+                21,
+                1495
+              ],
+              "expected_argb": -15127750,
+              "actual_argb": -15127750
+            },
+            {
+              "point": [
+                214,
+                1525
+              ],
+              "expected_argb": -15127750,
+              "actual_argb": -15127750
+            }
+          ],
+          "border_contrast": 1.234426743769706,
+          "text_pixels": {
+            "bounds": [
+              204,
+              1480,
+              274,
+              1510
+            ],
+            "expected_argb": -9141095,
+            "actual_argb": -9141095,
+            "matching_pixels": 355,
+            "minimum_pixels": 14,
+            "contrast": 4.691462977725788
+          },
+          "icon_pixels": {
+            "bounds": [
+              30,
+              1475,
+              70,
+              1515
+            ],
+            "expected_argb": -9141095,
+            "actual_argb": -9141095,
+            "matching_pixels": 266,
+            "minimum_pixels": 16,
+            "contrast": 4.691462977725788
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-disabled.png",
+        "sha256": "0da614f186d8cbd62967946a5dde5046bb62c94cca78366bc413c5d9f1193f0e",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "idle",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native touch mode before pointer or keyboard interaction",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project Settings",
+          "expected_state": "idle",
+          "bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "label_bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "painted_bounds": [
+            48,
+            245,
+            776,
+            317
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              251
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                246
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                49,
+                281
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                315
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              132,
+              264,
+              305,
+              297
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 897,
+            "minimum_pixels": 32,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              259,
+              108,
+              303
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 372,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        },
+        {
+          "label": "Preview resolution (short edge): 540p • Balanced",
+          "expected_state": "idle",
+          "bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "label_bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "painted_bounds": [
+            48,
+            353,
+            776,
+            425
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              359
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                354
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                49,
+                389
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                423
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              132,
+              372,
+              660,
+              405
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2559,
+            "minimum_pixels": 96,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              367,
+              108,
+              411
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 425,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-idle.png",
+        "sha256": "4eabefed0072ee30e072987751367c6d94ca25b7ee9cd454b998276306a81f2f",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "focused",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native Tab key moves focus from Project Settings to Preview resolution",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project Settings",
+          "expected_state": "idle",
+          "bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "label_bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "painted_bounds": [
+            48,
+            245,
+            776,
+            317
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              251
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                246
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                49,
+                281
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                315
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              132,
+              264,
+              305,
+              297
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 897,
+            "minimum_pixels": 32,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              259,
+              108,
+              303
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 372,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        },
+        {
+          "label": "Preview resolution (short edge): 540p • Balanced",
+          "expected_state": "focused",
+          "bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "label_bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "painted_bounds": [
+            48,
+            353,
+            776,
+            425
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": true,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              359
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                354
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            },
+            {
+              "point": [
+                49,
+                389
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            },
+            {
+              "point": [
+                412,
+                423
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            }
+          ],
+          "border_contrast": 10.800448169539957,
+          "text_pixels": {
+            "bounds": [
+              132,
+              372,
+              660,
+              405
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2559,
+            "minimum_pixels": 96,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              367,
+              108,
+              411
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 425,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-focused.png",
+        "sha256": "edf103b3274e310f827910f27c6795cad065486ca846ee2563a4a29b61bd9a69",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "hovered",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Injected native mouse hover enters Project Settings",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project Settings",
+          "expected_state": "hovered",
+          "bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "label_bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "painted_bounds": [
+            48,
+            245,
+            776,
+            317
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": true,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              251
+            ],
+            "expected_argb": -15588042,
+            "actual_argb": -15588042
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                246
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            },
+            {
+              "point": [
+                49,
+                281
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            },
+            {
+              "point": [
+                412,
+                315
+              ],
+              "expected_argb": -8595981,
+              "actual_argb": -8595981
+            }
+          ],
+          "border_contrast": 9.428987178898481,
+          "text_pixels": {
+            "bounds": [
+              132,
+              264,
+              305,
+              297
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 897,
+            "minimum_pixels": 32,
+            "contrast": 14.392649150148237
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              259,
+              108,
+              303
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 372,
+            "minimum_pixels": 16,
+            "contrast": 9.428987178898481
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-hovered.png",
+        "sha256": "09b2afdb4139e35889f15ec4f4adf16112c635ac8930e889545550f663c7b8a6",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "pressed",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Injected native primary mouse button held before cancellation",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project Settings",
+          "expected_state": "pressed",
+          "bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "label_bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "painted_bounds": [
+            48,
+            245,
+            776,
+            317
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": true,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              251
+            ],
+            "expected_argb": -15320758,
+            "actual_argb": -15320758
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                246
+              ],
+              "expected_argb": -854278,
+              "actual_argb": -854278
+            },
+            {
+              "point": [
+                49,
+                281
+              ],
+              "expected_argb": -854278,
+              "actual_argb": -854278
+            },
+            {
+              "point": [
+                412,
+                315
+              ],
+              "expected_argb": -854278,
+              "actual_argb": -854278
+            }
+          ],
+          "border_contrast": 11.254592293641137,
+          "text_pixels": {
+            "bounds": [
+              132,
+              264,
+              305,
+              297
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 897,
+            "minimum_pixels": 32,
+            "contrast": 11.254592293641137
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              259,
+              108,
+              303
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 372,
+            "minimum_pixels": 16,
+            "contrast": 7.373167047525712
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-pressed.png",
+        "sha256": "041f1bab1d10afc5a1f119ee550d1634d11b659bcc9035740a5a7e310fde7835",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "restored",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native pointer cancel\/exit, Shift tooltip dismissal and touch mode restore the resting controls",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project Settings",
+          "expected_state": "idle",
+          "bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "label_bounds": [
+            48,
+            233,
+            776,
+            329
+          ],
+          "painted_bounds": [
+            48,
+            245,
+            776,
+            317
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              251
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                246
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                49,
+                281
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                315
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              132,
+              264,
+              305,
+              297
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 897,
+            "minimum_pixels": 32,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              259,
+              108,
+              303
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 372,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        },
+        {
+          "label": "Preview resolution (short edge): 540p • Balanced",
+          "expected_state": "idle",
+          "bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "label_bounds": [
+            48,
+            341,
+            776,
+            437
+          ],
+          "painted_bounds": [
+            48,
+            353,
+            776,
+            425
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              359
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                354
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                49,
+                389
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                423
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              132,
+              372,
+              660,
+              405
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2559,
+            "minimum_pixels": 96,
+            "contrast": 16.48608256848951
+          },
+          "icon_pixels": {
+            "bounds": [
+              64,
+              367,
+              108,
+              411
+            ],
+            "expected_argb": -8595981,
+            "actual_argb": -8595981,
+            "matching_pixels": 425,
+            "minimum_pixels": 16,
+            "contrast": 10.800448169539957
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-restored.png",
+        "sha256": "8582b07c976adec5cb13ac970f8bcbec92cc3eec7c931497c09e79f9081f6174",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "selection-first",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native Home key selects the first row",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project name: Control appearance QC",
+          "expected_state": "selected",
+          "bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "label_bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "painted_bounds": [
+            33,
+            655,
+            791,
+            727
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": true,
+          "fill_sample": {
+            "point": [
+              412,
+              661
+            ],
+            "expected_argb": -15713739,
+            "actual_argb": -15713739
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                656
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                34,
+                691
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                412,
+                725
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            }
+          ],
+          "border_contrast": 7.734674791563554,
+          "text_pixels": {
+            "bounds": [
+              81,
+              669,
+              615,
+              712
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2356,
+            "minimum_pixels": 70,
+            "contrast": 11.51999356690584
+          }
+        },
+        {
+          "label": "Canvas: 1920 × 1080 • 16:9",
+          "expected_state": "idle",
+          "bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "label_bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "painted_bounds": [
+            33,
+            751,
+            791,
+            823
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              757
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                752
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                34,
+                787
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                821
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              81,
+              765,
+              469,
+              808
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 1520,
+            "minimum_pixels": 52,
+            "contrast": 16.48608256848951
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-selection-first.png",
+        "sha256": "ff1611fbf52c90b04909cc87b4aeb780862c030e98085d67e871817c252bbc46",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "selection-second",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native Down key moves selection to the second row",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project name: Control appearance QC",
+          "expected_state": "idle",
+          "bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "label_bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "painted_bounds": [
+            33,
+            655,
+            791,
+            727
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              661
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                656
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                34,
+                691
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                725
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              81,
+              669,
+              615,
+              712
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2356,
+            "minimum_pixels": 70,
+            "contrast": 16.48608256848951
+          }
+        },
+        {
+          "label": "Canvas: 1920 × 1080 • 16:9",
+          "expected_state": "selected",
+          "bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "label_bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "painted_bounds": [
+            33,
+            751,
+            791,
+            823
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": true,
+          "fill_sample": {
+            "point": [
+              412,
+              757
+            ],
+            "expected_argb": -15713739,
+            "actual_argb": -15713739
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                752
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                34,
+                787
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                412,
+                821
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            }
+          ],
+          "border_contrast": 7.734674791563554,
+          "text_pixels": {
+            "bounds": [
+              81,
+              765,
+              469,
+              808
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 1520,
+            "minimum_pixels": 52,
+            "contrast": 11.51999356690584
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-selection-second.png",
+        "sha256": "ccdfe7d11df3ceeb07821fcdeb7046052b6187ed545c0051b1dfa6d5ae98980e",
+        "width": 824,
+        "height": 1784
+      }
+    },
+    {
+      "name": "selection-restored",
+      "package": "com.blackice.bc1.preview",
+      "version_code": 57,
+      "native_event": "Native Up key restores selection to the first row",
+      "pixel_assertions_passed": true,
+      "same_bitmap_verified": true,
+      "controls": [
+        {
+          "label": "Project name: Control appearance QC",
+          "expected_state": "selected",
+          "bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "label_bounds": [
+            33,
+            643,
+            791,
+            739
+          ],
+          "painted_bounds": [
+            33,
+            655,
+            791,
+            727
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": true,
+          "fill_sample": {
+            "point": [
+              412,
+              661
+            ],
+            "expected_argb": -15713739,
+            "actual_argb": -15713739
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                656
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                34,
+                691
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            },
+            {
+              "point": [
+                412,
+                725
+              ],
+              "expected_argb": -11999841,
+              "actual_argb": -11999841
+            }
+          ],
+          "border_contrast": 7.734674791563554,
+          "text_pixels": {
+            "bounds": [
+              81,
+              669,
+              615,
+              712
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 2356,
+            "minimum_pixels": 70,
+            "contrast": 11.51999356690584
+          }
+        },
+        {
+          "label": "Canvas: 1920 × 1080 • 16:9",
+          "expected_state": "idle",
+          "bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "label_bounds": [
+            33,
+            739,
+            791,
+            835
+          ],
+          "painted_bounds": [
+            33,
+            751,
+            791,
+            823
+          ],
+          "text_complete": true,
+          "unchanged_geometry": true,
+          "same_background": true,
+          "alpha": 1,
+          "enabled": true,
+          "focused": false,
+          "hovered": false,
+          "pressed": false,
+          "selected": false,
+          "fill_sample": {
+            "point": [
+              412,
+              757
+            ],
+            "expected_argb": -15984603,
+            "actual_argb": -15984603
+          },
+          "border_samples": [
+            {
+              "point": [
+                412,
+                752
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                34,
+                787
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            },
+            {
+              "point": [
+                412,
+                821
+              ],
+              "expected_argb": -11703678,
+              "actual_argb": -11703678
+            }
+          ],
+          "border_contrast": 3.1538871613403847,
+          "text_pixels": {
+            "bounds": [
+              81,
+              765,
+              469,
+              808
+            ],
+            "expected_argb": -854278,
+            "actual_argb": -854278,
+            "matching_pixels": 1520,
+            "minimum_pixels": 52,
+            "contrast": 16.48608256848951
+          }
+        }
+      ],
+      "capture": {
+        "filename": "v1513-control-selection-restored.png",
+        "sha256": "cc97d13f92815945c93fa8aa29490dfcc733fef5e9fed737d83b4004f6f5654f",
+        "width": 824,
+        "height": 1784
+      }
+    }
+  ]
+}

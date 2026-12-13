@@ -1,0 +1,74 @@
+{
+  "states": [
+    {
+      "phase": "empty",
+      "selected_count": 0,
+      "count_description": "Selected media count: 0 selected",
+      "status_description": "Media import status: No files selected.",
+      "status_live_region": 1,
+      "done_enabled": false
+    },
+    {
+      "phase": "selected",
+      "selected_count": 2,
+      "count_description": "Selected media count: 2 selected",
+      "status_description": "Media import status: 2 files ready to add to Project Media.",
+      "status_live_region": 1,
+      "done_enabled": true
+    },
+    {
+      "phase": "cancelled",
+      "selected_count": 2,
+      "count_description": "Selected media count: 2 selected",
+      "status_description": "Media import status: Selection kept. Choose more files or tap Done.",
+      "status_live_region": 1,
+      "done_enabled": true
+    },
+    {
+      "phase": "reopened",
+      "selected_count": 2,
+      "count_description": "Selected media count: 2 selected",
+      "status_description": "Media import status: Selection kept. Choose more files or tap Done.",
+      "status_live_region": 1,
+      "done_enabled": true
+    },
+    {
+      "phase": "importing",
+      "selected_count": 2,
+      "count_description": "Selected media count: 2 selected",
+      "status_description": "Media import status: Importing selected media…",
+      "status_live_region": 1,
+      "done_enabled": false
+    },
+    {
+      "phase": "completed",
+      "selected_count": 0,
+      "count_description": "Selected media count: 0 selected",
+      "status_description": "Media import status: No files selected.",
+      "status_live_region": 1,
+      "done_enabled": false
+    }
+  ],
+  "captures": [
+    {
+      "filename": "v1513-accessibility-import-selection.png",
+      "sha256": "a7d3c0980f9aa873ec8fd067fa4e0c323b044d2a9cce3bd72058ce36b4776175",
+      "width_px": 768,
+      "height_px": 1664
+    }
+  ],
+  "checks": {
+    "selection_uncommitted": true,
+    "cancel_retains_selection": true,
+    "done_imports_once": true,
+    "no_timeline_insertion": true,
+    "private_copies": true,
+    "polite_status": true
+  },
+  "schema_version": 1,
+  "result": "PASS",
+  "environment": "Android emulator",
+  "physical_device_tested": false,
+  "package": "com.blackice.bc1.preview",
+  "version_code": 57
+}

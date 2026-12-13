@@ -1,0 +1,948 @@
+{
+  "schema_version": 1,
+  "source_commit": "d7a44eb6b827492f287e33530f45be06551ac41e",
+  "result": "PASS",
+  "physical_device_tested": false,
+  "environment": "Android API 35 x86_64 emulator; actual native phone, tablet and desktop-window captures.",
+  "reviewers": [
+    "/root",
+    "/root/control_refinement",
+    "/root/current_source_review",
+    "/root/release_pipeline"
+  ],
+  "review_groups": [
+    {
+      "reviewer": "/root",
+      "reviewed": 18,
+      "result": "PASS",
+      "evidence_sha256": "5c140f3fe40675324194821f12f7a0dd1776e890d0cfc1a34e026405a8ef1797",
+      "notes": "Original full-suite PNGs individually displayed and reviewed for this artifact; exact image bytes and dimensions rechecked during assembly."
+    },
+    {
+      "reviewer": "/root/control_refinement",
+      "reviewed": 36,
+      "result": "PASS",
+      "evidence_sha256": "4d02a9c0c55e74bdb422dde332d1296e0d2a02ead62bddcdf9296829472d8213",
+      "notes": "Original full-suite PNGs individually displayed and reviewed for this artifact; exact image bytes and dimensions rechecked during assembly."
+    },
+    {
+      "reviewer": "/root/current_source_review",
+      "reviewed": 35,
+      "result": "PASS",
+      "evidence_sha256": "11c8135cb74d15e03597010824d43db0fc769630789306c08524b398d2db45f3",
+      "notes": "Original full-suite PNGs individually displayed and reviewed for this artifact; exact image bytes and dimensions rechecked during assembly."
+    },
+    {
+      "reviewer": "/root/release_pipeline",
+      "reviewed": 10,
+      "result": "PASS",
+      "evidence_sha256": "0464c8e85c3936175ab54daa1a65f9a77323c472e9a92ea5ca14d2b0deb66c66",
+      "notes": "Original full-suite PNGs individually displayed and reviewed for this artifact; exact image bytes and dimensions rechecked during assembly."
+    }
+  ],
+  "notes": [
+    "Every required full-suite native PNG in this artifact was displayed and reviewed. Source and signed artifacts have separate reviews and exact image hashes.",
+    "Review covers the current BLACK ICE control palette, readable interaction states, compact artwork with usable phone targets, adaptive desktop header, preserved tools and imports, and the retained Guardian repairs.",
+    "Intentional horizontal project-name ellipsis and content continuing beyond scroll viewports are distinguished from clipped controls. Exact matching to the unavailable original BEFORE image is not claimed.",
+    "The 200% font header stress profiles cover the header. Existing fixed-size workspace metadata, multiline Import/Add Media labels and the narrow navigation rail can still crop or truncate at that scale; per-image notes retain these limitations. Complete app-wide 200% text support is not claimed.",
+    "Some static captures show asynchronous thumbnail loading placeholders or a dark preview stage in header-focused checks. Per-image observations retain those actual states; these frames are not evidence of thumbnail animation or fixture rendering. Separate successful native preview, GPU and exported-media checks provide rendering evidence.",
+    "These are emulator observations. Physical Samsung phones, Samsung DeX, external peripherals, sustained performance, battery life and thermal behavior were not tested."
+  ],
+  "screenshots": [
+    {
+      "filename": "v1510-catalog-compact-desktop.png",
+      "result": "PASS",
+      "notes": "Signed compact desktop frame has complete header clock and action captions. Catalog Back, Close, search and first two cards fit the left pane; right Media Settings tiles show readable Move & Transform and Blending & Opacity labels. Cyan fixture sits between black letterboxes with visible playback controls and a separate timeline.",
+      "sha256": "97c4ccc4fe937b95c4b83404ac63056df6a8483e72793ccf36dfe613c4a2d3ce",
+      "width": 1366,
+      "height": 768,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-compact-expanded-timeline.png",
+      "result": "PASS",
+      "notes": "Signed expanded-timeline compact capture retains the two visible catalog cards and the same contained monitor/Media Settings arrangement. The catalog title wraps cleanly into two lines, Move & Transform and Blending & Opacity remain readable, and transport controls stay above the timeline toolbar. Header clock reads 00:00:02 without colliding with Save.",
+      "sha256": "7b3ba4632fd5a4d542dba0a21d8099e2749641fbbff6ff189024600be268ec21",
+      "width": 1366,
+      "height": 768,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-desktop-large-text.png",
+      "result": "PASS",
+      "notes": "At 200% text, the signed header clock, project line, Save, Settings and Export fit, and catalog cards reflow to a readable single column. Inspector labels wrap within their tiles. The monitor metadata line is visibly cropped vertically by its inherited fixed-height body strip; this known limitation remains outside the bounded header/control refinement and this PASS does not assert full-app 200% text support.",
+      "sha256": "7b9c71973beb4df746d9e9eb68750f24021bb169d653ec7409d6c0f8d764e093",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-desktop.png",
+      "result": "PASS",
+      "notes": "Signed normal desktop catalog has eight complete visible cards with readable captions in two columns. The Media Settings panel shows five distinct action tiles and no clipped labels. Selected cyan preview, black side margins, metadata, Fit/Compare and full transport row are separated from the timeline and header controls.",
+      "sha256": "e921d0130d75a7d475ea84a51f8a5e7f550d9c30b4cf94f799b1c73bc0517349",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-landscape.png",
+      "result": "PASS",
+      "notes": "Signed landscape catalog occupies the right-hand sheet with fully visible Back, Close, search field, category heading and first two card labels. The left selected preview retains black side margins and readable 540P/time overlays; play and adjacent controls remain separate. Full project title and all phone header actions are visible.",
+      "sha256": "fb513e2938f456c7cdd60146181336908511ebab22e62fda83dbaafab44e85e9",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-phone-large-text.png",
+      "result": "PASS",
+      "notes": "Large-text signed phone catalog preserves complete Light and Tone Curve captions and a large readable category heading in the bottom sheet. Back, Close and search are unobscured. Selected preview and timeline clip remain visible above; the header shortens the project title with ellipsis while retaining the clock and Save/Export labels.",
+      "sha256": "3071fd455eebc132bd0313cc09cb3dda684fdde0221297991a09225c6c7f1054",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-phone.png",
+      "result": "PASS",
+      "notes": "Signed 720px phone frame shows a contained two-column bottom catalog with readable Light/Tone Curve captions, full search field and visible Close. The preview is cyan with black side letterboxes and green selection handles; playback and the selected timeline clip sit above the sheet. Header clock remains complete despite the compact ellipsized title.",
+      "sha256": "a67e2c6aa31bd4691d8c6842a0fac8328a52a174b1f7f2628f495cd9f2e5baad",
+      "width": 720,
+      "height": 1280,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-search-180.png",
+      "result": "PASS",
+      "notes": "At the narrow 180px catalog width, the title wraps between Back and Close and the entered search a stays visible. Cards use one column with complete Light, Tone Curve and White Balance captions; the next card continues below the scroll boundary. The broad preview, transport and Media Settings tiles remain unobstructed.",
+      "sha256": "ff9e4687a4fd1ddea59522e0244a0326005ae0684994a2133ffe27717917b997",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-search-250.png",
+      "result": "PASS",
+      "notes": "Signed 250px search layout uses two narrow card columns while preserving complete captions, including two-line Hue & Selective Color. The a query, Back and Close are clear; lower cards continue within the scroll pane. Preview black margins, metadata, inspector tiles, header actions and timeline remain distinct.",
+      "sha256": "e0720fa4827538b5765bbf79577d1959b86ef19e55089ef2498aa46e21c2ae94",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-search-420.png",
+      "result": "PASS",
+      "notes": "Signed 420px catalog search displays six fully loaded visible thumbnails, including Hue & Selective Color and HSL, with complete captions. Search a, Back/Close and category heading fit comfortably; the next row continues at the scroll edge. Center preview and transport preserve clear separation from both side panels and timeline.",
+      "sha256": "57b0fb4d046c2dba873e2d29eaba520950729cda05c96546a77c1ef54f4e0990",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-search-short-viewport.png",
+      "result": "PASS",
+      "notes": "Short-viewport signed frame keeps a complete first catalog row beneath search and the category heading. The reduced-height monitor contains the selected fixture with black side space, Fit and Compare; time pair and transport fit the row below. Timeline and large unused lower workspace are visible without any panel collision.",
+      "sha256": "db111f97e546cf45af748f8d3414e2299012efdc4bedcae1e50f1ef4f712b27d",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-tablet-large-text.png",
+      "result": "PASS",
+      "notes": "Signed large-text tablet keeps the full BLACK ICE catalog QC project title and clock with Save/Export in the header. Large cyan preview and time overlay remain clear; catalog sheet shows complete Back, Close, search and two wide card labels. The selected Catalog fixture clip is still visible just above the sheet.",
+      "sha256": "155a7cf0ca4cebd8ed31218b0f5baff1ede735e7dceb89bff20e6d71a2bbb8e0",
+      "width": 1600,
+      "height": 1920,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-catalog-tablet.png",
+      "result": "PASS",
+      "notes": "Normal tablet signed frame has a broad cyan preview, readable time pair and a clear transport row above the selected timeline clip. The catalog sheet's title, search and category labels fit with two complete wide thumbnail cards. Header project title, clock and actions are unobstructed, and the sheet ends above system navigation.",
+      "sha256": "861bff7a7b0c8a85ba52771aa295347a71719e9845b73c30c69f6f598f14ecae",
+      "width": 1600,
+      "height": 1920,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-compact-desktop.png",
+      "result": "PASS",
+      "notes": "Signed compact workspace keeps Back and Add Effects fully inside the right inspector. The two visible catalog cards, search and Close fit the left panel; left tool labels stay readable. Selected preview, Fit/Compare and complete transport row remain above the timeline, while the full header clock and action group fit across the top.",
+      "sha256": "f69661bb7421e5c564d42bbe284926a4cfb37398cc06f1b4108b76935d41887f",
+      "width": 1366,
+      "height": 768,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-collapsed.png",
+      "result": "PASS",
+      "notes": "Signed collapsed workspace shows both side panes reduced to thin edge handles and a wide black monitor containing the cyan fixture. Fit, Compare, seek strip and centered playback row remain visible. The selected clip sits on the middle timeline track below, and header clock, Saved status and actions remain readable.",
+      "sha256": "c1601a906d80af0436d83ad17971e489dcc161e8bd335c3f46677bb5672b9849",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-default.png",
+      "result": "PASS",
+      "notes": "Default signed desktop arrangement has an eight-card catalog on the left and a clear Effects/Back/Add Effects inspector on the right. Cyan preview selection, metadata and Fit/Compare stay within the monitor. Complete transport controls and selected Workspace fixture clip are visible below; header controls remain aligned and readable.",
+      "sha256": "65db7d758d42aaf23b3fa47bb21879014188d985f52cc07ad1fbd263d47d7f5d",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font-custom.png",
+      "result": "PASS",
+      "notes": "Signed custom large-font layout has six visible catalog cards with full captions, including the longer Hue & Selective Color label. Add Effects and the inspector heading remain readable. Preview metadata, enlarged time pair, transport and selected timeline clip fit without crowding; clock and all header action labels remain complete.",
+      "sha256": "30e5d6135fd245de5a1b9fb8e83334ed31e50de3ed2e56ad10c25ad420f34d16",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font.png",
+      "result": "PASS",
+      "notes": "Signed large-font workspace retains readable Effect Catalog and Effects headings, Back and Add Effects controls. Longer catalog caption wraps into two lines inside its card; lower cards continue past the scrolling boundary. Preview metadata and enlarged transport times remain visible, and the header's clock, Save, Settings and Export are complete.",
+      "sha256": "0e746bf9a9116088ae0363e93cc293897069752fd5e5821d3a375694f6a1f585",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-live-window-resize.png",
+      "result": "PASS",
+      "notes": "Signed live resize to 1180px keeps the catalog, center monitor and Effects inspector in separate bounded panes. The monitor metadata is ellipsized horizontally beside Fit; cyan fixture has clear black top/bottom margins. Full time values, transport row, Add Effects and all header actions fit, with the selected clip retained below.",
+      "sha256": "0c3d4803a1442b21314ca6866db8a80936c915cbec7d9318f2927a8be387a9f8",
+      "width": 1180,
+      "height": 900,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-minimum-center.png",
+      "result": "PASS",
+      "notes": "Minimum-center signed frame keeps the tiny selected preview visible between wide side panes. Metadata reads Worksp... and Fit/Compare use much of that narrow monitor; time values wrap and playback controls form two complete rows. Catalog search/cards, Add Effects, header actions and the full-width timeline remain contained.",
+      "sha256": "464b5bbb384b23d3800a5bd317d058039413542259c97b1e271dadac4dbfddbe",
+      "width": 1180,
+      "height": 900,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-reset.png",
+      "result": "PASS",
+      "notes": "Signed reset frame explicitly displays Workspace reset. in the footer and 00:00.46 at the monitor/timeline. Balanced catalog and Effects panes surround the selected preview; eight visible card captions and Add Effects are readable. Header and transport stay unobscured, and the selected fixture remains on its timeline track.",
+      "sha256": "68a6088d9504a0f4d1100893c26418254a388ddf24365c2118cf91bda09a9f20",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-resized.png",
+      "result": "PASS",
+      "notes": "Signed resized panes show larger catalog thumbnails in two columns, with four complete captions and another row continuing below the viewport. The central cyan preview and right Effects panel have clean separate boundaries. Search, Close, Fit/Compare, full transport row and the selected timeline clip remain visible; header actions fit.",
+      "sha256": "5a2d490db9415b88efad64c464b13f1a61101beed25fbf3e61ebf833f4db8f8c",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-desktop-restored.png",
+      "result": "PASS",
+      "notes": "Signed restored layout has the enlarged catalog on the left, selected cyan monitor at 00:00.46 in the middle and Effects/Add Effects on the right. Card captions in the first two rows remain readable; lower thumbnails continue at the scroll edge. Seek position, selected clip, full header and transport are clear.",
+      "sha256": "422da10dad7f54257a7253a51c62e1affa8feac9419c63711d542bc53e27bc9c",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape-gesture.png",
+      "result": "PASS",
+      "notes": "Signed gesture landscape layout shows a smaller left preview and separated play/540P controls, with the wider catalog overlay on the right. Both card labels, search, Back and Close are fully visible; the timeline is partially behind the overlay. The full project title, running clock, Saving... status and Export are readable above.",
+      "sha256": "474a47ea3f6d638ecf627eeed2c5781941137f5cbf983a279c620395961462da",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape.png",
+      "result": "PASS",
+      "notes": "Signed landscape original shows the catalog Close button fully within the right margin and both Light and Tone Curve cards enclosed by visible borders. The narrow timeline strip stays between the right overlay and left preview; cyan preview, 540P selector, time pair and playback controls remain visible. Phone title, clock, Saved status and Export are readable.",
+      "sha256": "93c13fe781344a78d273c2b8a1728ae58e2b5c4152b79be165d03d4df6498e06",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait-gesture.png",
+      "result": "PASS",
+      "notes": "Signed portrait gesture frame shows the unobscured tall timeline beneath a large cyan preview and central play button. Workspace fixture text fits the purple-outlined clip, and the green Add button is separated below the tracks. The ellipsized project title leaves space for a full clock, Save, Settings icon and Export, all above the gesture bar.",
+      "sha256": "884a8477597f27044b23505965b94bdaa822c2a0cdf08b538afd743216276563",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait.png",
+      "result": "PASS",
+      "notes": "Signed large-text portrait workspace has a complete bottom catalog header, search field and first card row, with the selected timeline fixture above it. Cyan preview selection handles and readable time overlay remain visible. Header project name uses ellipsis, while full clock, Save and Export fit without overlap.",
+      "sha256": "fe0144e5c71f49f4842db9c098f1f6b75293ca6a4f1c209e8d828af851351763",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1510-workspace-tablet-large-font.png",
+      "result": "PASS",
+      "notes": "Signed tablet large-font workspace preserves the complete project title and full header clock beside Save and Export. The selected preview is broad with readable time overlay and a clear playback row. Bottom catalog Back/Close, search, category heading and both complete card captions fit; its scroll indicator is visible at the right.",
+      "sha256": "27f06729825b1a6b5cb1d149bd7dfeaeaa9c7a180f4dd54e1af13c4533967f77",
+      "width": 1600,
+      "height": 1920,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-device-files-picker.png",
+      "result": "PASS",
+      "notes": "Signed run's actual DocumentsUI selection screen shows 2 selected and a clear Select button above two Downloads cards. Both cards have blue outlines and bright white checkmarks in blue badges, with visible 133 B and 4:32 AM metadata. Long filenames use ellipses; the filter-chip strip scrolls horizontally without affecting selection controls.",
+      "sha256": "cc54ad374c8985376f9fb063f8e594b5def279920ff5aa22e8412f18f4f126b8",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-desktop-resized.png",
+      "result": "PASS",
+      "notes": "Signed resized import panel shows two selected filenames and remove icons above the search/filter controls. Amber and Blue cards both carry green checkmarks and complete filenames; 2 selected, Clear and Done remain visible in the fixed footer. The dialog is fully bounded inside the 1100px window and above the navigation bar.",
+      "sha256": "a2a4233fd1a7400df6130657c86b7e9f75fb34198f657f820a8dc319dc82efb3",
+      "width": 1100,
+      "height": 720,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-desktop.png",
+      "result": "PASS",
+      "notes": "Signed desktop import shows both selected files, complete search/type/album controls and two checked image cards. The explicit readiness sentence states 2 files ready to add to Project Media., with 2 selected, Clear and Done visible below. The editor behind remains empty, with its first-cut prompt and no imported timeline clips.",
+      "sha256": "bea0de2dffec1929006f16a7e57ae4baceaa52767fd261b28c803952018e89e5",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-device-files-selected.png",
+      "result": "PASS",
+      "notes": "Signed Device Files return screen retains two selected filenames with separate remove buttons and readable instructions to tap Done. Browse in BLACK ICE and Open Device Files remain visible; selected Image and All albums have green treatment. The pinned 2 selected/Clear/Done footer remains clear while browser content scrolls beneath it.",
+      "sha256": "027c215c066accc29728820f36365e223c0daec29887fbac0604887eeac691a4",
+      "width": 1100,
+      "height": 720,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-phone-landscape.png",
+      "result": "PASS",
+      "notes": "Signed landscape import is scrolled to Clear search and two selected image cards, each with a complete filename and clear green tick. Import Media title and Close remain fixed above the content. The footer shows 2 selected and separate Clear/Done buttons with no clipping, fully above the native gesture area.",
+      "sha256": "910fa4ceb592ead580e87cf7bed48b5b59493de836db680a5233a67d7d5d7c07",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-phone-large-font.png",
+      "result": "PASS",
+      "notes": "Signed large-font import retains large readable title, search query, media-type and album labels. Checked thumbnails stack in one column; the lower Blue card continues to the scroll viewport edge behind the footer. Complete 2 selected, Clear and Done remain fixed and readable, with Close visible at the top and system navigation separate.",
+      "sha256": "f2daf1b377a9fa4af09beae2c3e1c93e6c186baae76e4486d35426353a6175d2",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-import-phone-portrait.png",
+      "result": "PASS",
+      "notes": "Signed portrait import shows two checked thumbnails side by side with complete Amber and Blue filenames. Image and All albums are visibly selected; search, access management and Clear search labels fit. Readiness sentence, 2 selected count and distinct Clear/Done buttons are fully visible before the system gesture bar.",
+      "sha256": "1cf473a7bd5bc79c273a025e58cb557e754d4c6850b1c5fe7a0980a06fc6a45b",
+      "width": 720,
+      "height": 1280,
+      "reviewer": "/root/current_source_review"
+    },
+    {
+      "filename": "v1511-patch-notes.png",
+      "sha256": "5168a6af220f2e03a431cc7d8e8f55cdfd7e6e74d8574daba4aaee8bc15a1178",
+      "width": 320,
+      "height": 640,
+      "result": "PASS",
+      "notes": "The signed app shows version 1.5.13/build57 beneath Patch notes. Clearer controls and A header that fits are legible in the scroll area; the next phone-actions section continues downward. The Close target and bright Continue button remain separate from the scrolling copy.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1511-phone-landscape-add-dismissed.png",
+      "sha256": "03c399287e24fa34a6608e6be74e5d31c6632ae05c198aaea00a1f161257836f",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "The signed-run Add Media sheet is dismissed, leaving the centered blue fixture inside black letterboxing and the retained Phone fixture clip visible. Clock, Save, Saved, Settings, Export and 540P remain readable. The green Add control and six labeled category controls are unobstructed, with Edit selected.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1511-phone-landscape-filled.png",
+      "sha256": "efa6d70d39f5b6ca3b50177c2e1bb5bc970c48800bdb668aaa95543058523a23",
+      "width": 1472,
+      "height": 824,
+      "result": "PASS",
+      "notes": "The signed landscape frame contains the blue fixture in the restrained steel-outlined black preview, a visible Phone fixture timeline clip, and a separate green playhead. Header actions and the six lower category labels fit cleanly; transport, 540P and Add controls are distinct.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1511-phone-portrait-add-dismissed.png",
+      "sha256": "e755e85f9a9b340ab32f5dc8d894383d76c34ede2aee221193d1532cbba29e1a",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "After dismissal in the signed run, no Add Media sheet covers the preview or timeline. The centered blue fixture, Phone fixture label and green playhead remain intact. Clock, Save, Settings and Export remain distinct beside the intentionally ellipsized project title, and Add is visible below the timeline.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1511-phone-portrait-empty.png",
+      "sha256": "b4d87cc833d2ae7a69568a8ef0cbc89b7a167dec5795ae5eeec699c5940c0fe0",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed empty state shows the centered Tap + to add media prompt in a black preview, an empty uncrowded timeline and a clearly visible green Add button. Unavailable transport controls are visually muted. The header actions remain separate and readable around the shortened project title.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1511-phone-portrait-filled.png",
+      "sha256": "64563de286eebca8db02af14ebcef6e3462f41c73c2761ba342f78c3346a6c1a",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed filled portrait frame has a centered blue fixture surrounded by black letterboxing with a thin steel border. The Phone fixture clip, green playhead and playback controls are legible, and no sheet or tooltip obscures the editing surface. Header actions and the lower Add button remain clear.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1511-phone-portrait-large-font.png",
+      "sha256": "2735ae28486a99d1624ad4a1625c01fd385d81945edeaa84c9738c19728ddfbb",
+      "width": 720,
+      "height": 1600,
+      "result": "PASS",
+      "notes": "The signed large-font header uses two rows without clipping Save or Export: the title is intentionally ellipsized on the first row and clock/Save/Settings sit separately below. The enlarged time display fits the black preview. Playback, the retained clip label and Add remain visible, with the timeline continuing horizontally beyond the viewport as expected.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1512-guardian-phone-catalog-large-font.png",
+      "sha256": "020c2d6533abfcd4330b7ca7f4b130e9806f13b8ad30b4bece3717043dc798c7",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The signed enlarged Effect Catalog has separate Back and Close controls and a fully readable green heading. The Blur query, Blur & Stylize heading, loaded image thumbnail and Blur card label are visible inside the sheet. The selected Guardian fixture and timeline remain visible above it.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1512-guardian-phone-catalog.png",
+      "sha256": "12ffb4be4f8a2a1542e61ba3a60484821bb9210a10c00f91f981ba18cf1f959c",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The signed normal-font catalog shows the loaded Blur image thumbnail and readable Blur result label below the query and category heading. Back, Close and Effect Catalog remain distinct within the sheet header. The retained selected fixture, timeline clip and application header remain visible above the sheet.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1512-guardian-phone-inspector-large-font.png",
+      "sha256": "65f5c95bdfea8639eb0f2055da0c9c8c52ce5aaa4c07e396b728013f0149b833",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The signed enlarged Back label and chevron fit inside their control and remain separate from the green Effects heading. The full-width Add Effects row is readable and unobstructed. The selected fixture preview, playback controls and retained timeline clip remain visible above the inspector.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1512-guardian-phone-inspector.png",
+      "sha256": "e4365208cf1b40e9d14b87b70fc2c91504e340814249ccf65ec00bb23f7844b6",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The signed normal-font inspector contains the complete Back label and chevron, a separate Effects heading and the full-width Add Effects action. Its dark panel stays inside the viewport. The selected Guardian fixture, timeline clip, transport controls and header actions remain visible without an overlapping tooltip.",
+      "reviewer": "/root/release_pipeline"
+    },
+    {
+      "filename": "v1512-template-dex-layer-menu.png",
+      "sha256": "7ed4ed443b7198fab0f4d08d898144546a877a9c4b845087f4db05b8837fd056",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "The signed desktop capture shows the rectangle selected in both preview and timeline. Its five Media Settings action cards have separated icon/label positions, including the longer Blending & Opacity label. The 00:00:02 work clock, Save, Settings and Export remain on a clean header row.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-dex-media.png",
+      "sha256": "cfdafdc581ffce9289851a4e6b8e28e85bbcad6296551472a64ec64acf4da9fc",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "The signed Import Media window has two clearly labeled source choices and an empty-state message. Its 0 selected count is visible at lower left, with dim Clear and Done at lower right; the close icon has its own border, and the right-hand transform controls are not covered by this window.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-dex-position.png",
+      "sha256": "94d657a5ec9d3efd79a39351b32006f9702fe40d7008b9bcc9142fc8b8cf5e54",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "The signed desktop Position view displays X and Y at 0.00 with separate Reset controls, ruler tick marks and cyan center indicators. Position and Ruler carry the selected green treatment; Previous/Next Key are subdued, and Easing Curve Editor/No next keyframe fits below the coordinate cards.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-dex-settings.png",
+      "sha256": "b5009f3599c9ade19897be3ad869e0cef02e87b817c52eb3c32635d7a0841fa8",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "In the signed Settings modal, the Wide tablet / DeX layout value, Auto codec description and Reduced motion: ON text are legible. All visible settings use aligned cyan icons and thin outlined rows; the fixed Back to editing control remains below the scrolling list, with the workspace dimmed behind it.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-animation.png",
+      "sha256": "c9a7f953b2c09037dffd1e50e1619959f35a2a6a5eee17472f9e259937788d85",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Animation sheet shows its three-line keyframe legend without collisions with the Back/title row or navigation row. No keyframe at the playhead is bright and readable; the Copy keyframes and Paste at playhead buttons remain within the bottom edge, while Previous/Next Key stay muted.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-audio.png",
+      "sha256": "7f30a6cf34c7b967833f59096c0c478167578f286f7bc0afd097b4bbaaf8fedf",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Audio view presents two large, centered white action labels, Speech to Text and Mute. The Volume label sits beside its separate diamond target, and 70.00 with a percent unit is readable at the right. The viewport boundary only cuts off subsequent lower content.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-blending.png",
+      "sha256": "4da4105fd218d3027e97f18f22b9d29ed221ae2b93566ca928f95a2e339964cb",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Blending & Opacity panel keeps the cyan Back arrow and mint heading clear of each other. The Opacity label, 100.00 value and percent unit occupy distinct positions inside the value card; muted key controls and visible ruler marks retain their hierarchy without a tooltip covering them.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-border-shadow.png",
+      "sha256": "264a3b69eac08c4019e92ff506bc3583b3a381a76059d51423fcee477d86df02",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Border & Shadow controls show a readable 0.00% width with ruler labels 0, 2.5 and 5. The cyan marker stays aligned with zero; Apply and Reset form a complete bottom row, and the sheet heading and Back button have clear spacing above the numeric control.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-color-fill.png",
+      "sha256": "84843b17434cbcac8a76bdcda74ab629dc3fc8a72dc05ae5488f54cb0981ec1f",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed fill sheet distinguishes Solid color through a green fill and mint outline; Linear gradient retains a navy background. Both option labels fit, the disabled key row is subdued, and the Fill color label and right-side diamond are visible before the scroll boundary.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-create-project.png",
+      "sha256": "982b143844a462247a5eead0d17318be935d520fb8dde4be686a0a6131e2c93f",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed new-project dialog shows the automatic-name hint with its deliberate trailing ellipsis and all five ratio labels. The selected 16:9 card has a checkmark, the canvas preview and resolution/frame-rate line fit, and Close, Cancel and Create project are fully contained in the modal.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-effects.png",
+      "sha256": "d5d67e670216ebd01b46cb42e2399ed114153cccbf2e9beb03b811656e4dc62e",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Effects panel exposes a complete cyan-arrow Back button, green Effects heading and full-width Add Effects action. The cyan plus sits well clear of the centered action label; neither a tooltip nor a neighboring panel covers these controls, and the preview clip remains visibly selected.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-export.png",
+      "sha256": "d98e6f0110490ecc2f2d47ac373e3967f03101e5e42c47fabb9e04f7f2108170",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed export form keeps its labels and values in separate columns, including the complete Auto (H.264, HEVC when needed) choice. The filename and 8.00 Mb/s field are readable, the lower summary scrolls, and the fixed Choose destination and Back actions are fully visible below it.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-home.png",
+      "sha256": "6c69b803fd6b4b837d16a427833caa8c87fee0379f64dca72b26a80814dd2c32",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Home view shows the Start your next edit card above the 52-project list. New project and Import project have visible cyan icons and white text; the ICE template QC, Visible playhead QA and Scrub QA cards show their duration badges and metadata without collision with the Home-selected navigation bar.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-copy.png",
+      "sha256": "9b2a5924bfad431bcc418ef2b93767641b93c865c69e538d000ac7d72b8633ae",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "In the signed Copy All view, the selected mode has a mint border and green interior, while all four neighboring mode labels remain readable. Move Layer Up is bright and Move Layer Down is dimmed; the source name Rectangle and the transformations/effects description fit in the visible lower area.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-joint.png",
+      "sha256": "941b7b2cd9e26e646c364f5c6363f82ea9ae49a7af5877511e5a6e52d29efa73",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Joint Movement mode button is highlighted across its full label width. The panel below names the Parent & Child section and Child: Rectangle, with further content beyond the viewport; the separate Back target and Layer Tools heading stay clear above the control rows.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-menu.png",
+      "sha256": "414439756d3793f09a88817ad380bfb2b9474aad9abeb817cfd8c274395d249e",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed layer menu shows complete Remove and Duplicate labels around the muted trim/split actions. Its transform, blending, shape/style and layer-tool rows retain cyan icons and white text. A native scrollbar is visible along the sheet’s far-right edge without covering action text; More footage tools remains visible at the bottom.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-reverse.png",
+      "sha256": "182144b95a2a0531578e782ed950d0789b5cf3cadec0bd09d79eff3b44ccf649",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Reverse screen has a clear green Reverse tab and a readable video-footage-only explanation. The other mode labels remain centered inside their outlines, and the bright Move Layer Up versus dark Move Layer Down styling communicates the available direction.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-screenshot.png",
+      "sha256": "5909401d7a48274e076090d86520240939380f275313940850ef439fad3d0d87",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Screenshot view shows Capture time 00:00.00 below its bold section heading. The selected Screenshot button keeps a green interior while Speed, Reverse, Joint Movement and Copy All remain distinct navy controls; the Back button and mode row are not occluded.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layer-speed.png",
+      "sha256": "b8dbe8bb562d2dc5e3c03aad56808295d7487698da0f4651b3f18ac926475570",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Speed screen clearly marks Speed as selected and displays the complete text/shape/image-layer restriction. The Layer Tools title, separate Back control and neighboring mode buttons fit with no overlapping labels, and the lower-edge line decoration stays below the action text.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-layers.png",
+      "sha256": "47403b13cc963b25fd10ae96169efcfee68ed54c52e1736f2298e82ed9b78dba",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Layers panel shows three fully visible named rows with cyan eye, solo and lock icons. Enabled white reorder arrows contrast with dim unavailable directions; the explanatory paragraph wraps above the rows, and the next layer is visibly part of the continuing scroll content.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-commands.png",
+      "sha256": "3b8821169310b2854259621823740340432fb77f8f7dc0affcb83427d04763b1",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Commands tab shows eight readable mapping cards from Play/Pause through Delete timeline selection. Shortcut details fit on each second line, including Ctrl+Shift+Z / Ctrl+Y, while the modifier buttons, search prompt, Close and bottom Assign/Reset actions keep separate space.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-keyboard.png",
+      "sha256": "1c78f52dfdd691af8f8d34182cff3f9bc94768f573cb2b9f2bc9f2c97ff303c6",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed keyboard diagram uses outlined keycaps with readable legends, a mint assigned border on Esc and a green selected Space key. Rightmost keycaps extend into the horizontal scroll viewport rather than wrapping. The media-key grid and both footer action labels remain fully visible below that diagram.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-mouse.png",
+      "sha256": "782bdfb27d7c460667a3c06a75389f99ec9c1d7911cf7ecd3f3230a05fbab548",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Mouse mapping diagram separates side Back/Forward buttons from Left, Middle, Right and wheel-arrow targets. Its driver explanation and green-border/green-fill legend are readable below the mouse outline. The bottom Assign command and Reset input footer stays clear while lower scroll content continues behind its boundary.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-markers.png",
+      "sha256": "50546fa24fe757b95b636f3b1e422d685fb53c516896f0996f2f465e6673d5be",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Timeline markers modal shows its 0/5 count inside the add-marker action and an independently outlined Close button. Both labels and the large title fit comfortably within the centered dark dialog, above the deliberately dimmed editor and layer controls.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-position-ruler.png",
+      "sha256": "ea6873e769d4af4c4beb4f2f778d6286708c3a7d1400c89e169825e185779320",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Ruler mode gives the selected tab a green fill and leaves Trackpad navy. The X value, px unit, keyframe diamond and Reset target are all legible; the ruler has visible minor ticks and a cyan zero marker, while the second coordinate card continues below the screen area.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-position-trackpad.png",
+      "sha256": "985f0b4d94627b6cff1241f4712f3ee2438aad2bc253bbda6d7bbfdb6625b372",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Trackpad panel displays two complete coordinate rows with centered 0.00 values, X/Y labels, px units and right-hand Reset targets. Trackpad has the sole selected fill; the grid area starts below the rows, with no third position-mode tab or overlay obscuring the controls.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-projects.png",
+      "sha256": "bf89a12cffce681b43ff052d4b7cf819b9e1cd9538b3bc1732cd90cdfa5f9f58",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Projects page shows readable project names and 16:9 · 1080p · 30 fps metadata beside thumbnail duration badges. The last-edited selector and grid/list toggles align above the cards; Projects is green-selected in the bottom bar, and version v1.5.13 remains visible underneath.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-rotation.png",
+      "sha256": "38bd77e4a9dba744e648b7712b8f2df75a089fd320de7607b162530e3cc5fba1",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed transform sheet puts Rotation between Position and Scale with a distinct green selection. Its Back/title row fits above the tabs, muted Previous/Next Key labels remain visible below, and the top of the rotation dial with cyan handle appears as continuing content at the viewport edge.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-scale.png",
+      "sha256": "99f5bee66f13b0dfe0df98e4c51685bbd7504387ab377bb201aeb2df7bea5e26",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Scale view shows the selected green Scale tab above a muted key-navigation row. Fit Canvas and Fill Canvas each occupy a full, equally sized button with centered labels; the surrounding Back control, title and other transform tabs remain clearly separated.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-settings.png",
+      "sha256": "e29385eb1a51a80ae1d9475e4708b23cbfa9e0d40dafb200039f1fd77b8585be",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed phone Settings list keeps every visible value readable, including 540p · Balanced, Phone portrait, the long Auto codec description and snap-to-playhead text. Its native right scrollbar does not cover the labels; Close and Back to editing are fully visible, with no tooltip obscuring the list.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-shape-style.png",
+      "sha256": "097065e74fde2adf6c422062b1dac32f313f5c4ffd8d4bc072f170f7d7338493",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Shape & Style sheet gives Shape: Rectangle, Color & Fill and Border & Shadow separate full-width outlined rows. Their white text is centered and does not touch the faint line detail at the lower edge; the mint heading and Back action remain clear above them.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-speech-captions.png",
+      "sha256": "c6595a35fe60569c35959cc317736194e248e67889b8001d37ef4937d57e149c",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Speech & captions menu has aligned full-width action boxes from Generate auto captions through Shift caption timing. Both subtitle extensions and the longer transcription labels are fully visible, with a separate title area and Close button; the dimmed editor does not compete with the menu text.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-styles.png",
+      "sha256": "27d7a5661b15f83de02ff7d283f2f201c827939fc2e32095c5dec48e5edd7040",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Styles panel keeps all three action rows visible at once: Color & Fill, Border & Shadow and Blending & Opacity. The Back button and mint Styles heading occupy their own row; navy fills, thin outlines and white centered labels are consistent throughout the sheet.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-text-style.png",
+      "sha256": "97ec3df5a7def5f62564d202ece978173598acd31c89aa8f955e045f02d0d1f7",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed text-layer capture shows a readable six-button Text & Style grid, with Edit Text/Font, Size/Color and Alignment/Transform paired evenly. The text layer is selected in the timeline and has mint transform handles in the preview; these selection indicators do not cover any inspector action labels.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1512-template-phone-transitions.png",
+      "sha256": "30e29cbd2cc05488084d0ba17493b61bd5500fcecef5a1db7038a80db9ef40fa",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Transitions sheet shows a green-selected None row with its white bullet and label centered. Dissolve is a separate navy row below; the next-fixture explanation wraps cleanly above the choices and the Back target remains visible, while additional transitions continue beyond the sheet viewport.",
+      "reviewer": "/root/control_refinement"
+    },
+    {
+      "filename": "v1513-accessibility-import-selection.png",
+      "sha256": "960286dd3cad01c59b9cbd5fb9917761b23cdc5a97160e6ebcf3f355e9babfd5",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The independently viewed signed Import Media capture shows both checked PNG rows with separate remove buttons, a two-files-ready message and matching 2 selected footer. Clear and Done are fully contained, with green Done styling. Browse in BLACK ICE, Open Device Files, title and Close remain distinct; the shortened phone project title uses an intentional ellipsis.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-accessibility-phone-actions-large-font.png",
+      "sha256": "aad4c651689416204dfece08ddcbca016222dee586e94b2dcf054998fb12e2bc",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "The signed enlarged-font phone capture retains complete Import Media, All, Video, Audio, Image, Shapes and Favorites labels in enlarged controls without overlap. The fixture card and its IMG badge remain visible. Save, clock and Export fit the compact header beside the intentionally shortened project title; preview time text and centered Play are readable.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-accessibility-phone-actions.png",
+      "sha256": "a9b29f2067e79e448fc2d3c9eb4e8e2dd4e7e901764e4e94c2eb9542d4a72b29",
+      "width": 768,
+      "height": 1664,
+      "result": "PASS",
+      "notes": "In the signed normal-font phone capture, Import Media and all six filter buttons have complete white labels and cyan icons. All shows a visible native interaction highlight. The fixture thumbnail and name fit below; preview selection handles, centered circular Play and selected timeline clip remain separated from the media sheet.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-disabled.png",
+      "sha256": "f665c73b177b3a58c32a29b7e2eaf91b812ead9c9fa7235a8e202129bdae4131",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "In the signed disabled-state capture, Effects remains muted with its complete label and star icon aligned inside the outlined action. Trim Start, Split and Trim End are visibly unavailable, while Remove, Duplicate and other enabled layer actions retain brighter labels. The selected rectangle, preview handles, Play circle and timeline are visible above the contained inspector sheet.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-focused.png",
+      "sha256": "ddbdbfef7de0d28b4626a911be6009e93f3a98bb887fbd314431a8a8ae764084",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "In the signed focused frame, Preview resolution receives a bright cyan outline while Project Settings retains its idle border and fill. Both row labels remain complete at their original positions. The other settings and fixed footer preserve alignment without a focus-induced shift.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-hovered.png",
+      "sha256": "21f512faf72776648c3849c096803f0e3a269d66f38d8b5429bb00bfb8053f7d",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed hovered Project Settings row has a blue fill and cyan border, while its folder icon and white label stay opaque and fully visible. Preview resolution retains its own keyboard-focus outline below. The two independently indicated states are legible and do not alter the rows or footer geometry.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-idle.png",
+      "sha256": "5f994d15bac02d608746afe85510a414fc357e5e5d10a0ad807f8a71a948afcb",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Settings list has consistent navy resting rows and steel-blue outlines. Project Settings and the full Preview resolution value fit with cyan icons and opaque white text. The scroll indicator overlays the right side of the list; Close and Back to editing are separate and readable, and the partial final row is continued scroll content.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-pressed.png",
+      "sha256": "cce01721b713b790366cb38eacb0d99e1c2bdff198aea07471792055bbb1f101",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed native pressed frame shows Project Settings with the brighter near-white outline and deeper blue fill. Its complete white label and cyan folder icon remain opaque; the surrounding settings retain their idle styling and positions. No tooltip overlays the second row in this pressed frame.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-restored.png",
+      "sha256": "84a26505a4bd5c3c2ec2648c946f3ef990559878054312d5e78d3f7ca9e4fbd0",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed restored frame shows both Project Settings and Preview resolution back at their resting navy fills and steel outlines. The white long-click tooltip is absent, leaving both labels fully readable. Settings remains open, with Close and Back to editing in their stable positions.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-selection-first.png",
+      "sha256": "f8318f9c653e677ab672763dcec098a9d8b10fab1d4ac1ba0a5c74af9d52add2",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed Project Settings dialog highlights only Project name in green with a mint border. The complete project value is readable, while Canvas, frame rate, background and storage stay navy. Back sits separately at the lower right, with the underlying editor dimmed behind the modal.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-selection-restored.png",
+      "sha256": "5ee933a88890671795dd7ddcf1fd7efee5eb0d9c8b3d0d9c953ccb8db60a7e1e",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "In the independently viewed signed restored-selection frame, Project name again has the green selected surface and Canvas is idle. Full labels remain contained in all five aligned rows. The dialog title and Back action are readable, without a stale Canvas highlight or an overlapping overlay.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-control-selection-second.png",
+      "sha256": "1a01756393ffe870bd7a4ca3a7834784450bf10b74a9c3fd9d49093928098ec1",
+      "width": 824,
+      "height": 1784,
+      "result": "PASS",
+      "notes": "The signed second-selection frame moves the mint outline and green fill to Canvas. Its 1920 by 1080 and 16:9 values remain complete. Project name has returned to navy idle styling, and all rows retain the same bounds and spacing with no second selected row.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-desktop.png",
+      "sha256": "33ff923209e509ef61fc2289f4c4abbb3c8e28e6abadc03420ccb0f14a57c79e",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "The signed 1920 by 1080 desktop capture contains one aligned app header with Back, BI logo, BLACK ICE wordmark, full project title, clock, Save, Saved status, Settings and Export. These labels are readable and separate from the preview metadata. Both side panels, transport and timeline remain contained; the Android system-status icons above the app appear dark in this particular frame, outside the reviewed app header.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-keyboard-focus.png",
+      "sha256": "b74608ab99ba3c2c4fc044248dd7bf202dd0f619f554504def2fae4906539c8e",
+      "width": 1000,
+      "height": 800,
+      "result": "PASS",
+      "notes": "In the signed 1000 by 800 frame, the Settings button is distinguished by a cyan focus outline. Project title, clock, Save, Saved status and Export all remain fully visible without collision. The app header is stable above the resized preview, centered transport, scrolling side panels and timeline.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-large-font.png",
+      "sha256": "596e74c8e36072431178a5ed8755cdca27b17752db89d2e5b1ab0f43f1e5acb2",
+      "width": 1920,
+      "height": 1080,
+      "result": "PASS",
+      "notes": "At 200 percent font scale in the signed wide desktop capture, the brand/project header, clock, Save, Saved status, Settings and Export are complete and separated. The unchanged body visibly crops the preview metadata and wrapped Add media label; these inherited limits remain documented. The preview stage is dark in this header-focused frame while the Rectangle clip remains in the timeline, so this observation does not claim a rendered fixture or app-wide 200 percent support.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-live-resize.png",
+      "sha256": "0ff9335fc15a80b2f7cae6080698e5e7197116a5f95081fb7c3a7372efb1938b",
+      "width": 1000,
+      "height": 800,
+      "result": "PASS",
+      "notes": "The signed live-resize capture shows the complete app header at 1000 by 800, with consistent separation between the brand/title and clock/Save/status/Settings/Export. The cyan rectangle remains rendered after resize, and the side panels, transport and timeline have adapted to the smaller window without a header overlap.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-narrow-large-font.png",
+      "sha256": "29a912c98ca07b4ee29b19e4d1d984b62e282c9d2eae92233add51563cb5f087",
+      "width": 700,
+      "height": 800,
+      "result": "PASS",
+      "notes": "The signed 700 by 800 enlarged-font header correctly uses separate brand/title and action rows. The full clock, Save, Saved status, Settings and Export are readable without overlap. The unchanged body has clipped preview metadata, a clipped wrapped Import label and truncated Effects/Layers rail labels, and requires more scrolling below the taller header. The preview is dark in this frame; PASS covers adaptive header geometry and readability, not body clipping or fixture rendering.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1513-header-narrow.png",
+      "sha256": "9f1eb879a012f117d5d35da5c301677257d065a04fb9184469be1a33940c84a6",
+      "width": 1000,
+      "height": 800,
+      "result": "PASS",
+      "notes": "The signed 1000 by 800 standard-font header contains the complete project title and distinct clock, Save, Saved status, Settings and Export controls in one row. Preview metadata is readable below, with side panels, transport and timeline contained. The Rectangle clip is present in the timeline but the preview stage is dark in this captured header state; no rendered-fixture claim is made from this image.",
+      "reviewer": "/root"
+    }
+  ],
+  "qualified_signed_run": 49065516212,
+  "qualification_head_sha": "a4afddfb609dceace292207b4fcb5d48b807f847",
+  "signed_qa_artifact_id": 16657284050,
+  "apk_sha256": "e3a34a1ead3a7929eacd4507f8ffffd45c1fb26284f0f74309845a4b1fbd943b"
+}

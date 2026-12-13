@@ -1,0 +1,66 @@
+{
+  "profiles": [
+    {
+      "font_scale": 0.85,
+      "width_dp": 384,
+      "height_dp": 832,
+      "minimum_target_dp": 48,
+      "layer_action_count": 11,
+      "filter_action_count": 6,
+      "touch_edge_activated": true,
+      "keyboard_activated": true,
+      "mouse_activated": true,
+      "document_unchanged": true,
+      "undo_unchanged": true,
+      "redo_unchanged": true
+    },
+    {
+      "font_scale": 1,
+      "width_dp": 384,
+      "height_dp": 832,
+      "minimum_target_dp": 48,
+      "layer_action_count": 11,
+      "filter_action_count": 6,
+      "touch_edge_activated": true,
+      "keyboard_activated": true,
+      "mouse_activated": true,
+      "document_unchanged": true,
+      "undo_unchanged": true,
+      "redo_unchanged": true
+    },
+    {
+      "font_scale": 1.3,
+      "width_dp": 384,
+      "height_dp": 832,
+      "minimum_target_dp": 57,
+      "layer_action_count": 11,
+      "filter_action_count": 6,
+      "touch_edge_activated": true,
+      "keyboard_activated": true,
+      "mouse_activated": true,
+      "document_unchanged": true,
+      "undo_unchanged": true,
+      "redo_unchanged": true
+    }
+  ],
+  "captures": [
+    {
+      "filename": "v1513-accessibility-phone-actions.png",
+      "sha256": "ba3e396aae360215ee05bded0f836b3d2e5ced816c97962943a4f143b3d0cebc",
+      "width_px": 768,
+      "height_px": 1664
+    },
+    {
+      "filename": "v1513-accessibility-phone-actions-large-font.png",
+      "sha256": "f63ea0a70ebe1884ebec8175a589d510dd2e8cca0536c1f5ec34498d00baac49",
+      "width_px": 768,
+      "height_px": 1664
+    }
+  ],
+  "schema_version": 1,
+  "result": "PASS",
+  "environment": "Android emulator",
+  "physical_device_tested": false,
+  "package": "com.blackice.bc1.preview",
+  "version_code": 57
+}
