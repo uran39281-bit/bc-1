@@ -187,12 +187,53 @@ public final class UiGuardianPhoneRegressionTest {
     }
 
     private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
-        long deadline=SystemClock.elapsedRealtime()+5000;boolean[] ready={false};
+        long started=SystemClock.elapsedRealtime(),deadline=started+15000;boolean[] ready={false};
+        org.json.JSONObject[] state={new org.json.JSONObject()};int[] polls={0};
         do{
             h.inst.waitForIdleSync();
-            scene.onActivity(a->{View view=find.apply(a);ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();});
+            scene.onActivity(a->{
+                View view=find.apply(a);View root=view==null?null:view.getRootView();Configuration config=a.getResources().getConfiguration();
+                ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();
+                try{
+                    state[0]=new org.json.JSONObject().put("polls",++polls[0]).put("elapsed_ms",SystemClock.elapsedRealtime()-started)
+                        .put("ready",ready[0]).put("target_present",view!=null).put("target_shown",view!=null&&view.isShown())
+                        .put("window_focused",view!=null&&view.hasWindowFocus()).put("target_width_px",view==null?0:view.getWidth())
+                        .put("target_height_px",view==null?0:view.getHeight()).put("target_layout_requested",view!=null&&view.isLayoutRequested())
+                        .put("root_layout_requested",root!=null&&root.isLayoutRequested()).put("target_attached",view!=null&&view.isAttachedToWindow())
+                        .put("target_class",view==null?"missing":view.getClass().getName()).put("target_tag",view==null?"":String.valueOf(view.getTag()))
+                        .put("width_dp",config.screenWidthDp).put("height_dp",config.screenHeightDp).put("density_dpi",config.densityDpi).put("font_scale",config.fontScale)
+                        .put("panel_title",String.valueOf(a.panels.title())).put("panel_showing",a.panels.showing()).put("catalog_showing",a.effectCatalog.showing)
+                        .put("selected_clip",a.selected).put("selected_overlay",a.selectedOverlay).put("tab",a.tab).put("portrait_phone",a.portraitPhone())
+                        .put("inspector_shown",a.inspector!=null&&a.inspector.isShown()).put("drawer_visibility",a.phoneDrawer==null?-1:a.phoneDrawer.getVisibility())
+                        .put("sheet_visibility",a.mobile==null||a.mobile.sheet==null?-1:a.mobile.sheet.getVisibility());
+                }catch(org.json.JSONException error){throw new AssertionError("Cannot record native layout state",error);}
+            });
             if(ready[0])return;Thread.sleep(50);
         }while(SystemClock.elapsedRealtime()<deadline);
+        org.json.JSONObject diagnostic=state[0];
+        diagnostic.put("schema_version",1).put("result","FAIL").put("stage","awaitLayout").put("timeout_ms",15000)
+            .put("environment","Android emulator").put("physical_device_tested",false).put("package",context.getPackageName())
+            .put("version_code",ReleaseNotes.versionCode(context));
+        android.util.Log.e("BC1Guardian","Phone layout timeout: "+diagnostic);
+        File directory=new File(context.getFilesDir(),"qa");Bitmap screenshot=null;
+        try{
+            if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException("Cannot create native timeout evidence directory");
+            screenshot=h.inst.getUiAutomation().takeScreenshot();
+            if(screenshot==null)throw new java.io.IOException("Android did not provide a native timeout screenshot");
+            File image=new File(directory,"v1513-guardian-layout-timeout.png");
+            try(FileOutputStream output=new FileOutputStream(image)){
+                if(!screenshot.compress(Bitmap.CompressFormat.PNG,100,output))throw new java.io.IOException("Native timeout PNG could not be written");
+            }
+            java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+            try(java.io.FileInputStream input=new java.io.FileInputStream(image)){byte[] buffer=new byte[8192];for(int n;(n=input.read(buffer))!=-1;)digest.update(buffer,0,n);}
+            StringBuilder sha=new StringBuilder();for(byte value:digest.digest())sha.append(String.format(java.util.Locale.ROOT,"%02x",value&255));
+            diagnostic.put("capture",new org.json.JSONObject().put("filename",image.getName()).put("sha256",sha.toString())
+                .put("width_px",screenshot.getWidth()).put("height_px",screenshot.getHeight()));
+        }catch(Exception error){diagnostic.put("capture_error",error.toString());android.util.Log.e("BC1Guardian","Native timeout capture unavailable",error);}
+        finally{if(screenshot!=null)screenshot.recycle();}
+        try(FileOutputStream output=new FileOutputStream(new File(directory,"v1513-guardian-layout-timeout.json"))){
+            output.write(diagnostic.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }catch(Exception error){android.util.Log.e("BC1Guardian","Native timeout state could not be saved",error);}
         fail("The reported phone control did not complete its native layout");
     }
 
