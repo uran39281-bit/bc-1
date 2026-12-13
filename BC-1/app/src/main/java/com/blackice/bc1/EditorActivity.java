@@ -1055,7 +1055,7 @@ public final class EditorActivity extends Activity {
         content.setMaxLines(6);
         dialog("Text Settings",form,()->{
             String value=content.getText().toString();
-            if(value.trim().isEmpty()){tell("Enter text before creating a text layer.");return;}
+            if(value.trim().isEmpty())throw new IllegalArgumentException("Enter text before creating a text layer.");
             addOverlay(0,value,1f);
         },null);
     }
