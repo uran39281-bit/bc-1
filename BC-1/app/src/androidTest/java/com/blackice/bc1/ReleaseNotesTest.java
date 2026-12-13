@@ -136,8 +136,8 @@ public class ReleaseNotesTest {
             AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                for (String section : new String[]{"Consistent BLACK ICE controls", "Play back in the center",
-                        "A quieter preview outline", "Your existing tools", "Import and workspace"})
+                for (String section : new String[]{"Clearer controls", "A header that fits",
+                        "More usable phone actions", "Accessible import updates", "Your existing workspace"})
                     assertNotNull("Current patch notes include " + section,
                             WorkspaceV2Test.text(dialog.getWindow().getDecorView(), section));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));

@@ -11,13 +11,17 @@ public final class BlackIceTheme {
     public static final int SPACE=8,CONTROL=48,RADIUS=8;
     public static final int BACKGROUND=0xFF07111B,PRIMARY=0xFF0C1825,SECONDARY=0xFF0C1825,
         ELEVATED=0xFF101E2C,ACCENT=0xFF48E59F,ICE=0xFF7CD5F3,
-        ON_ACCENT=0xFF03130D,DISABLED=0xFF526174,TEXT=0xFFF2F6FA,MUTED=0xFF97A8BA,BORDER=0xFF213548;
+        ON_ACCENT=0xFF03130D,DISABLED=0xFF748499,TEXT=0xFFF2F6FA,MUTED=0xFF97A8BA,BORDER=0xFF213548;
     public static final int TAB_TITLE=ACCENT;
     /** The compact layer-menu template, shared by controls without changing their hit targets. */
-    public static final String CONTROL_STYLE_ID="black-ice-compact-v1512";
+    public static final String CONTROL_STYLE_ID="black-ice-compact-v1513";
     public static final int CONTROL_FILL=PRIMARY,CONTROL_SELECTED_FILL=0xFF103A35,
-        CONTROL_BORDER=BORDER,CONTROL_SELECTED_BORDER=ACCENT,CONTROL_DISABLED_BORDER=0xFF192B3A,
-        CONTROL_WAVE=0x1842BAFF;
+        CONTROL_HOVER_FILL=0xFF122536,CONTROL_PRESSED_FILL=0xFF16394A,
+        CONTROL_BORDER=0xFF4D6A82,CONTROL_SELECTED_BORDER=ACCENT,CONTROL_DISABLED_BORDER=0xFF192B3A,
+        CONTROL_WAVE=0x0C42BAFF;
+    // Opaque colors keep enabled labels >=11.25:1 and icons >=7.37:1 on every
+    // interaction fill. The idle outline is 3.15:1; disabled labels retain 4.69:1.
+    // Selection keeps its green fill while the border reports pointer/keyboard input.
     private static final ColorStateList CONTROL_TEXT_COLORS=new ColorStateList(new int[][]{
         new int[]{-android.R.attr.state_enabled},new int[]{}
     },new int[]{DISABLED,TEXT});
@@ -67,12 +71,16 @@ public final class BlackIceTheme {
             this.density=Math.max(.1f,density);this.fontScale=Math.max(1f,fontScale);this.insetControl=insetControl;
             setColor(new ColorStateList(new int[][]{
                 new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_selected},
-                new int[]{android.R.attr.state_checked},new int[]{android.R.attr.state_activated},new int[]{}
-            },new int[]{CONTROL_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,active?CONTROL_SELECTED_FILL:CONTROL_FILL}));
+                new int[]{android.R.attr.state_checked},new int[]{android.R.attr.state_activated},
+                new int[]{android.R.attr.state_pressed},new int[]{android.R.attr.state_hovered},new int[]{}
+            },new int[]{CONTROL_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,CONTROL_SELECTED_FILL,
+                active?CONTROL_SELECTED_FILL:CONTROL_PRESSED_FILL,active?CONTROL_SELECTED_FILL:CONTROL_HOVER_FILL,
+                active?CONTROL_SELECTED_FILL:CONTROL_FILL}));
             setStroke(Math.max(1,Math.round(this.density)),new ColorStateList(new int[][]{
-                new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_focused},new int[]{android.R.attr.state_pressed},
+                new int[]{-android.R.attr.state_enabled},new int[]{android.R.attr.state_pressed},
+                new int[]{android.R.attr.state_focused},new int[]{android.R.attr.state_hovered},
                 new int[]{android.R.attr.state_selected},new int[]{android.R.attr.state_checked},new int[]{android.R.attr.state_activated},new int[]{}
-            },new int[]{CONTROL_DISABLED_BORDER,ICE,ICE,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,active?CONTROL_SELECTED_BORDER:CONTROL_BORDER}));
+            },new int[]{CONTROL_DISABLED_BORDER,TEXT,ICE,ICE,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,CONTROL_SELECTED_BORDER,active?CONTROL_SELECTED_BORDER:CONTROL_BORDER}));
             setCornerRadius(RADIUS*this.density);
         }
         public String styleId(){return CONTROL_STYLE_ID;}
@@ -120,8 +128,10 @@ public final class BlackIceTheme {
             geometryDirty=false;lastInset=inset;Rect b=getBounds();float half=strokeWidth/2f;
             frame.set(b.left+half,b.top+inset+half,b.right-half,b.bottom-inset-half);
             outline.reset();if(cornerRadii==null)outline.addRoundRect(frame,radius,radius,Path.Direction.CW);else outline.addRoundRect(frame,cornerRadii,Path.Direction.CW);
-            waves.reset();float height=Math.min(frame.height(),48*density*fontScale),top=frame.bottom-height,width=frame.width();
-            for(int i=0;i<3;i++){float y=top+height*(.5f+i*.12f);waves.moveTo(frame.left,y);waves.cubicTo(frame.left+width*.35f,y-height*.28f,frame.left+width*.5f,y+height*.4f,frame.right,y);}
+            // Keep the quiet template detail in the bottom 6dp, below the label's
+            // main reading area. Its position never changes with interaction state.
+            waves.reset();float height=Math.min(frame.height()*.18f,6*density*fontScale),top=frame.bottom-height,width=frame.width();
+            for(int i=0;i<2;i++){float y=top+height*(.25f+i*.4f);waves.moveTo(frame.left,y);waves.cubicTo(frame.left+width*.35f,y-height*.16f,frame.left+width*.5f,y+height*.2f,frame.right,y);}
         }
         private int alphaColor(int color){return (color&0x00ffffff)|(Math.round(Color.alpha(color)*(getAlpha()/255f))<<24);}
         @Override public void draw(Canvas canvas){

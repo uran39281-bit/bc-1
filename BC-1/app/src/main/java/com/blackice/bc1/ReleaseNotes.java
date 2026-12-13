@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.12"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.13"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,11 +79,11 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "Consistent BLACK ICE controls", "Editing tabs, media, settings and export use the same compact navy boxes, restrained outlines, cyan icons and white labels. Selected controls keep a clear green accent, and touch targets remain comfortable as text and window sizes change.");
-        section(shell, "Play back in the center", "Play/Pause stays centered beneath the preview. Backward and Forward flank it, while Undo and Redo remain accessible on the left. Narrow windows give history controls their own row so the controls cannot overlap.");
-        section(shell, "A quieter preview outline", "The phone preview border is a darker blue-gray, with all four rounded edges visible. Pure-black unused space, the project aspect ratio and existing zoom and pan controls are preserved.");
-        section(shell, "Your existing tools", "Position keeps its Ruler and Trackpad choices. The Effect Catalog, layer tools, audio controls, keyboard and mouse mappings, ICE Lite integration and UI Guardian remain available.");
-        section(shell, "Import and workspace", "Import Media still offers Browse in BLACK ICE and Open Device Files, followed by Done to add selected files to Project Media. Resizable panels and saved workspace preferences are retained; Settings → Reset Workspace restores the default layout.");
+        section(shell, "Clearer controls", "Navy controls keep white labels and cyan icons visible during hover and press. Brighter outlines show pointer and keyboard focus, while selection keeps its green fill. The static wave detail is quieter and stays along the lower edge.");
+        section(shell, "A header that fits", "The desktop header measures the project title, clock and actions at your text size. Narrow windows wrap controls into additional rows. Save retains keyboard focus as its status updates, so you can continue navigating with Tab.");
+        section(shell, "More usable phone actions", "Phone layer actions and filters keep at least 48 dp of touch height while retaining their compact appearance. The previous UI Guardian fixes for the Effects Back button and preview-mode label remain included.");
+        section(shell, "Accessible import updates", "Import Media exposes the current selection count and status to accessibility services. Progress updates use polite announcements. Done still confirms the batch before files are added to Project Media.");
+        section(shell, "Your existing workspace", "The centered playback controls, pure-black unused preview space, Ruler and Trackpad, resizable panels, editing tools, ICE Lite integration and UI Guardian are retained. Saved projects and workspace preferences continue to work.");
         TextView detail = BlackIceDialog.text(activity,
                 "Additional mouse buttons and system-reserved shortcuts depend on Android and the connected device. Reopen this screen from Settings → Patch notes.", 12, false);
         detail.setTextColor(BlackIceTheme.MUTED);

@@ -1,0 +1,312 @@
+package com.blackice.bc1;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.MediaFilter;
+import com.blackice.bc1.editor.ProjectStore;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+/** Real phone hit targets and the accessibility state of the existing staged import flow. */
+@RunWith(AndroidJUnit4.class)
+public final class AccessibilityPolishTest {
+    private final WorkspaceV2Test h=new WorkspaceV2Test();
+    private final ArrayList<File> sources=new ArrayList<>();
+    private Context context;
+    private ProjectFixtureScope fixtures;
+    private String oldSize,oldDensity,oldFont;
+
+    @Before public void preserveState()throws Exception{
+        context=h.inst.getTargetContext();
+        fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS,"keyboard-shortcuts");
+        oldSize=h.override(h.shell("wm size"));oldDensity=h.override(h.shell("wm density"));
+        oldFont=h.shell("settings get system font_scale").trim();
+        context.getSharedPreferences(ReleaseNotes.PREFS,0).edit().putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit();
+        context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
+        Shortcuts.prefs(context).edit().clear().commit();
+    }
+
+    @After public void restoreState()throws Exception{
+        try{
+            try{if(oldSize!=null)h.shell("wm size "+oldSize);}
+            finally{
+                try{if(oldDensity!=null)h.shell("wm density "+oldDensity);}
+                finally{if(oldFont!=null)h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
+            }
+        }finally{
+            try{if(fixtures!=null)fixtures.close();}
+            finally{for(File source:sources)source.delete();}
+        }
+    }
+
+    @Test public void phoneActionsKeepFullTargetsAndNativeActivation()throws Exception{
+        JSONArray profiles=new JSONArray(),captures=new JSONArray();
+        for(float font:new float[]{.85f,1f,1.3f}){
+            configurePhone(font);EditProject project=fixture(true);
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);String[] document={null};int[] history=new int[2],counts=new int[2];float[] minimum={Float.MAX_VALUE};
+                scene.onActivity(a->{
+                    assertTrue(a.portraitPhone());assertEquals(project.id,a.project.id);a.selectClip(0,false);a.panels.reset();a.renderInspector();
+                    document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();
+                });
+                awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
+                scene.onActivity(a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
+                activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),InputDevice.SOURCE_TOUCHSCREEN);
+                awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
+                scene.onActivity(a->{
+                    assertEquals("Effects",a.panels.title());unchanged(a,document[0],history);
+                    for(View action:new View[]{a.inspector.findViewWithTag("effects-back"),WorkspaceV2Test.text(a.inspector,"Add Effects")}){
+                        assertNotNull(action);assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
+                        UiGuardian.Report report=UiGuardian.scan(action);assertEquals(report.summary(),0,report.issues);
+                    }
+                    a.panels.back();
+                });
+                awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
+                activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
+                scene.onActivity(a->{
+                    assertEquals("Keyboard activation opens the actual category","Blending & Opacity",a.panels.title());
+                    unchanged(a,document[0],history);a.panels.back();a.mobile.openAdd(0);
+                });
+                awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"));
+                scene.onActivity(a->{counts[1]=auditWrappers(a,true,minimum)-1;assertEquals("All six real media filters remain present",6,counts[1]);});
+                activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"),InputDevice.SOURCE_TOUCHSCREEN);
+                scene.onActivity(a->{assertEquals(MediaFilter.Kind.IMAGE,a.mediaKind);unchanged(a,document[0],history);});
+                activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Audio"),InputDevice.SOURCE_MOUSE);
+                scene.onActivity(a->{assertEquals("Native mouse click activates the filter",MediaFilter.Kind.AUDIO,a.mediaKind);unchanged(a,document[0],history);});
+                activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Filter All"));
+                scene.onActivity(a->{
+                    assertEquals(MediaFilter.Kind.ALL,a.mediaKind);unchanged(a,document[0],history);
+                    a.phoneDrawer.scrollTo(0,0);
+                    profiles.put(json("font_scale",font,"width_dp",a.getResources().getConfiguration().screenWidthDp,
+                        "height_dp",a.getResources().getConfiguration().screenHeightDp,"minimum_target_dp",minimum[0],
+                        "layer_action_count",counts[0],"filter_action_count",counts[1],"touch_edge_activated",true,
+                        "keyboard_activated",true,"mouse_activated",true,"document_unchanged",true,"undo_unchanged",true,"redo_unchanged",true));
+                });
+                if(font==1f||font==1.3f)captures.put(capture(scene,font==1f?"v1513-accessibility-phone-actions":"v1513-accessibility-phone-actions-large-font",a->a.inspector));
+            }
+        }
+        writeReceipt("v1513-accessibility-phone-actions.json",json("profiles",profiles,"captures",captures));
+    }
+
+    @Test public void importStatusExposesCurrentSelectionAndConfirmation()throws Exception{
+        configurePhone(1f);EditProject project=fixture(false);
+        File first=image("accessibility-amber-",0xffd59a54),second=image("accessibility-blue-",0xff347fa0);
+        Uri firstUri=Uri.fromFile(first),secondUri=Uri.fromFile(second);
+        JSONArray states=new JSONArray(),captures=new JSONArray();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);String[] document={null};int[] history=new int[2];
+            scene.onActivity(a->{document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();a.openMediaBrowser();});
+            awaitLayout(scene,a->a.mediaImportWindow.content);
+            scene.onActivity(a->{
+                assertStatus(a,"empty",0,"No files selected.",false,states);
+                // Exercise the real picker-result callback with controlled local sources; actual
+                // DocumentsUI selection remains covered by its existing independent native test.
+                ClipData selected=ClipData.newRawUri("Selected media",firstUri);selected.addItem(new ClipData.Item(secondUri));
+                Intent result=new Intent();result.setClipData(selected);a.onActivityResult(MediaImportWindow.REQUEST,Activity.RESULT_OK,result);
+                assertStatus(a,"selected",2,"2 files ready to add to Project Media.",true,states);
+                unchanged(a,document[0],history);assertTimelineEmpty(a);
+            });
+            captures.put(capture(scene,"v1513-accessibility-import-selection",a->a.mediaImportWindow.content));
+            scene.onActivity(a->{
+                a.mediaImportWindow.pickerPending=true;a.onActivityResult(MediaImportWindow.REQUEST,Activity.RESULT_CANCELED,null);
+                assertStatus(a,"cancelled",2,"Selection kept. Choose more files or tap Done.",true,states);
+                unchanged(a,document[0],history);a.mediaImportWindow.close();assertFalse(a.mediaImportWindow.showing());a.openMediaBrowser();
+            });
+            awaitLayout(scene,a->a.mediaImportWindow.content);
+            scene.onActivity(a->{assertStatus(a,"reopened",2,"Selection kept. Choose more files or tap Done.",true,states);unchanged(a,document[0],history);});
+            try(CopyBarrier barrier=new CopyBarrier()){
+                scene.onActivity(a->{
+                    assertTrue(a.mediaImportWindow.done.performClick());assertTrue(a.importing);assertTrue(a.mediaImportWindow.submitting);
+                    assertStatus(a,"importing",2,"Importing selected media…",false,states);
+                    a.mediaImportWindow.confirm(); // A repeated confirmation cannot enqueue a second batch.
+                    assertTrue(MediaPoolImport.pending(project.id));unchanged(a,document[0],history);
+                });
+                barrier.release();
+            }
+            waitImport(scene);
+            scene.onActivity(a->{
+                assertEquals(a.message,2,a.project.library.size());assertEquals(history[0]+1,a.undo.size());assertEquals(history[1],a.redo.size());
+                assertTimelineEmpty(a);assertEquals(0,a.mediaImportWindow.selection.size());assertFalse(a.mediaImportWindow.showing());
+                assertFalse(MediaPoolImport.pending(project.id));
+                assertNotEquals(a.project.library.get(0).uri,a.project.library.get(1).uri);
+                for(EditProject.Clip item:a.project.library){
+                    assertNotEquals(firstUri.toString(),item.uri);assertNotEquals(secondUri.toString(),item.uri);
+                    assertTrue("Done creates a real private media copy",new File(Uri.parse(item.uri).getPath()).isFile());
+                }
+                a.openMediaBrowser();
+            });
+            awaitLayout(scene,a->a.mediaImportWindow.content);
+            scene.onActivity(a->{assertStatus(a,"completed",0,"No files selected.",false,states);a.mediaImportWindow.close();});
+        }
+        writeReceipt("v1513-accessibility-import-status.json",json("states",states,"captures",captures,"checks",json(
+            "selection_uncommitted",true,"cancel_retains_selection",true,"done_imports_once",true,
+            "no_timeline_insertion",true,"private_copies",true,"polite_status",true)));
+    }
+
+    private static int auditWrappers(EditorActivity a,boolean filters,float[] minimum){
+        ArrayList<PhoneActionView> actions=new ArrayList<>();collectActions(a.inspector,actions);
+        ArrayList<Rect> occupied=new ArrayList<>();float font=a.getResources().getConfiguration().fontScale;
+        for(PhoneActionView action:actions){
+            assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
+            String label=String.valueOf(action.getContentDescription());
+            int painted=filters?label.startsWith("Filter ")?36:34:label.startsWith("Media Settings:")||label.equals("More footage tools")?32:40;
+            int oldTarget=a.dp(Math.max(44,44*font));
+            assertEquals("Compact artwork keeps its established height: "+label,Math.min(oldTarget-a.dp(4),a.dp(painted*font)),action.text.getHeight());
+            assertTrue("Painted frame remains inside the full target",bounds(action).contains(bounds(action.text)));
+            Rect current=bounds(action);for(Rect other:occupied)assertFalse("Native action targets do not overlap",Rect.intersects(current,other));occupied.add(current);
+        }
+        return actions.size();
+    }
+    private static void collectActions(View root,ArrayList<PhoneActionView> into){
+        if(root.getVisibility()!=View.VISIBLE)return;
+        if(root instanceof PhoneActionView){into.add((PhoneActionView)root);return;}
+        if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++)collectActions(((ViewGroup)root).getChildAt(i),into);
+    }
+    private static void assertTarget(EditorActivity a,View action){
+        assertTrue("Phone target width is at least 48dp",action.getWidth()>=a.dp(48));
+        assertTrue("Phone target height is at least 48dp",action.getHeight()>=a.dp(48));
+        assertTrue("Actual target remains actionable and keyboard focusable",action.isClickable()&&action.isFocusable());
+    }
+    private void activateEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source)throws Exception{
+        reveal(scene,find);float[] point=new float[2];
+        scene.onActivity(a->{View target=find.apply(a);assertTrue(target.isEnabled());Rect visible=fullyVisible(target);point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);});
+        long down=SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+            MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;
+            pointer.toolType=source==InputDevice.SOURCE_MOUSE?MotionEvent.TOOL_TYPE_MOUSE:MotionEvent.TOOL_TYPE_FINGER;
+            MotionEvent.PointerCoords coordinate=new MotionEvent.PointerCoords();coordinate.x=point[0];coordinate.y=point[1];coordinate.pressure=action==MotionEvent.ACTION_UP?0:1;coordinate.size=1;
+            MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,1,new MotionEvent.PointerProperties[]{pointer},new MotionEvent.PointerCoords[]{coordinate},0,
+                source==InputDevice.SOURCE_MOUSE&&action==MotionEvent.ACTION_DOWN?MotionEvent.BUTTON_PRIMARY:0,1,1,0,0,source,0);
+            try{h.inst.sendPointerSync(event);}finally{event.recycle();}
+        }
+        h.inst.waitForIdleSync();
+    }
+    private void activateKeyboard(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
+        reveal(scene,find);h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);h.inst.waitForIdleSync();
+        scene.onActivity(a->{View target=find.apply(a);assertTrue(target.isEnabled());assertTrue("Native focus can reach the actual action",target.requestFocus());assertSame(target,a.getCurrentFocus());});
+        h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);h.inst.waitForIdleSync();
+    }
+    private void reveal(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
+        awaitLayout(scene,find);
+        scene.onActivity(a->{View target=find.apply(a);target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),target.getHeight()),true);});
+        awaitLayout(scene,find);
+    }
+
+    private static void assertStatus(EditorActivity a,String phase,int count,String status,boolean enabled,JSONArray observations){
+        MediaImportWindow window=a.mediaImportWindow;assertTrue(window.showing());assertEquals(count,window.selection.size());
+        assertEquals(count+" selected",window.selectedCount.getText().toString());assertEquals(status,window.status.getText().toString());
+        assertEquals(enabled,window.done.isEnabled());
+        String countDescription="Selected media count: "+count+" selected",statusDescription="Media import status: "+status;
+        AccessibilityNodeInfo selected=window.selectedCount.createAccessibilityNodeInfo(),state=window.status.createAccessibilityNodeInfo(),done=window.done.createAccessibilityNodeInfo();
+        try{
+            assertEquals("Accessibility receives the current count",countDescription,String.valueOf(selected.getContentDescription()));
+            assertEquals("Accessibility receives the current import state",statusDescription,String.valueOf(state.getContentDescription()));
+            assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE,state.getLiveRegion());assertEquals(enabled,done.isEnabled());
+        }finally{selected.recycle();state.recycle();done.recycle();}
+        observations.put(json("phase",phase,"selected_count",count,"count_description",countDescription,"status_description",statusDescription,
+            "status_live_region",window.status.getAccessibilityLiveRegion(),"done_enabled",enabled));
+    }
+    private static void unchanged(EditorActivity a,String document,int[] history){
+        assertEquals("Navigation/selection leaves the project untouched",document,PortraitWorkspaceTest.document(a.project));
+        assertEquals("Undo is unchanged before confirmed editing",history[0],a.undo.size());assertEquals("Redo is unchanged",history[1],a.redo.size());
+    }
+    private static void assertTimelineEmpty(EditorActivity a){assertTrue(a.project.clips.isEmpty());assertTrue(a.project.overlays.isEmpty());assertNull(a.project.music);}
+    private static Rect bounds(View view){int[] xy=new int[2];view.getLocationOnScreen(xy);return new Rect(xy[0],xy[1],xy[0]+view.getWidth(),xy[1]+view.getHeight());}
+    private static Rect fullyVisible(View view){Rect visible=new Rect();assertTrue("Action is visible",view.getGlobalVisibleRect(visible));assertEquals("Complete target is reachable",bounds(view),visible);return visible;}
+
+    private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+10000;boolean[] ready={false};
+        do{
+            h.inst.waitForIdleSync();scene.onActivity(a->{View view=find.apply(a);ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();});
+            if(ready[0])return;Thread.sleep(50);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        fail("Native accessibility test surface did not finish layout");
+    }
+    private JSONObject capture(ActivityScenario<EditorActivity> scene,String name,Function<EditorActivity,View> find)throws Exception{
+        awaitLayout(scene,find);CountDownLatch presented=new CountDownLatch(1);View[] root={null};
+        scene.onActivity(a->{root[0]=find.apply(a);root[0].getViewTreeObserver().registerFrameCommitCallback(()->root[0].postOnAnimation(()->root[0].postOnAnimation(presented::countDown)));root[0].invalidate();});
+        assertTrue("The real native surface presented before capture",presented.await(5,TimeUnit.SECONDS));h.capture(name);
+        File file=new File(qaDirectory(),name+".png");BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;BitmapFactory.decodeFile(file.getAbsolutePath(),bounds);
+        assertTrue(bounds.outWidth>0&&bounds.outHeight>0);return json("filename",file.getName(),"sha256",sha256(file),"width_px",bounds.outWidth,"height_px",bounds.outHeight);
+    }
+    private void waitImport(ActivityScenario<EditorActivity> scene)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+20000;boolean[] complete={false};
+        do{scene.onActivity(a->complete[0]=!a.importing&&!a.mediaImportWindow.submitting);if(complete[0]){h.inst.waitForIdleSync();return;}Thread.sleep(50);}while(SystemClock.elapsedRealtime()<deadline);
+        fail("Confirmed native import did not complete");
+    }
+    private void configurePhone(float font)throws Exception{
+        h.shell("wm size 768x1664");h.shell("wm density 320");h.shell("settings put system font_scale "+font);
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        while(SystemClock.elapsedRealtime()<deadline){Configuration config=context.getResources().getConfiguration();if(config.screenWidthDp==384&&config.screenHeightDp==832&&config.densityDpi==320&&Math.abs(config.fontScale-font)<.001f){h.inst.getUiAutomation().waitForIdle(300,5000);return;}Thread.sleep(50);}
+        fail("The requested phone/font configuration did not settle");
+    }
+    private EditProject fixture(boolean withClip)throws Exception{
+        EditProject project=fixtures.track(new EditProject());project.name="Accessibility polish QC";
+        if(withClip){File image=image("accessibility-phone-",0xff347990);EditProject.Clip clip=new EditProject.Clip();clip.image=true;clip.name="Phone fixture";clip.uri=Uri.fromFile(image).toString();clip.outMs=clip.sourceDurationMs=4000;project.clips.add(clip);}
+        new ProjectStore(context).save(project);
+        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","PHONE")
+            .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();return project;
+    }
+    private File image(String prefix,int color)throws Exception{
+        File file=File.createTempFile(prefix,".png",context.getCacheDir());sources.add(file);Bitmap bitmap=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);bitmap.eraseColor(color);
+        try(FileOutputStream output=new FileOutputStream(file)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));}finally{bitmap.recycle();}return file;
+    }
+    private File qaDirectory(){File directory=new File(context.getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());return directory;}
+    private void writeReceipt(String name,JSONObject report)throws Exception{
+        report.put("schema_version",1).put("result","PASS").put("environment","Android emulator").put("physical_device_tested",false)
+            .put("package",context.getPackageName()).put("version_code",ReleaseNotes.versionCode(context));
+        try(FileOutputStream output=new FileOutputStream(new File(qaDirectory(),name))){output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));}
+    }
+    private static JSONObject json(Object...entries){try{JSONObject result=new JSONObject();for(int i=0;i<entries.length;i+=2)result.put((String)entries[i],entries[i+1]);return result;}catch(Exception error){throw new AssertionError(error);}}
+    private static String sha256(File file)throws Exception{
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");try(FileInputStream input=new FileInputStream(file)){byte[] buffer=new byte[65536];int count;while((count=input.read(buffer))!=-1)digest.update(buffer,0,count);}
+        StringBuilder result=new StringBuilder();for(byte value:digest.digest())result.append(String.format(java.util.Locale.ROOT,"%02x",value&255));return result.toString();
+    }
+    /** Hold the real copier queue so the actual in-progress state can be inspected deterministically. */
+    private static final class CopyBarrier implements AutoCloseable {
+        private final CountDownLatch release=new CountDownLatch(1);
+        private final Future<?> future;
+        CopyBarrier()throws Exception{
+            Field field=MediaPoolImport.class.getDeclaredField("COPIER");field.setAccessible(true);ExecutorService copier=(ExecutorService)field.get(null);CountDownLatch entered=new CountDownLatch(1);
+            future=copier.submit(()->{entered.countDown();try{if(!release.await(30,TimeUnit.SECONDS))throw new AssertionError("Import barrier timed out");}catch(InterruptedException error){Thread.currentThread().interrupt();throw new AssertionError(error);}});
+            assertTrue("Real importer queue barrier is active",entered.await(10,TimeUnit.SECONDS));
+        }
+        void release(){release.countDown();}
+        @Override public void close()throws Exception{release();future.get(10,TimeUnit.SECONDS);}
+    }
+}

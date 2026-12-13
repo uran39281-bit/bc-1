@@ -381,7 +381,7 @@ public final class EditorActivity extends Activity {
         workspace.begin(wide);
         mobile=null;phonePreview=null;phoneTransport=null;phoneTimelineTools=null;phoneTimelineArea=null;phoneDrawer=null;navTabs.clear();mediaFilterButtons.clear();mediaBrowser=null;mediaGrid=null;mediaCount=null;previewScrubber=null;transportControls=null;scrubbing=false;LinearLayout root=new WorkspaceLayout(this,LinearLayout.VERTICAL);root.setBackground(BlackIceTheme.backdrop());
         wideLayout=wide;reducedMotion=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("reduced-motion",false);favoriteMedia.clear();favoriteMedia.addAll(getSharedPreferences(PREFS,MODE_PRIVATE).getStringSet("favorite-media",java.util.Collections.emptySet()));header=row();header.setPadding(dp(10),0,dp(8),0);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(BlackIceTheme.backdrop());headerKey="";
-        root.addView(header,new LinearLayout.LayoutParams(-1,dp(wide?56:Math.max(64,Math.min(88,64*c.fontScale)))));renderHeader();
+        root.addView(header,new LinearLayout.LayoutParams(-1,wide?ViewGroup.LayoutParams.WRAP_CONTENT:dp(Math.max(64,Math.min(88,64*c.fontScale)))));renderHeader();
         if(fullscreenPreview){root.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));root.addView(transport(true));root.addView(button("Exit fullscreen",v->{fullscreenPreview=false;buildWorkspace();}));inspector=column();}
         else if(wide) {
             LinearLayout body=new WorkspaceLayout(this,LinearLayout.HORIZONTAL);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -880,7 +880,9 @@ public final class EditorActivity extends Activity {
         ActionTrace.context(this);
         if(monitorInfo!=null)monitorInfo.setText(project.name+"  ·  "+project.canvasLabel()+"  ·  "+project.frameRate+" fps");if(header==null)return;if(mobile!=null){mobile.header();return;}EditProject.Clip c=clip();EditProject.Overlay o=overlay();int count=multiCount();
         String key=count>1?"multi"+count:c!=null?"clip"+selected+c.name:o!=null?"overlay"+selectedOverlay+o.label():"none"+project.name+wideLayout;
-        key+=":"+(projectSession==null?"Loading":projectSession.status())+":"+dirty+":"+tab+":"+addDrawer.category;if(key.equals(headerKey))return;headerKey=key;header.removeAllViews();Configuration cfg=getResources().getConfiguration();
+        key+=":"+(projectSession==null?"Loading":projectSession.status())+":"+dirty+":"+tab+":"+addDrawer.category;if(key.equals(headerKey))return;headerKey=key;
+        View focusedHeader=wideLayout?header.findFocus():null;Object focusedHeaderTag=focusedHeader==null?null:focusedHeader.getTag();
+        header.removeAllViews();Configuration cfg=getResources().getConfiguration();
         if(!wideLayout&&(count>1||c!=null||o!=null)){
             header.addView(compactButton("✕","Deselect",v->deselect()),new LinearLayout.LayoutParams(dp(48),dp(48)));
             TextView name=label(count>1?count+" layers selected":(c!=null?c.name:o.label()),14,TEXT,true);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(8),0,dp(4),0);
@@ -891,19 +893,20 @@ public final class EditorActivity extends Activity {
             header.addView(headerIcon("More","More actions",v->moreMenu()));
             exportButton=null;projectLabel=null;return;
         }
+        if(wideLayout){
+            DesktopHeader desktopHeader=new DesktopHeader(this);header.addView(desktopHeader,new LinearLayout.LayoutParams(-1,-2));
+            if(focusedHeaderTag instanceof String){View replacement=desktopHeader.findViewWithTag(focusedHeaderTag);if(replacement!=null)replacement.requestFocus();}
+            return;
+        }
         header.addView(headerIcon("Back","Back to Projects",v->saveAndProjects()));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
         LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("BLACK ICE",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);
         projectLabel=label(project.name+(dirty?" •":"")+"  ▾",10,MUTED,false);projectLabel.setMaxLines(1);projectLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.addView(projectLabel);brand.setOnClickListener(v->projectsMenu());brand.setContentDescription("Project menu");brand.setFocusable(true);brand.setMinimumHeight(dp(52));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        if(wideLayout){
-            header.addView(workClockView());
-            TextView save=labelledIcon("Save","Save","Save project",v->{saveNow();tell("Saving project…");});header.addView(save);header.addView(saveStatusView());
-        }
         header.addView(labelledIcon("Settings","Settings","Settings",v->showSettingsWindow()));
         exportButton=button("Export",v->exportMenu());exportButton.setTextSize(14);exportButton.setTextColor(BlackIceTheme.ON_ACCENT);exportButton.setBackground(BlackIceTheme.primary(getResources().getDisplayMetrics().density));LinearLayout.LayoutParams exportLp=new LinearLayout.LayoutParams(-2,dp(48));exportLp.leftMargin=dp(8);exportButton.setPadding(dp(22),0,dp(22),0);header.addView(exportButton,exportLp);
     }
-    TextView workClockView(){TextView work=button(workClock.label==null?"◷ 00:00:00":workClock.label.getText().toString(),null);work.setOnClickListener(null);work.setClickable(false);work.setLongClickable(false);work.setTextSize(11);work.setBackgroundColor(android.graphics.Color.TRANSPARENT);work.setTypeface(android.graphics.Typeface.MONOSPACE);work.setSingleLine(true);work.setPadding(dp(6),0,dp(6),0);work.setContentDescription("Project work clock "+work.getText()+". Read only.");work.setLayoutParams(new LinearLayout.LayoutParams(dp(100),dp(48)));workClock.label=work;return work;}
+    TextView workClockView(){TextView work=button(workClock.label==null?"◷ 00:00:00":workClock.label.getText().toString(),null);work.setOnClickListener(null);work.setClickable(false);work.setLongClickable(false);work.setFocusable(false);work.setTextSize(12);work.setBackgroundColor(android.graphics.Color.TRANSPARENT);work.setTypeface(android.graphics.Typeface.MONOSPACE);work.setSingleLine(true);work.setPadding(dp(6),0,dp(6),0);work.setContentDescription("Project work clock "+work.getText()+". Read only.");work.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));workClock.label=work;return work;}
     /** Top-bar section tabs exist only in roomy wide windows. */
     boolean topTabs(){return wideLayout&&getResources().getConfiguration().screenWidthDp>=1100;}
     TextView labelledIcon(String icon,String title,String description,View.OnClickListener l){TextView b=button(title,l);b.setContentDescription(description);b.setTextSize(13);b.setTypeface(Typeface.DEFAULT);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setCompoundDrawablePadding(dp(8));b.setPadding(dp(12),0,dp(14),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(BlackIceTheme.CONTROL));lp.leftMargin=dp(BlackIceTheme.SPACE);b.setLayoutParams(lp);return b;}
@@ -1703,7 +1706,7 @@ public final class EditorActivity extends Activity {
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     TextView label(String text,float size,int color,boolean bold){TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
     TextView note(String text){TextView v=label(text,12,MUTED,false);v.setPadding(0,dp(7),0,dp(10));return v;}
-    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);UiGuardian.standardAction(b);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);BlackIceTheme.styleControl(b,title.startsWith("● "));b.setTooltipText(title);b.setOnClickListener(listener);b.setOnHoverListener((v,e)->{v.setAlpha(e.getAction()==MotionEvent.ACTION_HOVER_EXIT?1f:.82f);return false;});return b;}
+    TextView button(String title,View.OnClickListener listener){TextView b=label(title,12,TEXT,true);UiGuardian.standardAction(b);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setMinWidth(dp(48));b.setMinHeight(dp(BlackIceTheme.CONTROL));b.setMaxLines(2);b.setFocusable(true);b.setContentDescription(title);BlackIceTheme.styleControl(b,title.startsWith("● "));b.setTooltipText(title);b.setOnClickListener(listener);return b;}
     TextView iconButton(String name,View.OnClickListener action){TextView view=button(name,action);view.setTextSize(10);view.setTypeface(Typeface.DEFAULT);view.setPadding(dp(6),dp(3),dp(6),dp(3));V1Icon icon=new V1Icon(name,BlackIceTheme.ICE);icon.setBounds(0,0,dp(22),dp(22));view.setCompoundDrawables(null,icon,null,null);view.setCompoundDrawablePadding(dp(3));return view;}
     android.graphics.drawable.Drawable navBackground(boolean selected){return BlackIceTheme.controlSurface(getResources().getDisplayMetrics().density,getResources().getConfiguration().fontScale,selected);}
     GradientDrawable buttonBackground(boolean selected){return BlackIceTheme.surface(getResources().getDisplayMetrics().density,selected); }

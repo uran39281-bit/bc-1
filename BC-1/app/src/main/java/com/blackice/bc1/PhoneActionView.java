@@ -6,14 +6,14 @@ import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
 
-/** Short painted frame inside a nonoverlapping 44/48dp focusable native touch target. */
+/** Short painted frame inside a nonoverlapping 48dp-or-larger native touch target. */
 final class PhoneActionView extends FrameLayout {
     final TextView text;
-    static int touchHeight(EditorActivity a){return a.dp(Math.max(44,44*a.getResources().getConfiguration().fontScale));}
+    static int touchHeight(EditorActivity a){return a.dp(Math.max(48,44*a.getResources().getConfiguration().fontScale));}
     PhoneActionView(EditorActivity a,String name,String icon,boolean above,int paintedHeight,Runnable action){
-        super(a);setFocusable(true);setClickable(true);setContentDescription(name);setTooltipText(name);
+        super(a);setFocusable(true);setClickable(true);setMinimumWidth(a.dp(48));setMinimumHeight(touchHeight(a));setContentDescription(name);setTooltipText(name);
         // This child is already inset inside the touch target; use the full shared surface.
-        text=new TextView(a);text.setText(name);text.setTextSize(above?10:11);text.setTypeface(Typeface.DEFAULT,Typeface.BOLD);text.setGravity(Gravity.CENTER);text.setMaxLines(2);text.setEllipsize(android.text.TextUtils.TruncateAt.END);text.setPadding(a.dp(5),0,a.dp(5),0);text.setBackground(a.buttonBackground(false));
+        text=new TextView(a);text.setTag("phone-action-artwork");text.setText(name);text.setTextSize(above?10:11);text.setTypeface(Typeface.DEFAULT,Typeface.BOLD);text.setGravity(Gravity.CENTER);text.setMaxLines(2);text.setEllipsize(android.text.TextUtils.TruncateAt.END);text.setPadding(a.dp(5),a.dp(2),a.dp(5),a.dp(2));text.setBackground(a.buttonBackground(false));
         if(icon!=null){android.graphics.drawable.Drawable art=a.icon(icon,BlackIceTheme.ICE);art.setBounds(0,0,a.dp(above?16:20),a.dp(above?16:20));if(above)text.setCompoundDrawables(null,art,null,null);else text.setCompoundDrawables(art,null,null,null);text.setCompoundDrawablePadding(a.dp(above?1:5));}
         BlackIceTheme.styleTab(text,false);
         text.setDuplicateParentStateEnabled(true);text.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);addView(text,new FrameLayout.LayoutParams(-1,Math.min(touchHeight(a)-a.dp(4),a.dp(paintedHeight*a.getResources().getConfiguration().fontScale)),Gravity.CENTER));

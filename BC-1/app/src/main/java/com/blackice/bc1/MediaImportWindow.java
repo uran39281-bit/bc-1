@@ -130,10 +130,10 @@ final class MediaImportWindow {
         HorizontalScrollView folders=new HorizontalScrollView(a);folders.setHorizontalScrollBarEnabled(false);
         albums=a.row();folders.addView(albums);browser.addView(folders,spaced(-1,-2,8));
         grid=a.column();grid.setContentDescription("Device media results");browser.addView(grid,new LinearLayout.LayoutParams(-1,-2));
-        status=a.note("");status.setContentDescription("Media import status");body.addView(status,spaced(-1,-2,4));
+        status=a.note("");status.setTag("import-media-status");status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);body.addView(status,spaced(-1,-2,4));
 
         footer=a.row();footer.setTag("import-media-footer");footer.setGravity(Gravity.CENTER_VERTICAL);footer.setPadding(0,a.dp(8),0,0);
-        selectedCount=a.label("",13,EditorActivity.TEXT,true);selectedCount.setContentDescription("Selected media count");
+        selectedCount=a.label("",13,EditorActivity.TEXT,true);selectedCount.setTag("import-selected-count");
         selectedCount.setPadding(0,0,a.dp(6),0);footer.addView(selectedCount,new LinearLayout.LayoutParams(0,-2,1));
         clear=a.button("Clear",v->{if(!busy()){clearSelection();refreshSelectionViews();}});
         clear.setTextSize(13);clear.setMinWidth(a.dp(56));clear.setMinHeight(a.dp(48));clear.setContentDescription("Clear selected media");
@@ -409,6 +409,8 @@ final class MediaImportWindow {
     void updateStatus(){
         if(!showing()||status==null)return;boolean blocked=busy();String count=selection.size()+" selected";
         if(!count.contentEquals(selectedCount.getText()))selectedCount.setText(count);
+        String countDescription="Selected media count: "+count;
+        if(!countDescription.contentEquals(selectedCount.getContentDescription()==null?"":selectedCount.getContentDescription()))selectedCount.setContentDescription(countDescription);
         done.setEnabled(selection.size()>0&&!blocked);done.setAlpha(done.isEnabled()?1f:.5f);clear.setEnabled(selection.size()>0&&!blocked);
         browseFiles.setEnabled(!blocked);deviceFiles.setEnabled(!blocked);
         if(shownBusy==null||shownBusy!=blocked){
@@ -418,5 +420,7 @@ final class MediaImportWindow {
         String text=submitting||a.importing?"Importing selected media…":selectionMessage!=null?selectionMessage:loadError!=null?loadError:
             selection.size()==0?"No files selected.":selection.size()+(selection.size()==1?" file ready":" files ready")+" to add to Project Media.";
         if(!text.contentEquals(status.getText()))status.setText(text);
+        String statusDescription="Media import status: "+text;
+        if(!statusDescription.contentEquals(status.getContentDescription()==null?"":status.getContentDescription()))status.setContentDescription(statusDescription);
     }
 }

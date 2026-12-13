@@ -422,14 +422,14 @@ public final class TemplateConsistencyTest {
             assertEquals(screen+": thin border for "+label,Math.max(1,Math.round(density)),surface.strokeWidthPx(),.5f);
             assertTrue(screen+": subtle static template wave is present",surface.wavesEnabled());
             int fill=surface.fillColorForState(view.getDrawableState()),border=surface.borderColorForState(view.getDrawableState());
-            assertTrue(screen+": navy or restrained selected fill for "+label,fill==BlackIceTheme.CONTROL_FILL||fill==BlackIceTheme.CONTROL_SELECTED_FILL);
-            if(!semantic)assertTrue(screen+": template border color for "+label,border==BlackIceTheme.CONTROL_BORDER||border==BlackIceTheme.CONTROL_SELECTED_BORDER||border==BlackIceTheme.CONTROL_DISABLED_BORDER||border==BlackIceTheme.ICE);
+            assertTrue(screen+": shared resting, selected or interaction fill for "+label,fill==BlackIceTheme.CONTROL_FILL||fill==BlackIceTheme.CONTROL_SELECTED_FILL||fill==BlackIceTheme.CONTROL_HOVER_FILL||fill==BlackIceTheme.CONTROL_PRESSED_FILL);
+            if(!semantic)assertTrue(screen+": template border color for "+label,border==BlackIceTheme.CONTROL_BORDER||border==BlackIceTheme.CONTROL_SELECTED_BORDER||border==BlackIceTheme.CONTROL_DISABLED_BORDER||border==BlackIceTheme.ICE||border==BlackIceTheme.TEXT);
             RectF painted=surface.paintedBounds();painted.offset(bounds.left,bounds.top);
             JSONObject item=new JSONObject().put("label",label).put("class",view.getClass().getSimpleName()).put("bounds",array(bounds)).put("visible_bounds",array(visible))
                 .put("painted_bounds",new JSONArray().put(painted.left).put(painted.top).put(painted.right).put(painted.bottom))
                 .put("radius_px",surface.radiusPx()).put("stroke_px",surface.strokeWidthPx()).put("fill_argb",fill).put("border_argb",border)
                 .put("inset_control",surface.isInsetControl()).put("vertical_inset_px",surface.verticalInsetPx())
-                .put("enabled",view.isEnabled()).put("selected",view.isSelected()).put("fully_visible",whole)
+                .put("enabled",view.isEnabled()).put("selected",view.isSelected()).put("hovered",view.isHovered()).put("focused",view.isFocused()).put("pressed",view.isPressed()).put("fully_visible",whole)
                 .put("clickable",view.isClickable()).put("semantic_exception",semantic);
             if(view instanceof TextView&&!(view instanceof EditText)){
                 TextView text=(TextView)view;
