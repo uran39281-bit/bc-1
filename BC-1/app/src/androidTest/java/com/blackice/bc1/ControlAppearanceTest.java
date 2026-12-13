@@ -204,7 +204,8 @@ public final class ControlAppearanceTest {
             .put("text_complete",true).put("unchanged_geometry",true).put("same_background",true).put("alpha",input.getAlpha())
             .put("enabled",input.isEnabled()).put("focused",input.isFocused()).put("hovered",input.isHovered()).put("pressed",input.isPressed()).put("selected",input.isSelected());
         int fillX=Math.round(painted.centerX()),fillY=Math.round(painted.top+3*density),stroke=Math.round(surface.strokeWidthPx()/2f);
-        int[][] borderPoints={{fillX,Math.round(painted.top)+stroke},{Math.round(painted.left)+stroke,Math.round(painted.centerY())},{Math.round(painted.right)-stroke-1,Math.round(painted.centerY())}};
+        // Use three visible edges: the native Settings scrollbar overlays the right edge.
+        int[][] borderPoints={{fillX,Math.round(painted.top)+stroke},{Math.round(painted.left)+stroke,Math.round(painted.centerY())},{fillX,Math.round(painted.bottom)-stroke-1}};
         return new PixelAudit(record,expected,fillX,fillY,borderPoints,textBounds(text),leftIconBounds(text),foreground,icon,density);
     }
 
@@ -214,14 +215,20 @@ public final class ControlAppearanceTest {
             this.record=record;this.expected=expected;this.x=x;this.y=y;this.borders=borders;this.text=text;this.icon=icon;this.textColor=textColor;this.iconColor=iconColor;this.density=density;
         }
         void verify(Bitmap image)throws Exception{
-            int fill=image.getPixel(x,y);record.put("fill_sample",sample(x,y,expected.fill,fill));assertTrue("Rendered fill follows the actual "+expected.state+" state",near(fill,expected.fill,8));
+            int fill=image.getPixel(x,y);record.put("fill_sample",sample(x,y,expected.fill,fill));
             JSONArray strokes=new JSONArray();record.put("border_samples",strokes);
-            for(int[] point:borders){int color=image.getPixel(point[0],point[1]);strokes.put(sample(point[0],point[1],expected.border,color));assertTrue("Rendered outline follows the actual "+expected.state+" state",near(color,expected.border,8));}
+            // Retain every fixed geometry sample even if the first outline check fails.
+            // The log also carries the evidence when a cancelled CI job cannot pull QA files.
+            for(int[] point:borders)strokes.put(sample(point[0],point[1],expected.border,image.getPixel(point[0],point[1])));
+            assertTrue(pixelMessage("fill",x,y,expected.fill,fill),near(fill,expected.fill,8));
+            for(int[] point:borders){int color=image.getPixel(point[0],point[1]);assertTrue(pixelMessage("outline",point[0],point[1],expected.border,color),near(color,expected.border,8));}
             double borderContrast=contrast(image.getPixel(borders[0][0],borders[0][1]),fill);record.put("border_contrast",borderContrast);
             if(expected.control.input.isEnabled())assertTrue("Enabled outline remains distinguishable from its fill",borderContrast>=3);
             record.put("text_pixels",ink(image,text,textColor,fill,Math.max(12,Math.round(expected.control.label.length()*density)),expected.control.input.isEnabled()?4.5:4.0));
             if(icon!=null)record.put("icon_pixels",ink(image,icon,iconColor,fill,Math.max(8,Math.round(8*density)),3));
         }
+        private String pixelMessage(String part,int x,int y,int wanted,int actual){return "Rendered "+part+" follows the actual "+expected.state+" state for "+record.optString("label")
+            +" at "+x+","+y+": expected "+Integer.toHexString(wanted)+" got "+Integer.toHexString(actual)+"; painted="+record.optJSONArray("painted_bounds")+"; borders="+record.optJSONArray("border_samples");}
     }
 
     private static JSONObject ink(Bitmap image,Rect area,int expected,int fill,int minimum,double threshold)throws Exception{

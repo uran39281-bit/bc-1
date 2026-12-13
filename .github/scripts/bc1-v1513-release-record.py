@@ -597,7 +597,7 @@ def control_appearance(directory):
             center_y = math.floor((painted[1] + painted[3]) / 2 + .5)
             expected_points = [[center_x, math.floor(painted[1] + .5) + 1],
                                [math.floor(painted[0] + .5) + 1, center_y],
-                               [math.floor(painted[2] + .5) - 2, center_y]]
+                               [center_x, math.floor(painted[3] + .5) - 2]]
             assert fill_sample["point"] == [center_x, math.floor(painted[1] + 6 + .5)]
             assert fill_sample["expected_argb"] & 0xffffffff == fill and rgb_close(fill_sample["actual_argb"], fill)
             samples = control["border_samples"]

@@ -189,21 +189,49 @@ public final class DesktopHeaderTest {
                 .put("row_count",header.rowCount()).put("header_bounds",array(outer)).put("controls",controls)
                 .put("document_unchanged",true).put("history_unchanged",true).put("geometry_passed",true);
         }catch(Exception error){throw new AssertionError(error);}});
-        Bitmap image=h.inst.getUiAutomation().takeScreenshot();assertNotNull("Native header screenshot is available",image);
+        // A committed app frame can still precede SurfaceFlinger's resized-window
+        // presentation. Wait for the exact measured landmarks in the real screen
+        // capture, retaining the same bounds, color and glyph thresholds.
+        Bitmap image=null;boolean presented=false;int attempts=0;long presentationStart=SystemClock.elapsedRealtime();
+        String lastFailure="No screenshot";
+        do{
+            Bitmap next=h.inst.getUiAutomation().takeScreenshot();attempts++;
+            if(next!=null){
+                if(image!=null)image.recycle();image=next;
+                boolean geometryCurrent=geometryCurrent(scene,record),pixels=image.getWidth()==width&&image.getHeight()==height;
+                lastFailure=geometryCurrent?pixels?"":"Screenshot dimensions do not match the configured window":"Native header geometry changed";
+                for(Ink ink:inks){int count=0;boolean contained=new Rect(0,0,image.getWidth(),image.getHeight()).contains(ink.bounds);
+                    if(contained)for(int y=ink.bounds.top;y<ink.bounds.bottom;y++)for(int x=ink.bounds.left;x<ink.bounds.right;x++)if(near(image.getPixel(x,y),ink.color,12))count++;
+                    ink.record.put("matching_ink_pixels",count).put("minimum_ink_pixels",8);
+                    if(!contained||count<8){pixels=false;lastFailure=ink.name+" rendered ink="+count+", required=8";}
+                }
+                presented=geometryCurrent&&pixels;
+            }
+            if(presented)break;Thread.sleep(50);
+        }while(SystemClock.elapsedRealtime()-presentationStart<15000);
+        record.put("presentation_attempts",attempts).put("presentation_elapsed_ms",SystemClock.elapsedRealtime()-presentationStart)
+            .put("presentation_last_failure",lastFailure);
+        assertNotNull("Native header screenshot is available",image);
         File file=new File(qaDirectory(),"v1513-header-"+name+".png");
         try{
             try(FileOutputStream output=new FileOutputStream(file)){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}
             record.put("filename",file.getName()).put("sha256",sha256(file)).put("image_width",image.getWidth()).put("image_height",image.getHeight());
             observations.put(record);writeReceipt();
+            assertTrue("The saved native frame must match the measured header: "+lastFailure,presented);
             assertEquals("Saved frame has the configured native width",width,image.getWidth());assertEquals(height,image.getHeight());
-            for(Ink ink:inks){int count=0;assertTrue(new Rect(0,0,image.getWidth(),image.getHeight()).contains(ink.bounds));
-                for(int y=ink.bounds.top;y<ink.bounds.bottom;y++)for(int x=ink.bounds.left;x<ink.bounds.right;x++)if(near(image.getPixel(x,y),ink.color,12))count++;
-                ink.record.put("matching_ink_pixels",count).put("minimum_ink_pixels",8);
-                assertTrue("The saved native frame contains the measured "+ink.name+" label",count>=8);
-            }
-            scene.onActivity(a->{before.unchanged(a);assertEquals("Capture retains the measured header bounds",record.optJSONArray("header_bounds").toString(),array(rect(header(a))).toString());});
+            scene.onActivity(a->{before.unchanged(a);assertEquals("Capture retains the measured header bounds",record.optJSONArray("header_bounds").toString(),array(rect(header(a))).toString());
+                if("keyboard-focus".equals(name))assertTrue("The captured Settings action keeps native keyboard focus",header(a).settings.isFocused());});
             record.put("same_bitmap_verified",true);
         }finally{try{writeReceipt();}finally{image.recycle();}}
+    }
+
+    private static boolean geometryCurrent(ActivityScenario<EditorActivity> scene,JSONObject record){
+        boolean[] same={false};
+        scene.onActivity(a->{DesktopHeader h=header(a);same[0]=array(rect(h)).toString().equals(record.optJSONArray("header_bounds").toString());
+            View[] views={h.back,h.logo,h.brand,h.clock,h.save,h.status,h.settings,h.export,h.wordmark,h.title};
+            JSONArray controls=record.optJSONArray("controls");
+            for(int i=0;i<views.length;i++)same[0]&=views[i].isShown()&&array(rect(views[i])).toString().equals(controls.optJSONObject(i).optJSONArray("bounds").toString());
+        });return same[0];
     }
 
     private static JSONObject control(View view,String name,boolean ellipsisAllowed,ArrayList<Ink> inks)throws Exception{

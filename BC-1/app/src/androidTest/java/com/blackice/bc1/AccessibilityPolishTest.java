@@ -50,6 +50,7 @@ public final class AccessibilityPolishTest {
     private Context context;
     private ProjectFixtureScope fixtures;
     private String oldSize,oldDensity,oldFont;
+    private Boolean oldTouchMode;
 
     @Before public void preserveState()throws Exception{
         context=h.inst.getTargetContext();
@@ -69,8 +70,11 @@ public final class AccessibilityPolishTest {
                 finally{if(oldFont!=null)h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
             }
         }finally{
-            try{if(fixtures!=null)fixtures.close();}
-            finally{for(File source:sources)source.delete();}
+            try{if(oldTouchMode!=null)h.inst.setInTouchMode(oldTouchMode);}
+            finally{
+                try{if(fixtures!=null)fixtures.close();}
+                finally{for(File source:sources)source.delete();}
+            }
         }
     }
 
@@ -81,6 +85,7 @@ public final class AccessibilityPolishTest {
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
                 h.waitLoaded(scene);String[] document={null};int[] history=new int[2],counts=new int[2];float[] minimum={Float.MAX_VALUE};
                 scene.onActivity(a->{
+                    if(oldTouchMode==null)oldTouchMode=a.getWindow().getDecorView().isInTouchMode();
                     assertTrue(a.portraitPhone());assertEquals(project.id,a.project.id);a.selectClip(0,false);a.panels.reset();a.renderInspector();
                     document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();
                 });
@@ -130,7 +135,8 @@ public final class AccessibilityPolishTest {
         JSONArray states=new JSONArray(),captures=new JSONArray();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
             h.waitLoaded(scene);String[] document={null};int[] history=new int[2];
-            scene.onActivity(a->{document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();a.openMediaBrowser();});
+            scene.onActivity(a->{if(oldTouchMode==null)oldTouchMode=a.getWindow().getDecorView().isInTouchMode();
+                document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();a.openMediaBrowser();});
             awaitLayout(scene,a->a.mediaImportWindow.content);
             scene.onActivity(a->{
                 assertStatus(a,"empty",0,"No files selected.",false,states);
