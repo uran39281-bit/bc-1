@@ -1045,6 +1045,20 @@ public final class EditorActivity extends Activity {
         String payload=PresetStore.element(project,clips,overlays);numberDialog("Element name","My element",name->{presets.save(name,PresetStore.ELEMENT,payload);tell("Saved element • find it in + Add → Saved");});
     }
     void insertElement(PresetStore.Preset preset,long at){edit("Element added",()->{int added=PresetStore.insertElement(project,preset.payload,at);selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tell("Added "+added+" layer(s)");});}
+    /** Text creation is available directly from Project Media without a Favorites filter. */
+    void openTextSettings(){
+        if(!editable())return;
+        LinearLayout form=form();
+        EditText content=field(form,"Text","Text");
+        content.setSingleLine(false);
+        content.setMinLines(2);
+        content.setMaxLines(6);
+        dialog("Text Settings",form,()->{
+            String value=content.getText().toString();
+            if(value.trim().isEmpty())throw new IllegalArgumentException("Enter text before creating a text layer.");
+            addOverlay(0,value,1f);
+        },null);
+    }
     void addOverlay(int shape,String text,float scale){
         if(shape>0){addShapeAt(shape,QuickInsertion.start(project.playheadMs,3000),project.overlays.size());return;}
         if(!editable())return;if(project.regularOverlayCount()>=20){tell("Up to 20 text, shape and image layers.");return;}
@@ -1498,6 +1512,8 @@ public final class EditorActivity extends Activity {
 
     void toggleLock(){uiLocked=!uiLocked;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("ui-locked",uiLocked).apply();renderInspector();tell(uiLocked?"UI locked • playback and seeking remain available":"UI unlocked");}
     void renderMediaBrowser(){
+        // The Favorites filter was removed from Project Media; never restore a hidden filter.
+        favoritesOnly=false;
         if(portraitPhone()){mobile.portrait.refreshLibrary();return;}
         if(mediaBrowser==null)return;
         if(effectCatalog.showing&&wideLayout){effectCatalog.render(mediaBrowser);return;}
@@ -1518,7 +1534,7 @@ public final class EditorActivity extends Activity {
             filter.setContentDescription("Filter media: "+names[kind.ordinal()]);
             mediaFilterButtons.add(filter);filters.addView(filter);
         }
-        TextView favorites=button("Favorites",v->{favoritesOnly=!favoritesOnly;renderMediaGrid();});favorites.setTextSize(11);favorites.setSingleLine(true);favorites.setHorizontallyScrolling(false);favorites.setEllipsize(null);favorites.setPadding(dp(3),0,dp(3),0);favorites.setTag("favorites");favorites.setCompoundDrawables(icon("Star",TEXT),null,null,null);filters.addView(favorites);
+        TextView textButton=button("Text",v->openTextSettings());textButton.setTextSize(11);textButton.setSingleLine(true);textButton.setPadding(dp(4),0,dp(4),0);textButton.setTag("media-add-text");textButton.setContentDescription("Create a new text layer");textButton.setCompoundDrawables(icon("Type",TEXT),null,null,null);filters.addView(textButton);
         mediaBrowser.addView(filters);
         }
         LinearLayout searchRow=row();searchRow.setGravity(Gravity.CENTER_VERTICAL);
