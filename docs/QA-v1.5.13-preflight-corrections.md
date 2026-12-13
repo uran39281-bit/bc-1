@@ -81,3 +81,41 @@ native and media gates, and independent reviews of both screenshot sets are
 still required. The previous retained-signed attempt's successful in-place
 upgrade check is useful evidence of project preservation, but does not qualify
 the failed source attempt for release.
+
+## Third attempt: pointer inside the scrollbar target
+
+The third source and retained-signed attempts each completed 54 preflight tests
+with one failure. The earlier six failures were resolved: the header's six
+captures and both native keyboard flags passed, the idle and focused control
+pixels passed, and the catalog, phone, template and DocumentsUI tests passed.
+The new remaining failure was the actual hover-state assertion in
+`ControlAppearanceTest`. Neither attempt reached the full suite or export gates.
+
+| Evidence | Source | Retained-signed |
+| --- | --- | --- |
+| Workflow run | [49060398728](https://github.com/uran39281-bit/bc-1/actions/runs/49060398728) | [49060758146](https://github.com/uran39281-bit/bc-1/actions/runs/49060758146) |
+| Head | `ce3b0f7bf6d17492e877a06175e9feb401a11c18` | `2ad8a9c78949c3b62860a5a858d99c7d3bfefb78` |
+| Native artifact | `16654416607` | `16653939795` |
+| Artifact ZIP SHA-256 | `f50ae9e9ee072e9b11f647bf12c12ed6c66fd82f217102ec315d50c529d06e45` | `46462485a8261885561142b3abcee87b9414eb9f7ce1ab4fe8e00fd21e694578` |
+
+The actual Project Settings target bounds were `[48, 233, 776, 329]` at density
+2. The old pointer helper chose `(744, 281)`, 16 dp inside the right edge. That
+position falls within the scrollbar's expanded input target. Android's
+[ViewGroup hover dispatch](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android15-release/core/java/android/view/ViewGroup.java)
+intercepts mouse hover on scrollbar bounds, and
+[View's scrollbar bounds calculation](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android15-release/core/java/android/view/View.java)
+uses an expanded touch region. The
+[Android 15 default minimum](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android15-release/core/res/res/values/config.xml)
+is 48 dp: 96 pixels at this density, giving the right-edge region `[680, 776)`.
+The observed native routing therefore explains why the button never acquired
+hover while its preceding idle/focus pixels and enabled state were valid.
+
+The test now injects the same real mouse events at the actual control center,
+`(412, 281)`, outside the scrollbar region. Its mouse-down point uses the same
+helper. No synthetic `setHovered`, different event type, retry, additional delay,
+or weaker assertion is introduced. State failures now report all enabled,
+focused, hovered, pressed and selected flags. Production code, native event
+labels, receipt schema, target geometry, three outline samples, color tolerances,
+contrast thresholds, and text/icon checks remain unchanged. A fresh source and
+signed qualification is required to exercise the corrected hover/press path and
+then complete all remaining gates.

@@ -185,13 +185,15 @@ public final class ControlAppearanceTest {
         assertEquals("Interaction never fades the whole control",1f,input.getAlpha(),.001f);assertEquals(1f,text.getAlpha(),.001f);
         assertTrue("The shared target width is at least 48dp",input.getWidth()>=48*density);assertTrue("The shared target height is at least 48dp",input.getHeight()>=48*density);
         fullyVisible(input);fullyVisible(text);completeText(text);
+        String stateMessage="Native "+expected.state+" state for "+text.getText()+": enabled="+input.isEnabled()+", focused="+input.isFocused()
+            +", hovered="+input.isHovered()+", pressed="+input.isPressed()+", selected="+input.isSelected();
         switch(expected.state){
-            case "disabled":assertFalse(input.isEnabled());break;
-            case "focused":assertTrue(input.isEnabled());assertTrue(input.isFocused());assertFalse(input.isPressed());break;
-            case "hovered":assertTrue(input.isEnabled());assertTrue(input.isHovered());assertFalse(input.isPressed());break;
-            case "pressed":assertTrue(input.isEnabled());assertTrue(input.isPressed());break;
-            case "selected":assertTrue(input.isEnabled());assertTrue(input.isSelected());break;
-            default:assertTrue(input.isEnabled());assertFalse(input.isFocused());assertFalse(input.isHovered());assertFalse(input.isPressed());assertFalse(input.isSelected());
+            case "disabled":assertFalse(stateMessage+"; must be disabled",input.isEnabled());break;
+            case "focused":assertTrue(stateMessage+"; must be enabled",input.isEnabled());assertTrue(stateMessage+"; must own focus",input.isFocused());assertFalse(stateMessage+"; must not be pressed",input.isPressed());break;
+            case "hovered":assertTrue(stateMessage+"; must be enabled",input.isEnabled());assertTrue(stateMessage+"; must receive native hover",input.isHovered());assertFalse(stateMessage+"; must not be pressed",input.isPressed());break;
+            case "pressed":assertTrue(stateMessage+"; must be enabled",input.isEnabled());assertTrue(stateMessage+"; must receive native press",input.isPressed());break;
+            case "selected":assertTrue(stateMessage+"; must be enabled",input.isEnabled());assertTrue(stateMessage+"; must be selected",input.isSelected());break;
+            default:assertTrue(stateMessage+"; must be enabled",input.isEnabled());assertFalse(stateMessage+"; must release focus",input.isFocused());assertFalse(stateMessage+"; must release hover",input.isHovered());assertFalse(stateMessage+"; must release press",input.isPressed());assertFalse(stateMessage+"; must not be selected",input.isSelected());
         }
         BlackIceTheme.CompactSurface surface=(BlackIceTheme.CompactSurface)text.getBackground();
         assertEquals(BlackIceTheme.CONTROL_STYLE_ID,surface.styleId());assertEquals(8*density,surface.radiusPx(),.01f);
@@ -244,7 +246,8 @@ public final class ControlAppearanceTest {
     private static JSONObject sample(int x,int y,int expected,int actual)throws Exception{return new JSONObject().put("point",new JSONArray().put(x).put(y)).put("expected_argb",expected).put("actual_argb",actual);}
 
     private void hover(Control control)throws Exception{float[] point=pointerPoint(control);mouse(SystemClock.uptimeMillis(),MotionEvent.ACTION_HOVER_MOVE,point[0],point[1],0);h.inst.waitForIdleSync();}
-    private float[] pointerPoint(Control control){float[] point=new float[2];h.inst.runOnMainSync(()->{Rect bounds=rect(control.input);float density=control.input.getResources().getDisplayMetrics().density;point[0]=bounds.right-16*density;point[1]=bounds.exactCenterY();});return point;}
+    // The ScrollView intercepts mouse input within the scrollbar's expanded 48dp hit area.
+    private float[] pointerPoint(Control control){float[] point=new float[2];h.inst.runOnMainSync(()->{Rect bounds=rect(control.input);point[0]=bounds.exactCenterX();point[1]=bounds.exactCenterY();});return point;}
     private void movePointerAway(){mouse(SystemClock.uptimeMillis(),MotionEvent.ACTION_HOVER_MOVE,2,2,0);h.inst.waitForIdleSync();}
     private void mouse(long down,int action,float x,float y,int buttons){
         MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;pointer.toolType=MotionEvent.TOOL_TYPE_MOUSE;
