@@ -1,13 +1,13 @@
 {
-  "source_commit": "5ab67d30fd4472bf92e0f74394986f6fa6d84dfa",
-  "workflow_run": 49057628013,
-  "candidate_artifact_id": 16651999658,
-  "build_artifact_id": 16652950150,
+  "source_commit": "11c94219eca469464c6f5b40d3bec0c71aed5b4e",
+  "workflow_run": 49058548539,
+  "candidate_artifact_id": 16652464366,
+  "build_artifact_id": 16652678198,
   "version": "1.5.13",
   "version_code": 57,
   "certificate_sha256": "3c578586198b9ebadd9496d38e25851ec0e90d918684dc4994e03d1d7f29a29d",
   "package": "com.blackice.bc1.preview",
-  "ci_apk_sha256": "2f47ae01111a53a56272e80f7f397a2173c317fa78e206ebd971649ed6ea40c0",
+  "ci_apk_sha256": "eaab427fff47b22a7613d3546e241d889b5fbb62adda8fb219323bdb3c9d7c9e",
   "signed_apk_sha256": "e3a34a1ead3a7929eacd4507f8ffffd45c1fb26284f0f74309845a4b1fbd943b",
   "segments": [
     {
