@@ -129,6 +129,15 @@ remaining failure was the restored-state screenshot in `ControlAppearanceTest`;
 the full suite and export gates were not reached. Artifact `16655153228` has
 ZIP SHA-256 `c4c4a760db2ef88df598f7400510b95dbfbd72c33bd3489190d9f4553318199d`.
 
+The corresponding retained-signed run
+[49063102130](https://github.com/uran39281-bit/bc-1/actions/runs/49063102130),
+head `ec3af9c9b3debba6190602ad30d66ca05ed96a7f`, reproduced the same one failure
+in 54 preflight tests. Its artifact `16655651438` has ZIP SHA-256
+`8c0b34d9b62c5901c80ea5744454ace9059ecc7fa1d517f917e80db252ef7068`.
+The focused Guardian, UI and phone phases, exact installed APK check and
+retained-key Guardian upgrade passed; the full suite and media gates were not
+reached, so those partial successes do not qualify this attempt for release.
+
 The original `v1513-control-restored.png` visibly contains Android's white
 “Project Settings” tooltip over the second settings action. Its background
 occupies the unchanged fill sample at `(412, 359)`, producing `#E7E8EA` instead
