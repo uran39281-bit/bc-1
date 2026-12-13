@@ -548,7 +548,7 @@ def control_appearance(directory):
         "focused": "Native Tab key moves focus from Project Settings to Preview resolution",
         "hovered": "Injected native mouse hover enters Project Settings",
         "pressed": "Injected native primary mouse button held before cancellation",
-        "restored": "Native pointer cancel/exit and touch mode restore the resting controls",
+        "restored": "Native pointer cancel/exit, Shift tooltip dismissal and touch mode restore the resting controls",
         "selection-first": "Native Home key selects the first row",
         "selection-second": "Native Down key moves selection to the second row",
         "selection-restored": "Native Up key restores selection to the first row",

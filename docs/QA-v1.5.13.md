@@ -84,6 +84,15 @@ Long project names may retain intentional horizontal ellipsis, recorded per
 capture; other header labels must fit and every header text line must retain its
 complete vertical metrics.
 
+The 200% font header profiles establish header behavior, not complete text scaling
+throughout the editor. Existing fixed-size body metadata, multiline Import/Add
+Media actions and the narrow navigation rail can still crop or truncate at that
+extreme scale. Visual review must record those observed limitations explicitly.
+The corrected header uses more body height when it wraps, so content below a
+scroll viewport is distinguished from a glyph cropped inside a fixed-height
+control. The latter remains a documented body limitation, not a claim of fully
+readable app-wide 200% text.
+
 Six geometry reports, the real DocumentsUI report, the control-appearance report
 and two accessibility reports accompany each matrix. Their host checks bind
 native assertions to exact screenshot hashes and dimensions and check the

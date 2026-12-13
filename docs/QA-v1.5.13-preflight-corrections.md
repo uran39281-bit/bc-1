@@ -119,3 +119,42 @@ labels, receipt schema, target geometry, three outline samples, color tolerances
 contrast thresholds, and text/icon checks remain unchanged. A fresh source and
 signed qualification is required to exercise the corrected hover/press path and
 then complete all remaining gates.
+
+## Fourth attempt: native long-press tooltip over the restored controls
+
+Source run [49062675877](https://github.com/uran39281-bit/bc-1/actions/runs/49062675877),
+head `a5cf605aaef5b9216d7e3201401ead83118eaf43`, completed 54 preflight tests
+with one failure. The corrected native hover and press states passed. The
+remaining failure was the restored-state screenshot in `ControlAppearanceTest`;
+the full suite and export gates were not reached. Artifact `16655153228` has
+ZIP SHA-256 `c4c4a760db2ef88df598f7400510b95dbfbd72c33bd3489190d9f4553318199d`.
+
+The original `v1513-control-restored.png` visibly contains Android's white
+“Project Settings” tooltip over the second settings action. Its background
+occupies the unchanged fill sample at `(412, 359)`, producing `#E7E8EA` instead
+of the underlying navy `#0C1825`. The second action's native focus, hover and
+pressed flags were all false; its left and bottom outline samples remained
+exactly `#4D6A82`. All eight other control observations passed their native,
+geometry, pixel, contrast and same-bitmap checks.
+
+The pressed screenshot was acquired before the tooltip appeared. The test kept
+the mouse down while encoding the PNG, hashing and auditing it; that work
+crossed the platform long-press threshold. Logcat records Tooltip creation at
+03:49:00.747 UTC. Pointer cancellation and exit did not dismiss it. Removal at
+03:49:01.454 occurred during ActivityScenario failure teardown, after the
+restored screenshot, not before it.
+
+[Android 15 View](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r5/core/java/android/view/View.java)
+retains a long-click tooltip on hover exit, and pointer cancellation does not
+hide an already displayed tooltip. Its key handler hides an active tooltip on
+the first key-down. [ViewRootImpl's native input stage](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android15-release/core/java/android/view/ViewRootImpl.java)
+delivers that event to the active tooltip host before ordinary view dispatch.
+
+The test cleanup therefore uses an actual Shift key down/up after cancellation
+and pointer exit, then restores touch mode and observes the native tooltip
+window disappearing before capturing the restored controls. Bare Shift has no
+editor action under the test's cleared mappings. The receipt and host validator
+name this additional native input explicitly. This does not suppress tooltips,
+change app code, force hover/pressed flags, alter expected colors, increase
+pixel tolerances, or weaken geometry, contrast, glyph and same-bitmap checks.
+A fresh exact-source and retained-key qualification pair remains required.

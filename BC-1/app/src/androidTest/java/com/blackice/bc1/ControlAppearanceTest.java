@@ -16,6 +16,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowManager;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -47,6 +48,8 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class ControlAppearanceTest {
     private static final JSONArray observations=new JSONArray();
+    // TooltipPopup's above-sub-panel type; its named platform constant is hidden from the SDK.
+    private static final int TOOLTIP_WINDOW_TYPE=WindowManager.LayoutParams.FIRST_SUB_WINDOW+5;
     private final WorkspaceV2Test h=new WorkspaceV2Test();
     private Context context;
     private ProjectFixtureScope fixtures;
@@ -119,8 +122,11 @@ public final class ControlAppearanceTest {
                 awaitPressed(buttons[0]);
                 capture("pressed","Injected native primary mouse button held before cancellation",window[0],expect(buttons[0],"pressed",BlackIceTheme.CONTROL_PRESSED_FILL,BlackIceTheme.TEXT));
             }finally{mouse(down,MotionEvent.ACTION_CANCEL,point[0],point[1],0);movePointerAway();}
+            // A slow held-press capture can open Android's long-click tooltip, which survives CANCEL.
+            h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_SHIFT_LEFT);
             h.inst.setInTouchMode(true);
-            capture("restored","Native pointer cancel/exit and touch mode restore the resting controls",window[0],idle(buttons[0]),idle(buttons[1]));
+            awaitNoTooltipWindows(window[0]);
+            capture("restored","Native pointer cancel/exit, Shift tooltip dismissal and touch mode restore the resting controls",window[0],idle(buttons[0]),idle(buttons[1]));
             scene.onActivity(a->{assertTrue("Cancelled press keeps the existing Settings window",a.settingsDialog.isShowing());assertEquals("Cancelled press never changes the project",1,a.project.overlays.size());a.settingsDialog.dismiss();});
         }
     }
@@ -259,6 +265,27 @@ public final class ControlAppearanceTest {
         boolean[] pressed=new boolean[1];long deadline=SystemClock.elapsedRealtime()+350;
         do{h.inst.runOnMainSync(()->pressed[0]=control.input.isPressed());if(pressed[0])return;Thread.sleep(10);}while(SystemClock.elapsedRealtime()<deadline);
         fail("Native mouse down never reached the control's pressed state");
+    }
+
+    private void awaitNoTooltipWindows(View window)throws Exception{
+        CountDownLatch detached=new CountDownLatch(1);List<String> remaining=new ArrayList<>();Runnable[] inspect=new Runnable[1];
+        inspect[0]=()->{
+            remaining.clear();
+            for(View root:WindowInspector.getGlobalWindowViews()){
+                if(!(root.getLayoutParams() instanceof WindowManager.LayoutParams))continue;
+                WindowManager.LayoutParams params=(WindowManager.LayoutParams)root.getLayoutParams();
+                int flags=WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                // Android TooltipPopup uses this application sub-panel type and both flags.
+                if(params.type==TOOLTIP_WINDOW_TYPE&&(params.flags&flags)==flags&&context.getPackageName().equals(params.packageName))
+                    remaining.add("identity="+Integer.toHexString(System.identityHashCode(root))+", title="+params.getTitle()+", type="+params.type
+                        +", flags="+Integer.toHexString(params.flags)+", package="+params.packageName+", attached="+root.isAttachedToWindow()+", shown="+root.isShown());
+            }
+            if(remaining.isEmpty())detached.countDown();else window.postOnAnimation(inspect[0]);
+        };
+        h.inst.runOnMainSync(inspect[0]);boolean removed=false;
+        try{removed=detached.await(5,TimeUnit.SECONDS);}
+        finally{h.inst.runOnMainSync(()->window.removeCallbacks(inspect[0]));}
+        assertTrue("Native tooltip windows must detach after Shift dismissal; remaining count="+remaining.size()+"; roots="+remaining,removed);
     }
 
     private View focusedProjectDialog()throws Exception{

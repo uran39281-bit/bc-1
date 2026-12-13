@@ -54,6 +54,15 @@ emulated. Physical Samsung/DeX devices, vendor window-management behavior,
 external peripheral firmware, battery life and thermal behavior are not
 validated by those runs. No physical-device performance improvement is claimed.
 
+The desktop header is tested at 200% system font size. Some existing workspace
+body controls still have fixed dimensions: preview metadata and multiline
+Import/Add Media labels can crop vertically, and the narrow desktop navigation
+rail can truncate labels at that scale. The header's additional rows also leave
+less body space, so more panel content may require scrolling. This update does
+not establish complete 200% text support throughout the editor. These inherited
+body limits remain separate from the corrected header and are recorded in the
+stress-capture review notes.
+
 The earlier intermittent emulator codec teardown crash remains documented in
 [QA-v1.5.12-codec-crash.md](QA-v1.5.12-codec-crash.md). This UI refinement does not
 claim to repair that platform behavior. Required export and reverse-audio checks
