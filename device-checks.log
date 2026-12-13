@@ -1,0 +1,963 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Installed APK bytes match the tested artifact: b22d5f2d2dff98c11595029376e3ca2fe4be3330b658943a97f507db3e1e20d0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiGuardianPhoneRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.UiGuardianPhoneRegressionTest:
+INSTRUMENTATION_STATUS: test=phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiGuardianPhoneRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 37.111
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1
+1
+restarting adbd as root
+/data/user/0/com.blackice.bc1.preview/files/qa/./: 4 files pulled, 0 skipped. 40.2 MB/s (241224 bytes in 0.006s)
+Success
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MenuConsistencyTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.MenuConsistencyTest:
+INSTRUMENTATION_STATUS: test=rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MenuConsistencyTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.Workspace144Test
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.Workspace144Test:
+INSTRUMENTATION_STATUS: test=catalogIsInPlaceRestoresMediaAndSurvivesResize
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.Workspace144Test
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=2
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=catalogIsInPlaceRestoresMediaAndSurvivesResize
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 64.672
+
+OK (2 tests)
+
+
+INSTRUMENTATION_CODE: -1
+2
+adbd is already running as root
+/data/user/0/com.blackice.bc1.preview/files/qa/./: 18 files pulled, 0 skipped. 33.2 MB/s (1713047 bytes in 0.049s)
+Success
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneWorkspacePolishTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.PhoneWorkspacePolishTest:
+INSTRUMENTATION_STATUS: test=phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneWorkspacePolishTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 56.086
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1
+1
+adbd is already running as root
+/data/user/0/com.blackice.bc1.preview/files/qa/./: 7 files pulled, 0 skipped. 11.7 MB/s (407223 bytes in 0.033s)
+Success
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MenuConsistencyTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.MenuConsistencyTest:
+INSTRUMENTATION_STATUS: test=rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MenuConsistencyTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.Workspace144Test
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.Workspace144Test:
+INSTRUMENTATION_STATUS: test=catalogIsInPlaceRestoresMediaAndSurvivesResize
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.Workspace144Test
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=catalogIsInPlaceRestoresMediaAndSurvivesResize
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiGuardianPhoneRegressionTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.UiGuardianPhoneRegressionTest:
+INSTRUMENTATION_STATUS: test=phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiGuardianPhoneRegressionTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DesktopHeaderTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.DesktopHeaderTest:
+INSTRUMENTATION_STATUS: test=desktopHeaderFitsTextAndKeepsActionsAcrossWindowSizes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DesktopHeaderTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=desktopHeaderFitsTextAndKeepsActionsAcrossWindowSizes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ControlAppearanceTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.ControlAppearanceTest:
+INSTRUMENTATION_STATUS: test=nativeFocusHoverPressAndDisabledControlsRetainReadableGeometry
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ControlAppearanceTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=nativeFocusHoverPressAndDisabledControlsRetainReadableGeometry
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ControlAppearanceTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=nativeSelectionMovesAndRestoresItsRenderedHighlight
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ControlAppearanceTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=nativeSelectionMovesAndRestoresItsRenderedHighlight
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.AccessibilityPolishTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.AccessibilityPolishTest:
+INSTRUMENTATION_STATUS: test=importStatusExposesCurrentSelectionAndConfirmation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.AccessibilityPolishTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=importStatusExposesCurrentSelectionAndConfirmation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.AccessibilityPolishTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=phoneActionsKeepFullTargetsAndNativeActivation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.AccessibilityPolishTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneActionsKeepFullTargetsAndNativeActivation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiContinuationTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.UiContinuationTest:
+INSTRUMENTATION_STATUS: test=tabColorDoesNotReplaceExistingComponentStyle
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiContinuationTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=tabColorDoesNotReplaceExistingComponentStyle
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiContinuationTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=portraitMediaActionsKeepV158RoundedSurfaces
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.UiContinuationTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=portraitMediaActionsKeepV158RoundedSurfaces
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.ReleaseNotesTest:
+INSTRUMENTATION_STATUS: test=unreadNotesSurviveRecreationAndResizeWithoutRunningRecoveryEarly
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=unreadNotesSurviveRecreationAndResizeWithoutRunningRecoveryEarly
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=notesOpenOncePerVersionAndReopenFromHomeSettings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=notesOpenOncePerVersionAndReopenFromHomeSettings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ReleaseNotesTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.engine.IceLiteStartupTest:
+INSTRUMENTATION_STATUS: test=defaultRoutesSdrToIceLiteAndPreservesHdrToneMapping
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=defaultRoutesSdrToIceLiteAndPreservesHdrToneMapping
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=initializationStoresMissingDefaultAndKeepsTheExplicitCompatibilityChoice
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=initializationStoresMissingDefaultAndKeepsTheExplicitCompatibilityChoice
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=applicationLaunchInitializesAndValidatesTheRealCompositor
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.engine.IceLiteStartupTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=applicationLaunchInitializesAndValidatesTheRealCompositor
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ExportDiagnosticsUiTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.ExportDiagnosticsUiTest:
+INSTRUMENTATION_STATUS: test=setupShowsAndCopiesRedactedReport
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ExportDiagnosticsUiTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=setupShowsAndCopiesRedactedReport
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.VideoEditorTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.VideoEditorTest:
+INSTRUMENTATION_STATUS: test=missingMediaRecordsRedactedCauseAndNextExportRecovers
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.VideoEditorTest
+INSTRUMENTATION_STATUS: current=18
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=missingMediaRecordsRedactedCauseAndNextExportRecovers
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.InputMappingTest:
+INSTRUMENTATION_STATUS: test=customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=19
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=synthesizedMouseBackAndForwardKeysDoNotNavigateOrExecuteTwice
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=20
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=synthesizedMouseBackAndForwardKeysDoNotNavigateOrExecuteTwice
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InputMappingTest
+INSTRUMENTATION_STATUS: current=21
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.CatalogLayoutTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.CatalogLayoutTest:
+INSTRUMENTATION_STATUS: test=catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.CatalogLayoutTest
+INSTRUMENTATION_STATUS: current=22
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.CatalogLayoutTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=resizingSearchKeepsModesEqualCardsAndTheUneditedProject
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.CatalogLayoutTest
+INSTRUMENTATION_STATUS: current=23
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=resizingSearchKeepsModesEqualCardsAndTheUneditedProject
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.DynamicWorkspaceVisualTest:
+INSTRUMENTATION_STATUS: test=phoneResizeGesturesPersistPerOrientationWithoutEditingProjects
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=24
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneResizeGesturesPersistPerOrientationWithoutEditingProjects
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=catalogAndPreviewStayInsidePhoneTabletAndResizedWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=25
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=catalogAndPreviewStayInsidePhoneTabletAndResizedWindows
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=desktopDragCollapsePersistenceAndPlaybackKeepProjectAndEngine
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DynamicWorkspaceVisualTest
+INSTRUMENTATION_STATUS: current=26
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=desktopDragCollapsePersistenceAndPlaybackKeepProjectAndEngine
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneWorkspacePolishTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.PhoneWorkspacePolishTest:
+INSTRUMENTATION_STATUS: test=phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneWorkspacePolishTest
+INSTRUMENTATION_STATUS: current=27
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TemplateConsistencyTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.TemplateConsistencyTest:
+INSTRUMENTATION_STATUS: test=compactTemplateAcrossEveryPrimaryEditingFamily
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TemplateConsistencyTest
+INSTRUMENTATION_STATUS: current=28
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=compactTemplateAcrossEveryPrimaryEditingFamily
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TemplateConsistencyTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=compactTemplateAcrossDialogsHomeAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TemplateConsistencyTest
+INSTRUMENTATION_STATUS: current=29
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=compactTemplateAcrossDialogsHomeAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ImportMediaSelectionTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.ImportMediaSelectionTest:
+INSTRUMENTATION_STATUS: test=unreadableSelectionStaysSelectedWithoutCreatingAnUndoEntry
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ImportMediaSelectionTest
+INSTRUMENTATION_STATUS: current=30
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=unreadableSelectionStaysSelectedWithoutCreatingAnUndoEntry
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ImportMediaSelectionTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.ImportMediaSelectionTest
+INSTRUMENTATION_STATUS: current=31
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: Filter label is preserved expected:<[Favorites]> but was:<[Text]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.blackice.bc1.ImportMediaSelectionTest.assertReadableSidebarFilters(ImportMediaSelectionTest.java:333)
+	at com.blackice.bc1.ImportMediaSelectionTest.observe(ImportMediaSelectionTest.java:291)
+	at com.blackice.bc1.ImportMediaSelectionTest.lambda$capture$18(ImportMediaSelectionTest.java:199)
+	at com.blackice.bc1.ImportMediaSelectionTest.$r8$lambda$SS5GBKlRDBtIjEK2UwUBN7xdhGk(Unknown Source:0)
+	at com.blackice.bc1.ImportMediaSelectionTest$$ExternalSyntheticLambda19.perform(D8$$SyntheticClass:0)
+	at androidx.test.core.app.ActivityScenario.lambda$onActivity$2$androidx-test-core-app-ActivityScenario(ActivityScenario.java:794)
+	at androidx.test.core.app.ActivityScenario$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2612)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at android.app.ActivityThread.main(ActivityThread.java:8705)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+
+INSTRUMENTATION_STATUS: stream=
+Error in choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows(com.blackice.bc1.ImportMediaSelectionTest):
+org.junit.ComparisonFailure: Filter label is preserved expected:<[Favorites]> but was:<[Text]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.blackice.bc1.ImportMediaSelectionTest.assertReadableSidebarFilters(ImportMediaSelectionTest.java:333)
+	at com.blackice.bc1.ImportMediaSelectionTest.observe(ImportMediaSelectionTest.java:291)
+	at com.blackice.bc1.ImportMediaSelectionTest.lambda$capture$18(ImportMediaSelectionTest.java:199)
+	at com.blackice.bc1.ImportMediaSelectionTest.$r8$lambda$SS5GBKlRDBtIjEK2UwUBN7xdhGk(Unknown Source:0)
+	at com.blackice.bc1.ImportMediaSelectionTest$$ExternalSyntheticLambda19.perform(D8$$SyntheticClass:0)
+	at androidx.test.core.app.ActivityScenario.lambda$onActivity$2$androidx-test-core-app-ActivityScenario(ActivityScenario.java:794)
+	at androidx.test.core.app.ActivityScenario$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2612)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at android.app.ActivityThread.main(ActivityThread.java:8705)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+
+INSTRUMENTATION_STATUS: test=choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DeviceFilesImportTest
+INSTRUMENTATION_STATUS: current=32
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.DeviceFilesImportTest:
+INSTRUMENTATION_STATUS: test=realDocumentsUiMultiSelectionStagesUntilDoneAndCancelKeepsDraft
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.DeviceFilesImportTest
+INSTRUMENTATION_STATUS: current=32
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=realDocumentsUiMultiSelectionStagesUntilDoneAndCancelKeepsDraft
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=33
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.MediaPoolImportTest:
+INSTRUMENTATION_STATUS: test=confirmedBatchSurvivesActivityReplacementAndCommitsExactlyOnce
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=33
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=confirmedBatchSurvivesActivityReplacementAndCommitsExactlyOnce
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=34
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=partialFailureKeepsOnlyFailedSourcesAndRetryPreservesRedo
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=34
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=partialFailureKeepsOnlyFailedSourcesAndRetryPreservesRedo
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=35
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=resultReceiptReconcilesAnOlderSavedDraftWithoutRepeatingTheImport
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.MediaPoolImportTest
+INSTRUMENTATION_STATUS: current=35
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=resultReceiptReconcilesAnOlderSavedDraftWithoutRepeatingTheImport
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.LayerOrderUiTest
+INSTRUMENTATION_STATUS: current=36
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.LayerOrderUiTest:
+INSTRUMENTATION_STATUS: test=buttonsKeepLayerIdentityAndCreateOneUndoStepWithPersistentOrder
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.LayerOrderUiTest
+INSTRUMENTATION_STATUS: current=36
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=buttonsKeepLayerIdentityAndCreateOneUndoStepWithPersistentOrder
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.LayerOrderUiTest
+INSTRUMENTATION_STATUS: current=37
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=touchAndMouseHandlesReorderWithoutMovingTimeAndCancellationDoesNothing
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.LayerOrderUiTest
+INSTRUMENTATION_STATUS: current=37
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=touchAndMouseHandlesReorderWithoutMovingTimeAndCancellationDoesNothing
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=38
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.EffectPreviewTest:
+INSTRUMENTATION_STATUS: test=allEightyPreviewsDecodeAtOneSizeAndLoopWithoutAJump
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=38
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=allEightyPreviewsDecodeAtOneSizeAndLoopWithoutAJump
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=39
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=choosingPreviewModeDoesNotEditAndApplyUsesThePreviewedMode
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=39
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=choosingPreviewModeDoesNotEditAndApplyUsesThePreviewedMode
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=40
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=phoneAndWideOnlyAnimateVisibleCardsAndReleaseOnCloseAndBackground
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectPreviewTest
+INSTRUMENTATION_STATUS: current=40
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneAndWideOnlyAnimateVisibleCardsAndReleaseOnCloseAndBackground
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PlaybackButtonTest
+INSTRUMENTATION_STATUS: current=41
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.PlaybackButtonTest:
+INSTRUMENTATION_STATUS: test=solidGlyphsStayCentredAndCircleNeverMovesBetweenStates
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PlaybackButtonTest
+INSTRUMENTATION_STATUS: current=41
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=solidGlyphsStayCentredAndCircleNeverMovesBetweenStates
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PlaybackButtonTest
+INSTRUMENTATION_STATUS: current=42
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=phoneLandscapeDexAndFullscreenUseSameControlAcrossMenus
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PlaybackButtonTest
+INSTRUMENTATION_STATUS: current=42
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneLandscapeDexAndFullscreenUseSameControlAcrossMenus
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=43
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.InspectorControlsTest:
+INSTRUMENTATION_STATUS: test=trackpadMovesBothAxesWithOneUndoAndCancelRestoresStaticAndAnimatedLayers
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=43
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=trackpadMovesBothAxesWithOneUndoAndCancelRestoresStaticAndAnimatedLayers
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=44
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=controlChoiceSurvivesRecreationWithoutChangingTheProject
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=44
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=controlChoiceSurvivesRecreationWithoutChangingTheProject
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=45
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=rulerAndTrackpadKeyboardUseTheRealPositionAndRespectLocks
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=45
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=rulerAndTrackpadKeyboardUseTheRealPositionAndRespectLocks
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=46
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=wideMenusUseCompactRowsAndScrollableGraphs
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.InspectorControlsTest
+INSTRUMENTATION_STATUS: current=46
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=wideMenusUseCompactRowsAndScrollableGraphs
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=47
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.PhoneDiagnosticsUpdateTest:
+INSTRUMENTATION_STATUS: test=phoneRemoveResizeAndClockSurviveRecreation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=47
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneRemoveResizeAndClockSurviveRecreation
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=48
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=popupInputKeepsHistoryAndWheelAxes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=48
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=popupInputKeepsHistoryAndWheelAxes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=49
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=completeTraceKeepsOrderedMovementAndOperationBoundaries
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneDiagnosticsUpdateTest
+INSTRUMENTATION_STATUS: current=49
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=completeTraceKeepsOrderedMovementAndOperationBoundaries
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TracePressureTest
+INSTRUMENTATION_STATUS: current=50
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.TracePressureTest:
+INSTRUMENTATION_STATUS: test=pressureRecordsGapsAndReservesCommandCapacity
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TracePressureTest
+INSTRUMENTATION_STATUS: current=50
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=pressureRecordsGapsAndReservesCommandCapacity
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.FootageWorkspaceTest
+INSTRUMENTATION_STATUS: current=51
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.FootageWorkspaceTest:
+INSTRUMENTATION_STATUS: test=mainAndFootageShareStateAndKeepTimelineAccessible
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.FootageWorkspaceTest
+INSTRUMENTATION_STATUS: current=51
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=mainAndFootageShareStateAndKeepTimelineAccessible
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneMediaSpaceTest
+INSTRUMENTATION_STATUS: current=52
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.PhoneMediaSpaceTest:
+INSTRUMENTATION_STATUS: test=mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.PhoneMediaSpaceTest
+INSTRUMENTATION_STATUS: current=52
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TimelineInteractionTest
+INSTRUMENTATION_STATUS: current=53
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.TimelineInteractionTest:
+INSTRUMENTATION_STATUS: test=phoneAndDexGesturesHistoryAndSaveReopen
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TimelineInteractionTest
+INSTRUMENTATION_STATUS: current=53
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=phoneAndDexGesturesHistoryAndSaveReopen
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TransformControlsTest
+INSTRUMENTATION_STATUS: current=54
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=
+com.blackice.bc1.TransformControlsTest:
+INSTRUMENTATION_STATUS: test=controlsUseLiveTransactionsAndKeepIndependentKeys
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.blackice.bc1.TransformControlsTest
+INSTRUMENTATION_STATUS: current=54
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=54
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=controlsUseLiveTransactionsAndKeepIndependentKeys
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 894.834
+There was 1 failure:
+1) choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows(com.blackice.bc1.ImportMediaSelectionTest)
+org.junit.ComparisonFailure: Filter label is preserved expected:<[Favorites]> but was:<[Text]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.blackice.bc1.ImportMediaSelectionTest.assertReadableSidebarFilters(ImportMediaSelectionTest.java:333)
+	at com.blackice.bc1.ImportMediaSelectionTest.observe(ImportMediaSelectionTest.java:291)
+	at com.blackice.bc1.ImportMediaSelectionTest.lambda$capture$18(ImportMediaSelectionTest.java:199)
+	at com.blackice.bc1.ImportMediaSelectionTest.$r8$lambda$SS5GBKlRDBtIjEK2UwUBN7xdhGk(Unknown Source:0)
+	at com.blackice.bc1.ImportMediaSelectionTest$$ExternalSyntheticLambda19.perform(D8$$SyntheticClass:0)
+	at androidx.test.core.app.ActivityScenario.lambda$onActivity$2$androidx-test-core-app-ActivityScenario(ActivityScenario.java:794)
+	at androidx.test.core.app.ActivityScenario$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2612)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at android.app.ActivityThread.main(ActivityThread.java:8705)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+
+FAILURES!!!
+Tests run: 54,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+FAILURES!!!
+adbd is already running as root
+/data/user/0/com.blackice.bc1.preview/files/qa/./: 171 files pulled, 0 skipped. 22.5 MB/s (23497456 bytes in 0.997s)

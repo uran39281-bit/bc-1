@@ -1,0 +1,657 @@
+12-13 16:06:39.676  6299  6299 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-13 16:06:39.684  6299  6299 I AndroidRuntime: Using default boot image
+12-13 16:06:39.684  6299  6299 I AndroidRuntime: Leaving lock profiling enabled
+12-13 16:06:40.211  6299  6299 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-13 16:06:42.070  6342  6378 I TestRunner: run started: 54 tests
+12-13 16:06:42.072  6342  6378 I TestRunner: started: rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces(com.blackice.bc1.MenuConsistencyTest)
+12-13 16:06:43.532  6342  6382 D BC1Live : layer program 0 compiled in 492 ms
+12-13 16:06:49.309  6342  6427 D BC1Live : frame at 0 waits for a surface
+12-13 16:06:49.369  6342  6427 D BC1Live : surface attached
+12-13 16:06:50.563  6342  6427 D BC1Live : layer program 0 compiled in 255 ms
+12-13 16:06:53.486  6342  6427 D BC1Live : slow frame: setup 499 ms, open+prepare 55 ms, latch 0 ms, draw 3164 ms, swap 180 ms
+12-13 16:06:53.487  6342  6427 D BC1Live : frame 1 at 0 ms took 3901 ms, 1 sources open
+12-13 16:06:57.776  6342  6427 D BC1Live : effect 9 pass compiled in 8 ms
+12-13 16:06:57.941  6342  6427 D BC1Live : effect 25 pass compiled in 13 ms
+12-13 16:06:58.218  6342  6427 D BC1Live : effect 4 pass compiled in 275 ms
+12-13 16:06:58.413  6342  6427 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 621 ms, swap 23 ms
+12-13 16:06:58.434  6342  6427 D BC1Live : frame 3 at 0 ms took 666 ms, 1 sources open
+12-13 16:07:03.338  6342  6554 D BC1Live : frame at 0 waits for a surface
+12-13 16:07:03.369  6342  6554 D BC1Live : surface attached
+12-13 16:07:04.097  6342  6554 D BC1Live : layer program 0 compiled in 131 ms
+12-13 16:07:07.314  6342  6554 D BC1Live : slow frame: setup 153 ms, open+prepare 9 ms, latch 0 ms, draw 3374 ms, swap 275 ms
+12-13 16:07:07.314  6342  6554 D BC1Live : frame 1 at 0 ms took 3813 ms, 1 sources open
+12-13 16:07:12.715  6342  6554 D BC1Live : effect 9 pass compiled in 170 ms
+12-13 16:07:12.842  6342  6554 D BC1Live : effect 25 pass compiled in 20 ms
+12-13 16:07:13.056  6342  6554 D BC1Live : effect 4 pass compiled in 212 ms
+12-13 16:07:13.357  6342  6554 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 751 ms, swap 42 ms
+12-13 16:07:13.357  6342  6554 D BC1Live : frame 3 at 0 ms took 814 ms, 1 sources open
+12-13 16:07:17.114  6342  6378 I TestRunner: finished: rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces(com.blackice.bc1.MenuConsistencyTest)
+12-13 16:07:17.151  6342  6378 I TestRunner: started: catalogIsInPlaceRestoresMediaAndSurvivesResize(com.blackice.bc1.Workspace144Test)
+12-13 16:07:18.471  6342  6864 D BC1Live : frame at 0 waits for a surface
+12-13 16:07:18.548  6342  6864 D BC1Live : surface attached
+12-13 16:07:19.445  6342  6864 D BC1Live : layer program 0 compiled in 53 ms
+12-13 16:07:22.521  6342  6864 D BC1Live : slow frame: setup 324 ms, open+prepare 60 ms, latch 0 ms, draw 3087 ms, swap 216 ms
+12-13 16:07:22.521  6342  6864 D BC1Live : frame 1 at 0 ms took 3690 ms, 1 sources open
+12-13 16:07:28.635  6342  6864 D BC1Live : surface attached
+12-13 16:07:31.727  6342  6864 D BC1Live : surface attached
+12-13 16:07:32.662  6342  6864 D BC1Live : surface attached
+12-13 16:07:38.334  6342  6378 I TestRunner: finished: catalogIsInPlaceRestoresMediaAndSurvivesResize(com.blackice.bc1.Workspace144Test)
+12-13 16:07:38.345  6342  6378 I TestRunner: started: phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont(com.blackice.bc1.UiGuardianPhoneRegressionTest)
+12-13 16:07:39.760  6342  7238 D BC1Live : frame at 0 waits for a surface
+12-13 16:07:39.810  6342  7238 D BC1Live : surface attached
+12-13 16:07:40.202  6342  7238 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:07:43.011  6342  7238 D BC1Live : slow frame: setup 179 ms, open+prepare 3 ms, latch 0 ms, draw 2844 ms, swap 113 ms
+12-13 16:07:43.011  6342  7238 D BC1Live : frame 1 at 0 ms took 3141 ms, 1 sources open
+12-13 16:07:50.800  6342  7359 D BC1Live : frame at 0 waits for a surface
+12-13 16:07:50.809  6342  7359 D BC1Live : surface attached
+12-13 16:07:51.550  6342  7359 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:07:54.138  6342  7359 D BC1Live : slow frame: setup 130 ms, open+prepare 66 ms, latch 0 ms, draw 2642 ms, swap 121 ms
+12-13 16:07:54.139  6342  7359 D BC1Live : frame 1 at 0 ms took 2974 ms, 1 sources open
+12-13 16:08:01.164  6342  6378 I TestRunner: finished: phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont(com.blackice.bc1.UiGuardianPhoneRegressionTest)
+12-13 16:08:01.168  6342  6378 I TestRunner: started: desktopHeaderFitsTextAndKeepsActionsAcrossWindowSizes(com.blackice.bc1.DesktopHeaderTest)
+12-13 16:08:02.777  6342  7625 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:02.787  6342  7625 D BC1Live : surface attached
+12-13 16:08:03.247  6342  7625 D BC1Live : slow frame: setup 19 ms, open+prepare 0 ms, latch 0 ms, draw 2 ms, swap 412 ms
+12-13 16:08:03.252  6342  7625 D BC1Live : frame 1 at 0 ms took 440 ms, 0 sources open
+12-13 16:08:05.037  6342  7625 D BC1Live : surface attached
+12-13 16:08:09.751  6342  7806 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:09.769  6342  7806 D BC1Live : surface attached
+12-13 16:08:10.365  6342  7806 D BC1Live : slow frame: setup 22 ms, open+prepare 0 ms, latch 0 ms, draw 2 ms, swap 431 ms
+12-13 16:08:10.371  6342  7806 D BC1Live : frame 1 at 0 ms took 463 ms, 0 sources open
+12-13 16:08:14.047  6342  7862 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:14.070  6342  7862 D BC1Live : surface attached
+12-13 16:08:14.699  6342  7862 D BC1Live : slow frame: setup 266 ms, open+prepare 0 ms, latch 0 ms, draw 5 ms, swap 322 ms
+12-13 16:08:14.699  6342  7862 D BC1Live : frame 1 at 0 ms took 594 ms, 0 sources open
+12-13 16:08:16.331  6342  7918 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:16.377  6342  7918 D BC1Live : surface attached
+12-13 16:08:16.873  6342  7918 D BC1Live : slow frame: setup 27 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 371 ms
+12-13 16:08:16.885  6342  7918 D BC1Live : frame 1 at 0 ms took 413 ms, 0 sources open
+12-13 16:08:17.811  6342  6378 I TestRunner: finished: desktopHeaderFitsTextAndKeepsActionsAcrossWindowSizes(com.blackice.bc1.DesktopHeaderTest)
+12-13 16:08:17.825  6342  6378 I TestRunner: started: nativeFocusHoverPressAndDisabledControlsRetainReadableGeometry(com.blackice.bc1.ControlAppearanceTest)
+12-13 16:08:19.060  6342  8037 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:19.061  6342  8037 D BC1Live : surface attached
+12-13 16:08:19.741  6342  8037 D BC1Live : slow frame: setup 130 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 360 ms
+12-13 16:08:19.741  6342  8037 D BC1Live : frame 1 at 0 ms took 491 ms, 0 sources open
+12-13 16:08:26.967  6342  6378 I TestRunner: finished: nativeFocusHoverPressAndDisabledControlsRetainReadableGeometry(com.blackice.bc1.ControlAppearanceTest)
+12-13 16:08:26.977  6342  6378 I TestRunner: started: nativeSelectionMovesAndRestoresItsRenderedHighlight(com.blackice.bc1.ControlAppearanceTest)
+12-13 16:08:28.208  6342  8491 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:28.214  6342  8491 D BC1Live : surface attached
+12-13 16:08:28.695  6342  8491 D BC1Live : slow frame: setup 76 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 228 ms
+12-13 16:08:28.696  6342  8491 D BC1Live : frame 1 at 0 ms took 308 ms, 0 sources open
+12-13 16:08:32.887  6342  6378 I TestRunner: finished: nativeSelectionMovesAndRestoresItsRenderedHighlight(com.blackice.bc1.ControlAppearanceTest)
+12-13 16:08:32.901  6342  6378 I TestRunner: started: importStatusExposesCurrentSelectionAndConfirmation(com.blackice.bc1.AccessibilityPolishTest)
+12-13 16:08:38.328  6342  6378 I TestRunner: finished: importStatusExposesCurrentSelectionAndConfirmation(com.blackice.bc1.AccessibilityPolishTest)
+12-13 16:08:38.334  6342  6378 I TestRunner: started: phoneActionsKeepFullTargetsAndNativeActivation(com.blackice.bc1.AccessibilityPolishTest)
+12-13 16:08:39.553  6342  8780 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:39.580  6342  8780 D BC1Live : surface attached
+12-13 16:08:40.254  6342  8780 D BC1Live : layer program 0 compiled in 184 ms
+12-13 16:08:42.657  6342  8780 D BC1Live : slow frame: setup 205 ms, open+prepare 71 ms, latch 0 ms, draw 2508 ms, swap 189 ms
+12-13 16:08:42.676  6342  8780 D BC1Live : frame 1 at 0 ms took 2993 ms, 1 sources open
+12-13 16:08:49.749  6342  8869 D BC1Live : frame at 0 waits for a surface
+12-13 16:08:49.752  6342  8869 D BC1Live : surface attached
+12-13 16:08:50.248  6342  8869 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:08:53.261  6342  8869 D BC1Live : slow frame: setup 204 ms, open+prepare 5 ms, latch 0 ms, draw 2999 ms, swap 160 ms
+12-13 16:08:53.261  6342  8869 D BC1Live : frame 1 at 0 ms took 3370 ms, 1 sources open
+12-13 16:09:01.579  6342  8987 D BC1Live : frame at 0 waits for a surface
+12-13 16:09:01.618  6342  8987 D BC1Live : surface attached
+12-13 16:09:02.094  6342  8987 D BC1Live : layer program 0 compiled in 144 ms
+12-13 16:09:04.480  6342  8987 D BC1Live : slow frame: setup 127 ms, open+prepare 4 ms, latch 0 ms, draw 2538 ms, swap 94 ms
+12-13 16:09:04.480  6342  8987 D BC1Live : frame 1 at 0 ms took 2765 ms, 1 sources open
+12-13 16:09:12.519  6342  6378 I TestRunner: finished: phoneActionsKeepFullTargetsAndNativeActivation(com.blackice.bc1.AccessibilityPolishTest)
+12-13 16:09:12.528  6342  6378 I TestRunner: started: tabColorDoesNotReplaceExistingComponentStyle(com.blackice.bc1.UiContinuationTest)
+12-13 16:09:12.544  6342  6378 I TestRunner: finished: tabColorDoesNotReplaceExistingComponentStyle(com.blackice.bc1.UiContinuationTest)
+12-13 16:09:12.553  6342  6378 I TestRunner: started: portraitMediaActionsKeepV158RoundedSurfaces(com.blackice.bc1.UiContinuationTest)
+12-13 16:09:13.384  6342  9113 D BC1Live : frame at 700 waits for a surface
+12-13 16:09:13.388  6342  9113 D BC1Live : surface attached
+12-13 16:09:13.747  6342  9113 D BC1Live : layer program 0 compiled in 27 ms
+12-13 16:09:16.371  6342  9113 D BC1Live : slow frame: setup 57 ms, open+prepare 16 ms, latch 0 ms, draw 2616 ms, swap 140 ms
+12-13 16:09:16.374  6342  9113 D BC1Live : frame 1 at 700 ms took 2834 ms, 1 sources open
+12-13 16:09:16.684  6342  6378 I TestRunner: finished: portraitMediaActionsKeepV158RoundedSurfaces(com.blackice.bc1.UiContinuationTest)
+12-13 16:09:16.691  6342  6378 I TestRunner: started: unreadNotesSurviveRecreationAndResizeWithoutRunningRecoveryEarly(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:18.497  6342  6378 I TestRunner: finished: unreadNotesSurviveRecreationAndResizeWithoutRunningRecoveryEarly(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:18.499  6342  6378 I TestRunner: started: notesOpenOncePerVersionAndReopenFromHomeSettings(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:20.033  6342  6378 I TestRunner: finished: notesOpenOncePerVersionAndReopenFromHomeSettings(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:20.038  6342  6378 I TestRunner: started: officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:20.101  6342  6378 I TestRunner: finished: officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon(com.blackice.bc1.ReleaseNotesTest)
+12-13 16:09:20.102  6342  6378 I TestRunner: started: defaultRoutesSdrToIceLiteAndPreservesHdrToneMapping(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.111  6342  6378 I TestRunner: finished: defaultRoutesSdrToIceLiteAndPreservesHdrToneMapping(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.114  6342  6378 I TestRunner: started: initializationStoresMissingDefaultAndKeepsTheExplicitCompatibilityChoice(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.150  6342  6378 I TestRunner: finished: initializationStoresMissingDefaultAndKeepsTheExplicitCompatibilityChoice(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.157  6342  6378 I TestRunner: started: applicationLaunchInitializesAndValidatesTheRealCompositor(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.159  6342  6378 I TestRunner: finished: applicationLaunchInitializesAndValidatesTheRealCompositor(com.blackice.bc1.engine.IceLiteStartupTest)
+12-13 16:09:20.161  6342  6378 I TestRunner: started: setupShowsAndCopiesRedactedReport(com.blackice.bc1.ExportDiagnosticsUiTest)
+12-13 16:09:21.569  6342  6378 I TestRunner: finished: setupShowsAndCopiesRedactedReport(com.blackice.bc1.ExportDiagnosticsUiTest)
+12-13 16:09:21.605  6342  6378 I TestRunner: started: missingMediaRecordsRedactedCauseAndNextExportRecovers(com.blackice.bc1.VideoEditorTest)
+12-13 16:09:22.503  6342  6342 E BC1Export: Export failed
+12-13 16:09:22.503  6342  6342 E BC1Export: java.io.IOException: Failed to instantiate extractor.
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at android.media.MediaExtractor.nativeSetDataSource(Native Method)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:202)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:110)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.<init>(AudioDecoderSource.java:59)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.openAt(AudioDecoderSource.java:43)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.open(AudioDecoderSource.java:38)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.lambda$export$0(BcExporter.java:99)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.$r8$lambda$K_MEWnQ5pjJYo6armaJTJHpYd14(Unknown Source:0)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter$$ExternalSyntheticLambda0.open(D8$$SyntheticClass:0)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.core.AudioMixer.render(AudioMixer.java:123)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioEncoder.encode(AudioEncoder.java:84)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.export(BcExporter.java:100)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.editor.ExportService.lambda$startCore$4(ExportService.java:114)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.editor.ExportService.$r8$lambda$zpACCjU1XdUu3hw_-mpeWqMACk0(Unknown Source:0)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at com.blackice.bc1.editor.ExportService$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-13 16:09:22.503  6342  6342 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
+12-13 16:09:40.969  6342  6342 E BC1Export: Export failed
+12-13 16:09:40.969  6342  6342 E BC1Export: androidx.media3.transformer.ExportException: Asset loader error
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.transformer.ExoPlayerAssetLoader$PlayerListener.onPlayerError(ExoPlayerAssetLoader.java:517)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$updatePlaybackInfo$21(ExoPlayerImpl.java:2387)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda34.invoke(D8$$SyntheticClass:0)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.updatePlaybackInfo(ExoPlayerImpl.java:2450)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.handlePlaybackInfo(ExoPlayerImpl.java:2273)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$new$1$androidx-media3-exoplayer-ExoPlayerImpl(ExoPlayerImpl.java:375)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.Looper.loop(Looper.java:317)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-13 16:09:40.969  6342  6342 E BC1Export: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	... 3 more
+12-13 16:09:40.969  6342  6342 E BC1Export: Caused by: androidx.media3.datasource.FileDataSource$FileDataSourceException: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:203)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.datasource.FileDataSource.open(FileDataSource.java:113)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
+12-13 16:09:40.969  6342  6342 E BC1Export: Caused by: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:307)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:237)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:154)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:183)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	... 8 more
+12-13 16:09:40.969  6342  6342 E BC1Export: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.Linux.open(Native Method)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8591)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+12-13 16:09:40.969  6342  6342 E BC1Export: 	... 12 more
+12-13 16:10:15.258  6342  6378 I TestRunner: finished: missingMediaRecordsRedactedCauseAndNextExportRecovers(com.blackice.bc1.VideoEditorTest)
+12-13 16:10:15.262  6342  6378 I TestRunner: started: customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist(com.blackice.bc1.InputMappingTest)
+12-13 16:10:15.642  6342  9673 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:15.642  6342  9673 D BC1Live : surface attached
+12-13 16:10:16.077  6342  9673 D BC1Live : slow frame: setup 68 ms, open+prepare 0 ms, latch 0 ms, draw 3 ms, swap 306 ms
+12-13 16:10:16.077  6342  9673 D BC1Live : frame 1 at 0 ms took 378 ms, 0 sources open
+12-13 16:10:16.338  6342  9679 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:16.343  6342  9679 D BC1Live : surface attached
+12-13 16:10:16.623  6342  9679 D BC1Live : frame 1 at 0 ms took 244 ms, 0 sources open
+12-13 16:10:16.798  6342  6378 I TestRunner: finished: customKeyboardMouseAndFractionalWheelDriveRealEditorCommandsAndPersist(com.blackice.bc1.InputMappingTest)
+12-13 16:10:16.799  6342  6378 I TestRunner: started: synthesizedMouseBackAndForwardKeysDoNotNavigateOrExecuteTwice(com.blackice.bc1.InputMappingTest)
+12-13 16:10:17.087  6342  9687 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:17.099  6342  9687 D BC1Live : surface attached
+12-13 16:10:17.486  6342  9687 D BC1Live : slow frame: setup 45 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 251 ms
+12-13 16:10:17.486  6342  9687 D BC1Live : frame 1 at 0 ms took 300 ms, 0 sources open
+12-13 16:10:17.898  6342  6378 I TestRunner: finished: synthesizedMouseBackAndForwardKeysDoNotNavigateOrExecuteTwice(com.blackice.bc1.InputMappingTest)
+12-13 16:10:17.918  6342  6378 I TestRunner: started: completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows(com.blackice.bc1.InputMappingTest)
+12-13 16:10:19.075  6342  9738 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:19.087  6342  9738 D BC1Live : surface attached
+12-13 16:10:19.588  6342  9738 D BC1Live : slow frame: setup 47 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 369 ms
+12-13 16:10:19.588  6342  9738 D BC1Live : frame 1 at 0 ms took 419 ms, 0 sources open
+12-13 16:10:25.496  6342  9844 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:25.517  6342  9844 D BC1Live : surface attached
+12-13 16:10:25.984  6342  9844 D BC1Live : slow frame: setup 84 ms, open+prepare 0 ms, latch 0 ms, draw 4 ms, swap 308 ms
+12-13 16:10:25.985  6342  9844 D BC1Live : frame 1 at 0 ms took 398 ms, 0 sources open
+12-13 16:10:30.549  6342  6378 I TestRunner: finished: completeVisualMapSupportsTouchSelectionAssignmentAndResponsiveWindows(com.blackice.bc1.InputMappingTest)
+12-13 16:10:30.557  6342  6378 I TestRunner: started: catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows(com.blackice.bc1.CatalogLayoutTest)
+12-13 16:10:32.505  6342 10011 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:32.511  6342 10011 D BC1Live : surface attached
+12-13 16:10:32.838  6342 10011 D BC1Live : layer program 0 compiled in 59 ms
+12-13 16:10:35.417  6342 10011 D BC1Live : slow frame: setup 82 ms, open+prepare 7 ms, latch 0 ms, draw 2676 ms, swap 80 ms
+12-13 16:10:35.417  6342 10011 D BC1Live : frame 1 at 0 ms took 2847 ms, 1 sources open
+12-13 16:10:39.010  6342 10011 D BC1Live : effect 66 pass compiled in 9 ms
+12-13 16:10:39.263  6342 10011 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 327 ms, swap 63 ms
+12-13 16:10:39.263  6342 10011 D BC1Live : frame 2 at 0 ms took 391 ms, 1 sources open
+12-13 16:10:41.704  6342 10075 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:41.711  6342 10075 D BC1Live : surface attached
+12-13 16:10:42.094  6342 10075 D BC1Live : layer program 0 compiled in 12 ms
+12-13 16:10:44.488  6342 10075 D BC1Live : slow frame: setup 103 ms, open+prepare 5 ms, latch 0 ms, draw 2451 ms, swap 74 ms
+12-13 16:10:44.488  6342 10075 D BC1Live : frame 1 at 0 ms took 2635 ms, 1 sources open
+12-13 16:10:48.579  6342 10075 D BC1Live : effect 66 pass compiled in 9 ms
+12-13 16:10:51.277  6342 10156 D BC1Live : frame at 0 waits for a surface
+12-13 16:10:51.281  6342 10156 D BC1Live : surface attached
+12-13 16:10:51.706  6342 10156 D BC1Live : layer program 0 compiled in 12 ms
+12-13 16:10:54.473  6342 10156 D BC1Live : slow frame: setup 189 ms, open+prepare 5 ms, latch 0 ms, draw 2856 ms, swap 56 ms
+12-13 16:10:54.473  6342 10156 D BC1Live : frame 1 at 0 ms took 3108 ms, 1 sources open
+12-13 16:10:58.727  6342 10156 D BC1Live : effect 66 pass compiled in 64 ms
+12-13 16:10:58.921  6342 10156 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 287 ms, swap 10 ms
+12-13 16:10:58.922  6342 10156 D BC1Live : frame 3 at 0 ms took 298 ms, 1 sources open
+12-13 16:11:02.005  6342 10236 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:02.010  6342 10236 D BC1Live : surface attached
+12-13 16:11:02.519  6342 10236 D BC1Live : layer program 0 compiled in 17 ms
+12-13 16:11:05.192  6342 10236 D BC1Live : slow frame: setup 82 ms, open+prepare 4 ms, latch 0 ms, draw 2749 ms, swap 59 ms
+12-13 16:11:05.192  6342 10236 D BC1Live : frame 1 at 0 ms took 2896 ms, 1 sources open
+12-13 16:11:09.130  6342 10236 D BC1Live : effect 66 pass compiled in 9 ms
+12-13 16:11:12.252  6342 10295 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:12.275  6342 10295 D BC1Live : surface attached
+12-13 16:11:12.869  6342 10295 D BC1Live : layer program 0 compiled in 48 ms
+12-13 16:11:15.521  6342 10295 D BC1Live : slow frame: setup 120 ms, open+prepare 136 ms, latch 0 ms, draw 2791 ms, swap 76 ms
+12-13 16:11:15.521  6342 10295 D BC1Live : frame 1 at 0 ms took 3125 ms, 1 sources open
+12-13 16:11:19.756  6342 10295 D BC1Live : effect 66 pass compiled in 73 ms
+12-13 16:11:19.931  6342 10295 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 288 ms, swap 14 ms
+12-13 16:11:19.931  6342 10295 D BC1Live : frame 2 at 0 ms took 302 ms, 1 sources open
+12-13 16:11:23.301  6342 10387 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:23.315  6342 10387 D BC1Live : surface attached
+12-13 16:11:23.800  6342 10387 D BC1Live : layer program 0 compiled in 27 ms
+12-13 16:11:26.411  6342 10387 D BC1Live : slow frame: setup 204 ms, open+prepare 7 ms, latch 0 ms, draw 2622 ms, swap 126 ms
+12-13 16:11:26.411  6342 10387 D BC1Live : frame 1 at 0 ms took 2960 ms, 1 sources open
+12-13 16:11:30.644  6342 10387 D BC1Live : effect 66 pass compiled in 10 ms
+12-13 16:11:35.149  6342 10454 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:35.217  6342 10454 D BC1Live : surface attached
+12-13 16:11:35.953  6342 10454 D BC1Live : layer program 0 compiled in 135 ms
+12-13 16:11:38.182  6342 10454 D BC1Live : slow frame: setup 335 ms, open+prepare 4 ms, latch 0 ms, draw 2374 ms, swap 118 ms
+12-13 16:11:38.183  6342 10454 D BC1Live : frame 1 at 0 ms took 2833 ms, 1 sources open
+12-13 16:11:42.684  6342 10454 D BC1Live : effect 66 pass compiled in 55 ms
+12-13 16:11:42.911  6342 10454 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 291 ms, swap 11 ms
+12-13 16:11:42.911  6342 10454 D BC1Live : frame 2 at 0 ms took 303 ms, 1 sources open
+12-13 16:11:46.183  6342 10541 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:46.195  6342 10541 D BC1Live : surface attached
+12-13 16:11:46.586  6342 10541 D BC1Live : layer program 0 compiled in 106 ms
+12-13 16:11:48.883  6342 10541 D BC1Live : slow frame: setup 18 ms, open+prepare 5 ms, latch 0 ms, draw 2377 ms, swap 121 ms
+12-13 16:11:48.884  6342 10541 D BC1Live : frame 1 at 0 ms took 2522 ms, 1 sources open
+12-13 16:11:49.818  6342 10541 D BC1Live : effect 66 pass compiled in 76 ms
+12-13 16:11:49.976  6342 10541 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 480 ms, swap 4 ms
+12-13 16:11:49.976  6342 10541 D BC1Live : frame 3 at 0 ms took 485 ms, 1 sources open
+12-13 16:11:51.929  6342 10582 D BC1Live : frame at 0 waits for a surface
+12-13 16:11:51.937  6342 10582 D BC1Live : surface attached
+12-13 16:11:52.267  6342 10582 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:11:55.109  6342 10582 D BC1Live : slow frame: setup 66 ms, open+prepare 3 ms, latch 0 ms, draw 2841 ms, swap 114 ms
+12-13 16:11:55.109  6342 10582 D BC1Live : frame 1 at 0 ms took 3026 ms, 1 sources open
+12-13 16:11:58.601  6342 10582 D BC1Live : effect 66 pass compiled in 8 ms
+12-13 16:11:58.817  6342 10582 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 281 ms, swap 16 ms
+12-13 16:11:58.820  6342 10582 D BC1Live : frame 3 at 0 ms took 300 ms, 1 sources open
+12-13 16:11:59.719  6342  6378 I TestRunner: finished: catalogGridAndPreviewFitAcrossPhoneTabletAndDesktopWindows(com.blackice.bc1.CatalogLayoutTest)
+12-13 16:11:59.731  6342  6378 I TestRunner: started: resizingSearchKeepsModesEqualCardsAndTheUneditedProject(com.blackice.bc1.CatalogLayoutTest)
+12-13 16:12:01.715  6342 10684 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:01.718  6342 10684 D BC1Live : surface attached
+12-13 16:12:02.294  6342 10684 D BC1Live : layer program 0 compiled in 80 ms
+12-13 16:12:04.735  6342 10684 D BC1Live : slow frame: setup 156 ms, open+prepare 105 ms, latch 0 ms, draw 2565 ms, swap 74 ms
+12-13 16:12:04.735  6342 10684 D BC1Live : frame 1 at 0 ms took 2902 ms, 1 sources open
+12-13 16:12:12.094  6342  6378 I TestRunner: finished: resizingSearchKeepsModesEqualCardsAndTheUneditedProject(com.blackice.bc1.CatalogLayoutTest)
+12-13 16:12:12.109  6342  6378 I TestRunner: started: phoneResizeGesturesPersistPerOrientationWithoutEditingProjects(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:12:13.871  6342 10819 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:13.898  6342 10819 D BC1Live : surface attached
+12-13 16:12:14.293  6342 10819 D BC1Live : layer program 0 compiled in 15 ms
+12-13 16:12:17.219  6342 10819 D BC1Live : slow frame: setup 55 ms, open+prepare 7 ms, latch 0 ms, draw 3006 ms, swap 93 ms
+12-13 16:12:17.219  6342 10819 D BC1Live : frame 1 at 0 ms took 3163 ms, 1 sources open
+12-13 16:12:21.919  6342 10862 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:21.950  6342 10862 D BC1Live : surface attached
+12-13 16:12:22.204  6342 10862 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:12:24.696  6342 10862 D BC1Live : slow frame: setup 30 ms, open+prepare 3 ms, latch 0 ms, draw 2521 ms, swap 102 ms
+12-13 16:12:24.696  6342 10862 D BC1Live : frame 1 at 0 ms took 2659 ms, 1 sources open
+12-13 16:12:30.442  6342 10943 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:30.445  6342 10943 D BC1Live : surface attached
+12-13 16:12:30.812  6342 10943 D BC1Live : layer program 0 compiled in 13 ms
+12-13 16:12:33.042  6342 10943 D BC1Live : slow frame: setup 202 ms, open+prepare 14 ms, latch 0 ms, draw 2294 ms, swap 48 ms
+12-13 16:12:33.043  6342 10943 D BC1Live : frame 1 at 0 ms took 2559 ms, 1 sources open
+12-13 16:12:37.728  6342 10974 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:37.744  6342 10974 D BC1Live : surface attached
+12-13 16:12:38.111  6342 10974 D BC1Live : layer program 0 compiled in 13 ms
+12-13 16:12:40.442  6342 10974 D BC1Live : slow frame: setup 183 ms, open+prepare 4 ms, latch 0 ms, draw 2241 ms, swap 193 ms
+12-13 16:12:40.442  6342 10974 D BC1Live : frame 1 at 0 ms took 2623 ms, 1 sources open
+12-13 16:12:44.458  6342  6378 I TestRunner: finished: phoneResizeGesturesPersistPerOrientationWithoutEditingProjects(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:12:44.471  6342  6378 I TestRunner: started: catalogAndPreviewStayInsidePhoneTabletAndResizedWindows(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:12:45.446  6342 11081 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:45.454  6342 11081 D BC1Live : surface attached
+12-13 16:12:45.951  6342 11081 D BC1Live : layer program 0 compiled in 105 ms
+12-13 16:12:48.543  6342 11081 D BC1Live : slow frame: setup 210 ms, open+prepare 4 ms, latch 0 ms, draw 2782 ms, swap 73 ms
+12-13 16:12:48.543  6342 11081 D BC1Live : frame 1 at 0 ms took 3071 ms, 1 sources open
+12-13 16:12:55.344  6342 11177 D BC1Live : frame at 0 waits for a surface
+12-13 16:12:55.350  6342 11177 D BC1Live : surface attached
+12-13 16:12:55.745  6342 11177 D BC1Live : layer program 0 compiled in 33 ms
+12-13 16:12:58.058  6342 11177 D BC1Live : slow frame: setup 129 ms, open+prepare 5 ms, latch 0 ms, draw 2423 ms, swap 39 ms
+12-13 16:12:58.058  6342 11177 D BC1Live : frame 1 at 0 ms took 2597 ms, 1 sources open
+12-13 16:13:03.932  6342 11241 D BC1Live : frame at 0 waits for a surface
+12-13 16:13:03.961  6342 11241 D BC1Live : surface attached
+12-13 16:13:04.759  6342 11241 D BC1Live : layer program 0 compiled in 225 ms
+12-13 16:13:07.163  6342 11241 D BC1Live : slow frame: setup 48 ms, open+prepare 4 ms, latch 0 ms, draw 2685 ms, swap 69 ms
+12-13 16:13:07.163  6342 11241 D BC1Live : frame 1 at 0 ms took 2808 ms, 1 sources open
+12-13 16:13:14.386  6342 11319 D BC1Live : frame at 0 waits for a surface
+12-13 16:13:14.400  6342 11319 D BC1Live : surface attached
+12-13 16:13:14.759  6342 11319 D BC1Live : layer program 0 compiled in 31 ms
+12-13 16:13:17.450  6342 11319 D BC1Live : slow frame: setup 95 ms, open+prepare 16 ms, latch 0 ms, draw 2777 ms, swap 126 ms
+12-13 16:13:17.450  6342 11319 D BC1Live : frame 1 at 0 ms took 3016 ms, 1 sources open
+12-13 16:13:23.539  6342 11319 D BC1Live : surface attached
+12-13 16:13:29.069  6342 11483 D BC1Live : frame at 0 waits for a surface
+12-13 16:13:29.095  6342 11483 D BC1Live : surface attached
+12-13 16:13:29.435  6342 11483 D BC1Live : layer program 0 compiled in 44 ms
+12-13 16:13:32.446  6342 11483 D BC1Live : slow frame: setup 113 ms, open+prepare 8 ms, latch 0 ms, draw 3117 ms, swap 67 ms
+12-13 16:13:32.446  6342 11483 D BC1Live : frame 1 at 0 ms took 3307 ms, 1 sources open
+12-13 16:13:37.253  6342  6378 I TestRunner: finished: catalogAndPreviewStayInsidePhoneTabletAndResizedWindows(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:13:37.255  6342  6378 I TestRunner: started: desktopDragCollapsePersistenceAndPlaybackKeepProjectAndEngine(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:13:40.102  6342 11594 D BC1Live : frame at 0 waits for a surface
+12-13 16:13:40.129  6342 11594 D BC1Live : surface attached
+12-13 16:13:40.617  6342 11594 D BC1Live : layer program 0 compiled in 138 ms
+12-13 16:13:43.121  6342 11594 D BC1Live : slow frame: setup 68 ms, open+prepare 147 ms, latch 0 ms, draw 2636 ms, swap 121 ms
+12-13 16:13:43.122  6342 11594 D BC1Live : frame 1 at 0 ms took 2973 ms, 1 sources open
+12-13 16:13:56.100  6342 11767 D BC1Live : frame at 0 waits for a surface
+12-13 16:13:56.103  6342 11767 D BC1Live : surface attached
+12-13 16:13:56.412  6342 11767 D BC1Live : layer program 0 compiled in 10 ms
+12-13 16:13:58.631  6342 11767 D BC1Live : slow frame: setup 138 ms, open+prepare 4 ms, latch 0 ms, draw 2270 ms, swap 46 ms
+12-13 16:13:58.631  6342 11767 D BC1Live : frame 1 at 0 ms took 2460 ms, 1 sources open
+12-13 16:14:08.379  6342  6342 D BC1Preview: state 2 pos=0 playhead=0
+12-13 16:14:08.999  6342  6342 D BC1Preview: state 3 pos=0 playhead=0
+12-13 16:14:13.396  6342  6378 I TestRunner: finished: desktopDragCollapsePersistenceAndPlaybackKeepProjectAndEngine(com.blackice.bc1.DynamicWorkspaceVisualTest)
+12-13 16:14:13.398  6342  6378 I TestRunner: started: phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing(com.blackice.bc1.PhoneWorkspacePolishTest)
+12-13 16:14:16.370  6342 12007 D BC1Live : frame at 0 waits for a surface
+12-13 16:14:16.412  6342 12007 D BC1Live : frame at 0 waits for a surface
+12-13 16:14:16.420  6342 12007 D BC1Live : frame at 1000 waits for a surface
+12-13 16:14:16.448  6342 12007 D BC1Live : surface attached
+12-13 16:14:16.846  6342 12007 D BC1Live : layer program 0 compiled in 114 ms
+12-13 16:14:19.205  6342 12007 D BC1Live : slow frame: setup 80 ms, open+prepare 24 ms, latch 0 ms, draw 2430 ms, swap 131 ms
+12-13 16:14:19.205  6342 12007 D BC1Live : frame 1 at 1000 ms took 2667 ms, 1 sources open
+12-13 16:14:30.219  6342 12190 D BC1Live : frame at 0 waits for a surface
+12-13 16:14:30.220  6342 12190 D BC1Live : surface attached
+12-13 16:14:30.617  6342 12190 D BC1Live : layer program 0 compiled in 21 ms
+12-13 16:14:32.821  6342 12190 D BC1Live : slow frame: setup 37 ms, open+prepare 15 ms, latch 0 ms, draw 2227 ms, swap 88 ms
+12-13 16:14:32.821  6342 12190 D BC1Live : frame 1 at 0 ms took 2369 ms, 1 sources open
+12-13 16:14:39.085  6342 12252 D BC1Live : frame at 0 waits for a surface
+12-13 16:14:39.088  6342 12252 D BC1Live : surface attached
+12-13 16:14:39.635  6342 12252 D BC1Live : layer program 0 compiled in 132 ms
+12-13 16:14:42.689  6342 12252 D BC1Live : slow frame: setup 171 ms, open+prepare 78 ms, latch 0 ms, draw 3213 ms, swap 99 ms
+12-13 16:14:42.693  6342 12252 D BC1Live : frame 1 at 0 ms took 3568 ms, 1 sources open
+12-13 16:14:55.252  6342  6378 I TestRunner: finished: phoneFrameHeaderTransportAndOutsideDismissalPreserveEditing(com.blackice.bc1.PhoneWorkspacePolishTest)
+12-13 16:14:55.255  6342  6378 I TestRunner: started: compactTemplateAcrossEveryPrimaryEditingFamily(com.blackice.bc1.TemplateConsistencyTest)
+12-13 16:14:56.369  6342 12476 D BC1Live : frame at 0 waits for a surface
+12-13 16:14:56.370  6342 12476 D BC1Live : surface attached
+12-13 16:14:56.786  6342 12476 D BC1Live : layer program 0 compiled in 39 ms
+12-13 16:14:59.342  6342 12476 D BC1Live : slow frame: setup 83 ms, open+prepare 21 ms, latch 0 ms, draw 2439 ms, swap 288 ms
+12-13 16:14:59.342  6342 12476 D BC1Live : frame 1 at 0 ms took 2833 ms, 1 sources open
+12-13 16:15:27.171  6342  6342 D BC1Preview: playback render ready
+12-13 16:15:38.133  6342  6378 I TestRunner: finished: compactTemplateAcrossEveryPrimaryEditingFamily(com.blackice.bc1.TemplateConsistencyTest)
+12-13 16:15:38.137  6342  6378 I TestRunner: started: compactTemplateAcrossDialogsHomeAndDesktopWindows(com.blackice.bc1.TemplateConsistencyTest)
+12-13 16:15:39.365  6342 13336 D BC1Live : frame at 0 waits for a surface
+12-13 16:15:39.385  6342 13336 D BC1Live : surface attached
+12-13 16:15:39.758  6342 13336 D BC1Live : layer program 0 compiled in 18 ms
+12-13 16:15:42.241  6342 13336 D BC1Live : slow frame: setup 154 ms, open+prepare 22 ms, latch 0 ms, draw 2430 ms, swap 227 ms
+12-13 16:15:42.241  6342 13336 D BC1Live : frame 1 at 0 ms took 2834 ms, 1 sources open
+12-13 16:16:13.528  6342 13801 D BC1Live : frame at 0 waits for a surface
+12-13 16:16:13.537  6342 13801 D BC1Live : surface attached
+12-13 16:16:13.919  6342 13801 D BC1Live : layer program 0 compiled in 88 ms
+12-13 16:16:16.733  6342 13801 D BC1Live : slow frame: setup 49 ms, open+prepare 91 ms, latch 0 ms, draw 2653 ms, swap 367 ms
+12-13 16:16:16.733  6342 13801 D BC1Live : frame 1 at 0 ms took 3162 ms, 1 sources open
+12-13 16:16:29.246  6342  6378 I TestRunner: finished: compactTemplateAcrossDialogsHomeAndDesktopWindows(com.blackice.bc1.TemplateConsistencyTest)
+12-13 16:16:29.250  6342  6378 I TestRunner: started: unreadableSelectionStaysSelectedWithoutCreatingAnUndoEntry(com.blackice.bc1.ImportMediaSelectionTest)
+12-13 16:16:31.184  6342  6378 I TestRunner: finished: unreadableSelectionStaysSelectedWithoutCreatingAnUndoEntry(com.blackice.bc1.ImportMediaSelectionTest)
+12-13 16:16:31.185  6342  6378 I TestRunner: started: choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows(com.blackice.bc1.ImportMediaSelectionTest)
+12-13 16:16:56.018  6342  6378 E TestRunner: failed: choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows(com.blackice.bc1.ImportMediaSelectionTest)
+12-13 16:16:56.019  6342  6378 E TestRunner: ----- begin exception -----
+12-13 16:16:56.019  6342  6378 E TestRunner: org.junit.ComparisonFailure: Filter label is preserved expected:<[Favorites]> but was:<[Text]>
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at org.junit.Assert.assertEquals(Assert.java:117)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.blackice.bc1.ImportMediaSelectionTest.assertReadableSidebarFilters(ImportMediaSelectionTest.java:333)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.blackice.bc1.ImportMediaSelectionTest.observe(ImportMediaSelectionTest.java:291)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.blackice.bc1.ImportMediaSelectionTest.lambda$capture$18(ImportMediaSelectionTest.java:199)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.blackice.bc1.ImportMediaSelectionTest.$r8$lambda$SS5GBKlRDBtIjEK2UwUBN7xdhGk(Unknown Source:0)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.blackice.bc1.ImportMediaSelectionTest$$ExternalSyntheticLambda19.perform(D8$$SyntheticClass:0)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at androidx.test.core.app.ActivityScenario.lambda$onActivity$2$androidx-test-core-app-ActivityScenario(ActivityScenario.java:794)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at androidx.test.core.app.ActivityScenario$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2612)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.os.Looper.loop(Looper.java:317)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-13 16:16:56.019  6342  6378 E TestRunner: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-13 16:16:56.019  6342  6378 E TestRunner: ----- end exception -----
+12-13 16:16:56.020  6342  6378 I TestRunner: finished: choicesSelectionAndDoneStayUsableAcrossPhoneAndDesktopWindows(com.blackice.bc1.ImportMediaSelectionTest)
+12-13 16:16:56.030  6342  6378 I TestRunner: started: realDocumentsUiMultiSelectionStagesUntilDoneAndCancelKeepsDraft(com.blackice.bc1.DeviceFilesImportTest)
+12-13 16:17:08.596  6342  6378 I TestRunner: finished: realDocumentsUiMultiSelectionStagesUntilDoneAndCancelKeepsDraft(com.blackice.bc1.DeviceFilesImportTest)
+12-13 16:17:08.605  6342  6378 I TestRunner: started: confirmedBatchSurvivesActivityReplacementAndCommitsExactlyOnce(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:11.370  6342  6378 I TestRunner: finished: confirmedBatchSurvivesActivityReplacementAndCommitsExactlyOnce(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:11.378  6342  6378 I TestRunner: started: partialFailureKeepsOnlyFailedSourcesAndRetryPreservesRedo(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:13.449  6342  6378 I TestRunner: finished: partialFailureKeepsOnlyFailedSourcesAndRetryPreservesRedo(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:13.451  6342  6378 I TestRunner: started: resultReceiptReconcilesAnOlderSavedDraftWithoutRepeatingTheImport(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:14.991  6342  6378 I TestRunner: finished: resultReceiptReconcilesAnOlderSavedDraftWithoutRepeatingTheImport(com.blackice.bc1.MediaPoolImportTest)
+12-13 16:17:15.020  6342  6378 I TestRunner: started: buttonsKeepLayerIdentityAndCreateOneUndoStepWithPersistentOrder(com.blackice.bc1.LayerOrderUiTest)
+12-13 16:17:16.013  6342 15019 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:16.016  6342 15019 D BC1Live : surface attached
+12-13 16:17:16.462  6342 15019 D BC1Live : layer program 0 compiled in 26 ms
+12-13 16:17:19.242  6342 15019 D BC1Live : slow frame: setup 99 ms, open+prepare 7 ms, latch 0 ms, draw 2707 ms, swap 210 ms
+12-13 16:17:19.243  6342 15019 D BC1Live : frame 1 at 0 ms took 3026 ms, 1 sources open
+12-13 16:17:23.070  6342 15019 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 75 ms, swap 2876 ms
+12-13 16:17:23.070  6342 15019 D BC1Live : frame 2 at 700 ms took 2952 ms, 1 sources open
+12-13 16:17:23.589  6342 15019 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 70 ms, swap 249 ms
+12-13 16:17:23.589  6342 15019 D BC1Live : frame 4 at 700 ms took 320 ms, 1 sources open
+12-13 16:17:24.608  6342  6378 I TestRunner: finished: buttonsKeepLayerIdentityAndCreateOneUndoStepWithPersistentOrder(com.blackice.bc1.LayerOrderUiTest)
+12-13 16:17:24.611  6342  6378 I TestRunner: started: touchAndMouseHandlesReorderWithoutMovingTimeAndCancellationDoesNothing(com.blackice.bc1.LayerOrderUiTest)
+12-13 16:17:25.477  6342 15265 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:25.564  6342 15265 D BC1Live : surface attached
+12-13 16:17:25.900  6342 15265 D BC1Live : layer program 0 compiled in 130 ms
+12-13 16:17:28.508  6342 15265 D BC1Live : slow frame: setup 21 ms, open+prepare 5 ms, latch 0 ms, draw 2651 ms, swap 254 ms
+12-13 16:17:28.512  6342 15265 D BC1Live : frame 1 at 0 ms took 2937 ms, 1 sources open
+12-13 16:17:35.088  6342 15328 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:35.117  6342 15328 D BC1Live : surface attached
+12-13 16:17:35.508  6342 15328 D BC1Live : layer program 0 compiled in 11 ms
+12-13 16:17:38.133  6342 15328 D BC1Live : slow frame: setup 12 ms, open+prepare 7 ms, latch 0 ms, draw 2500 ms, swap 253 ms
+12-13 16:17:38.137  6342 15328 D BC1Live : frame 1 at 0 ms took 2778 ms, 1 sources open
+12-13 16:17:38.415  6342 15328 D BC1Live : slow frame: setup 0 ms, open+prepare 7 ms, latch 0 ms, draw 96 ms, swap 173 ms
+12-13 16:17:38.415  6342 15328 D BC1Live : frame 2 at 700 ms took 277 ms, 1 sources open
+12-13 16:17:39.264  6342  6378 I TestRunner: finished: touchAndMouseHandlesReorderWithoutMovingTimeAndCancellationDoesNothing(com.blackice.bc1.LayerOrderUiTest)
+12-13 16:17:39.266  6342  6378 I TestRunner: started: allEightyPreviewsDecodeAtOneSizeAndLoopWithoutAJump(com.blackice.bc1.EffectPreviewTest)
+12-13 16:17:39.869  6342  6378 I TestRunner: finished: allEightyPreviewsDecodeAtOneSizeAndLoopWithoutAJump(com.blackice.bc1.EffectPreviewTest)
+12-13 16:17:39.870  6342  6378 I TestRunner: started: choosingPreviewModeDoesNotEditAndApplyUsesThePreviewedMode(com.blackice.bc1.EffectPreviewTest)
+12-13 16:17:40.112  6342 15378 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:40.118  6342 15378 D BC1Live : surface attached
+12-13 16:17:40.453  6342 15378 D BC1Live : layer program 0 compiled in 32 ms
+12-13 16:17:43.394  6342 15378 D BC1Live : slow frame: setup 104 ms, open+prepare 4 ms, latch 0 ms, draw 3051 ms, swap 70 ms
+12-13 16:17:43.394  6342 15378 D BC1Live : frame 1 at 0 ms took 3230 ms, 1 sources open
+12-13 16:17:47.395  6342 15378 D BC1Live : effect 13 pass compiled in 39 ms
+12-13 16:17:47.700  6342 15378 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 353 ms, swap 5 ms
+12-13 16:17:47.700  6342 15378 D BC1Live : frame 2 at 0 ms took 360 ms, 1 sources open
+12-13 16:17:47.902  6342 15414 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:47.908  6342 15414 D BC1Live : surface attached
+12-13 16:17:48.205  6342 15414 D BC1Live : layer program 0 compiled in 89 ms
+12-13 16:17:50.602  6342 15414 D BC1Live : slow frame: setup 54 ms, open+prepare 4 ms, latch 0 ms, draw 2464 ms, swap 124 ms
+12-13 16:17:50.602  6342 15414 D BC1Live : frame 1 at 0 ms took 2647 ms, 1 sources open
+12-13 16:17:51.011  6342  6378 I TestRunner: finished: choosingPreviewModeDoesNotEditAndApplyUsesThePreviewedMode(com.blackice.bc1.EffectPreviewTest)
+12-13 16:17:51.012  6342  6378 I TestRunner: started: phoneAndWideOnlyAnimateVisibleCardsAndReleaseOnCloseAndBackground(com.blackice.bc1.EffectPreviewTest)
+12-13 16:17:51.907  6342 15485 D BC1Live : frame at 0 waits for a surface
+12-13 16:17:51.913  6342 15485 D BC1Live : surface attached
+12-13 16:17:52.712  6342 15485 D BC1Live : layer program 0 compiled in 23 ms
+12-13 16:17:55.100  6342 15485 D BC1Live : slow frame: setup 313 ms, open+prepare 4 ms, latch 0 ms, draw 2507 ms, swap 104 ms
+12-13 16:17:55.100  6342 15485 D BC1Live : frame 1 at 0 ms took 2931 ms, 1 sources open
+12-13 16:18:08.352  6342 15573 D BC1Live : frame at 0 waits for a surface
+12-13 16:18:08.403  6342 15573 D BC1Live : surface attached
+12-13 16:18:09.080  6342 15573 D BC1Live : layer program 0 compiled in 119 ms
+12-13 16:18:11.976  6342 15573 D BC1Live : slow frame: setup 388 ms, open+prepare 5 ms, latch 0 ms, draw 3027 ms, swap 120 ms
+12-13 16:18:11.976  6342 15573 D BC1Live : frame 1 at 0 ms took 3542 ms, 1 sources open
+12-13 16:18:17.462  6342 15656 D BC1Live : frame at 0 waits for a surface
+12-13 16:18:17.488  6342 15656 D BC1Live : surface attached
+12-13 16:18:17.909  6342 15656 D BC1Live : layer program 0 compiled in 34 ms
+12-13 16:18:20.570  6342 15656 D BC1Live : slow frame: setup 84 ms, open+prepare 34 ms, latch 0 ms, draw 2739 ms, swap 73 ms
+12-13 16:18:20.571  6342 15656 D BC1Live : frame 1 at 0 ms took 2932 ms, 1 sources open
+12-13 16:18:33.068  6342  6378 I TestRunner: finished: phoneAndWideOnlyAnimateVisibleCardsAndReleaseOnCloseAndBackground(com.blackice.bc1.EffectPreviewTest)
+12-13 16:18:33.073  6342  6378 I TestRunner: started: solidGlyphsStayCentredAndCircleNeverMovesBetweenStates(com.blackice.bc1.PlaybackButtonTest)
+12-13 16:18:33.334  6342  6378 I TestRunner: finished: solidGlyphsStayCentredAndCircleNeverMovesBetweenStates(com.blackice.bc1.PlaybackButtonTest)
+12-13 16:18:33.349  6342  6378 I TestRunner: started: phoneLandscapeDexAndFullscreenUseSameControlAcrossMenus(com.blackice.bc1.PlaybackButtonTest)
+12-13 16:18:34.285  6342 15788 D BC1Live : frame at 0 waits for a surface
+12-13 16:18:34.313  6342 15788 D BC1Live : surface attached
+12-13 16:18:34.558  6342 15788 D BC1Live : layer program 0 compiled in 22 ms
+12-13 16:18:37.661  6342 15788 D BC1Live : slow frame: setup 27 ms, open+prepare 8 ms, latch 0 ms, draw 3091 ms, swap 111 ms
+12-13 16:18:37.661  6342 15788 D BC1Live : frame 1 at 0 ms took 3250 ms, 1 sources open
+12-13 16:18:43.124  6342 15788 D BC1Live : surface attached
+12-13 16:18:45.158  6342 15868 D BC1Live : frame at 0 waits for a surface
+12-13 16:18:45.165  6342 15868 D BC1Live : surface attached
+12-13 16:18:45.715  6342 15868 D BC1Live : layer program 0 compiled in 184 ms
+12-13 16:18:48.001  6342 15868 D BC1Live : slow frame: setup 163 ms, open+prepare 4 ms, latch 0 ms, draw 2495 ms, swap 63 ms
+12-13 16:18:48.004  6342 15868 D BC1Live : frame 1 at 0 ms took 2728 ms, 1 sources open
+12-13 16:18:53.260  6342 15868 D BC1Live : surface attached
+12-13 16:18:55.419  6342 15942 D BC1Live : frame at 0 waits for a surface
+12-13 16:18:55.431  6342 15942 D BC1Live : surface attached
+12-13 16:18:55.922  6342 15942 D BC1Live : layer program 0 compiled in 85 ms
+12-13 16:18:58.266  6342 15942 D BC1Live : slow frame: setup 249 ms, open+prepare 4 ms, latch 0 ms, draw 2428 ms, swap 115 ms
+12-13 16:18:58.266  6342 15942 D BC1Live : frame 1 at 0 ms took 2798 ms, 1 sources open
+12-13 16:19:02.971  6342 15942 D BC1Live : surface attached
+12-13 16:19:04.640  6342  6378 I TestRunner: finished: phoneLandscapeDexAndFullscreenUseSameControlAcrossMenus(com.blackice.bc1.PlaybackButtonTest)
+12-13 16:19:04.654  6342  6378 I TestRunner: started: trackpadMovesBothAxesWithOneUndoAndCancelRestoresStaticAndAnimatedLayers(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:05.103  6342 16014 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:05.136  6342 16014 D BC1Live : surface attached
+12-13 16:19:05.424  6342 16014 D BC1Live : layer program 0 compiled in 10 ms
+12-13 16:19:08.552  6342 16014 D BC1Live : slow frame: setup 50 ms, open+prepare 3 ms, latch 0 ms, draw 3109 ms, swap 145 ms
+12-13 16:19:08.553  6342 16014 D BC1Live : frame 1 at 0 ms took 3310 ms, 1 sources open
+12-13 16:19:12.232  6342  6378 I TestRunner: finished: trackpadMovesBothAxesWithOneUndoAndCancelRestoresStaticAndAnimatedLayers(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:12.235  6342  6378 I TestRunner: started: controlChoiceSurvivesRecreationWithoutChangingTheProject(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:12.484  6342 16036 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:12.494  6342 16036 D BC1Live : surface attached
+12-13 16:19:12.737  6342 16036 D BC1Live : layer program 0 compiled in 26 ms
+12-13 16:19:15.249  6342 16036 D BC1Live : slow frame: setup 102 ms, open+prepare 3 ms, latch 0 ms, draw 2457 ms, swap 171 ms
+12-13 16:19:15.252  6342 16036 D BC1Live : frame 1 at 0 ms took 2737 ms, 1 sources open
+12-13 16:19:15.640  6342 16050 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:15.645  6342 16050 D BC1Live : surface attached
+12-13 16:19:15.857  6342 16050 D BC1Live : layer program 0 compiled in 13 ms
+12-13 16:19:18.250  6342 16050 D BC1Live : slow frame: setup 62 ms, open+prepare 8 ms, latch 0 ms, draw 2328 ms, swap 192 ms
+12-13 16:19:18.250  6342 16050 D BC1Live : frame 1 at 0 ms took 2592 ms, 1 sources open
+12-13 16:19:18.780  6342  6378 I TestRunner: finished: controlChoiceSurvivesRecreationWithoutChangingTheProject(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:18.788  6342  6378 I TestRunner: started: rulerAndTrackpadKeyboardUseTheRealPositionAndRespectLocks(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:19.037  6342 16068 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:19.043  6342 16068 D BC1Live : surface attached
+12-13 16:19:19.331  6342 16068 D BC1Live : layer program 0 compiled in 58 ms
+12-13 16:19:22.323  6342 16068 D BC1Live : slow frame: setup 94 ms, open+prepare 3 ms, latch 0 ms, draw 2971 ms, swap 167 ms
+12-13 16:19:22.323  6342 16068 D BC1Live : frame 1 at 0 ms took 3237 ms, 1 sources open
+12-13 16:19:22.883  6342  6378 I TestRunner: finished: rulerAndTrackpadKeyboardUseTheRealPositionAndRespectLocks(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:22.889  6342  6378 I TestRunner: started: wideMenusUseCompactRowsAndScrollableGraphs(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:23.655  6342 16109 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:23.711  6342 16109 D BC1Live : surface attached
+12-13 16:19:24.318  6342 16109 D BC1Live : layer program 0 compiled in 16 ms
+12-13 16:19:27.289  6342 16109 D BC1Live : slow frame: setup 36 ms, open+prepare 22 ms, latch 0 ms, draw 2969 ms, swap 169 ms
+12-13 16:19:27.289  6342 16109 D BC1Live : frame 1 at 0 ms took 3198 ms, 1 sources open
+12-13 16:19:35.997  6342 16109 D BC1Live : layer program 2 compiled in 30 ms
+12-13 16:19:38.489  6342 16109 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 2504 ms, swap 16 ms
+12-13 16:19:38.490  6342 16109 D BC1Live : frame 3 at 1000 ms took 2522 ms, 1 sources open
+12-13 16:19:45.565  6342 16239 D BC1Live : frame at 1000 waits for a surface
+12-13 16:19:45.585  6342 16239 D BC1Live : surface attached
+12-13 16:19:46.058  6342 16239 D BC1Live : layer program 2 compiled in 157 ms
+12-13 16:19:49.237  6342 16239 D BC1Live : slow frame: setup 102 ms, open+prepare 4 ms, latch 0 ms, draw 3252 ms, swap 209 ms
+12-13 16:19:49.237  6342 16239 D BC1Live : frame 1 at 1000 ms took 3568 ms, 1 sources open
+12-13 16:19:50.313  6342  6378 I TestRunner: finished: wideMenusUseCompactRowsAndScrollableGraphs(com.blackice.bc1.InspectorControlsTest)
+12-13 16:19:50.316  6342  6378 I TestRunner: started: phoneRemoveResizeAndClockSurviveRecreation(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:51.215  6342 16325 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:51.218  6342 16325 D BC1Live : surface attached
+12-13 16:19:51.705  6342 16325 D BC1Live : slow frame: setup 46 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 275 ms
+12-13 16:19:51.712  6342 16325 D BC1Live : frame 1 at 0 ms took 329 ms, 0 sources open
+12-13 16:19:53.662  6342  6342 D BC1Preview: playback render ready
+12-13 16:19:57.039  6342 16436 D BC1Live : frame at 0 waits for a surface
+12-13 16:19:57.059  6342 16436 D BC1Live : surface attached
+12-13 16:19:57.478  6342 16436 D BC1Live : slow frame: setup 77 ms, open+prepare 0 ms, latch 0 ms, draw 1 ms, swap 273 ms
+12-13 16:19:57.479  6342 16436 D BC1Live : frame 1 at 0 ms took 353 ms, 0 sources open
+12-13 16:19:58.238  6342  6342 D BC1Preview: playback render ready
+12-13 16:19:59.116  6342  6378 I TestRunner: finished: phoneRemoveResizeAndClockSurviveRecreation(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:59.117  6342  6378 I TestRunner: started: popupInputKeepsHistoryAndWheelAxes(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:59.691  6342  6378 I TestRunner: finished: popupInputKeepsHistoryAndWheelAxes(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:59.692  6342  6378 I TestRunner: started: completeTraceKeepsOrderedMovementAndOperationBoundaries(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:59.936  6342  6378 I TestRunner: finished: completeTraceKeepsOrderedMovementAndOperationBoundaries(com.blackice.bc1.PhoneDiagnosticsUpdateTest)
+12-13 16:19:59.938  6342  6378 I TestRunner: started: pressureRecordsGapsAndReservesCommandCapacity(com.blackice.bc1.TracePressureTest)
+12-13 16:20:01.416  6342  6378 I TestRunner: finished: pressureRecordsGapsAndReservesCommandCapacity(com.blackice.bc1.TracePressureTest)
+12-13 16:20:01.418  6342  6378 I TestRunner: started: mainAndFootageShareStateAndKeepTimelineAccessible(com.blackice.bc1.FootageWorkspaceTest)
+12-13 16:20:06.411  6342 16529 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:06.411  6342 16529 D BC1Live : frame at 2000 waits for a surface
+12-13 16:20:06.426  6342 16529 D BC1Live : surface attached
+12-13 16:20:06.928  6342 16529 D BC1Live : layer program 0 compiled in 71 ms
+12-13 16:20:09.298  6342 16529 D BC1Live : slow frame: setup 74 ms, open+prepare 56 ms, latch 0 ms, draw 2455 ms, swap 112 ms
+12-13 16:20:09.298  6342 16529 D BC1Live : frame 1 at 2000 ms took 2699 ms, 1 sources open
+12-13 16:20:10.766  6342 16546 D BC1Live : frame at 2000 waits for a surface
+12-13 16:20:10.771  6342 16546 D BC1Live : surface attached
+12-13 16:20:11.609  6342 16546 D BC1Live : layer program 0 compiled in 174 ms
+12-13 16:20:13.837  6342 16546 D BC1Live : slow frame: setup 377 ms, open+prepare 77 ms, latch 0 ms, draw 2479 ms, swap 55 ms
+12-13 16:20:13.837  6342 16546 D BC1Live : frame 1 at 2000 ms took 2989 ms, 1 sources open
+12-13 16:20:13.849  6342 16546 D BC1Live : surface attached
+12-13 16:20:13.852  6342 16546 D BC1Live : surface attached
+12-13 16:20:15.614  6342 16546 D BC1Live : surface attached
+12-13 16:20:15.936  6342 16546 D BC1Live : surface attached
+12-13 16:20:17.523  6342 16546 D BC1Live : surface attached
+12-13 16:20:18.391  6342 16546 D BC1Live : slow frame: setup 0 ms, open+prepare 139 ms, latch 0 ms, draw 25 ms, swap 105 ms
+12-13 16:20:18.401  6342 16546 D BC1Live : frame 9 at 1000 ms took 280 ms, 1 sources open
+12-13 16:20:19.255  6342  6378 I TestRunner: finished: mainAndFootageShareStateAndKeepTimelineAccessible(com.blackice.bc1.FootageWorkspaceTest)
+12-13 16:20:19.281  6342  6378 I TestRunner: started: mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss(com.blackice.bc1.PhoneMediaSpaceTest)
+12-13 16:20:21.636  6342 16754 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:21.641  6342 16754 D BC1Live : surface attached
+12-13 16:20:22.113  6342 16754 D BC1Live : layer program 0 compiled in 10 ms
+12-13 16:20:24.678  6342 16754 D BC1Live : slow frame: setup 228 ms, open+prepare 7 ms, latch 0 ms, draw 2579 ms, swap 88 ms
+12-13 16:20:24.678  6342 16754 D BC1Live : frame 1 at 0 ms took 2904 ms, 1 sources open
+12-13 16:20:24.727  6342 16754 D BC1Live : surface attached
+12-13 16:20:25.235  6342 16754 D BC1Live : surface attached
+12-13 16:20:25.539  6342 16754 D BC1Live : surface attached
+12-13 16:20:26.657  6342 16782 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:26.674  6342 16782 D BC1Live : surface attached
+12-13 16:20:27.066  6342 16782 D BC1Live : layer program 0 compiled in 25 ms
+12-13 16:20:30.129  6342 16782 D BC1Live : slow frame: setup 17 ms, open+prepare 109 ms, latch 0 ms, draw 3103 ms, swap 104 ms
+12-13 16:20:30.129  6342 16782 D BC1Live : frame 1 at 0 ms took 3334 ms, 1 sources open
+12-13 16:20:32.329  6342 16824 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:32.332  6342 16824 D BC1Live : surface attached
+12-13 16:20:32.819  6342 16824 D BC1Live : layer program 0 compiled in 11 ms
+12-13 16:20:35.822  6342 16824 D BC1Live : slow frame: setup 305 ms, open+prepare 6 ms, latch 0 ms, draw 2981 ms, swap 107 ms
+12-13 16:20:35.823  6342 16824 D BC1Live : frame 1 at 0 ms took 3419 ms, 1 sources open
+12-13 16:20:35.873  6342 16824 D BC1Live : surface attached
+12-13 16:20:36.369  6342 16824 D BC1Live : surface attached
+12-13 16:20:36.729  6342 16824 D BC1Live : surface attached
+12-13 16:20:40.982  6342 16847 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:40.990  6342 16847 D BC1Live : surface attached
+12-13 16:20:41.549  6342 16847 D BC1Live : layer program 0 compiled in 167 ms
+12-13 16:20:43.855  6342 16847 D BC1Live : slow frame: setup 80 ms, open+prepare 2 ms, latch 0 ms, draw 2500 ms, swap 105 ms
+12-13 16:20:43.856  6342 16847 D BC1Live : frame 1 at 0 ms took 2690 ms, 1 sources open
+12-13 16:20:44.301  6342  6378 I TestRunner: finished: mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss(com.blackice.bc1.PhoneMediaSpaceTest)
+12-13 16:20:44.316  6342  6378 I TestRunner: started: phoneAndDexGesturesHistoryAndSaveReopen(com.blackice.bc1.TimelineInteractionTest)
+12-13 16:20:45.341  6342 16926 D BC1Live : frame at 0 waits for a surface
+12-13 16:20:45.368  6342 16926 D BC1Live : surface attached
+12-13 16:20:45.646  6342 16926 D BC1Live : layer program 0 compiled in 18 ms
+12-13 16:20:48.372  6342 16926 D BC1Live : slow frame: setup 23 ms, open+prepare 3 ms, latch 0 ms, draw 2768 ms, swap 60 ms
+12-13 16:20:48.374  6342 16926 D BC1Live : frame 1 at 0 ms took 2860 ms, 1 sources open
+12-13 16:20:54.272  6342 16926 D BC1Live : slow frame: setup 0 ms, open+prepare 0 ms, latch 0 ms, draw 2349 ms, swap 46 ms
+12-13 16:20:54.272  6342 16926 D BC1Live : frame 9 at 0 ms took 2396 ms, 1 sources open
+12-13 16:20:55.969  6342 16956 D BC1Live : frame at 500 waits for a surface
+12-13 16:20:55.973  6342 16956 D BC1Live : surface attached
+12-13 16:20:56.518  6342 16956 D BC1Live : layer program 0 compiled in 76 ms
+12-13 16:20:58.835  6342 16956 D BC1Live : slow frame: setup 161 ms, open+prepare 4 ms, latch 0 ms, draw 2420 ms, swap 110 ms
+12-13 16:20:58.836  6342 16956 D BC1Live : frame 1 at 500 ms took 2698 ms, 1 sources open
+12-13 16:21:04.065  6342 17001 D BC1Live : frame at 0 waits for a surface
+12-13 16:21:04.082  6342 17001 D BC1Live : surface attached
+12-13 16:21:04.545  6342 17001 D BC1Live : layer program 0 compiled in 26 ms
+12-13 16:21:07.024  6342 17001 D BC1Live : slow frame: setup 162 ms, open+prepare 125 ms, latch 0 ms, draw 2424 ms, swap 186 ms
+12-13 16:21:07.028  6342 17001 D BC1Live : frame 1 at 0 ms took 2903 ms, 1 sources open
+12-13 16:21:12.529  6342 17020 D BC1Live : frame at 500 waits for a surface
+12-13 16:21:12.537  6342 17020 D BC1Live : surface attached
+12-13 16:21:13.033  6342 17020 D BC1Live : layer program 0 compiled in 88 ms
+12-13 16:21:15.718  6342 17020 D BC1Live : slow frame: setup 251 ms, open+prepare 14 ms, latch 0 ms, draw 2844 ms, swap 49 ms
+12-13 16:21:15.718  6342 17020 D BC1Live : frame 1 at 500 ms took 3160 ms, 1 sources open
+12-13 16:21:20.361  6342  6378 I TestRunner: finished: phoneAndDexGesturesHistoryAndSaveReopen(com.blackice.bc1.TimelineInteractionTest)
+12-13 16:21:20.366  6342  6378 I TestRunner: started: controlsUseLiveTransactionsAndKeepIndependentKeys(com.blackice.bc1.TransformControlsTest)
+12-13 16:21:21.120  6342 17097 D BC1Live : frame at 0 waits for a surface
+12-13 16:21:21.138  6342 17097 D BC1Live : surface attached
+12-13 16:21:21.564  6342 17097 D BC1Live : layer program 0 compiled in 18 ms
+12-13 16:21:23.881  6342 17097 D BC1Live : slow frame: setup 26 ms, open+prepare 7 ms, latch 0 ms, draw 2327 ms, swap 146 ms
+12-13 16:21:23.881  6342 17097 D BC1Live : frame 1 at 0 ms took 2519 ms, 1 sources open
+12-13 16:21:28.868  6342 17097 D BC1Live : surface attached
+12-13 16:21:29.088  6342 17097 D BC1Live : surface attached
+12-13 16:21:29.864  6342 17143 D BC1Live : frame at 0 waits for a surface
+12-13 16:21:29.881  6342 17143 D BC1Live : surface attached
+12-13 16:21:30.432  6342 17143 D BC1Live : layer program 0 compiled in 19 ms
+12-13 16:21:32.727  6342 17143 D BC1Live : slow frame: setup 194 ms, open+prepare 7 ms, latch 0 ms, draw 2379 ms, swap 51 ms
+12-13 16:21:32.727  6342 17143 D BC1Live : frame 1 at 0 ms took 2633 ms, 1 sources open
+12-13 16:21:36.902  6342  6378 I TestRunner: finished: controlsUseLiveTransactionsAndKeepIndependentKeys(com.blackice.bc1.TransformControlsTest)
+12-13 16:21:36.905  6342  6378 I TestRunner: run finished: 54 tests, 1 failed, 0 ignored
+12-13 16:21:36.941  6299  6299 I AndroidRuntime: VM exiting with result code 0.
