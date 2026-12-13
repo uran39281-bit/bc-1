@@ -65,15 +65,22 @@ final class LayerOrderController {
     }
 
     static void reorder(EditorActivity a, int[] from, int[] to) {
-        if (!a.editable()) return;
+        // Drag gestures may finish while an import, caption operation, or export starts.
+        // Match the availability check used by the drag handles before editing the document.
+        if (!available(a) || !a.editable()) return;
         String problem = reason(a, from, to);
         if (problem != null) { a.tell(problem); return; }
+        // Hold the row coordinates stable until the edit transaction has validated them.
+        final int[] source = from.clone(), destination = to.clone();
         Selection selection = capture(a);
         a.edit("Layer order changed", () -> {
-            // Revalidate during the transaction. Every gesture has one undo entry and refreshes the
-            // real preview through EditorActivity.changed, just like all other document edits.
-            if (from[0] == 1) LayerOrder.moveOverlay(a.project, from[1], to[1], a.collapsedGroups);
-            else LayerOrder.moveTrack(a.project, from[1], to[1]);
+            // A modal operation or changed row lock must never let a stale gesture edit
+            // an incompatible track or move a locked layer.
+            if (!available(a)) throw new IllegalStateException("Layer ordering is temporarily unavailable.");
+            String currentProblem = reason(a, source, destination);
+            if (currentProblem != null) throw new IllegalArgumentException(currentProblem);
+            if (source[0] == 1) LayerOrder.moveOverlay(a.project, source[1], destination[1], a.collapsedGroups);
+            else LayerOrder.moveTrack(a.project, source[1], destination[1]);
             selection.restore(a);
         });
     }
