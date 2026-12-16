@@ -20,7 +20,7 @@ final class MotionDemoPanel {
     private String renderedLayer;
     private LinearLayout renderedInto;
     private static final int[] PROPERTIES={Motion.X,Motion.Y,Motion.SCALE,Motion.ROTATION,Motion.OPACITY,Motion.DRAW_PROGRESS};
-    private static final String[] LABELS={"X position (px)","Y position (px)","Width / text size (%)","Rotation (degrees)","Opacity (%)","Draw progress (%)"};
+    private static final String[] LABELS={"X position (px)","Y position (px)","Width (%)","Rotation (degrees)","Opacity (%)","Draw progress (%)"};
     MotionDemoPanel(EditorActivity activity){a=activity;}
     static boolean enabled(Context context){return context.getPackageName().equals("com.blackice.bc1.motiondemo");}
     static int initialSelection(EditProject project){
@@ -59,7 +59,7 @@ final class MotionDemoPanel {
             pair(into,"Edit route points",()->MotionRouteDialog.open(a,o),"Route style",()->routeStyle(o));
         }
         into.addView(a.label("ANIMATE A PROPERTY",13,EditorActivity.CYAN,true));
-        into.addView(a.note("Choose a time and value. Save key always adds or updates a key; it never removes one."));
+        into.addView(a.note("Choose a time and value. Save key adds or updates a key. Use Move & transform for linked width and height."));
         LinearLayout timer=a.row();timer.setGravity(Gravity.CENTER_VERTICAL);
         timer.addView(a.label("Time (s)",12,EditorActivity.TEXT,true),new LinearLayout.LayoutParams(0,-2,1));
         clock=input(seconds(a.project.playheadMs),"Motion playhead seconds",true);

@@ -52,7 +52,7 @@ final class MotionRouteDialog {
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final OverlayPainter painter;
         final int width,height;final RectF area=new RectF();final Matrix placement=new Matrix();
         Bitmap backdrop;int selected=-1;boolean dragging;Runnable status=()->{};
-        final long local;
+        final long local;final TransformMath.Transform world;
         RoutePad(EditorActivity activity,EditProject.Overlay original){
             super(activity);a=activity;setContentDescription("Route drawing canvas");setFocusable(true);
             int[] size=a.project.canvasSize(540);width=size[0];height=size[1];
@@ -60,21 +60,22 @@ final class MotionRouteDialog {
             if(original==null){draft.name="Route";draft.routeArrow=true;draft.color=0xFFB5EF76;}else for(int i=0;i<original.routePoints.length;i+=2)points.add(new float[]{original.routePoints[i],original.routePoints[i+1]});
             local=original==null?0:Math.max(0,Math.min(original.endMs-original.startMs,a.project.playheadMs-original.startMs));
             draft.routeProgress=1;draft.motion.curves.get(Motion.DRAW_PROGRESS).clear();draft.opacity=1;draft.motion.curves.get(Motion.OPACITY).clear();
+            ParentTransforms parents=new ParentTransforms(a.project);world=original==null?TransformMath.of(draft,local):parents.effective(original,a.project.playheadMs).copy();
             painter=new OverlayPainter(a);
             backdrop=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(backdrop);c.drawColor(0xFF10252C);
             long now=a.project.playheadMs;boolean solo=false;for(EditProject.Overlay o:a.project.overlays)if(o.solo&&!o.hidden)solo=true;
-            for(EditProject.Overlay o:a.project.overlays){if(o==original||o.hidden||solo&&!o.solo||now<o.startMs||now>=o.endMs)continue;try{painter.draw(c,width,height,o,now-o.startMs);}catch(Exception ignored){/* A missing media item does not prevent drawing a new path. */}}
+            for(EditProject.Overlay o:a.project.overlays){if(o==original||o.hidden||solo&&!o.solo||now<o.startMs||now>=o.endMs)continue;try{painter.draw(c,width,height,o,now-o.startMs,parents.effective(o,now));}catch(Exception ignored){/* A missing media item does not prevent drawing a new path. */}}
         }
         float[] array(){float[] result=new float[points.size()*2];for(int i=0;i<points.size();i++){result[2*i]=points.get(i)[0];result[2*i+1]=points.get(i)[1];}return result;}
         void remove(){if(selected>=0&&selected<points.size())points.remove(selected);else if(!points.isEmpty())points.remove(points.size()-1);selected=Math.min(selected,points.size()-1);invalidate();status.run();}
         void clear(){points.clear();selected=-1;invalidate();status.run();}
         void release(){painter.release();if(backdrop!=null){backdrop.recycle();backdrop=null;}}
-        private void geometry(){float margin=a.dp(8),w=Math.max(1,getWidth()-margin*2),h=Math.max(1,getHeight()-margin*2),s=Math.min(w/width,h/height);area.set((getWidth()-width*s)/2,(getHeight()-height*s)/2,(getWidth()+width*s)/2,(getHeight()+height*s)/2);placement.set(LayerGeometry.canvasMatrix(TransformMath.of(draft,local),width,height));}
+        private void geometry(){float margin=a.dp(8),w=Math.max(1,getWidth()-margin*2),h=Math.max(1,getHeight()-margin*2),s=Math.min(w/width,h/height);area.set((getWidth()-width*s)/2,(getHeight()-height*s)/2,(getWidth()+width*s)/2,(getHeight()+height*s)/2);placement.set(LayerGeometry.canvasMatrix(world,width,height));}
         @Override protected void onDraw(Canvas canvas){
             geometry();canvas.drawColor(EditorActivity.BG);paint.setColor(0xFF213D48);canvas.drawRect(area,paint);
             if(backdrop!=null)canvas.drawBitmap(backdrop,null,area,paint);
             canvas.save();canvas.clipRect(area);canvas.translate(area.left,area.top);canvas.scale(area.width()/width,area.height()/height);
-            if(points.size()>=2){draft.routePoints=array();try{painter.draw(canvas,width,height,draft,local);}catch(Exception ignored){}}
+            if(points.size()>=2){draft.routePoints=array();try{painter.draw(canvas,width,height,draft,local,world);}catch(Exception ignored){}}
             canvas.restore();paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(1));paint.setColor(EditorActivity.CYAN);canvas.drawRect(area,paint);paint.setStyle(Paint.Style.FILL);
             for(int i=0;i<points.size();i++){float[] p=viewPoint(points.get(i));paint.setColor(i==selected?0xFFFFFFFF:EditorActivity.CYAN);canvas.drawCircle(p[0],p[1],a.dp(7),paint);paint.setColor(0xFF10252C);canvas.drawCircle(p[0],p[1],a.dp(3),paint);}
             if(points.isEmpty()){paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(a.dp(15));canvas.drawText("Tap to place the first point",getWidth()/2f,getHeight()/2f,paint);paint.setTextAlign(Paint.Align.LEFT);}
