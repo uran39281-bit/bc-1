@@ -16,6 +16,14 @@ import static org.junit.Assert.*;
 public class MotionPathRenderTest {
     private final Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
 
+    @Test public void fullyFadedTextLeavesNoGhostShadow()throws Exception{
+        EditProject.Overlay title=new EditProject.Overlay();title.text="HIDDEN TITLE";title.x=title.y=0;title.scale=1;title.color=Color.BLACK;
+        title.motion.put(Motion.OPACITY,new Motion.Key(0,0));title.motion.put(Motion.OPACITY,new Motion.Key(1000,1));
+        Bitmap hidden=render(title,400,200,0),visible=render(title,400,200,1000);
+        try{boolean painted=false;for(int y=0;y<200;y++)for(int x=0;x<400;x++){assertEquals("Zero-opacity text must not paint its shadow",0,Color.alpha(hidden.getPixel(x,y)));painted|=Color.alpha(visible.getPixel(x,y))>0;}assertTrue("The same title becomes visible after its entrance",painted);}
+        finally{hidden.recycle();visible.recycle();}
+    }
+
     private Bitmap render(EditProject.Overlay layer,int width,int height,long at)throws Exception{
         Bitmap image=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
         OverlayPainter painter=new OverlayPainter(context);

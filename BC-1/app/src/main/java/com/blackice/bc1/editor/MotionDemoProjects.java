@@ -152,6 +152,8 @@ public final class MotionDemoProjects {
         layer.text = text;
         layer.alignment = 0;
         layer.scale = size / (HEIGHT * .065f);
+        // Keep the sample's small editorial labels crisp on solid backgrounds.
+        layer.shadow = .001f;
         return layer;
     }
 

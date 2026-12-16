@@ -44,6 +44,8 @@ public final class OverlayPainter {
         if(o.visualizerClipId!=null)return; // Disabled while retaining old project layers.
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         TransformMath.Transform t=world!=null?world:TransformMath.of(o,local);float opacity=o.motion.value(Motion.OPACITY,local,o.opacity);
+        // Canvas shadows can outlive a transparent paint unless their own alpha is respected.
+        if(opacity<=0)return;
         Matrix matrix=LayerGeometry.canvasMatrix(t,width,height);
         canvas.save();canvas.concat(matrix);
         paint.reset();paint.setFlags(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);paint.setAlpha(Math.round(opacity*255));
@@ -70,7 +72,7 @@ public final class OverlayPainter {
             paint.setTextAlign(new Paint.Align[]{Paint.Align.LEFT,Paint.Align.CENTER,Paint.Align.RIGHT}[o.alignment]);
             // Size and the 90%-width fit are computed at the displayed scale, then drawn through the matrix.
             float scale=Math.max(.05f,t.scale),size=unit*.065f*scale;
-            if(o.shadow<=0) paint.setShadowLayer(3/scale,0,2/scale,Color.BLACK);
+            if(o.shadow<=0) paint.setShadowLayer(3/scale,0,2/scale,Color.argb(paint.getAlpha(),0,0,0));
             String[] lines=o.text.split("\n",-1);
             for(int line=0;line<lines.length;line++) {
                 String text=lines[line]; paint.setTextSize(size); float measure=paint.measureText(text);

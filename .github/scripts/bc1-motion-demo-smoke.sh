@@ -39,7 +39,7 @@ folder = Path('motion-demo-results')
 text = (folder / 'instrumentation.txt').read_text()
 finished = re.search(r'OK \((\d+) tests?\)', text)
 errors = ('FAILURES!!!', 'INSTRUMENTATION_FAILED', 'Process crashed', 'INSTRUMENTATION_ABORTED')
-if not finished or int(finished.group(1)) < 7 or any(error in text for error in errors):
+if not finished or int(finished.group(1)) < 8 or any(error in text for error in errors):
     raise SystemExit('Native Motion Demo smoke tests did not finish successfully')
 result = {'tests': int(finished.group(1)), 'failures': 0, 'package': 'com.blackice.bc1.motiondemo', 'device': 'Android 35 x86_64 emulator'}
 (folder / 'qualification.json').write_text(json.dumps(result, indent=2) + '\n')
