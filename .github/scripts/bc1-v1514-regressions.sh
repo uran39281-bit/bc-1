@@ -12,7 +12,7 @@ adb logcat -v threadtime >"$out/logcat.txt" 2>&1 &
 logcat_pid=$!
 trap 'kill "$logcat_pid" 2>/dev/null || true' EXIT
 classes=()
-for test in IceProjectTest EffectStackExportTest CanvasShapeExportTest FillExportTest FramingExportTest RangeOutputTest ControlAppearanceTest AccessibilityPolishTest MenuConsistencyTest LayerOrderUiTest EffectPreviewTest HomeBrowserTest ReleaseNotesTest; do
+for test in IceProjectTest EffectStackExportTest CanvasShapeExportTest FillExportTest FramingExportTest RangeOutputTest PhoneWorkspacePolishTest ControlAppearanceTest AccessibilityPolishTest MenuConsistencyTest LayerOrderUiTest EffectPreviewTest HomeBrowserTest ReleaseNotesTest; do
   classes+=("com.blackice.bc1.$test")
 done
 suite=$(IFS=,; echo "${classes[*]}")

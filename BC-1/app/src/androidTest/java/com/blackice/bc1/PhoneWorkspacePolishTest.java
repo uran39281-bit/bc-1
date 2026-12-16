@@ -98,6 +98,20 @@ public final class PhoneWorkspacePolishTest {
             interruptedDismissal(scene,InputDevice.SOURCE_MOUSE,true);
             waitForContent(scene);captureAndAudit(scene,"landscape-add-dismissed",true);
         }
+        // The single-row header leaves a 112dp monitor in the 412dp-high case above.
+        // Use a second, genuinely compact window to exercise the same badge moving twice.
+        configure("1472x760","1.0");fixture("1:1",true);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{a.deselect();a.mobile.dismiss();a.seek(1000);});
+            waitForContent(scene);
+            scene.onActivity(a->{
+                assertEquals(380,a.getResources().getConfiguration().screenHeightDp);
+                assertTrue("Compact window must trigger the tools-row location",a.monitor.getHeight()<a.dp(100));
+                assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
+            });
+            outsideDismissal(scene,InputDevice.SOURCE_MOUSE);
+        }
     }
 
     private void fixture(String ratio,boolean filled)throws Exception{
@@ -118,11 +132,11 @@ public final class PhoneWorkspacePolishTest {
 
     private void configure(String size,String font)throws Exception{
         h.shell("wm size "+size);h.shell("wm density 320");h.shell("settings put system font_scale "+font);
-        int width=Integer.parseInt(size.substring(0,size.indexOf('x')))/2;float scale=Float.parseFloat(font);
+        int width=Integer.parseInt(size.substring(0,size.indexOf('x')))/2;int height=Integer.parseInt(size.substring(size.indexOf('x')+1))/2;float scale=Float.parseFloat(font);
         long deadline=SystemClock.elapsedRealtime()+15000;
         while(SystemClock.elapsedRealtime()<deadline){
             Configuration c=h.inst.getTargetContext().getResources().getConfiguration();
-            if(c.screenWidthDp==width&&c.densityDpi==320&&Math.abs(c.fontScale-scale)<.001f){
+            if(c.screenWidthDp==width&&c.screenHeightDp==height&&c.densityDpi==320&&Math.abs(c.fontScale-scale)<.001f){
                 h.inst.getUiAutomation().waitForIdle(750,Math.max(750,deadline-SystemClock.elapsedRealtime()));return;
             }
             Thread.sleep(50);
@@ -174,8 +188,10 @@ public final class PhoneWorkspacePolishTest {
                     assertNull(WorkspaceV2Test.described(a.timelineTools,history));
                     assertNotNull(WorkspaceV2Test.described(a.phoneTransport,history));
                 }
-                assertTrue("Short landscape fixture exercises the compact resolution location",a.monitor.getHeight()<a.dp(100));
-                assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
+                boolean compact=a.getResources().getConfiguration().screenHeightDp==380;
+                assertEquals("Landscape header makes room for resolution on the taller monitor",compact,a.monitor.getHeight()<a.dp(100));
+                assertSame(compact?a.mobile.previewTools:a.monitor,a.mobile.badge.getParent());
+                auditPreviewChrome(a);
             }
             a.selectClip(0,false);engine.set(a.live);surface.set(a.surface);texture.set(a.liveView);transport.set(a.phoneTransport);
             a.mobile.openAdd(a.portraitPhone()?0:1);
@@ -233,9 +249,10 @@ public final class PhoneWorkspacePolishTest {
             assertEquals(counts[0],a.undo.size());assertEquals(counts[1],a.redo.size());assertEquals(counts[2],a.selected);assertEquals(counts[3],a.selectedOverlay);
             assertSame(engine.get(),a.live);assertSame(surface.get(),a.surface);assertSame(texture.get(),a.liveView);assertSame(transport.get(),a.phoneTransport);
             if(!a.portraitPhone()){
-                assertTrue(a.monitor.getHeight()<a.dp(100));
-                assertSame("Resizing back reuses the resolution control in the tools row",resolution.get(),a.mobile.badge);
-                assertSame(a.mobile.previewTools,a.mobile.badge.getParent());auditPreviewChrome(a);
+                boolean compact=a.getResources().getConfiguration().screenHeightDp==380;
+                assertEquals(compact,a.monitor.getHeight()<a.dp(100));
+                assertSame("Closing the drawer reuses the same resolution control",resolution.get(),a.mobile.badge);
+                assertSame(compact?a.mobile.previewTools:a.monitor,a.mobile.badge.getParent());auditPreviewChrome(a);
             }
             a.deselect();a.mobile.dismiss();
             if(source==InputDevice.SOURCE_MOUSE)Shortcuts.resetInput(a,InputBindings.mouse(InputBindings.PRIMARY,0));
