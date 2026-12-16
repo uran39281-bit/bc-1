@@ -54,7 +54,7 @@ final class EasingControls {
             public void preview(CubicBezier c){if(valid.getAsBoolean())a.fillPanel.live(()->source.get().curve(start,(float)c.x1,(float)c.y1,(float)c.x2,(float)c.y2));}
             public void commit(){a.fillPanel.end(false);}public void cancel(){a.fillPanel.end(true);}
         });graph.setEnabled(start!=null&&!a.selectionLocked()&&!a.uiLocked);content.addView(graph);TextView reset=a.button("Reset curve",v->{if(valid.getAsBoolean())a.fillPanel.commit(title+" easing reset",()->source.get().ease(start,0));});reset.setEnabled(start!=null);content.addView(reset);
-        for(int i=0;i<4;i++){final int preset=i;TextView choice=a.button(Keyframes.EASINGS[i],v->{if(valid.getAsBoolean()){activate.run();a.fillPanel.commit(title+" easing updated",()->source.get().ease(start,preset));}});choice.setContentDescription(title+" "+Keyframes.EASINGS[i]);choice.setEnabled(start!=null);choice.setSelected(start!=null&&track.interval(start).easing==i);if(choice.isSelected())choice.setBackground(MenuPalette.surfaceGreen(a));content.addView(choice);}
+        for(int i=0;i<4;i++){final int preset=i;TextView choice=a.button(Keyframes.EASINGS[i],v->{if(valid.getAsBoolean()){activate.run();a.fillPanel.commit(title+" easing updated",()->source.get().ease(start,preset));}});choice.setContentDescription(title+" "+Keyframes.EASINGS[i]);choice.setEnabled(start!=null);BlackIceTheme.styleControl(choice,start!=null&&track.interval(start).easing==i);content.addView(choice);}
         CollapsibleSection section=new CollapsibleSection(a,scope,expanded,"Easing Curve Editor",content,()->a.fillPanel.end(true));section.context(status);parent.addView(section);
     }
 }

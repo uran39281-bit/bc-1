@@ -22,6 +22,8 @@ import com.blackice.bc1.editor.MediaFilter;
 import com.blackice.bc1.editor.ProjectStore;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -329,6 +331,16 @@ public final class PhoneWorkspacePolishTest {
                 for(int j=0;j<i;j++)assertFalse("Transport actions never overlap",Rect.intersects(rect(control),rect(row.getChildAt(j))));
                 controls.put(new JSONObject().put("action",expected[i]).put("bounds",array(rect(control))).put("enabled",control.isEnabled()));
             }
+            Rect playBounds=rect(row.getChildAt(3)),backwardBounds=rect(row.getChildAt(2)),forwardBounds=rect(row.getChildAt(4));
+            float playCenterError=Math.abs(playBounds.exactCenterX()-outer.exactCenterX());
+            assertTrue("Play is centered on the actual preview, including reflowed narrow windows",playCenterError<=1f);
+            assertTrue("Play is centered within its transport",Math.abs(playBounds.exactCenterX()-rect(row).exactCenterX())<=.5f);
+            if(row.getWidth()>=3*a.dp(48)){
+                assertEquals("Previous and Play share the primary playback row",backwardBounds.centerY(),playBounds.centerY());
+                assertEquals("Next and Play share the primary playback row",forwardBounds.centerY(),playBounds.centerY());
+                assertEquals("Previous and Next flank the centered Play symmetrically",
+                    playBounds.exactCenterX()-backwardBounds.exactCenterX(),forwardBounds.exactCenterX()-playBounds.exactCenterX(),1f);
+            }
             assertEquals(filled,a.play.isEnabled());
             View fullscreen=WorkspaceV2Test.described(a.monitor,"Fullscreen preview");assertNotNull(fullscreen);fullyVisible(fullscreen,outer);
             completeText(a.mobile.clock);assertFalse("Timecode and fullscreen do not overlap",Rect.intersects(rect(a.mobile.clock),rect(fullscreen)));
@@ -354,22 +366,28 @@ public final class PhoneWorkspacePolishTest {
                 .put("monitor",array(outer)).put("preview",array(content)).put("canvas_ratio",a.project.ratioName()).put("back",array(rect(back))).put("save",array(rect(save)))
                 .put("back_artwork",array(rect(backArt))).put("save_artwork",array(rect(saveArt))).put("project_title",array(rect(a.projectLabel)))
                 .put("transport",controls).put("preview_controls",chrome).put("empty_track_sample",array(emptyTrack.get()))
+                .put("play_center_x_px",playBounds.exactCenterX()).put("preview_center_x_px",outer.exactCenterX())
+                .put("play_center_error_px",playCenterError).put("outline_color_argb",PhonePreviewFrame.OUTLINE_COLOR)
+                .put("outline_luminance",luminance(PhonePreviewFrame.OUTLINE_COLOR)).put("previous_outline_luminance",luminance(BlackIceTheme.ICE))
                 .put("physical_device_tested",false).put("pixel_assertions_passed",false));
         }catch(Exception failure){throw new AssertionError(failure);}});}
         catch(AssertionError|RuntimeException failure){try{h.capture("v1511-phone-"+name);}catch(Exception captureFailure){failure.addSuppressed(captureFailure);}throw failure;}
         Bitmap image=h.inst.getUiAutomation().takeScreenshot();assertNotNull("Native screenshot is available",image);
         File directory=new File(h.inst.getTargetContext().getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());
         // Keep the actual failing frame and its candidate geometry, not only successful captures.
-        try(FileOutputStream output=new FileOutputStream(new File(directory,"v1511-phone-"+name+".png"))){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}
+        File capture=new File(directory,"v1511-phone-"+name+".png");
+        try(FileOutputStream output=new FileOutputStream(capture)){assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}
+        record.get().put("capture",new JSONObject().put("filename",capture.getName()).put("sha256",sha256(capture))
+            .put("width",image.getWidth()).put("height",image.getHeight()).put("same_bitmap_verified",false));
         observations.put(record.get());writePhoneGeometry(directory);
         try{
             Rect outer=monitor.get(),content=frame.get();int unit=density[0];JSONArray stroke=new JSONArray();
             int[] sides={0,0,0,0};
             for(int offset=0;offset<=5*unit;offset++){
-                if(near(image.getPixel(outer.centerX(),outer.top+offset),BlackIceTheme.ICE,8))sides[0]++;
-                if(near(image.getPixel(outer.right-1-offset,outer.centerY()),BlackIceTheme.ICE,8))sides[1]++;
-                if(near(image.getPixel(outer.centerX(),outer.bottom-1-offset),BlackIceTheme.ICE,8))sides[2]++;
-                if(near(image.getPixel(outer.left+offset,outer.centerY()),BlackIceTheme.ICE,8))sides[3]++;
+                if(near(image.getPixel(outer.centerX(),outer.top+offset),PhonePreviewFrame.OUTLINE_COLOR,8))sides[0]++;
+                if(near(image.getPixel(outer.right-1-offset,outer.centerY()),PhonePreviewFrame.OUTLINE_COLOR,8))sides[1]++;
+                if(near(image.getPixel(outer.centerX(),outer.bottom-1-offset),PhonePreviewFrame.OUTLINE_COLOR,8))sides[2]++;
+                if(near(image.getPixel(outer.left+offset,outer.centerY()),PhonePreviewFrame.OUTLINE_COLOR,8))sides[3]++;
             }
             for(int count:sides)stroke.put(count);
             Rect left=unusedLetterboxPatch(outer,content,chromeBounds.get(),false,unit),right=unusedLetterboxPatch(outer,content,chromeBounds.get(),true,unit);
@@ -381,12 +399,14 @@ public final class PhoneWorkspacePolishTest {
                 .put("letterbox_sample_patches",new JSONArray().put(array(left)).put(array(right)))
                 .put("letterbox_nonblack_pixels",new JSONArray().put(leftNonblack).put(rightNonblack)).put("empty_track_caption_pixels",labelPixels);
             writePhoneGeometry(directory);
-            for(int count:sides){assertTrue("The actual light-blue outline is visible on each side",count>0);assertEquals("Outline thickness is consistent",sides[0],count,1);}
+            assertTrue("The preview outline is less luminous than the previous light cyan",luminance(PhonePreviewFrame.OUTLINE_COLOR)<luminance(BlackIceTheme.ICE)*.35);
+            for(int count:sides){assertTrue("The actual darker preview outline is visible on each side",count>0);assertEquals("Outline thickness is consistent",sides[0],count,1);}
             assertTrue("Fixture exposes left and right letterboxing",content.left-outer.left>8*unit&&outer.right-content.right>8*unit);
             assertEquals("Unused left letterbox patch is pure black",0,leftNonblack);
             assertEquals("Unused right letterbox patch is pure black",0,rightNonblack);
             assertEquals("No Drop media here caption remains in the rendered empty lane",0,labelPixels);
             record.get().put("pixel_assertions_passed",true);
+            record.get().getJSONObject("capture").put("same_bitmap_verified",true);
         }finally{try{writePhoneGeometry(directory);}finally{image.recycle();}}
     }
 
@@ -433,6 +453,9 @@ public final class PhoneWorkspacePolishTest {
     private static int nonblackPixels(Bitmap image,Rect patch){int count=0;for(int y=patch.top;y<patch.bottom;y++)for(int x=patch.left;x<patch.right;x++)if(image.getPixel(x,y)!=Color.BLACK)count++;return count;}
 
     private static boolean near(int actual,int expected,int tolerance){return Math.abs(Color.red(actual)-Color.red(expected))<=tolerance&&Math.abs(Color.green(actual)-Color.green(expected))<=tolerance&&Math.abs(Color.blue(actual)-Color.blue(expected))<=tolerance;}
+    private static double luminance(int color){return .2126*linear(Color.red(color))+.7152*linear(Color.green(color))+.0722*linear(Color.blue(color));}
+    private static double linear(int channel){double s=channel/255d;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);}
+    private static String sha256(File file)throws Exception{MessageDigest digest=MessageDigest.getInstance("SHA-256");try(FileInputStream input=new FileInputStream(file)){byte[] bytes=new byte[8192];int count;while((count=input.read(bytes))>=0)digest.update(bytes,0,count);}StringBuilder result=new StringBuilder();for(byte value:digest.digest())result.append(String.format(java.util.Locale.ROOT,"%02x",value&255));return result.toString();}
     private static View shownSurface(EditorActivity a){return a.liveView!=null&&a.liveView.isShown()?a.liveView:a.surface;}
     private static Rect rect(View view){assertNotNull(view);return PortraitWorkspaceTest.rect(view);}
     private static JSONArray array(Rect rect){return new JSONArray().put(rect.left).put(rect.top).put(rect.right).put(rect.bottom);}

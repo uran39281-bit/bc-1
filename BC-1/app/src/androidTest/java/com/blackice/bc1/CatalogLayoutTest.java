@@ -164,8 +164,8 @@ public final class CatalogLayoutTest {
                             assertEquals("Catalog protection does not save a custom timeline size",0,a.workspace.savedTimelineDp());
                         }
                         assertTrue("Preview keeps its project aspect",Math.abs(a.liveView.getWidth()/(float)Math.max(1,a.liveView.getHeight())-a.project.canvasAspect())<.03f);
-                        TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());
-                        BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.ACCENT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
+                        TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.TEXT,tab.getCurrentTextColor());
+                        BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.TEXT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
                     awaitFixtureFrame(scene,config[0]);
                     scene.onActivity(a->{auditFullscreenControl(a,config[0]);if(a.wideLayout)auditTransportTime(a);});

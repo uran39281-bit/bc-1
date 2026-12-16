@@ -11,6 +11,7 @@ public final class MenuPalette {
  public static final int BACKGROUND=BlackIceTheme.BACKGROUND,SURFACE=BlackIceTheme.PRIMARY,BORDER=BlackIceTheme.BORDER,TEXT=BlackIceTheme.TEXT,MUTED=BlackIceTheme.MUTED,GREEN=BlackIceTheme.ACCENT,ACCENT=BlackIceTheme.ICE,CYAN=BlackIceTheme.ICE,DANGER=0xffff6575;
  public static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  public static GradientDrawable surface(Context c,boolean active){return BlackIceTheme.surface(c.getResources().getDisplayMetrics().density,active);}
+ public static GradientDrawable controlSurface(Context c,boolean active){return BlackIceTheme.controlSurface(c.getResources().getDisplayMetrics().density,c.getResources().getConfiguration().fontScale,active);}
  public static GradientDrawable surfaceGreen(Context c){return surface(c,true);}
  public static GradientDrawable export(Context c){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff03e6bb,0xff00d897});d.setCornerRadius(dp(c,10));return d;}
 }

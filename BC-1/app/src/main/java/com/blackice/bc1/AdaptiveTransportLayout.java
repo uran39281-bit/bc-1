@@ -34,7 +34,8 @@ final class AdaptiveTransportLayout extends ViewGroup {
     int requiredHeightForWidth(int width){return arrange(width);}
 
     private int arrange(int width) {
-        int inset=dp(6),available=Math.max(1,width-2*inset),groupWidth=dp(240),rowHeight=dp(56);
+        int inset=dp(6),available=Math.max(1,width-2*inset),rowHeight=dp(56);
+        int groupWidth=4*actionWidth(0)+actionWidth(2)+2*dp(8);
         textMeasure.set(time.getPaint());
         // Auto-size changes TextView's current paint. Use the intended size for a stable
         // breakpoint, so a shrunken font cannot make the row oscillate during a drag.
@@ -64,14 +65,33 @@ final class AdaptiveTransportLayout extends ViewGroup {
             return timeHeight+rowHeight;
         }
 
-        // At the supported 160dp center width, all six actions fit in two rows. The
-        // compact rows omit only the play button's optional horizontal margins.
-        int first=0,y=timeHeight;
-        while(first<actions.length){
+        // Keep Previous / Play / Next together and centered. Sequential wrapping put
+        // Play at the right edge of the first row at the supported 160dp center width.
+        // Jump-to-start, jump-to-end and fullscreen move to their own compact row.
+        int y=timeHeight,primaryWidth=actionWidth(1)+actionWidth(2)+actionWidth(3);
+        if(available>=primaryWidth){
+            int playLeft=(width-actionWidth(2))/2,gap=Math.min(dp(8),(available-primaryWidth)/2);
+            actionBounds(1,playLeft-actionWidth(1)-gap,y);
+            actionBounds(2,playLeft,y);
+            actionBounds(3,playLeft+actionWidth(2)+gap,y);
+            y+=rowHeight;
+        }else{
+            // Retain complete touch targets and the Play center even during a narrower
+            // transient measure, without allowing the playback actions to overlap.
+            for(int index=1;index<=3;index++){
+                actionBounds(index,(width-actionWidth(index))/2,y);y+=rowHeight;
+            }
+        }
+        int[] secondary={0,4,5};
+        int first=0;
+        while(first<secondary.length){
             int end=first,total=0;
-            while(end<actions.length&&(end==first||total+actionWidth(end)<=available))total+=actionWidth(end++);
+            while(end<secondary.length&&(end==first||total+actionWidth(secondary[end])<=available))
+                total+=actionWidth(secondary[end++]);
             int x=inset+Math.max(0,(available-total)/2);
-            for(int index=first;index<end;index++){actionBounds(index,x,y);x+=actionWidth(index);}
+            for(int index=first;index<end;index++){
+                int action=secondary[index];actionBounds(action,x,y);x+=actionWidth(action);
+            }
             first=end;y+=rowHeight;
         }
         return y;

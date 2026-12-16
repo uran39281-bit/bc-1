@@ -35,8 +35,7 @@ final class PhonePlaybackRow extends ViewGroup {
 
     private int dp(float n){return a.dp(n);}
     int requiredHeightForWidth(int width){
-        int columns=Math.max(1,Math.min(5,Math.max(1,width)/dp(48)));
-        return dp(54)*((5+columns-1)/columns);
+        return PhoneTransportGeometry.height(width,dp(48),dp(54));
     }
 
     void sync(){
@@ -81,12 +80,12 @@ final class PhonePlaybackRow extends ViewGroup {
     }
 
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
-        int width=r-l,columns=Math.max(1,Math.min(5,width/dp(48))),rows=(5+columns-1)/columns;
-        int rowHeight=Math.max(dp(54),(b-t)/rows),first=0;
-        for(int row=0;first<5;row++){
-            int count=Math.min(columns,5-first),gap=count<=1?0:Math.min(dp(8),Math.max(0,(width-count*dp(48))/(count-1)));
-            int x=Math.max(0,(width-count*dp(48)-(count-1)*gap)/2),y=row*rowHeight+(rowHeight-dp(48))/2;
-            for(int i=0;i<count;i++){View view=getChildAt(first++);view.layout(x,y,x+dp(48),y+dp(48));x+=dp(48)+gap;}
+        int width=r-l,target=dp(48),rows=PhoneTransportGeometry.rows(width,target);
+        int rowHeight=Math.max(dp(54),(b-t)/rows);
+        PhoneTransportGeometry.Layout layout=PhoneTransportGeometry.arrange(width,target,rowHeight,dp(8));
+        for(int i=0;i<getChildCount();i++){
+            PhoneTransportGeometry.Bounds box=layout.controls[i];
+            View view=getChildAt(i);view.layout(box.left,box.top,box.right,box.bottom);
         }
     }
 }

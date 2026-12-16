@@ -542,7 +542,9 @@ public final class DynamicWorkspaceVisualTest {
             if(presented!=null)entry.put("presentation",presented.proof);
             if(a.wideLayout)entry.put("monitor",rectJson(a.monitor)).put("timeline",rectJson(a.workspace.timelineArea))
                 .put("workspace_body",rectJson(a.workspace.leftPanel)).put("minimum_body_height_px",a.workspace.minimumBodyHeightPx())
-                .put("catalog_viewport",rectJson(WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list")));
+                .put("catalog_viewport",rectJson(WorkspaceV2Test.described(a.workspace.leftPanel,"Effect preview list")))
+                .put("transport_play",rectJson(a.play))
+                .put("transport_play_center_error_px",Math.abs(rect(a.play).exactCenterX()-rect(preview).exactCenterX()));
             JSONArray cells=new JSONArray();
             for(EffectCardGrid grid:grids){JSONObject item=new JSONObject().put("columns",grid.columnCount()).put("bounds",rectJson(grid));
                 if(grid.getChildCount()>0)item.put("first_card",rectJson(grid.getChildAt(0)));cells.put(item);}
@@ -722,9 +724,18 @@ public final class DynamicWorkspaceVisualTest {
             Rect current=rect(control);
             assertTrue(name+": transport control "+i+" stays in its parent",rect((View)control.getParent()).contains(current));
             assertTrue(name+": transport control "+i+" stays in the transport",bounds.contains(current));
-            for(int j=0;j<i;j++){Rect previous=rect(controls[j]);assertFalse(name+": transport controls "+j+" and "+i+" do not overlap",
-                UiGuardianRules.overlap(current.left,current.top,current.right,current.bottom,previous.left,previous.top,previous.right,previous.bottom,1));}
+            if(i>0)assertTrue(name+": transport action "+i+" retains its complete touch target",
+                current.width()>=a.dp(i==3?48:44)&&current.height()>=a.dp(i==3?48:44));
+            for(int j=0;j<i;j++){Rect other=rect(controls[j]);assertFalse(name+": transport controls "+j+" and "+i+" do not overlap",
+                UiGuardianRules.overlap(current.left,current.top,current.right,current.bottom,other.left,other.top,other.right,other.bottom,1));}
         }
+        Rect play=rect(a.play),preview=rect(visiblePreview(a)),previous=rect(controls[2]),next=rect(controls[4]);
+        assertTrue(name+": Play stays centered on the preview through desktop resizing",
+            Math.abs(play.exactCenterX()-preview.exactCenterX())<=1f);
+        assertEquals(name+": Previous frame shares Play's row",play.exactCenterY(),previous.exactCenterY(),1f);
+        assertEquals(name+": Next frame shares Play's row",play.exactCenterY(),next.exactCenterY(),1f);
+        assertEquals(name+": Previous and Next flank Play symmetrically",
+            play.exactCenterX()-previous.exactCenterX(),next.exactCenterX()-play.exactCenterX(),1f);
     }
     private static List<EffectCardGrid> effectGrids(View root){List<EffectCardGrid> result=new ArrayList<>();collect(root,result);return result;}
     private static void collect(View root,List<EffectCardGrid> result){

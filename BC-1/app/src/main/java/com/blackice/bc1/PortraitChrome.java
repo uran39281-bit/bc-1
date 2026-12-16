@@ -17,6 +17,10 @@ final class PortraitChrome {
     private boolean updating;
     PortraitChrome(MobileChrome owner){m=owner;a=m.a;state=a.phoneState;rowHeight=a.dp(46);m.dismissed=state.dismissed;float saved=a.workspace.savedDrawerHeight();if(saved>0)state.drawerHeightDp=saved;}
     int dp(float n){return a.dp(n);}
+    private int transportHeight(int stageWidth){
+        int width=Math.max(1,stageWidth-m.content.getPaddingLeft()-m.content.getPaddingRight());
+        return m.playbackRow.requiredHeightForWidth(width);
+    }
     void build(LinearLayout root){
         m.stage=new FrameLayout(a);root.addView(m.stage,new LinearLayout.LayoutParams(-1,0,1));
         m.content=a.column();m.content.setPadding(dp(8),dp(4),dp(8),0);m.stage.addView(m.content,new FrameLayout.LayoutParams(-1,-1));
@@ -27,7 +31,7 @@ final class PortraitChrome {
         a.monitorInfo.setVisibility(View.GONE);a.emptyPreview.setTextSize(12);a.emptyPreview.setTextColor(EditorActivity.MUTED);
         m.clock=a.label("",12,EditorActivity.TEXT,false);m.clock.setPadding(dp(8),0,dp(4),0);m.clock.setGravity(Gravity.CENTER_VERTICAL);m.clock.setMaxLines(2);FrameLayout.LayoutParams timeLp=new FrameLayout.LayoutParams(-1,dp(44),Gravity.BOTTOM|Gravity.START);timeLp.rightMargin=dp(44);a.monitor.addView(m.clock,timeLp);
         TextView fullscreen=m.control("Fullscreen","Fullscreen preview",v->{a.fullscreenPreview=true;a.buildWorkspace();});fullscreen.setBackground(null);fullscreen.setPadding(dp(10),0,dp(10),0);a.monitor.addView(fullscreen,new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.END));
-        a.phoneTransport=m.transport();m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,dp(54)));
+        a.phoneTransport=m.transport();m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,transportHeight(dp(a.getResources().getConfiguration().screenWidthDp))));
         // No idle editing toolbar. Commands remain in the project/context menus.
         a.phoneTimelineTools=a.buildTimelineTools();a.phoneTimelineTools.setVisibility(View.GONE);
         a.phoneTimelineArea=a.buildTimeline();a.phoneTimelineArea.setBackgroundColor(0xFF07111B);a.phoneTimelineArea.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(t!=ot||b-t!=ob-ot)m.stage.post(this::update);});m.content.addView(a.phoneTimelineArea,new LinearLayout.LayoutParams(-1,dp(306)));
@@ -69,7 +73,8 @@ final class PortraitChrome {
         state.drawer=!visible?PhoneWorkspaceState.Drawer.BASE:a.tab==0?PhoneWorkspaceState.Drawer.ADD_MEDIA:PhoneWorkspaceState.Drawer.SELECTED_LAYER;state.dismissed=m.dismissed;
         int w=m.stage.getWidth(),h=m.stage.getHeight();if(w<=0||h<=0)return;
         // Six complete native lanes; reserve footer space independently of which drawer is showing.
-        int preview=Math.round((w-dp(16))*.65f),footer=dp(80),fixed=dp(4+54+30)+6*rowHeight+footer;
+        int transportHeight=transportHeight(w);
+        int preview=Math.round((w-dp(16))*.65f),footer=dp(80),fixed=dp(4)+transportHeight+dp(30)+6*rowHeight+footer;
         preview=Math.max(dp(90),Math.min(preview,h-fixed));int balancedPreview=preview;
         // Portrait-specific choices start Balanced; legacy wide/landscape space stays untouched.
         // Opening/closing a drawer never changes these sizes.
@@ -78,13 +83,14 @@ final class PortraitChrome {
         int timelineHeight=dp(30)+6*rowHeight+(a.portraitWorkspaceFocus==1?balancedPreview-preview:0);
         // Short portrait windows keep the same genuine lanes inside a smaller scroll viewport.
         // Measuring an oversized ScrollView would clip tracks that it incorrectly considers visible.
-        timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-dp(54)-footer));
+        timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-transportHeight-footer));
         int customizedTimeline=a.workspace.mobileTimelineHeight(timelineHeight,preview);preview+=timelineHeight-customizedTimeline;timelineHeight=customizedTimeline;
         if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
+        if(a.phoneTransport.getLayoutParams().height!=transportHeight){a.phoneTransport.getLayoutParams().height=transportHeight;a.phoneTransport.requestLayout();}
         if(a.phoneTimelineArea.getLayoutParams().height!=timelineHeight){a.phoneTimelineArea.getLayoutParams().height=timelineHeight;a.phoneTimelineArea.requestLayout();}
-        int bottom=Math.max(dp(8),h-(dp(4)+preview+dp(54)+timelineHeight)-dp(70));FrameLayout.LayoutParams ap=(FrameLayout.LayoutParams)m.add.getLayoutParams();ap.rightMargin=dp(16);ap.bottomMargin=bottom;m.add.setLayoutParams(ap);
+        int bottom=Math.max(dp(8),h-(dp(4)+preview+transportHeight+timelineHeight)-dp(70));FrameLayout.LayoutParams ap=(FrameLayout.LayoutParams)m.add.getLayoutParams();ap.rightMargin=dp(16);ap.bottomMargin=bottom;m.add.setLayoutParams(ap);
         // Add starts at the actual third-row top. Selected tools are measured independently.
-        int timelineTop=dp(4)+preview+dp(54),scroll=a.phoneTimelineArea instanceof ScrollView?((ScrollView)a.phoneTimelineArea).getScrollY():0;
+        int timelineTop=dp(4)+preview+transportHeight,scroll=a.phoneTimelineArea instanceof ScrollView?((ScrollView)a.phoneTimelineArea).getScrollY():0;
         int addTop=timelineTop+Math.round(a.timeline.rows().get(2).top)-scroll;
         if(a.timeline.getHeight()>0&&a.phoneTimelineArea.getHeight()>0){int[] timeOrigin=new int[2],stageOrigin=new int[2];a.timeline.getLocationOnScreen(timeOrigin);m.stage.getLocationOnScreen(stageOrigin);addTop=timeOrigin[1]-stageOrigin[1]+Math.round(a.timeline.rows().get(2).top);}
         int selectedHeight=Math.max(dp(256),Math.round(h*.34f));int selectedTop=h-selectedHeight;
@@ -108,7 +114,7 @@ final class PortraitChrome {
         boolean catalog=a.effectCatalog.showing;m.catalogHost.setVisibility(catalog?View.VISIBLE:View.GONE);a.phoneDrawer.setVisibility(catalog?View.GONE:View.VISIBLE);
         if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();a.workspace.positionMobileHandles(m);
     }finally{updating=false;}}
-    void resizeTo(float pixels){int h=m.stage.getHeight();int minimumTop=dp(4)+a.phonePreview.getHeight()+dp(54+30);int max=Math.max(1,h-minimumTop),min=Math.min(dp(180),max);state.drawerHeightDp=Math.max(min,Math.min(max,pixels))/a.getResources().getDisplayMetrics().density;update();}
+    void resizeTo(float pixels){int h=m.stage.getHeight();int minimumTop=dp(4)+a.phonePreview.getHeight()+transportHeight(m.stage.getWidth())+dp(30);int max=Math.max(1,h-minimumTop),min=Math.min(dp(180),max);state.drawerHeightDp=Math.max(min,Math.min(max,pixels))/a.getResources().getDisplayMetrics().density;update();}
     void sync(){a.panels.syncPhoneControls();if(m.clock!=null)m.clock.setText(EditorActivity.clock(a.project.playheadMs)+" / "+EditorActivity.clock(a.project.durationMs()));if(m.playbackRow!=null)m.playbackRow.sync();}
     void render(LinearLayout into){mediaList=null;adapter=null;filters.clear();
         if(a.tab==0&&(a.addDrawer.category==0||a.addDrawer.category==1||a.addDrawer.category==3)){library(into);return;}

@@ -74,9 +74,7 @@ final class LayerToolsPanel {
             TextView b = a.button(TABS[i], v -> select(index));
             b.setTextSize(12);
             b.setMaxLines(1);
-            b.setSelected(selected);
-            b.setBackground(a.buttonBackground(selected));
-            BlackIceTheme.styleTab(b, selected);
+            BlackIceTheme.styleControl(b, selected);
             b.setContentDescription(TABS[i] + (selected ? ", selected tab" : " tab"));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.dp(40));
             lp.rightMargin = a.dp(8);

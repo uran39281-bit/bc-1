@@ -18,7 +18,6 @@ import android.provider.MediaStore;
 import android.view.KeyEvent;
 import android.view.InputDevice;
 import android.view.MotionEvent;
-import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.test.core.app.ActivityScenario;
@@ -514,18 +513,52 @@ public final class DeviceFilesImportTest {
     }
 
     private void selectFile(String name, boolean longPress) throws Exception {
-        AccessibilityNodeInfo label = awaitNode(pickerPackage, n -> labeled(n, name), name);
+        AccessibilityNodeInfo label = settledFile(name);
         int action = longPress ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
         AccessibilityNodeInfo target = actionable(label, action);
         if (target != null && target.performAction(action)) return;
         // DocumentsUI versions can route selection through RecyclerView gestures instead
-        // of a view's long-click action. Use the freshly observed native label bounds.
+        // of a view's long-click action. Use the settled, freshly observed label bounds.
         Rect bounds = new Rect(); label.getBoundsInScreen(bounds);
         assertFalse("Visible file label must have touchable bounds", bounds.isEmpty());
         long down = SystemClock.uptimeMillis();
         touch(down, MotionEvent.ACTION_DOWN, bounds.exactCenterX(), bounds.exactCenterY());
-        if (longPress) SystemClock.sleep(ViewConfiguration.getLongPressTimeout() + 120L);
-        touch(down, MotionEvent.ACTION_UP, bounds.exactCenterX(), bounds.exactCenterY());
+        try {
+            // Keep this single press down until DocumentsUI acknowledges selection. A
+            // fixed timeout + 120 ms can release before a busy provider handles its
+            // long-press callback. The existing selected-icon/pixel proofs still follow.
+            if (longPress) awaitNode(pickerPackage, n -> selectionCount(n, 1), "held long-press selection");
+        } finally {
+            touch(down, MotionEvent.ACTION_UP, bounds.exactCenterX(), bounds.exactCenterY());
+        }
+    }
+
+    private AccessibilityNodeInfo settledFile(String name) throws Exception {
+        // A closing roots drawer can leave filename nodes available before the next
+        // touch is safe. Wait for native events to settle, then require stable bounds
+        // from the current active provider window, never a cached/background window.
+        h.inst.getUiAutomation().waitForIdle(300, 5000);
+        long deadline = SystemClock.elapsedRealtime() + 5000, stableSince = 0;
+        String previous = null;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            AccessibilityNodeInfo root = h.inst.getUiAutomation().getRootInActiveWindow();
+            if (root != null && pickerPackage.contentEquals(root.getPackageName() == null ? "" : root.getPackageName()) && root.refresh()) {
+                AccessibilityNodeInfo label = find(root, pickerPackage, n -> labeled(n, name) && n.isEnabled());
+                AccessibilityNodeInfo row = label;
+                while (row != null && !resource(row, "item_root")) row = row.getParent();
+                if (label != null && row != null) {
+                    Rect labelBounds = bounds(label), rowBounds = bounds(row);
+                    if (!labelBounds.isEmpty() && rowBounds.contains(labelBounds) && bounds(root).contains(rowBounds)) {
+                        String key = root.getWindowId() + ":" + rowBounds.toShortString() + ":" + labelBounds.toShortString();
+                        long now = SystemClock.elapsedRealtime();
+                        if (key.equals(previous) && now - stableSince >= 250) return label;
+                        if (!key.equals(previous)) { previous = key; stableSince = now; }
+                    } else previous = null;
+                } else previous = null;
+            } else previous = null;
+            Thread.sleep(50); // Cadence only; the provider and stable bounds determine readiness.
+        }
+        throw new AssertionError("Native picker file did not settle before selection: " + name + ": " + treeSummary());
     }
 
     private void touch(long down, int action, float x, float y) {

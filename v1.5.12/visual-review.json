@@ -1,0 +1,695 @@
+{
+  "schema_version": 1,
+  "source_commit": "ddd8b23ba6834dff0064571f4e74b5f8b1e810f0",
+  "apk_sha256": "92eddb48f0539f92aa79cf223adfc7de88d37d12a2ae3c1fcb4c032257b11cb3",
+  "result": "PASS",
+  "physical_device_tested": false,
+  "environment": "Android API 35 x86_64 emulator; native phone, tablet and wide-window captures.",
+  "reviewers": [
+    "/root",
+    "/root/build_delivery_review",
+    "/root/check_black_ice_github",
+    "/root/shape_alignment_fix"
+  ],
+  "review_groups": [
+    {
+      "reviewer": "/root",
+      "reviewed": 18,
+      "result": "PASS",
+      "evidence_sha256": "ef29137cede7d7877e51bc5d990d1ec8c4cea96196f4d946598cc19c8d614c00",
+      "notes": "All18 assigned original source full-suite PNGs were individually opened and visually inspected. No new blocker within this group. The images show compact consistent control styling, centered Play, readable labels, expected selected/disabled states and retained Ruler/Trackpad modes. Scroll content can continue beyond the visible inspector. Review uses approved written requirements; the unavailable original BEFORE image was not compared. This is emulator evidence, not physical Samsung/DeX testing."
+    },
+    {
+      "reviewer": "/root/check_black_ice_github",
+      "reviewed": 17,
+      "result": "PASS",
+      "evidence_sha256": "a06cf6751b6d99cd08efe45b1939ba4aa3f41375d7de0283236843711cc6c3e3",
+      "comparison_scope": "Visible compact navy controls, thin blue outlines, cyan icons, white labels and subtle wave detail. Centered Play, dark preview border and Ruler/Trackpad checked where shown. Exact original BEFORE unavailable; no pixel-match claim. Previously documented unrelated header clock/title limits remain outside scope. Scroll content assessed only where visible.",
+      "summary": {
+        "reviewed": 17,
+        "pass": 17,
+        "fail": 0,
+        "blockers": [],
+        "key_findings": [
+          "Source caption rows have equal full available width and compact Close.",
+          "All four source wide-layout Search/toggle rows have complete borders.",
+          "Wide Position shows Ruler and Trackpad with no Slider option.",
+          "Visible action surfaces, labels and icons retain the compact template."
+        ]
+      }
+    },
+    {
+      "reviewer": "/root/build_delivery_review",
+      "reviewed": 21,
+      "result": "PASS",
+      "evidence_sha256": "da71a0fd223c61a4bb9dbbfce3004c78bcb5b85d22b28d13dcc7bba9e58d791b",
+      "method": "All 21 source-run original PNG files were independently displayed and visually inspected after the signed-run review. Each SHA-256 was calculated from the unchanged source artifact. No signed-run image or previous-run review was substituted.",
+      "scope": "Reviewed against latest compact rounded navy controls, thin blue borders, cyan icons, white labels, subtle line pattern, centered Play and darker preview requirements, plus the recovered catalog mockup and phone/import guide. The older mockup does not override the no-new-Position-Slider instruction. The exact BEFORE reference is unavailable; physical-device and DeX validation are not claimed.",
+      "scope_observations": [
+        "The large-text desktop main-header clipping remains the inherited accepted limitation, outside the corrected catalog/import controls.",
+        "Import Clear and Done have intentionally different secondary/primary roles; both remain visible in pinned footers.",
+        "Existing desktop seek and Drop media here elements are retained; they are distinct from the prohibited new Position Slider and phone-specific cleanup.",
+        "The source search250 image contains dark/loading preview areas only in the partially exposed next row at the lower scroll boundary; fully visible cards have previews and readable names. A still frame does not establish an ongoing loading defect.",
+        "Native DocumentsUI retains its system light theme, scrolling chip strip and filename ellipses."
+      ],
+      "summary": {
+        "reviewed": 21,
+        "passed": 21,
+        "failed": 0
+      }
+    },
+    {
+      "reviewer": "/root/shape_alignment_fix",
+      "reviewed": 21,
+      "result": "PASS",
+      "evidence_sha256": "db534b9fc4866c70029958b37579de82a7b992cb7d5800ffdc2ba3e73afd1a01",
+      "notes": "All 21 assigned final source FULL-suite phone/workspace PNGs were independently opened and visually inspected, separately from the signed images. No new release blocker found within this group. Minimum-center desktop Play is exactly centered, other recorded desktop center errors are at most 1px, and phone portrait/landscape/large-font/Add-dismissed states retain centered Play, black unused preview, a complete dark outline and balanced Back/Save. Known inherited header work-clock clipping and title/preview-metadata shortening remain documented. Catalog and timeline content may continue beyond their scroll viewports. These are Android emulator observations, not physical DeX verification. The original BEFORE image is unavailable; no exact pixel-match claim is made. This approval covers this assigned 21-image group only."
+    }
+  ],
+  "notes": [
+    "All 77 required full-suite native PNGs in this artifact were individually displayed and reviewed. Source and retained-key signed artifacts were reviewed separately and retain their own actual image hashes.",
+    "Review follows the latest written compact-control, centered-playback, darker-preview and retained Ruler/Trackpad requirements. The original BEFORE reference was unavailable; no exact pixel comparison is claimed.",
+    "Known inherited enlarged-font desktop clock clipping and highest-font-size title clipping are documented. Partial content at scrolling boundaries is distinguished from clipped controls.",
+    "Filenames containing dex describe emulator wide-window coverage. Physical Samsung phones, Samsung DeX, external peripherals, sustained performance, battery and thermal behavior were not tested.",
+    "The root reviewer independently opened this run's patch-notes, speech/captions, minimum-width desktop and resized-import captures as additional spot checks."
+  ],
+  "screenshots": [
+    {
+      "filename": "v1510-catalog-compact-desktop.png",
+      "sha256": "1144ee22393bf2bd3690330105dae5be544555d1d2d97681d50e75635310b230",
+      "result": "PASS",
+      "notes": "Compact source desktop keeps a clean two-line Effect Catalog title, full search hint and two equal cards with complete names. Back/Close remain distinct; narrow-panel Play is centered. Lower inspector and timeline content is bounded by their viewports.",
+      "width": 1366,
+      "height": 768,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-compact-expanded-timeline.png",
+      "sha256": "1144ee22393bf2bd3690330105dae5be544555d1d2d97681d50e75635310b230",
+      "result": "PASS",
+      "notes": "The compact expanded-timeline image retains complete Light and Tone Curve cards and clear catalog search/navigation. The preview transport remains visible and centered above the timeline. The screenshot confirms this final layout without making a separate claim about the preceding resize interaction.",
+      "width": 1366,
+      "height": 768,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-desktop-large-text.png",
+      "sha256": "9a0693797e3bb39e520013eb052461baf8e56945c6bb682f61b385e8f41b7aaa",
+      "result": "PASS",
+      "notes": "At enlarged desktop font, the catalog switches to one column with readable Light and Tone Curve labels and a full search field. The main-header project-name line is clipped at the upper panel boundary, matching the previously accepted v1.5.11 limitation. This does not obstruct catalog controls or cards.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-desktop.png",
+      "sha256": "36ddfa1499379ec8dad28f45d14e67c35579471e10bcf33c0d9bcc21bf1bf021",
+      "result": "PASS",
+      "notes": "The desktop source capture presents eight complete visible cards in two aligned columns: Light through Black & White. Long Hue & Selective Color text fits, images are distinct and the navy card pattern is consistent. Preview, catalog and inspector panels remain separate with Play centered under the preview.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-landscape.png",
+      "sha256": "bcd2d08ac3e68d2fe870553801741149c9b88ec4d220189c587488bf6087e007",
+      "result": "PASS",
+      "notes": "Source phone landscape has a separate right-side catalog with a full search box and two complete labeled cards. Back and Close remain distinct. The preview and centered Play remain usable on the left; the visible Opening workspace status alone does not establish a loading failure.",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-phone-large-text.png",
+      "sha256": "31fab1296400454a732c6c109c6498449488a7461f70d9244c61aee2585944ff",
+      "result": "PASS",
+      "notes": "The enlarged phone layout preserves two effect-card columns and complete Light/Tone Curve names. Catalog heading, category and search hint remain readable without touching navigation actions or the system bar. The centered Play control stays above the timeline and catalog sheet.",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-phone.png",
+      "sha256": "ffec65c4e6a9e618a8ae8fb5e9a8b6beaa6268226b4b465d54739f69a13e54c5",
+      "result": "PASS",
+      "notes": "The source phone portrait capture shows equal Light and Tone Curve cards with readable labels below their images. Search and separate Back/Close controls fit beneath the Effect Catalog title. Play is centered under the dark-framed preview, whose unused side areas are black.",
+      "width": 720,
+      "height": 1280,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-search-180.png",
+      "sha256": "f7b81b443206690536ca96863f718d85b5846579c541dba50b94aecac19132c7",
+      "result": "PASS",
+      "notes": "At search width180, the source catalog uses a single column with complete Light, Tone Curve and White Balance labels. Query a is visible and the catalog title wraps between the two navigation controls. The next card ends at the lower scroll boundary rather than extending across another panel.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-search-250.png",
+      "sha256": "c27f2392df4d0ab51fbe9fe45c20eb86800fddced5ae7c56e969b34150ae1c74",
+      "result": "PASS",
+      "notes": "At width250, eight fully visible cards have readable names and their own image previews; Hue & Selective Color wraps cleanly across two lines. The partially exposed next-row preview areas at the bottom are dark with ellipsis badges in this source frame. Those partial cards are recorded as a captured loading state, not as evidence that all offscreen previews have finished; no action or complete card is clipped horizontally.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-search-420.png",
+      "sha256": "744fa84beb38eb70ae7efe634dbf8ebd8d437c28ccf5a30fce2b0679354d92ff",
+      "result": "PASS",
+      "notes": "The wider source search panel shows two equal card columns with full visible names through Hue & Selective Color and HSL. Thumbnails and labels stay within each card, query a and the catalog header are readable, and lower cards remain clipped only by the vertical scroll viewport.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-search-short-viewport.png",
+      "sha256": "4d967424b22e6edb234e15b15540df1b093a054bab1abc03d890ef60f866e7fc",
+      "result": "PASS",
+      "notes": "The reduced-height source layout keeps two fully labeled Light/Tone Curve cards below the search field. The short preview and its centered Play/time row fit above the enlarged timeline. Panel borders remain distinct, without card or action overlap.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-tablet-large-text.png",
+      "sha256": "c5e9711499a6a0aac6b45a41a3ff3774a19a12a3b337dd9077d0389698bbf55f",
+      "result": "PASS",
+      "notes": "In the large-text tablet capture, the larger Effect Catalog and Color & Light headings fit above two equal cards. Both effect names remain complete, and no catalog element crosses into the navigation area. The central Play control remains separated from the timeline.",
+      "width": 1600,
+      "height": 1920,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-catalog-tablet.png",
+      "sha256": "1c2af9d2169d0f56320436daa8adfbaed7a34433153ac2b06b016fe63935e1cd",
+      "result": "PASS",
+      "notes": "The source tablet image shows a broad two-column catalog with centered thumbnails and labels, a clear category heading and unobstructed search/navigation controls. The preview boundary is continuous and subdued, with centered transport beneath the fixture canvas.",
+      "width": 1600,
+      "height": 1920,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1510-workspace-compact-desktop.png",
+      "sha256": "1b354f154dcf3058637962b3d3a8be2880598e6d48253781992360a5966d044d",
+      "result": "PASS",
+      "notes": "Compact desktop: centered Play on a separate transport row and readable side panels. Lower timeline track continues beyond the small scroll viewport. Geometry center difference is 0.5px.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-collapsed.png",
+      "sha256": "ed1dccdf3f3d7ee8208728fbd7a9b4cc60b13353aa787749158445cc972b90f8",
+      "result": "PASS",
+      "notes": "Collapsed side panels: expanded preview has symmetric black side space and centered Play; transport, Fit, Compare and timeline controls remain visible.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-default.png",
+      "sha256": "9b8dbd11a761c2a09d7bb8329fdec20a48a4969ed86b46b55c18905071a1d5c7",
+      "result": "PASS",
+      "notes": "Default desktop: Play centered beneath the preview; black unused side pillars, dark panel boundaries, readable compact catalog cards and consistent controls. Geometry records 1px Play/preview center difference.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font-custom.png",
+      "sha256": "ebb8268382fc761386e6fc74a8de9c1479b5df4d5c5994c7eda8e4ebdb650680",
+      "result": "PASS",
+      "notes": "Large-font customized panel widths: centered Play and readable card labels, with no transport overlap. Known final work-clock digit clipping remains. Geometry center difference is 1px.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-large-font.png",
+      "sha256": "b8932ebb76caa7a5e457d621dfdad96c499647a652642b7bdd40aba3b3f50d6a",
+      "result": "PASS",
+      "notes": "Large-font desktop: Play centered within 1px, catalog labels wrap legibly and controls stay separate. Known limitation remains: work-clock final digit clips next to Save.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-live-window-resize.png",
+      "sha256": "596c6be7599f4a2c6222809d54668016372a4ef70d2d8273b825be63d976f04d",
+      "result": "PASS",
+      "notes": "Live desktop resize: preview and Play align within 0.5px, timecode and playback rows fit without overlap, and catalog thumbnails are loaded. Known work-clock final-digit clipping and shortened preview metadata remain visible.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-minimum-center.png",
+      "sha256": "f787ad11e937d3327511421f82663b0e8b5036ce186e68f5ee894bb032df13ea",
+      "result": "PASS",
+      "notes": "Minimum-width desktop: Play bounds [688,257,736,305] center at x=712, exactly matching preview [632,83,792,173] center x=712. Previous/Next share its primary row and flank it symmetrically; Start/End/Fullscreen remain separate below without overlap. Timecode wraps clearly. Known work-clock clipping and shortened preview metadata remain visible.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-reset.png",
+      "sha256": "c8b5300ba619422452cbcce0dae5bad188cfc24ac4b104a810107b1aa4ebf1a5",
+      "result": "PASS",
+      "notes": "Reset layout restores default panel geometry with centered Play, black unused preview and consistent borders/controls. Geometry center difference is 1px.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-resized.png",
+      "sha256": "c990e3638bd1eec8d6aeb35a42dec30bbe60b56e7c7e04ed8aa8de7a53dd32f3",
+      "result": "PASS",
+      "notes": "Resized panels: Play tracks the resized preview center, all transport controls remain separated, and the catalog scroll viewport contains clipped lower cards. Geometry center difference is 1px.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-desktop-restored.png",
+      "sha256": "8f7801ae1688aea021cf57a6eebea7b0609067c7fab35fc210aa7947a0fc1ac6",
+      "result": "PASS",
+      "notes": "Restored panels: centered Play and compact controls remain stable, with retained timeline fixture. Lower catalog cards continue beyond the scrolling viewport. Geometry center difference is 1px.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape-gesture.png",
+      "sha256": "4301573c45f5f321c50d1adaed72b0465f628003929e11acc834408d041cba1b",
+      "result": "PASS",
+      "notes": "Landscape after gesture: Play remains centered beneath narrowed preview; Undo/Redo and primary playback controls occupy separate rows without overlap. Catalog drawer and black unused preview remain clear. Header shows an ordinary in-progress Saving status.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-phone-landscape.png",
+      "sha256": "dabd374da3e58b7248f3d6936c429abd233621fdfc59b80edda8734d55bbfe1a",
+      "result": "PASS",
+      "notes": "Landscape with catalog: Play centered beneath left preview, black side pillars and complete dark preview outline. Catalog drawer overlays part of the timeline; its own controls remain legible and separated.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait-gesture.png",
+      "sha256": "9d7265e16311d65acc5230f4a5fb1028fd66b0cf36a8390aa602039d0621f0fb",
+      "result": "PASS",
+      "notes": "Portrait after gesture: Play remains centered as preview height changes, compact Back/Save and timeline remain readable; dark preview perimeter is visible. No transient toast obscures this capture.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-phone-portrait.png",
+      "sha256": "e01d704aa33fb535ac4ec948b1c3cd20963a8dfa1b6af7fb5f2ae485a78eec95",
+      "result": "PASS",
+      "notes": "Portrait with catalog: balanced Back/Save, intentionally ellipsized title, centered Play, black letterbox area and dark preview outline. Catalog heading and cards remain readable.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1510-workspace-tablet-large-font.png",
+      "sha256": "71e563dd387ec2542f2e743b552c54e6bbfa3fc16f86bbc7e6560fbeee0b0fe2",
+      "result": "PASS",
+      "notes": "Tablet large font: Play centered under preview, black unused side area and dark frame; larger header, timecode and catalog labels remain legible.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-device-files-picker.png",
+      "sha256": "7576ebf1f632dfde5de7e678a8c8cd721eaa647efc5bc787292ad4f2e1417ed8",
+      "result": "PASS",
+      "notes": "The source DocumentsUI capture shows two selected files with blue outlines/check marks, a 2 selected header and a visible Select action. Downloads and system filter chips remain native Android UI; the light theme and native filename ellipses are preserved rather than restyled.",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-desktop-resized.png",
+      "sha256": "744d786ec0a8f09cead4b21a40c3f9b47fec1244621454091714834c031fb559",
+      "result": "PASS",
+      "notes": "The narrow source desktop sidebar now uses three two-item filter rows, so Image, Shapes and Favorites remain complete words. Search and its adjacent list control show complete visible outlines. Both selected thumbnails and filenames fit in the importer, and Clear/Done stay inside its bottom edge.",
+      "width": 1100,
+      "height": 720,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-desktop.png",
+      "sha256": "badb673ab2960f3ecf7c5747ad2f177b43a749b44815b526999392c24fb00660",
+      "result": "PASS",
+      "notes": "Desktop source import shows two selected-file rows, two checked thumbnails and readable filenames, with Clear/Done fixed at the bottom. The background sidebar has complete Image, Shapes and Favorites labels and full visible search/list-control outlines. The modal leaves the preview and inspector boundaries intact.",
+      "width": 1920,
+      "height": 1080,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-device-files-selected.png",
+      "sha256": "5ca6aa6833f4c6a6c0889a839783c00a8d9cb500274aca2ee35c2d078fe1ec29",
+      "result": "PASS",
+      "notes": "Browse in BLACK ICE and Open Device Files are clearly visible above the two selected-file rows and their remove buttons. The lower content scrolls above a fixed 2 selected/Clear/Done footer. The background narrow media labels and search row remain readable and unclipped.",
+      "width": 1100,
+      "height": 720,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-phone-landscape.png",
+      "sha256": "52ee142f7b5634037c4147c9e083130f870046afcb8cfc7c9a2efe459fef78b9",
+      "result": "PASS",
+      "notes": "The landscape source importer displays both selected thumbnails and complete names side by side. The title, Close, Clear search and pinned Clear/Done footer are visible with no overlap. The footer remains within the dialog rather than below the system navigation area.",
+      "width": 1472,
+      "height": 824,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-phone-large-font.png",
+      "sha256": "008d990bfa5e609efe725d121686a3de87a396cd4d9f2e4a5e50211bce32b620",
+      "result": "PASS",
+      "notes": "The source large-font importer uses one thumbnail column while keeping enlarged category and album labels readable. The lower card reaches the scrolling viewport boundary; the separate pinned 2 selected/Clear/Done footer stays fully visible and actionable.",
+      "width": 824,
+      "height": 1784,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-import-phone-portrait.png",
+      "sha256": "d13bc5711cb4baa7a9d173b720018c271c188d457215a9af28c836ca26fce0b0",
+      "result": "PASS",
+      "notes": "The source portrait importer shows both checked Amber/Blue files with complete filenames, media filters, album choices and a two-file status. Its pinned 2 selected/Clear/Done row is fully visible above system navigation. White labels and green selection accents remain legible on navy controls.",
+      "width": 720,
+      "height": 1280,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-patch-notes.png",
+      "sha256": "38ec20c4772b19c0722d9ef9a97f9cbe52faf18ce29b32b1abc039cfda456ea2",
+      "result": "PASS",
+      "notes": "The final source image visibly contains the BI logo, Patch notes heading, version1.5.12/build56 and readable controls/playback/preview-outline sections. Continue remains visible in the footer and the remaining text continues within the scroll area. The earlier all-black app-region capture is no longer present.",
+      "width": 320,
+      "height": 640,
+      "reviewer": "/root/build_delivery_review"
+    },
+    {
+      "filename": "v1511-phone-landscape-add-dismissed.png",
+      "sha256": "ed97cb6f6b057511b8c60d5417dabfb7d9f6050b3a2961bc1a72b18fb4c3a10a",
+      "result": "PASS",
+      "notes": "Landscape after Add dismissal: no drawer remains. Play and the blue fixture retain the left preview center, with black unused area and a complete dark outline. Header, transport and toolbar remain separated; the timeline scrollbar is visible.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-phone-landscape-filled.png",
+      "sha256": "23fb46bc2021bb3e4953bb2e9f59b3d2fcb598aab33b4bf5474acabd4c109827",
+      "result": "PASS",
+      "notes": "Filled landscape: blue fixture and Play are centered on the shallow left preview; black unused preview and complete dark border remain visible. Previous/Next flank Play, timeline remains to the right, and the six toolbar tabs are readable and separated.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-phone-portrait-add-dismissed.png",
+      "sha256": "3501ab63e686735f76a4f1aef13f08f6524d48a000faaefbfd639d757504b0b3",
+      "result": "PASS",
+      "notes": "Portrait after Add dismissal: no drawer obscures the preview or transport; blue fixture and Play remain centered. Full dark preview outline, readable timecode, compact Back/Save and retained timeline fixture are clear. The Add button is separate below the timeline.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-phone-portrait-empty.png",
+      "sha256": "ac40666400ee34e5515b40ee2b9392c13cf5f29b4cdd33eccc7112c83d84468e",
+      "result": "PASS",
+      "notes": "Empty portrait: black canvas with centered add-media prompt, full dark outline and centered dim disabled Play. Back and Save have matching compact dimensions. Timeline is empty and Add remains separate; no toast obscures this final source capture.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-phone-portrait-filled.png",
+      "sha256": "d5e4c587e5dd7c1fcabd0db87bef58bfa45c43156464b14de12115d508194d1d",
+      "result": "PASS",
+      "notes": "Filled portrait: blue fixture is centered within black unused preview, complete dark outline and centered Play; compact Back/Save remain balanced and the timeline fixture is legible. No drawer or toast obscures the layout.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1511-phone-portrait-large-font.png",
+      "sha256": "0be39aaf8f3b8568e1a4e4ad9cc2d74d1f86154c54bbb03a8320f820032e41c8",
+      "result": "PASS",
+      "notes": "Large-font portrait: header reflows to two rows with balanced Back/Save; title ellipsizes intentionally. Play remains centered, black unused preview and dark border remain complete, and timecode is readable.",
+      "reviewer": "/root/shape_alignment_fix"
+    },
+    {
+      "filename": "v1512-template-dex-layer-menu.png",
+      "result": "PASS",
+      "notes": "Source wide layer cards have equal column widths and cyan icons. Three-column media filters fit every label; Search and adjacent grid/list toggle have complete visible bottom borders. Play is centered in the preview workspace; no new clipping is visible.",
+      "sha256": "43e7929c16020de006029cd0802bd2c363f9d31156ec16c607c5eac34868ca83",
+      "width_px": 1920,
+      "height_px": 1080,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-dex-media.png",
+      "result": "PASS",
+      "notes": "Source Import Media popup contains readable Browse/Open Device Files rows and compact Close/footer actions. Done/Clear are visibly disabled. Sidebar filter labels fit and Search/toggle are fully framed; centered Play remains visible behind the popup.",
+      "sha256": "760d96ef994c51e1341f400dfdd49991d3aee60640e8f0b50878bc2914602f8b",
+      "width_px": 1920,
+      "height_px": 1080,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-dex-position.png",
+      "result": "PASS",
+      "notes": "Wide Position capture retains only Ruler/Trackpad mode tabs, with Ruler selected and no Slider option. X/Y key/value/reset boxes fit evenly. Sidebar Search/toggle rows show complete outlines, and Play remains centered under the preview.",
+      "sha256": "b7c55d6e580fcd425db0c8ef10845d65846abdf8c219c8c3f4123db057a1112a",
+      "width_px": 1920,
+      "height_px": 1080,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-dex-settings.png",
+      "result": "PASS",
+      "notes": "Wide settings dialog uses equal full-width rows, cyan icons and readable white labels; Close and Back to editing are contained. Dimmed sidebar Search/toggle have complete lower borders, confirming no residual 4dp clipping. Lower settings continue below the scroll boundary.",
+      "sha256": "67eff55980723b7cab4f272d47a25ffdb4346a3218af6ec458fa118832b094dc",
+      "width_px": 1920,
+      "height_px": 1080,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-animation.png",
+      "result": "PASS",
+      "notes": "Animation explanation wraps without clipping. Previous/Next Key appears disabled, and Copy keyframes/Paste at playhead are equal peers with readable labels. Visible borders, navy fills and wave detail remain consistent.",
+      "sha256": "bd0ef5deb63c77e00fca5082204f9d0d6684d8c28be1ef6b682cf8a84399bd61",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-audio.png",
+      "sha256": "581a4974e11027938051718c2f7a93ded77ccae71adec03fe5442312d6c139e3",
+      "result": "PASS",
+      "notes": "Audio presents full-width Speech to Text and Mute actions in the shared style. The Volume label, keyframe diamond, value 70.00 and percent unit remain readable; the ruler continues below the scrolling edge.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-blending.png",
+      "sha256": "a256618e71b80ab020767fe52fec16d86040f123dc031d2eeb685cc6486bb8d4",
+      "result": "PASS",
+      "notes": "Blending & Opacity heading and Back are clear. The unavailable key navigation is visibly dim; the opacity value, percent unit and keyframe diamond fit their compact outlined row, with the ruler continuing below the scrolling edge.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-border-shadow.png",
+      "sha256": "d2926eff32e6013a97fd74f243ab7140cd18eb4ae1d1a372ffc7d2c8f52f989e",
+      "result": "PASS",
+      "notes": "Border & Shadow has a readable width value and percent unit, a visible ruler, and aligned Apply/Reset buttons. Lower border-color content continues beyond the viewport; preview/playback remain unaffected.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-color-fill.png",
+      "sha256": "5f3550c705ad2e054327c5b8d74eef582089f128d5f8be89ae6c8af32718efde",
+      "result": "PASS",
+      "notes": "Solid color and Linear gradient occupy matched outlined choices; selected Solid color uses the green state. Back, Color & Fill heading and Fill color keyframe control are legible; lower controls continue within the scrollable inspector.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-create-project.png",
+      "result": "PASS",
+      "notes": "Source Create new project modal has a contained name field, Close, Cancel and primary Create project footer. Selected 16:9 and differently shaped aspect-ratio cards communicate their proportions; canvas preview and resolution label remain unobstructed.",
+      "sha256": "b16c8dcd7f152a0df0d7de3c68f1806f52d2625473f576e7e7cbb13033a60911",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-effects.png",
+      "sha256": "2d4eb2ac90c6430ded6caac05d82d50a6169adfcfa9c50169e8e781959bc2705",
+      "result": "PASS",
+      "notes": "Effects inspector has a readable Back heading and a full-width Add Effects action with cyan plus icon. The selected media outline and centered Play remain distinct from the inspector.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-export.png",
+      "result": "PASS",
+      "notes": "Source export form shows aligned filename and video-setting controls with readable labels, values and units. Back/Choose destination stay inside the footer; lower summary content is bounded by the scroll viewport.",
+      "sha256": "afacf4b7d88224000c2d3b885624582db4ffe31ac8f6ba5a8ed0e0c336445165",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-home.png",
+      "result": "PASS",
+      "notes": "Home New project/Import project peers match the navy/cyan template. Sort/grid/list controls and visible project cards are contained; titles and the 52-project count fit. Home is clearly selected in equal footer tabs.",
+      "sha256": "48e67d0f5ddc534ef4f3bee7fcb56f4c2ae8ebf3177f6bf225bebd9c912c76ce",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-layer-copy.png",
+      "sha256": "e6c6848d1452c5083213568edcf6731b3e3e92238b49dda340e8cc091e64c9d3",
+      "result": "PASS",
+      "notes": "Copy All is selected in the compact five-tab row. Source: Rectangle and Transformations and effects text remain legible; further actions continue below the viewport.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layer-joint.png",
+      "sha256": "78a8cc56882f952b436772bea5063ad1f93a6fc9176c2f120c64e6482692cd77",
+      "result": "PASS",
+      "notes": "Joint Movement is selected without clipping its tab label. The Parent & Child section identifies Rectangle and Current Parent: None; lower options continue in the scrollable inspector.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layer-menu.png",
+      "sha256": "c7b8f4ce8d0876417c313dace43fb07bb76e5824de27afc3c5be5f45e8ac9124",
+      "result": "PASS",
+      "notes": "Layer action grid uses consistent compact navy boxes, cyan enabled icons and dim unavailable actions. Labels fit, and Play is centered beneath the complete dark preview outline.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layer-reverse.png",
+      "sha256": "07bc3b6b1cd7eb1075ce3f9439e1497b31dac8093bbfdb27a9647a584f4fc3a7",
+      "result": "PASS",
+      "notes": "Reverse is selected within the same compact tool row; its footage-only availability explanation is readable. Movement actions and the other tool tabs retain consistent spacing and state styling.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layer-screenshot.png",
+      "sha256": "3adb08782469d956b7fa2365a59aaa0e2b7f146a668fa17e18fd053f9221a891",
+      "result": "PASS",
+      "notes": "Screenshot tab and capture time are readable; the Take Screenshot action begins at the bottom of the scrollable inspector. The shared tab row and selected green state remain consistent, with playback unobscured.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layer-speed.png",
+      "sha256": "3ff84f36a425349bf2ab813f773237fff17ba312ea6b80c4a6aa6a028badb926",
+      "result": "PASS",
+      "notes": "Layer Tools displays readable movement buttons and all five tool tabs. Speed is selected; the shape-layer availability explanation is fully readable, and the unavailable downward move is visibly dim.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-layers.png",
+      "result": "PASS",
+      "notes": "BLACK ICE, Rectangle and Main row labels are readable. Cyan visibility/solo/lock icons align across rows; unavailable move controls are muted. Further layers continue below the scroll viewport without overlap among visible rows.",
+      "sha256": "c149365a44319aa8ab9727d0baaa6f50b7fd8f88f23995b931e15eb5bab65503",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-commands.png",
+      "result": "PASS",
+      "notes": "Selected Commands tab and eight visible command cards fit the dialog width. Two-line shortcut labels remain readable, search underline is intact, and cards have aligned borders and subtle wave detail.",
+      "sha256": "b190711afdcaba65ce111c3493cadb6a578490ee07871fc912dfd125ef15ec09",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-keyboard.png",
+      "result": "PASS",
+      "notes": "Keyboard is selected in matching three-tab navigation. Modifier buttons, visible keys, media-key peers and Assign/Reset footer retain the compact template. Right-edge keys are partial only inside the intentionally horizontal keyboard viewport.",
+      "sha256": "98e192d1d8719f5a047eab6bc521c26084e722137ae73e7d1746140482ef4936",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-mapping-mouse.png",
+      "result": "PASS",
+      "notes": "Mouse selected state is clear. Diagram Left/Right/Middle, wheel and Back/Forward controls have readable labels and consistent outlines; descriptive text wraps cleanly below without collisions.",
+      "sha256": "b28f64a6e645cf59f5992287aea04eb3abb58c0a2c187ff2de07194b6e5adc01",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-markers.png",
+      "result": "PASS",
+      "notes": "Timeline markers modal shows a full-width Add marker at playhead action and compact Close footer. Both fit within the dialog with matching dark surfaces, thin outlines and white text; no clipping is visible.",
+      "sha256": "6ed00fa18144dd117434d10d06e28062212b71c4039e45050a766cb6cbebf3db",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-position-ruler.png",
+      "sha256": "7351a822cbf6878d68e649b8dc7f425548645354ce2f5819e760b494347ec0bd",
+      "result": "PASS",
+      "notes": "Position shows only Ruler and Trackpad mode choices, with Ruler selected in green. The X value, keyframe diamond, reset and ruler are readable; the Y section continues below the scroll viewport.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-position-trackpad.png",
+      "sha256": "1c6809f318340704a2b69ad3cccfb9d2e28be5223a0decc94defdeba6906b050",
+      "result": "PASS",
+      "notes": "Trackpad mode is selected and the X/Y value rows, reset buttons and keyframe controls remain aligned and readable. Ruler remains available, with no added Slider mode. The pad continues below the scroll viewport.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-projects.png",
+      "result": "PASS",
+      "notes": "Project cards have consistent widths, overflow buttons, metadata placement and subtle surface waves. Visible project names and durations fit; Projects selection and three footer tabs remain aligned.",
+      "sha256": "62e0f25d997ba4abf1ff8b22fb33769269ce7947747e8b9b14686781622e8592",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-rotation.png",
+      "sha256": "bcee8cecae236d843bbf7e7729d1a3c472576148d9319059c6e6aef5a125c8eb",
+      "result": "PASS",
+      "notes": "Rotation tab is selected in a consistent three-tab row. Back and Move & Transform heading are readable, unavailable previous/next-key actions are dim, and the rotation dial continues below the scroll viewport without covering playback.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-scale.png",
+      "sha256": "dfaa6f4cb290c449540950e394480d51a325295fa9f367e955a4de57bfe79d33",
+      "result": "PASS",
+      "notes": "Scale is selected in the three-tab transform row. Fit Canvas and Fill Canvas use matched side-by-side boxes with complete readable labels; Back, heading and playback remain unobscured.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-settings.png",
+      "result": "PASS",
+      "notes": "Source settings capture shows evenly aligned full-width action rows with cyan icons and white labels. Close and Back to editing remain fully contained; lower settings end at the expected scroll boundary above the footer.",
+      "sha256": "a2d242ccfa3584173ad8aefc9e93383b86e3adb9fc0d91cf8bace3b040e00478",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-shape-style.png",
+      "sha256": "dfd33d39c8831cebedd7e18126d309a67b99ccd0c40aab6f62d3f8750dcfd054",
+      "result": "PASS",
+      "notes": "Shape & Style shows full-width Shape: Rectangle, Color & Fill and Border & Shadow actions with consistent navy fill, outlines and legible centered labels. Preview, centered Play and selected shape remain visible.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-speech-captions.png",
+      "result": "PASS",
+      "notes": "All nine source speech/caption actions have equal full available width, aligned left/right edges and readable white labels. Thin blue outlines and wave detail are consistent; Close remains a separate compact footer. Uneven-width defect is absent.",
+      "sha256": "92dcb018a1c83aa4c5c33ee43380056f4d2b22e35de2b97b0c638912d1f458f6",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    },
+    {
+      "filename": "v1512-template-phone-styles.png",
+      "sha256": "f2fb07cae03971576b7ba9c0686d01f745a37ddf78d27208091560e800ddf683",
+      "result": "PASS",
+      "notes": "Styles shows aligned full-width Color & Fill, Border & Shadow and Blending & Opacity actions with readable centered labels. Preview/playback stay visible and further style actions continue below the inspector viewport.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-text-style.png",
+      "sha256": "46ce6e938c29d4056690fd6d64393955d9d607dbbd416f2b54be569d823d7b62",
+      "result": "PASS",
+      "notes": "Text & Style presents aligned two-column rows for Edit Text/Font, Size/Color and Alignment/Transform. Labels fit within consistent boxes and the lower options continue inside the scrollable inspector.",
+      "reviewer": "/root"
+    },
+    {
+      "filename": "v1512-template-phone-transitions.png",
+      "result": "PASS",
+      "notes": "Source capture shows a contained Back control and transition description with normal word wrapping. Selected None and Dissolve share equal full-width navy boxes and subtle borders/waves; later options continue below the viewport. Play is centered.",
+      "sha256": "a949d2e95d84f18e4050b0c4a0822cba3c27bd314e0c8a44905e7e4bdf0b84ed",
+      "width_px": 824,
+      "height_px": 1784,
+      "reviewer": "/root/check_black_ice_github"
+    }
+  ],
+  "source_workflow_run": 48414686127,
+  "qa_artifact_id": 16345097901
+}

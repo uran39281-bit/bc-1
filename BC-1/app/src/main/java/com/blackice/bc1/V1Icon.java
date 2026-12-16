@@ -2,15 +2,20 @@ package com.blackice.bc1;
 
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
+import android.content.res.ColorStateList;
 
 /** Small monoline controls matching the approved V1 editor reference. */
 final class V1Icon extends Drawable {
     private final String name;
     private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
-    V1Icon(String name,int color){this.name=name;pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.6f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);}
+    private final int baseColor;
+    private int alpha=255;
+    private ColorStateList tint;
+    V1Icon(String name,int color){this.name=name;baseColor=color;pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.6f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);}
     private void line(float x,float y,float xx,float yy){path.moveTo(x,y);path.lineTo(xx,yy);}
     @Override public void draw(Canvas canvas){
+        int color=tint==null?baseColor:tint.getColorForState(getState(),tint.getDefaultColor());pen.setColor(color);pen.setAlpha(Math.round(Color.alpha(color)*alpha/255f));
         canvas.save();canvas.translate(getBounds().left,getBounds().top);canvas.scale(getBounds().width()/24f,getBounds().height()/24f);path.reset();boolean fill=false;
         switch(name){
             case "Video":path.addRoundRect(2,5,16,19,2,2,Path.Direction.CW);path.moveTo(16,9);path.lineTo(22,6);path.lineTo(22,18);path.lineTo(16,15);break;
@@ -97,8 +102,12 @@ final class V1Icon extends Drawable {
         // Play and Pause read as solid glyphs; everything else stays monoline.
         if(fill)pen.setStyle(Paint.Style.FILL);canvas.drawPath(path,pen);pen.setStyle(Paint.Style.STROKE);canvas.restore();
     }
-    @Override public void setAlpha(int alpha){pen.setAlpha(alpha);invalidateSelf();}
+    @Override public void setAlpha(int alpha){this.alpha=Math.max(0,Math.min(255,alpha));invalidateSelf();}
+    @Override public int getAlpha(){return alpha;}
     @Override public void setColorFilter(ColorFilter filter){pen.setColorFilter(filter);invalidateSelf();}
-    @Override public void setTint(int color){pen.setColor(color);invalidateSelf();}
+    @Override public void setTint(int color){setTintList(ColorStateList.valueOf(color));}
+    @Override public void setTintList(ColorStateList colors){tint=colors;invalidateSelf();}
+    @Override public boolean isStateful(){return tint!=null&&tint.isStateful();}
+    @Override protected boolean onStateChange(int[] state){if(tint==null)return false;invalidateSelf();return true;}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
 }

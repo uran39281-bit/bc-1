@@ -46,7 +46,7 @@ final class AddDrawer {
         row.addView(choice("At project start",atStart,v->{atStart=true;a.renderInspector();}),new LinearLayout.LayoutParams(0,a.dp(48),1));
         into.addView(row);
     }
-    private TextView choice(String title,boolean on,View.OnClickListener l){TextView b=a.button((on?"● ":"")+title,l);b.setTextSize(11);b.setSelected(on);b.setTextColor(on?EditorActivity.CYAN:EditorActivity.TEXT);b.setBackground(a.buttonBackground(on));return b;}
+    private TextView choice(String title,boolean on,View.OnClickListener l){TextView b=a.button((on?"● ":"")+title,l);b.setTextSize(11);BlackIceTheme.styleControl(b,on);return b;}
     long insertTime(){return atStart?0:a.project.playheadMs;}
 
     private void media(LinearLayout into){
