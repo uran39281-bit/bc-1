@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 // Optional smaller package keeps the offline speech code but imports a verified model on demand.
 def litePackage = project.hasProperty('bc1Lite')
-def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate','bc1Parallel58'].findAll { project.hasProperty(it) }
+def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate','bc1Parallel58','bc1MotionDemo'].findAll { project.hasProperty(it) }
 if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
 
 android {
@@ -20,7 +20,8 @@ android {
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // A separately signed evaluation build never overwrites existing Preview installations.
         if (project.hasProperty('bc1Parallel58')) applicationIdSuffix '.preview58'
-        manifestPlaceholders = [appLabel: litePackage ? 'BLACK ICE Lite' : 'BLACK ICE']
+        if (project.hasProperty('bc1MotionDemo')) { applicationIdSuffix '.motiondemo'; versionNameSuffix '-motion-demo.1' }
+        manifestPlaceholders = [appLabel: project.hasProperty('bc1MotionDemo') ? 'BLACK ICE Motion Demo' : litePackage ? 'BLACK ICE Lite' : 'BLACK ICE']
         minSdk 26
         targetSdk 35
         versionCode 58

@@ -7,7 +7,8 @@ import java.util.UUID;
 /** Portable edit decision list. Times are integer milliseconds; media is never modified. */
 public final class EditProject {
     /** Saved-file schema. Since schema 5: eight visual tracks (0 main, 1–7 layers) and audio on tracks 8–11 (was 4–7). */
-    public static final int SCHEMA = 12;
+    // Demo schema 13 adds editable native paths; older schemas remain readable.
+    public static final int SCHEMA = 13;
     /** Generated caption overlays (group {@link com.blackice.bc1.core.CaptionBuilder#GROUP}); not counted as regular overlays. */
     public static final int MAX_CAPTIONS=2000;
     public String appliedCaptionJobId="";
@@ -198,6 +199,11 @@ public final class EditProject {
         public String font="sans-serif-medium";public int color=0xFFFFFFFF,alignment=1;
         /** 0 text/image; 1 and above index {@link #SHAPES} (vector shapes). */
         public int shape;
+        /** Native path points in local canvas half-units, X right and Y up; only shape MotionPath.SHAPE. */
+        public float[] routePoints;
+        public boolean routeClosed, routeFilled, routeArrow;
+        /** Stroke width relative to the shorter canvas edge; progress reveals the outline by length. */
+        public float routeWidth=MotionPath.DEFAULT_WIDTH, routeProgress=1;
         public String name, group;
         public boolean hidden, solo, locked, flipH, flipV;
         public float heightScale=-1;
@@ -211,10 +217,10 @@ public final class EditProject {
             for(EffectInstance e:effects())if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
         }
         public Overlay copy(){return copy(true);}
-        private Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
+        private Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.routePoints=routePoints==null?null:routePoints.clone();o.routeClosed=routeClosed;o.routeFilled=routeFilled;o.routeArrow=routeArrow;o.routeWidth=routeWidth;o.routeProgress=routeProgress;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
         public String label(){if(visualizerClipId!=null)return "Audio visualizer (disabled)";if(name!=null&&!name.isEmpty())return name;if(adjustment)return "Adjustment layer";if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
     }
-    public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars"};
+    public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars","Motion path"};
     public static final String[] BLENDS={"Normal","Multiply","Screen","Overlay","Add","Darken","Lighten"};
     public static final class Music {
         public String uri, name;
@@ -324,6 +330,7 @@ public final class EditProject {
         List<Placement> ps=placements();
         for(int i=0;i<ps.size();i++)for(int n=i+1;n<ps.size();n++){Placement a=ps.get(i),b=ps.get(n);if(a.clip.track>0&&a.clip.track==b.clip.track&&a.startMs<b.endMs&&b.startMs<a.endMs)throw new IllegalArgumentException("Clips on the same layer cannot overlap. Use another layer or move the start time.");}
         for(Overlay o:overlays){
+            MotionPath.validate(o);
             if(o.adjustment&&(o.shape!=0||o.imageUri!=null||o.visualizerClipId!=null))
                 throw new IllegalArgumentException("Adjustment layers cannot contain artwork.");
             o.motion.validate();if(o.hasEffects())o.validateEffects();if(o.fill!=null)o.fill.validate();if(!(o.heightScale==-1||Motion.allowed(Motion.HEIGHT,o.heightScale))||o.shape<0||o.shape>=SHAPES.length||o.blend<0||o.blend>=BLENDS.length||!(o.aspect>=.05f&&o.aspect<=20)||!(Math.abs(o.skewX)<=80)||!(Math.abs(o.skewY)<=80)||!Float.isFinite(o.rotation)||!Motion.allowed(Motion.ANCHOR_X,o.anchorX)||!Motion.allowed(Motion.ANCHOR_Y,o.anchorY)||!(o.borderWidth>=0&&o.borderWidth<=1)||!(o.shadow>=0&&o.shadow<=1)||(o.name!=null&&o.name.length()>60)||(o.group!=null&&o.group.length()>40))throw new IllegalArgumentException("Invalid overlay style.");}

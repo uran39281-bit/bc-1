@@ -218,7 +218,7 @@ public final class EditorActivity extends Activity {
             if(ordinary!=null){useSession(ordinary,ordinaryHash);if(error!=null)tell(error);}
             else{openTrace.end("failure");loading=false;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Could not open project").setMessage(error==null?"Project storage is unavailable.":error).setPositiveButton("Back to Projects",(d,w)->returnHome()).setCancelable(false).show();}
         });});}
-    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}MediaPoolImport.attach(this);}
+    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;if(getIntent().getBooleanExtra("motion-demo",false)){getIntent().removeExtra("motion-demo");selected=-1;selectedOverlay=MotionDemoPanel.initialSelection(project);tab=1;panels.reset();if(mobile!=null)mobile.dismissed=false;}projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}MediaPoolImport.attach(this);}
     void offerRecovery(EditProject ordinary,String ordinaryHash,RecoveryStore.Candidate candidate){
         String text=candidate.project.name+"\n"+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(candidate.captured))+"\n\nYour previous editing session ended unexpectedly.\nRestore the last recovery checkpoint? Edits made after this checkpoint may be unavailable.";
         if(!candidate.base.equals(ordinaryHash))text+="\n\nThe saved project also changed. Both versions will remain intact until you explicitly save or discard the recovered edits.";
@@ -389,7 +389,7 @@ public final class EditorActivity extends Activity {
         if(!frameCounter)return clock(project.playheadMs)+" / "+clock(project.durationMs());
         return "F "+Math.round(project.playheadMs*project.frameRate/1000d)+" / "+project.frameRate+" fps";
     }
-    void syncPosition(){String count=project.landmarks.size()+"/5";if(markerCount!=null&&!count.contentEquals(markerCount.getText()))markerCount.setText(count);if(phoneTimelineTools instanceof TextView){String label="⚑ Markers • "+count;if(!label.contentEquals(((TextView)phoneTimelineTools).getText()))((TextView)phoneTimelineTools).setText(label);}if(transformPanel!=null)transformPanel.refresh();if(panels!=null)panels.refresh();if(fillPanel!=null)fillPanel.refresh();updatePlayheadTools();if(mobile!=null)mobile.sync();if(previewControls!=null)previewControls.invalidate();if(time!=null)time.setText(positionLabel());if(timeline!=null)timeline.syncScroll();if(previewScrubber!=null&&!scrubbing)previewScrubber.setProgress((int)(1000*project.playheadMs/Math.max(1,project.durationMs())));}
+    void syncPosition(){String count=project.landmarks.size()+"/5";if(markerCount!=null&&!count.contentEquals(markerCount.getText()))markerCount.setText(count);if(phoneTimelineTools instanceof TextView){String label="⚑ Markers • "+count;if(!label.contentEquals(((TextView)phoneTimelineTools).getText()))((TextView)phoneTimelineTools).setText(label);}if(transformPanel!=null)transformPanel.refresh();if(panels!=null)panels.refresh();if(motionDemo!=null)motionDemo.refresh();if(fillPanel!=null)fillPanel.refresh();updatePlayheadTools();if(mobile!=null)mobile.sync();if(previewControls!=null)previewControls.invalidate();if(time!=null)time.setText(positionLabel());if(timeline!=null)timeline.syncScroll();if(previewScrubber!=null&&!scrubbing)previewScrubber.setProgress((int)(1000*project.playheadMs/Math.max(1,project.durationMs())));}
     long timelineEnd(){long end=project.durationMs();for(EditProject.Landmark m:project.landmarks)end=Math.max(end,m.timeMs);return end;}
     long seekTarget(){return Math.min(project.playheadMs,Math.max(0,project.durationMs()-1));}
     void seek(long ms){
@@ -408,6 +408,7 @@ public final class EditorActivity extends Activity {
     }
     void togglePlay(){CrashLogs.project(project);CrashLogs.operation("Playback");if(previewPending){previewAutoplay=!previewAutoplay;tell(previewAutoplay?"Playback will start when the preview is ready.":"Preview will stay paused when ready.");return;}if(player==null){if((project.clips.isEmpty()&&project.overlays.isEmpty()))tell("Import a video or image first.");else preparePreview(true);return;}if(player.getPlayWhenReady())player.pause();else{if(seekQueued){main.removeCallbacks(flushSeek);seekQueued=false;player.seekTo(seekTarget());}if(player.getPlaybackState()==Player.STATE_ENDED||project.playheadMs>=project.durationMs())player.seekTo(0);player.play();}}
 
+    final MotionDemoPanel motionDemo=new MotionDemoPanel(this);
     final EffectCatalogPanel effectCatalog=new EffectCatalogPanel(this);
     void buildWorkspace() {
         if(portraitPhone()){mobile.portrait.capture();phoneState.restoreDrawerScroll=true;}
@@ -997,7 +998,7 @@ public final class EditorActivity extends Activity {
     void flushGrid(){if(gridRow!=null){int columns=wideLayout?3:2;while(gridCount%columns!=0){gridRow.addView(new View(this),new LinearLayout.LayoutParams(0,dp(wideLayout?44:54),1));gridCount++;}}gridRow=null;gridCount=0;}
     void setStatic(int property,float value){EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         if(c!=null)switch(property){case Motion.X:c.x=value;break;case Motion.Y:c.y=value;break;case Motion.HEIGHT:c.heightScale=value;break;case Motion.SCALE:c.scale=value;break;case Motion.ROTATION:c.rotation=value;break;case Motion.OPACITY:c.opacity=value;break;case Motion.INTENSITY:c.intensity=value;break;case Motion.VOLUME:c.volume=value;c.unmutedVolume=-1;break;case Motion.SKEW_X:c.skewX=value;break;case Motion.SKEW_Y:c.skewY=value;break;case Motion.ANCHOR_X:c.anchorX=value;break;case Motion.ANCHOR_Y:c.anchorY=value;break;}
-        else if(o!=null)switch(property){case Motion.X:o.x=value;break;case Motion.Y:o.y=value;break;case Motion.HEIGHT:o.heightScale=value;break;case Motion.SCALE:o.scale=value;break;case Motion.ROTATION:o.rotation=value;break;case Motion.OPACITY:o.opacity=value;break;case Motion.INTENSITY:o.intensity=value;break;case Motion.SKEW_X:o.skewX=value;break;case Motion.SKEW_Y:o.skewY=value;break;case Motion.ANCHOR_X:o.anchorX=value;break;case Motion.ANCHOR_Y:o.anchorY=value;break;}
+        else if(o!=null)switch(property){case Motion.X:o.x=value;break;case Motion.Y:o.y=value;break;case Motion.HEIGHT:o.heightScale=value;break;case Motion.SCALE:o.scale=value;break;case Motion.ROTATION:o.rotation=value;break;case Motion.OPACITY:o.opacity=value;break;case Motion.INTENSITY:o.intensity=value;break;case Motion.SKEW_X:o.skewX=value;break;case Motion.SKEW_Y:o.skewY=value;break;case Motion.ANCHOR_X:o.anchorX=value;break;case Motion.ANCHOR_Y:o.anchorY=value;break;case Motion.DRAW_PROGRESS:o.routeProgress=value;break;}
     }
     void renameSelection(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();if((c==null&&o==null)||!layerEditable())return;
         numberDialog("Layer name",c!=null?c.name:o.label(),name->{if(name.isBlank()||name.length()>60)throw new IllegalArgumentException("Use a name of 1 to 60 characters.");edit("Layer renamed",()->{if(c!=null)c.name=name;else o.name=name;});});}
@@ -1025,6 +1026,7 @@ public final class EditorActivity extends Activity {
             else if(c==null||c.track<EditProject.AUDIO_FIRST)java.util.Collections.addAll(items,"Locate selected layer","Center on canvas");
             items.add("Select multiple…");items.add("Delete");
         }
+        if(MotionDemoPanel.enabled(this))items.add(0,"Motion Lab");
         String[] names=items.toArray(new String[0]);
         new com.blackice.bc1.TraceDialogBuilder(this).setTitle(multi?multiCount()+" layers":"More").setItems(names,(d,i)->moreAction(names[i])).setNegativeButton("Close",null).show();
     }
@@ -1034,6 +1036,7 @@ public final class EditorActivity extends Activity {
         if(name.startsWith("Playback Speed:")){panels.runTool("Speed");return;}
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         switch(name){
+            case "Motion Lab":motionDemo.open();break;
             case "Slip":case "Animation":case "Edit Text":case "Font":case "Size":case "Color":case "Alignment":case "Duration":panels.runTool(name);break;
             case "Rename":renameSelection();break;
             case "Replace media…":if(layerEditable())pick(REPLACE,c!=null?(c.image?"image/*":"video/*"):"image/*");break;

@@ -5,7 +5,7 @@ import static org.junit.Assert.*;
 public class ShapeCatalogTest {
  @Test public void catalogHasUniqueStableIdsAndRequestedShapes(){
   Set<Integer> ids=new HashSet<>();Set<String> names=new HashSet<>();for(int id:ShapeCatalog.ids()){assertTrue(ids.add(id));names.add(EditProject.SHAPES[id]);}
-  assertEquals(EditProject.SHAPES.length-1,ids.size());assertEquals(28,ids.size());
+  assertEquals("Motion paths need user points and are created outside the stock catalog",EditProject.SHAPES.length-2,ids.size());assertFalse(ids.contains(MotionPath.SHAPE));assertEquals(28,ids.size());
   for(String name:new String[]{"Square","Rectangle","Triangle","Circle","Oval","Hexagon","Diamond","Octagon","Rhombus","Star","Heart","Half moon","Cross","Line","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars"})assertTrue(name,names.contains(name));
   assertEquals("Square",EditProject.SHAPES[1]);assertEquals("Circle",EditProject.SHAPES[2]);assertEquals("Rectangle",EditProject.SHAPES[14]);
  }

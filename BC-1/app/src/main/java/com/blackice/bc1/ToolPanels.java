@@ -44,6 +44,7 @@ final class ToolPanels {
         valueRefresh.clear();phoneAvailability.clear();
         if(current!=null&&!owner.equals(selectionKey()))reset();
         if(current!=null){if(!drawsOwnHeader(current.title))header(into,current.title);current.build.run();return;}
+        if(MotionDemoPanel.enabled(a)&&a.tab==1&&a.clip()==null&&a.multiCount()<=1){a.motionDemo.render(into);return;}
         if(a.tab==2){effectsHome();return;}
         EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
         if(a.multiCount()>1){multiTools();return;}
@@ -277,6 +278,7 @@ final class ToolPanels {
     }
     void category(String name){
         switch(name){
+            case "Motion Lab":a.motionDemo.open();return;
             case "Layer Tools":a.layerTools.open();return;
             case "Audio":open(name,this::audioPanel);return;
             case "Duration":open(name,this::durationPanel);return;
@@ -530,7 +532,7 @@ final class ToolPanels {
     private void shapePanel(){
         EditProject.Overlay o=a.overlay();if(o==null||o.shape<=0)return;
         a.inspector.addView(a.button("Shape: "+EditProject.SHAPES[o.shape],v->{int[] ids=ShapeCatalog.ids();String[] names=new String[ids.length];for(int i=0;i<ids.length;i++)names[i]=EditProject.SHAPES[ids[i]];
-            new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Change shape").setItems(names,(d,index)->{if(a.layerEditable())a.edit("Shape changed",()->{o.shape=ids[index];o.text=EditProject.SHAPES[o.shape];});}).setNegativeButton("Cancel",null).show();}));
+            new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Change shape").setItems(names,(d,index)->{if(a.layerEditable())a.edit("Shape changed",()->{o.shape=ids[index];o.text=EditProject.SHAPES[o.shape];MotionPath.clear(o);});}).setNegativeButton("Cancel",null).show();}));
         a.inspector.addView(a.button("Color & Fill",v->category("Color & Fill")));
         a.inspector.addView(a.button("Border & Shadow",v->category("Border & Shadow")));
         a.inspector.addView(a.button("Reset natural proportions",v->{if(a.layerEditable())a.edit("Shape proportions reset",()->{o.aspect=1;o.heightScale=-1;o.skewX=o.skewY=0;o.motion.curves.get(Motion.HEIGHT).clear();o.motion.curves.get(Motion.SKEW_X).clear();o.motion.curves.get(Motion.SKEW_Y).clear();});}));
@@ -622,8 +624,8 @@ final class ToolPanels {
         a.inspector.addView(a.button("Save this animation as a preset",v->a.savePreset(PresetStore.ANIMATION,Attributes.ANIMATION)));
     }
     float[] currentValues(){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
-        if(c!=null)return new float[]{c.x,c.y,c.scale,c.rotation,c.opacity,c.intensity,c.skewX,c.skewY,c.anchorX,c.anchorY,c.heightScale<0?c.scale*c.aspect:c.heightScale,c.volume};
-        return new float[]{o.x,o.y,o.scale,o.rotation,o.opacity,0,o.skewX,o.skewY,o.anchorX,o.anchorY,o.heightScale<0?o.scale*o.aspect:o.heightScale,0};}
+        if(c!=null)return new float[]{c.x,c.y,c.scale,c.rotation,c.opacity,c.intensity,c.skewX,c.skewY,c.anchorX,c.anchorY,c.heightScale<0?c.scale*c.aspect:c.heightScale,c.volume,0};
+        return new float[]{o.x,o.y,o.scale,o.rotation,o.opacity,0,o.skewX,o.skewY,o.anchorX,o.anchorY,o.heightScale<0?o.scale*o.aspect:o.heightScale,0,o.routeProgress};}
     private void curvePanel(int property){
         Motion motion=a.selectedMotion();
         if(motion==null||motion.curves.get(property).isEmpty()){

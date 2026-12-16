@@ -8,11 +8,11 @@ public final class ShapeCatalog {
     public static int[] ids(){return ORDER.clone();}
     public static final class Drag {
         public final int shape; public final String projectId;
-        public Drag(int shape,String projectId){if(shape<=0||shape>=EditProject.SHAPES.length)throw new IllegalArgumentException("Unknown shape");this.shape=shape;this.projectId=projectId;}
+        public Drag(int shape,String projectId){if(shape<=0||shape>=MotionPath.SHAPE)throw new IllegalArgumentException("Unknown shape");this.shape=shape;this.projectId=projectId;}
     }
     /** A vector shape is its own layer, never a reference to an imported media file. */
     public static EditProject.Overlay create(int shape,long at){
-        if(shape<=0||shape>=EditProject.SHAPES.length||at<0||at>Long.MAX_VALUE-3000)throw new IllegalArgumentException("Invalid shape placement");
+        if(shape<=0||shape>=MotionPath.SHAPE||at<0||at>Long.MAX_VALUE-3000)throw new IllegalArgumentException("Invalid shape placement");
         EditProject.Overlay o=new EditProject.Overlay();o.shape=shape;o.text=EditProject.SHAPES[shape];o.color=0xFF40BFFF;o.y=0;o.scale=.7f;o.aspect=1;o.heightScale=-1;o.startMs=at;o.endMs=at+3000;
         if(shape==CINEMA){o.color=0xff000000;o.scale=1f;o.borderWidth=0;o.shadow=0;}
         return o;

@@ -123,6 +123,19 @@ public final class HomeActivity extends Activity {
     }
     private View searchField(){LinearLayout box=row();box.setGravity(Gravity.CENTER_VERTICAL);box.setBackground(panelSurface());search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setTextSize(14);search.setHintTextColor(MUTED);search.setHint("Search projects");search.setContentDescription("Search projects by name");search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);box.addView(search,new LinearLayout.LayoutParams(0,dp(48),1));box.addView(icon("Close","Clear search",v->search.setText("")),new LinearLayout.LayoutParams(dp(48),dp(48)));search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();scrollY=0;anchorId=null;renderList();}public void afterTextChanged(Editable e){}});return box;}
     private View hero(){LinearLayout hero=column();hero.setPadding(dp(wide?22:12),dp(12),dp(wide?22:12),dp(12));hero.setBackground(new HomeHeroDrawable());
+        TextView lab=text("DEMO / MOTION LAB",12,0xffb1f36a,true);lab.setPadding(0,dp(4),0,dp(4));hero.addView(lab);
+        hero.addView(text("Make a moving story",wide?28:24,TEXT,true));
+        TextView intro=text("Edit the title, map, route, colors and timing inside BLACK ICE.",14,MUTED,false);intro.setPadding(0,dp(6),0,dp(14));hero.addView(intro);
+        TextView example=BlackIceDialog.action(this,"Open motion demo",true,()->openMotionProject(false));
+        example.setContentDescription("Open a new editable motion demo");
+        hero.addView(example,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout choices=row();boolean small=getResources().getConfiguration().screenWidthDp<600||getResources().getConfiguration().fontScale>1.15f;choices.setOrientation(small?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        TextView blank=BlackIceDialog.action(this,"Start blank motion project",false,()->openMotionProject(true));
+        TextView guide=BlackIceDialog.action(this,"Quick tutorial",false,this::motionTutorial);
+        LinearLayout.LayoutParams blankLp=new LinearLayout.LayoutParams(small?-1:0,-2,small?0:1);blankLp.topMargin=dp(10);choices.addView(blank,blankLp);
+        LinearLayout.LayoutParams guideLp=new LinearLayout.LayoutParams(small?-1:0,-2,small?0:1);guideLp.topMargin=dp(10);if(!small)guideLp.leftMargin=dp(10);choices.addView(guide,guideLp);hero.addView(choices);
+        TextView fresh=text("Each demo opens as a fresh project. Your edits stay in Your projects.",12,MUTED,false);fresh.setPadding(0,dp(10),0,dp(12));hero.addView(fresh);
+        View divider=new View(this);divider.setBackgroundColor(BORDER);LinearLayout.LayoutParams dividerLp=new LinearLayout.LayoutParams(-1,dp(1));dividerLp.bottomMargin=dp(14);hero.addView(divider,dividerLp);
         resumeProject=action("Resume",null);
         resumeProject.setSingleLine(true);resumeProject.setEllipsize(TextUtils.TruncateAt.END);
         resumeProject.setVisibility(View.GONE);
@@ -138,7 +151,7 @@ public final class HomeActivity extends Activity {
         destination=next;scrollY=scrolls.getOrDefault(next,0);anchorId=anchors.get(next);anchorOffset=offsets.getOrDefault(next,0);build();}
     private View branding(boolean stacked){LinearLayout box=stacked?column():row();box.setGravity(Gravity.CENTER_VERTICAL|(stacked?Gravity.CENTER_HORIZONTAL:Gravity.START));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");box.addView(logo,new LinearLayout.LayoutParams(dp(stacked?64:44),dp(stacked?64:52)));
-        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("BLACK ICE",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("V I D E O  E D I T O R",stacked?8:9,MUTED,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
+        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("BLACK ICE",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("M O T I O N  D E M O",stacked?8:9,0xffb1f36a,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
     private View nav(String name,boolean sidebar){TextView t=action(name,v->navigate(name));boolean selected=name.equals(destination);BlackIceTheme.styleControl(t,selected);t.setTextSize(16);t.setGravity(Gravity.CENTER);
         Drawable glyph=new V1Icon(name.equals("Projects")?"Folder":name,BlackIceTheme.ICE);glyph.setBounds(0,0,dp(26),dp(26));if(sidebar)t.setCompoundDrawables(glyph,null,null,null);else t.setCompoundDrawables(null,glyph,null,null);t.setCompoundDrawablePadding(dp(5));t.setSelected(selected);return t;}
     private void refresh(){if(busy)return;captureScroll();final int token=++generation;loading=true;failure=null;renderList();io.execute(()->{
@@ -328,6 +341,28 @@ public final class HomeActivity extends Activity {
     private void rename(ProjectStore.Summary e){EditText input=field(e.name);AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Rename project").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Rename",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String name=input.getText().toString().trim();if(!validName(input,name))return;dialog.dismiss();work("Renaming project…",()->{store.rename(e.id,name);return null;},false);}));dialog.show();}
     private String getVersionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException e){return "unknown";}}
     private void newProject(){if(busy)return;NewProjectDialog.show(this,project->work("Creating project…",()->{store.save(project);return project;},true));}
+    private void openMotionProject(boolean blank){
+        work(blank?"Creating blank motion project…":"Creating editable motion demo…",()->{
+            EditProject project=blank?MotionDemoProjects.blank():MotionDemoProjects.example();
+            store.save(project);
+            return project;
+        },true,true);
+    }
+    private void motionTutorial(){
+        BlackIceDialog shell=new BlackIceDialog(this,"Motion Lab tutorial","Help","Try one change, then build your own scene.");
+        String[][] steps={
+            {"1 · Open the demo","Press Open motion demo. The title, map, route, labels and callout are separate layers in the real BLACK ICE timeline."},
+            {"2 · Change the words","Select Headline in the timeline. In Motion Lab, change Text shown on canvas and press Apply text. You can also use Text & Style → Edit Text. Renaming a layer only changes its timeline label."},
+            {"3 · Move and resize","Select an object, then drag it in the preview. Use corner handles to resize and the round handle to rotate. Move & Transform gives exact controls."},
+            {"4 · Change the motion","Choose a property in Motion Lab, enter a time and press Seek. Enter a value and press Save key. Repeat at a later time with another value, then play. Save key adds or updates a key. In the advanced native controls, pressing a filled diamond removes that key."},
+            {"5 · Make it yours","Change a route's points and reveal, add your own text or shapes, or import a picture. Start blank motion project gives you a six-second background to build on."},
+            {"6 · Save and export","Save keeps the editable project in this demo. Export creates a finished video. The sample map and distance are illustrative, so replace them with your own story and data."}
+        };
+        for(String[] step:steps){TextView heading=BlackIceDialog.text(this,step[0],16,true);heading.setTextColor(BlackIceTheme.ACCENT);heading.setPadding(0,shell.content.getChildCount()==0?0:dp(16),0,dp(5));shell.content.addView(heading);TextView body=BlackIceDialog.text(this,step[1],14,false);body.setLineSpacing(dp(2),1);shell.content.addView(body);}
+        shell.footer("Close",false,shell.dialog::dismiss);
+        shell.footer("Open motion demo",true,()->{shell.dialog.dismiss();openMotionProject(false);});
+        shell.show();
+    }
     private boolean validName(EditText input,String name){if(name.isBlank()||name.length()>120){input.setError("Use 1–120 characters");return false;}return true;}
     private void pickImport(){Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try{startActivityForResult(intent,IMPORT);}catch(ActivityNotFoundException e){error("No system document picker is installed.");}}
@@ -351,13 +386,15 @@ public final class HomeActivity extends Activity {
         }, true);
     }
     private interface Operation{EditProject run()throws Exception;}
-    private void work(String label,Operation operation,boolean open){if(busy)return;busy=true;++generation;progress.setVisibility(View.VISIBLE);Toast.makeText(this,label,Toast.LENGTH_SHORT).show();io.execute(()->{try{EditProject result=operation.run();main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);refresh();if(open&&result!=null)launch(result.id,false);});}catch(Exception e){main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);error(e.getMessage()==null?"The project operation could not be completed.":e.getMessage());refresh();});}});}
+    private void work(String label,Operation operation,boolean open){work(label,operation,open,false);}
+    private void work(String label,Operation operation,boolean open,boolean motionDemo){if(busy)return;busy=true;++generation;progress.setVisibility(View.VISIBLE);Toast.makeText(this,label,Toast.LENGTH_SHORT).show();io.execute(()->{try{EditProject result=operation.run();main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);refresh();if(open&&result!=null)launch(result.id,false,motionDemo);});}catch(Exception e){main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);error(e.getMessage()==null?"The project operation could not be completed.":e.getMessage());refresh();});}});}
     private void open(ProjectStore.Summary entry){if(busy)return;if(entry.error!=null){launch(entry.id,false);return;}
         work("Checking project media…",()->{EditProject p=store.load(entry.id);java.util.Set<String> sources=new HashSet<>();for(EditProject.Clip c:p.library)sources.add(c.uri);for(EditProject.Clip c:p.clips)sources.add(c.uri);for(EditProject.Overlay o:p.overlays)if(o.imageUri!=null)sources.add(o.imageUri);if(p.music!=null)sources.add(p.music.uri);
             int missing=0;for(String source:sources)try(android.content.res.AssetFileDescriptor descriptor=getContentResolver().openAssetFileDescriptor(Uri.parse(source),"r")){if(descriptor==null)missing++;}catch(Exception ex){missing++;}
             final int count=missing;main.post(()->{if(isDestroyed())return;if(count>0)new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Media unavailable").setMessage(count+" source file(s) could not be accessed. Your edits are preserved. You can open the project and replace missing media in the editor.").setNegativeButton("Cancel",null).setPositiveButton("Open anyway",(d,w)->launch(p.id,false)).show();else launch(p.id,false);});return null;},false);}
-    private void launch(String id,boolean settings){Intent intent=new Intent(this,EditorActivity.class);if(id!=null)intent.putExtra("project-id",id);intent.putExtra("show-settings",settings);startActivity(intent);}
-    private void buildSettings(){list=null;content.addView(text("Application settings",24,TEXT,true));content.addView(text("Application preferences are shared with the existing editor. Project-specific preview and export controls remain in editor settings.",16,MUTED,false));
+    private void launch(String id,boolean settings){launch(id,settings,false);}
+    private void launch(String id,boolean settings,boolean motionDemo){Intent intent=new Intent(this,EditorActivity.class);if(id!=null)intent.putExtra("project-id",id);intent.putExtra("show-settings",settings);intent.putExtra("motion-demo",motionDemo);startActivity(intent);}
+    private void buildSettings(){list=null;content.addView(text("Demo settings",24,TEXT,true));content.addView(text("These preferences apply to this Motion Demo installation. Project preview and export controls are available inside the editor.",16,MUTED,false));
         preferenceToggle("Reduced motion","reduced-motion",false);
         preferenceToggle("Timeline snapping","snapping",true);
         preferenceToggle("Lock editing and layout","ui-locked",false);
@@ -375,7 +412,7 @@ public final class HomeActivity extends Activity {
         toggle.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean(key,checked).apply());
         content.addView(toggle,new LinearLayout.LayoutParams(-1,dp(56)));
     }
-    private void help(){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE").setMessage("New project: choose a name, canvas and frame rate.\n\nImport project: open an encrypted .ice project with its passphrase, or restore a legacy .bc1zip backup. BLACK ICE validates and saves a fresh copy.\n\nOpen a project to continue editing. Use its three-dot menu to rename, duplicate or delete it. Copies keep the same media references.\n\nProjects shows all saved work. Search filters names; Last edited changes sorting. Settings opens the existing application controls.\n\nThe interface layout and project aspect ratio are independent.").setPositiveButton("Got it",null).show();}
+    private void help(){motionTutorial();}
     private void error(String value){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE").setMessage(value).setPositiveButton("OK",null).show();}
     private Spinner spinner(LinearLayout form,String label,String[] values,int selected){form.addView(text(label,14,MUTED,false));Spinner s=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);s.setAdapter(adapter);s.setSelection(selected);form.addView(s,new LinearLayout.LayoutParams(-1,dp(48)));return s;}
     private EditText field(String value){EditText t=new EditText(this);t.setText(value);t.setTextColor(TEXT);t.setSingleLine();t.setSelectAllOnFocus(true);return t;}

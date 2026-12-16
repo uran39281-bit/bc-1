@@ -65,8 +65,8 @@ public final class ReleaseNotes {
         if (existing != null && existing.shell.dialog.isShowing()) return existing.shell.dialog;
         if (automatic && !needsAcknowledgement(activity)) return null;
         long version = versionCode(activity);
-        BlackIceDialog shell = new BlackIceDialog(activity, "Patch notes", "Info",
-                "BLACK ICE • Version " + versionName(activity) + " (build " + version + ")");
+        BlackIceDialog shell = new BlackIceDialog(activity, "Motion Demo", "Info",
+                "BLACK ICE • Motion Lab • " + versionName(activity));
         OpenNotes notes = new OpenNotes(shell, automatic, version);
         activity.getWindow().getDecorView().setTag(R.id.black_ice_release_notes, notes);
 
@@ -79,30 +79,16 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "Effects on every visual layer", "Select a video, photo, title, shape or visual overlay and open Effects. An empty stack opens the catalog. A layer with effects opens its current stack. Audio has its own controls. If nothing is selected, the catalog explains how to choose a layer.");
-        section(shell, "Adjustment layers", "Add an adjustment layer above the footage you want to change. Trim its duration, stack effects and change the mix to fade the treatment across the layers below.");
-        section(shell, "A more compact catalog", "All 20 new widescreen photos appear across the animated previews. Cards highlight on hover. Choose Digital, VHS or RGB Split inside Glitch. Posterize includes Threshold. Search still finds the individual modes.");
-        section(shell, "Drag to reorder", "Drag up or down with a finger or mouse. The timeline scrolls near the edge. Visual tracks, audio tracks and overlays keep their own ordering rules. Selection outlines are even on all sides, and empty tracks stay clear.");
-        section(shell, "Text and Cinema", "Text replaces Favorites in Project Media and opens text settings. Edit a selected title or create a new one at the playhead. Shapes now includes Cinema, a pair of black letterbox bars that you can move, trim and style together.");
-        section(shell, "Keyframes and style", "Add your first keyframe to reveal Previous, Next and the curve controls for that property. Removing the last key hides them. Copy style and Paste style let you transfer effects, gradients, transforms and optional animation.");
-        section(shell, "Frame accuracy", "Frame buttons, keys and mapped actions follow the same frame grid. Turn on Frame counter in Settings to see the frame index. Split respects locks and selected overlays. Fit zooms out for long edits and a second tap restores the previous zoom.");
-        section(shell, "Speed ramps", "Choose the start and end speeds and easing. The editor divides the ramp into 2–16 editable constant-speed pieces. Undo removes the whole ramp in one step. Pitch preservation is optional for supported speed changes.");
-        section(shell, "A simpler workspace", "Projects brings Resume, New and Import together. Set the frame rate when creating a project. Compact screens hide redundant view switches and history buttons. The BLACK ICE wordmark no longer opens a menu. Save, Settings and Export keep their dedicated controls.");
-        section(shell, "Phone and DeX", "The Add button has its own space. Preview quality stays clear of trim actions. Narrow layouts can reclaim space from an idle inspector. Tooltips help identify compact controls. Landscape uses one header row when space permits. You can hide the work clock and view total editing time in Project Settings.");
-        section(shell, "Import Media", "Grant access to open the built-in browser directly. Use Files for the system picker. Drag the upper-right handle to resize the window. Search and selection clear separately. Import to Project Media or opt into timeline insertion in selection order.");
-        section(shell, "Voice-over and ducking", "Record from the playhead after a three-second countdown. Playback stays paused during recording. Choose the narration clip to lower the Music track under speech, adjust attenuation and release, or bypass and restore ducking to compare.");
-        section(shell, "Beats, silence and dialogue", "Analyze short audio windows to find beats. Listen to proposed cues and review additions before accepting them. Existing cues keep their places when the list fills up. Find silence marks quiet passages for review. Stereo conversion includes center dialogue from supported multichannel layouts.");
-        section(shell, "Captions", "Start with Generate or Review. Resume and Discard appear when a matching job exists. Export subtitles groups SRT and VTT. The standard build keeps offline English transcription.");
-        section(shell, "Shorts and templates", "Choose Duplicate as Shorts (9:16) from a project menu to create a vertical copy. Choose crop, fit or existing framing. Safe zone guides stay out of the render. Save a template to reuse an edit with shared local media.");
-        section(shell, "Nested timelines", "Open Settings → Nested timelines to insert a saved SDR project as a rendered clip. You can open an editable copy and refresh the clip from a saved project. Nesting supports one level.");
-        section(shell, "Selected range export", "Use the timeline loop range or press I and O to mark a highlight. Choose Selected range in Export for a video that starts at zero. Whole project remains the default. The original timeline stays intact.");
-        section(shell, "Output checks", "Review resolution, negotiated frame rate, estimated storage and HDR warnings before rendering. Choose a preferred engine under Advanced. Export rechecks storage when the job starts. Updated still-image timing addresses missing frames in short compositions.");
-        section(shell, "Share an editable .ice project", "Open Export → Export project (.ice). The encrypted file includes the timeline and all Project Media, including unused files and linked originals. Choose a passphrase of at least 12 characters. Send it separately and keep a safe copy. Lost passphrases cannot be recovered.");
-        section(shell, "Restore and protect originals", "Choose Import project to open .ice files or older project bundles. Import makes an editable copy. Reverse backups now carry the forward source. For older projects with a missing original, use Locate original in Layer Tools → Reverse. The editor checks project size before saving the bundle.");
-        section(shell, "Preview and storage", "Renames, locks, markers and unused media can reuse the playback preview. Eligible longer projects cache eight-second sections, starting near the playhead. Storage manager separates cache, media and speech files and checks for references before offering cleanup.");
-        section(shell, "Moving from build 57", "This preview installs separately. Keep your previous app. In each old project, use Settings → Export project + media bundle. In this app, choose Import project and verify the transferred media before removing any originals.");
+        section(shell, "Motion graphics in BLACK ICE", "This is a separate demo of the Android editor. Motion Lab uses the real timeline, editable layers, preview and export. Your regular BLACK ICE installation keeps its own projects and settings.");
+        section(shell, "Open the motion demo", "The home screen creates a fresh twelve-second scene with a title, an illustrative map, a route, a moving marker and a callout. Every object is a separate named layer. Scrub or press Play to see the story build.");
+        section(shell, "Change something immediately", "Select Headline and edit its text. Select a district or the route to change its points or color. Drag a layer in the preview, resize it, change its timing or replace the example with your own scene.");
+        section(shell, "Editable animation", "Position, opacity and route reveal use keyframes. Changing an animated property adds or updates a key at the playhead. A filled diamond means a key is already there; pressing it removes that key.");
+        section(shell, "Start from blank", "Start blank motion project opens a six-second 16:9 canvas with an editable background. Add text, shapes, a route or your own images using the editor controls.");
+        section(shell, "Save your own version", "Save keeps the project editable in this demo. Export creates a finished video. Opening the sample again creates a new project, so earlier edits stay in Your projects.");
+        section(shell, "Phone, DeX and mouse", "Use the phone layout or a wider DeX window. Select small or overlapping objects by their timeline names. The Quick tutorial on the home screen explains the first edits.");
+        section(shell, "Sample story", "The map and 2.4 km distance are illustrative. Replace them with your own map, footage, titles and verified data when telling a real story.");
         TextView detail = BlackIceDialog.text(activity,
-                "Additional mouse buttons and system-reserved shortcuts depend on Android and the connected device. Reopen this screen from Settings → Patch notes.", 12, false);
+                "Demo build based on BLACK ICE 1.5.14. Reopen this screen from Settings → Patch notes.", 12, false);
         detail.setTextColor(BlackIceTheme.MUTED);
         detail.setPadding(0, shell.dp(8), 0, 0);
         shell.content.addView(detail);

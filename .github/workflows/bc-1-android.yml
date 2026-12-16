@@ -2,7 +2,7 @@ name: BC-1 Android build and GPU checks
 on:
   # Builds and tests the app whenever its source, this workflow or its scripts change; never for APK-only commits.
   push:
-    branches-ignore: ['qa-screenshots/**', 'test-apk/**']
+    branches-ignore: ['qa-screenshots/**', 'test-apk/**', 'black-ice-motion-demo', 'black-ice-motion-demo/**']
     paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json']
   workflow_dispatch:
 permissions:

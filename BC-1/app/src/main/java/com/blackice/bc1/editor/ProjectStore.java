@@ -215,7 +215,7 @@ public final class ProjectStore {
         for(EditProject.Overlay o:p.overlays) overlays.put(link(new JSONObject().put("id",o.id).put("text",o.text).put("effects",o.hasEffects()?o.effectsJson():null).put("adjustment",o.adjustment?Boolean.TRUE:null)
                 .put("visualizerClipId",o.visualizerClipId).put("visualizerStyle",o.visualizerStyle).put("motion",motion(o.motion)).put("imageUri",o.imageUri).put("startMs",o.startMs).put("endMs",o.endMs)
                 .put("x",o.x).put("y",o.y).put("scale",o.scale).put("opacity",o.opacity).put("font",o.font).put("color",o.color).put("fill",o.fill==null?null:o.fill.json()).put("alignment",o.alignment)
-                .put("shape",o.shape).put("name",o.name).put("group",o.group).put("hidden",o.hidden).put("solo",o.solo).put("locked",o.locked)
+                .put("shape",o.shape).put("route",MotionPath.json(o)).put("name",o.name).put("group",o.group).put("hidden",o.hidden).put("solo",o.solo).put("locked",o.locked)
                 .put("flipH",o.flipH).put("flipV",o.flipV).put("rotation",o.rotation).put("heightScale",o.heightScale).put("aspect",o.aspect).put("skewX",o.skewX).put("skewY",o.skewY)
                 .put("anchorX",o.anchorX).put("anchorY",o.anchorY).put("borderWidth",o.borderWidth).put("shadow",o.shadow).put("borderColor",o.borderColor).put("blend",o.blend),o.parentId,o.attach));
         j.put("overlays",overlays);
@@ -263,7 +263,7 @@ public final class ProjectStore {
             o.motion=motion(v.optJSONArray("motion"));o.id=v.getString("id"); o.readEffects(v.optJSONArray("effects"),false); o.adjustment=v.optBoolean("adjustment"); o.text=v.getString("text"); o.imageUri=v.optString("imageUri",null);
             o.startMs=v.getLong("startMs"); o.endMs=v.getLong("endMs"); o.x=(float)v.getDouble("x"); o.y=(float)v.getDouble("y");
             o.scale=(float)v.getDouble("scale"); o.opacity=(float)v.getDouble("opacity");o.font=v.optString("font","sans-serif-medium");o.color=v.optInt("color",0xFFFFFFFF);o.fill=FillStyle.read(v.optJSONObject("fill"));o.alignment=v.optInt("alignment",1);
-            o.shape=v.optInt("shape",0); o.name=v.isNull("name")?null:v.optString("name",null); o.group=v.isNull("group")?null:v.optString("group",null);
+            o.shape=v.optInt("shape",0); MotionPath.read(o,v.optJSONObject("route")); o.name=v.isNull("name")?null:v.optString("name",null); o.group=v.isNull("group")?null:v.optString("group",null);
             o.hidden=v.optBoolean("hidden"); o.solo=v.optBoolean("solo"); o.locked=v.optBoolean("locked"); o.flipH=v.optBoolean("flipH"); o.flipV=v.optBoolean("flipV");
             o.rotation=(float)v.optDouble("rotation",0); o.heightScale=(float)v.optDouble("heightScale",-1); o.aspect=(float)v.optDouble("aspect",1); o.skewX=(float)v.optDouble("skewX",0); o.skewY=(float)v.optDouble("skewY",0);
             o.anchorX=(float)v.optDouble("anchorX",0); o.anchorY=(float)v.optDouble("anchorY",0); o.borderWidth=(float)v.optDouble("borderWidth",0); o.shadow=(float)v.optDouble("shadow",0);
@@ -275,7 +275,7 @@ public final class ProjectStore {
         ParentTransforms.sanitize(p); p.validate(); return p;
     }
     static JSONArray motion(Motion m)throws JSONException{JSONArray all=new JSONArray();for(java.util.List<Motion.Key> curve:m.curves){JSONArray keys=new JSONArray();for(Motion.Key k:curve)keys.put(new JSONArray().put(k.timeMs).put(k.value).put(k.x1).put(k.y1).put(k.x2).put(k.y2).put(k.id).put(k.easingToNext));all.put(keys);}return all;}
-    static Motion motion(JSONArray all)throws JSONException{Motion m=new Motion();if(all==null)return m;if(all.length()!=6&&all.length()!=10&&all.length()!=11&&all.length()!=Motion.COUNT)throw new JSONException("Invalid motion channels");for(int p=0;p<all.length();p++){JSONArray keys=all.getJSONArray(p);for(int i=0;i<keys.length();i++){JSONArray a=keys.getJSONArray(i);Motion.Key k=new Motion.Key(a.getLong(0),(float)a.getDouble(1));k.id=a.optString(6,"legacy-"+p+"-"+i+"-"+k.timeMs);k.easingToNext=a.optInt(7,-1);k.x1=(float)a.getDouble(2);k.y1=(float)a.getDouble(3);k.x2=(float)a.getDouble(4);k.y2=(float)a.getDouble(5);m.curves.get(p).add(k);}}return m;}
+    static Motion motion(JSONArray all)throws JSONException{Motion m=new Motion();if(all==null)return m;if(all.length()!=6&&all.length()!=10&&all.length()!=11&&all.length()!=12&&all.length()!=Motion.COUNT)throw new JSONException("Invalid motion channels");for(int p=0;p<all.length();p++){JSONArray keys=all.getJSONArray(p);for(int i=0;i<keys.length();i++){JSONArray a=keys.getJSONArray(i);Motion.Key k=new Motion.Key(a.getLong(0),(float)a.getDouble(1));k.id=a.optString(6,"legacy-"+p+"-"+i+"-"+k.timeMs);k.easingToNext=a.optInt(7,-1);k.x1=(float)a.getDouble(2);k.y1=(float)a.getDouble(3);k.x2=(float)a.getDouble(4);k.y2=(float)a.getDouble(5);m.curves.get(p).add(k);}}return m;}
     /** Optional Joint Movement fields: omitted entirely for layers that have no relationship, so old projects are byte-identical. */
     private static JSONObject link(JSONObject layer,String parentId,float[] attach)throws JSONException{
         if(parentId!=null)layer.put("parentId",parentId);
