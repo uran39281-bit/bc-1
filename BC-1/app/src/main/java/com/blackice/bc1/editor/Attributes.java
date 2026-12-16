@@ -27,7 +27,7 @@ public final class Attributes {
         try {
             JSONObject j=new JSONObject();
             if((categories&TRANSFORM)!=0) j.put("transform",transform(o.x,o.y,o.scale,o.aspect,o.rotation,o.skewX,o.skewY,o.anchorX,o.anchorY,o.flipH,o.flipV).put("heightScale",o.heightScale));
-            if((categories&EFFECTS)!=0) j.put("effects",new JSONObject().put("opacity",o.opacity));
+            if((categories&EFFECTS)!=0) j.put("effects",new JSONObject().put("opacity",o.opacity).put("stack",o.effectsJson()));
             if((categories&STYLE)!=0) j.put("style",new JSONObject().put("font",o.font).put("color",o.color).put("alignment",o.alignment)
                     .put("borderWidth",o.borderWidth).put("borderColor",o.borderColor).put("shadow",o.shadow).put("blend",o.blend));
             if((categories&ANIMATION)!=0) j.put("animation",ProjectStoreAccess.motion(o.motion));
@@ -58,7 +58,7 @@ public final class Attributes {
             JSONObject t=data.optJSONObject("transform");
             if(t!=null&&(requested&TRANSFORM)!=0){o.x=Math.max(-1,Math.min(1,f(t,"x")));o.y=Math.max(-1,Math.min(1,f(t,"y")));o.scale=Math.max(.1f,Math.min(Motion.MAX_SCALE,f(t,"scale")));o.aspect=f(t,"aspect");o.heightScale=(float)t.optDouble("heightScale",-1);o.rotation=f(t,"rotation");o.skewX=f(t,"skewX");o.skewY=f(t,"skewY");o.anchorX=f(t,"anchorX");o.anchorY=f(t,"anchorY");o.flipH=t.getBoolean("flipH");o.flipV=t.getBoolean("flipV");applied|=TRANSFORM;}
             JSONObject e=data.optJSONObject("effects");
-            if(e!=null&&(requested&EFFECTS)!=0){o.opacity=f(e,"opacity");applied|=EFFECTS;}
+            if(e!=null&&(requested&EFFECTS)!=0){if(e.has("stack"))o.readEffects(e.getJSONArray("stack"),true);o.opacity=f(e,"opacity");applied|=EFFECTS;}
             JSONObject s=data.optJSONObject("style");
             if(s!=null&&(requested&STYLE)!=0){o.font=s.getString("font");o.color=s.getInt("color");o.alignment=s.getInt("alignment");o.borderWidth=f(s,"borderWidth");o.borderColor=s.getInt("borderColor");o.shadow=f(s,"shadow");o.blend=s.getInt("blend");applied|=STYLE;}
             JSONArray a=data.optJSONArray("animation");

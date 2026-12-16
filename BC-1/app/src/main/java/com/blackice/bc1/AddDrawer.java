@@ -50,6 +50,7 @@ final class AddDrawer {
     long insertTime(){return atStart?0:a.project.playheadMs;}
 
     private void media(LinearLayout into){
+        into.addView(a.button("Add adjustment layer",v->a.addAdjustmentLayer()),new LinearLayout.LayoutParams(-1,a.dp(48)));
         projectMedia(into,false);
         if(a.wideLayout&&a.mediaBrowser!=null&&a.mediaBrowser.getParent()!=into)into.addView(a.note("Use Import Media in Project Media to open Browse files beside it."));
     }
@@ -61,6 +62,7 @@ final class AddDrawer {
     }
 
     private void audio(LinearLayout into){
+        into.addView(a.button("Record voice-over",v->a.voiceOver.request(insertTime())));
         into.addView(a.button("Speech to Text",v->a.speechToText()));
         into.addView(a.button("Speech & captions",v->CaptionPanel.show(a)));
         LinearLayout actions=a.row();

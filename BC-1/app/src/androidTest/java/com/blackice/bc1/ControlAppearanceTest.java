@@ -73,7 +73,7 @@ public final class ControlAppearanceTest {
         Configuration config=context.getResources().getConfiguration();
         assertEquals(412,config.screenWidthDp);assertEquals(320,config.densityDpi);assertEquals(1f,config.fontScale,.001f);
         EditProject project=fixtures.track(new EditProject());project.name="Control appearance QC";project.setCanvasRatio("16:9");
-        EditProject.Overlay shape=ShapeCatalog.create(14,0);shape.endMs=8000;shape.color=0xFF40BFFF;shape.scale=.5f;project.overlays.add(shape);
+        EditProject.Overlay shape=ShapeCatalog.create(14,0);shape.endMs=8000;shape.color=0xFF40BFFF;shape.scale=.5f;shape.locked=true;project.overlays.add(shape);
         new ProjectStore(context).save(project);
         context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
         context.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().clear().commit();Shortcuts.prefs(context).edit().clear().commit();
@@ -100,7 +100,7 @@ public final class ControlAppearanceTest {
             scene.onActivity(a->{View input=WorkspaceV2Test.described(a.inspector,"Media Settings: Effects");assertTrue(input instanceof PhoneActionView);
                 disabled[0]=new Control(input,((PhoneActionView)input).text);assertFalse(input.isEnabled());});
             hover(disabled[0]);
-            capture("disabled","Native mouse hover over the unavailable Effects action",window[0],expect(disabled[0],"disabled",BlackIceTheme.CONTROL_FILL,BlackIceTheme.CONTROL_DISABLED_BORDER));
+            capture("disabled","Native mouse hover over the locked layer’s Effects action",window[0],expect(disabled[0],"disabled",BlackIceTheme.CONTROL_FILL,BlackIceTheme.CONTROL_DISABLED_BORDER));
             movePointerAway();
 
             scene.onActivity(a->a.settingsPanel());h.inst.waitForIdleSync();scene.onActivity(a->window[0]=a.settingsDialog.getWindow().getDecorView());awaitFrame(window[0]);

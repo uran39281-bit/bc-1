@@ -90,7 +90,7 @@ final class PhoneHeader extends ViewGroup {
     @Override protected void onMeasure(int widthSpec,int heightSpec){
         int width=MeasureSpec.getSize(widthSpec);if(MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED)width=a.dp(412);
         buttonWidth=buttonWidth(a);
-        clockWidth=Math.max(a.dp(89),(int)Math.ceil(clock.getPaint().measureText("◷ 00:00:00"))+a.dp(6));
+        clockWidth=clock.getVisibility()==GONE?0:Math.max(a.dp(89),(int)Math.ceil(clock.getPaint().measureText("◷ 00:00:00"))+a.dp(6));
         exportWidth=Math.max(a.dp(62),(int)Math.ceil(a.exportButton.getPaint().measureText("Export"))+a.dp(12));
         rowHeight=Math.max(a.dp(48),Math.max(buttonHeight(a),textHeight(clock))+a.dp(8));
         int usable=Math.max(1,width-a.dp(8));

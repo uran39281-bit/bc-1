@@ -53,7 +53,7 @@ public class EffectPreviewAssetTest {
             sources.add(effect.getJSONObject("source").getString("file"));total+=gif.length+poster.length;
         }
         for(int id=1;id<EffectCatalog.count();id++)assertTrue("Missing "+EffectCatalog.name(id),ids.contains(id));
-        assertEquals("All supplied paintings contribute",8,sources.size());assertTrue("Previews stay under 10 MiB",total<10L*1024*1024);
+        assertEquals("All supplied 16:9 photos contribute",20,sources.size());assertTrue("Previews stay under 10 MiB",total<10L*1024*1024);
     }
 
     @Test public void previewsAreGeneratedFromTheExactShippingShadersAndCatalog()throws Exception {

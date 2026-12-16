@@ -59,8 +59,14 @@ public class AudioEngineTest {
         float[] out = new float[4];
         Resampler.toStereo(new float[]{.1f, .2f}, 2, 1, out);
         assertArrayEquals(new float[]{.1f, .1f, .2f, .2f}, out, 1e-6f);
-        Resampler.toStereo(new float[]{1, 2, 3, 4, 5, 6}, 2, 3, out);
-        assertArrayEquals(new float[]{1, 2, 4, 5}, out, 1e-6f);
+        Resampler.toStereo(new float[]{.3f,.5f,.4f,.8f},2,2,out);
+        assertArrayEquals(new float[]{.3f,.5f,.4f,.8f}, out, 1e-6f);
+        Resampler.toStereo(new float[]{0,0,1, 0,0,0},2,3,out);
+        assertArrayEquals(new float[]{.41421356f,.41421356f,0,0},out,1e-6f);
+        Resampler.toStereo(new float[]{0,0,1,0,0,0, 0,0,0,1,0,0},2,6,out);
+        assertArrayEquals(new float[]{.2928932f,.2928932f,0,0},out,1e-6f);
+        Resampler.toStereo(new float[]{0,0,0,0,1,0},1,6,0x183c,out);
+        assertTrue(out[0]>0);assertEquals(0,out[1],0);
     }
 
     static EditProject project() {

@@ -34,11 +34,15 @@ final class LayerOrderController {
 
     private static int[] neighbor(EditorActivity a, int[] row, boolean up) {
         if (row == null || row[0] == 2) return null;
-        if (row[0] == 0) {
-            int track = row[1];
-            return new int[]{0, track + (EditProject.audioTrack(track) ? (up ? -1 : 1) : (up ? 1 : -1))};
-        }
         List<int[]> rows = a.layerRows();
+        // Traverse visible lanes, skipping hidden gaps in the array of track numbers.
+        if (row[0] == 0) {
+            for (int i = 0; i < rows.size(); i++) if (rows.get(i)[0] == 0 && rows.get(i)[1] == row[1]) {
+                int next = i + (up ? -1 : 1);
+                return next >= 0 && next < rows.size() ? rows.get(next) : null;
+            }
+            return null;
+        }
         if (row[1] < 0 || row[1] >= a.project.overlays.size()) return null;
         String group = a.project.overlays.get(row[1]).group;
         for (int i = 0; i < rows.size(); i++) if (rows.get(i)[0] == row[0]
@@ -48,6 +52,33 @@ final class LayerOrderController {
             return next >= 0 && next < rows.size() ? rows.get(next) : null;
         }
         return null;
+    }
+
+    static boolean canMoveSelection(EditorActivity a, boolean up) {
+        if (!available(a) || a.multiCount() > 1) return false;
+        if (a.overlay() != null) return canMoveRow(a, new int[]{1, a.selectedOverlay}, up);
+        if (a.clip() == null) return false;
+        int[] to = neighbor(a, new int[]{0, a.clip().track}, up);
+        return to != null && to[0] == 0 && LayerOrder.clipMoveReason(a.project, a.selected, to[1]) == null;
+    }
+
+    static void moveSelection(EditorActivity a, boolean up) {
+        if (!canMoveSelection(a, up)) { a.tell("Choose a single layer with an available destination."); return; }
+        if (a.overlay() != null) { moveRow(a, new int[]{1, a.selectedOverlay}, up); return; }
+        int[] to = neighbor(a, new int[]{0, a.clip().track}, up);
+        moveClip(a, a.selected, to[1]);
+    }
+
+    static void moveClip(EditorActivity a, int index, int target) {
+        if (!available(a) || !a.editable()) return;
+        String problem = LayerOrder.clipMoveReason(a.project, index, target);
+        if (problem != null) { a.tell(problem); return; }
+        final EditProject.Clip source = a.project.clips.get(index);
+        a.edit("Clip moved to another layer", () -> {
+            if (!available(a) || index >= a.project.clips.size() || a.project.clips.get(index) != source)
+                throw new IllegalStateException("The selection changed. Drag the clip again.");
+            a.selected = LayerOrder.moveClip(a.project, index, target);
+        });
     }
 
     static boolean canMoveRow(EditorActivity a, int[] row, boolean up) {

@@ -2,8 +2,7 @@ package com.blackice.bc1.core;
 
 /**
  * Streaming linear-interpolation resampler for interleaved stereo float PCM. Pure Java.
- * Playback speed is folded into the ratio, so 2× speed reads source samples twice as fast
- * (pitch follows speed; a pitch-preserving stretch is a later engine stage).
+ * Playback speed is folded into the ratio except for audio already time-stretched by PitchSource.
  */
 public final class Resampler {
     /** Pulls interleaved stereo frames at the source rate. Returns frames read, or −1 at the end. */
@@ -71,12 +70,49 @@ public final class Resampler {
         return true;
     }
 
-    /** Converts interleaved PCM with any channel count to stereo (mono is duplicated, extra channels dropped). */
+    /** Fold multichannel PCM into stereo. Android channel-mask order determines sample order. */
     public static int toStereo(float[] in, int frames, int channels, float[] out) {
-        if (channels <= 0) throw new IllegalArgumentException("No audio channels.");
-        for (int f = 0; f < frames; f++) {
-            float l = in[f * channels], r = channels > 1 ? in[f * channels + 1] : l;
-            out[f * 2] = l; out[f * 2 + 1] = r;
+        return toStereo(in,frames,channels,0,out);
+    }
+
+    public static int toStereo(float[] in, int frames, int channels, int mask, float[] out) {
+        if(channels<1 || channels>32)throw new IllegalArgumentException("Invalid channel count.");
+        if(channels==2){System.arraycopy(in,0,out,0,frames*2);return frames;}
+        if(channels==1){for(int i=frames-1;i>=0;i--)out[i*2]=out[i*2+1]=in[i];return frames;}
+        // A decoder may not report a mask. Use common Android speaker layouts when possible.
+        if((mask&3)!=0 || Integer.bitCount(mask)!=channels){
+            switch(channels){
+                case 3: mask=0x1c;break;   // L R C
+                case 4: mask=0xcc;break;   // Quad
+                case 5: mask=0xdc;break;   // 5.0
+                case 6: mask=0xfc;break;   // 5.1
+                case 7: mask=0x4fc;break;  // 6.1
+                case 8: mask=0x18fc;break; // 7.1
+                default:mask=0;
+            }
+        }
+        float[] left=new float[channels], right=new float[channels];
+        float lSum=0,rSum=0;
+        for(int i=0;i<channels;i++){
+            int speaker=Integer.lowestOneBit(mask);mask&=mask-1;
+            switch(speaker){
+                case 4:left[i]=1;break;
+                case 8:right[i]=1;break;
+                case 16:left[i]=right[i]=.70710678f;break; // dialogue
+                case 32:break; // omit the dedicated low-frequency channel
+                case 64:case 256:case 2048:left[i]=.70710678f;break;
+                case 128:case 512:case 4096:right[i]=.70710678f;break;
+                default:left[i]=right[i]=.5f;
+            }
+            lSum+=left[i];rSum+=right[i];
+        }
+        float norm=1f/Math.max(1f,Math.max(lSum,rSum));
+        for(int i=0;i<frames;i++){
+            float l=0,r=0;
+            for(int j=0;j<channels;j++){
+                float sample=in[i*channels+j];l+=sample*left[j];r+=sample*right[j];
+            }
+            out[i*2]=l*norm;out[i*2+1]=r*norm;
         }
         return frames;
     }

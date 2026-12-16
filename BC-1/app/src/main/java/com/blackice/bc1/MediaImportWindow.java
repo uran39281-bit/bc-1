@@ -29,10 +29,12 @@ final class MediaImportWindow {
     LinearLayout content,body,grid,albums,filters,browser,selectedFiles,header,footer;
     ScrollView scroll;
     EditText search;
-    TextView status,selectedCount,done,clear,browseFiles,deviceFiles;
+    CheckBox append;
+    boolean appendToTimeline;
+    TextView status,selectedCount,done,clear,deviceFiles,clearSearch;
     String query="",album="All albums",loadError,selectionMessage,draftProject="";
     int filter,scrollY;
-    boolean loading,restoreOpen,browseExpanded,pickerPending,submitting;
+    boolean loading,restoreOpen,pickerPending,submitting;
     List<DeviceMedia.Item> items;
     volatile int generation;
     String accessState="";
@@ -40,6 +42,8 @@ final class MediaImportWindow {
     private ViewTreeObserver.OnGlobalLayoutListener boundsListener;
     private final Rect popupBounds=new Rect();
     private Boolean shownBusy;
+    private int requestedWidth,requestedHeight,queryGeneration;
+    private String sizeProfile;
 
     MediaImportWindow(EditorActivity activity){a=activity;gallery=new DeviceMedia(activity);}
     boolean showing(){return window!=null&&window.isShowing();}
@@ -53,8 +57,8 @@ final class MediaImportWindow {
         state.putBoolean("browse-open",showing()||restoreOpen||pickerPending);
         state.putString("browse-query",query);state.putString("browse-album",album);
         state.putInt("browse-filter",filter);state.putInt("browse-scroll",scroll==null?scrollY:scroll.getScrollY());
-        state.putBoolean("browse-expanded",browseExpanded);state.putBoolean("browse-picker-pending",pickerPending);
-        state.putString("browse-project",draftProject);
+        state.putBoolean("browse-picker-pending",pickerPending);
+        state.putString("browse-project",draftProject);state.putBoolean("browse-append",appendToTimeline);
         ArrayList<Bundle> selected=new ArrayList<>();
         for(ImportSelection.Item item:selection.items()){
             Bundle entry=new Bundle();entry.putString("uri",item.uri);entry.putString("name",item.name);entry.putString("kind",item.kind);selected.add(entry);
@@ -67,8 +71,8 @@ final class MediaImportWindow {
         if(state==null)return;
         restoreOpen=state.getBoolean("browse-open");query=state.getString("browse-query","");
         album=state.getString("browse-album","All albums");filter=Math.max(0,Math.min(3,state.getInt("browse-filter")));
-        scrollY=state.getInt("browse-scroll");browseExpanded=state.getBoolean("browse-expanded");
-        pickerPending=state.getBoolean("browse-picker-pending");draftProject=state.getString("browse-project","");
+        scrollY=state.getInt("browse-scroll");
+        pickerPending=state.getBoolean("browse-picker-pending");draftProject=state.getString("browse-project","");appendToTimeline=state.getBoolean("browse-append");
         ArrayList<Bundle> selected=state.getParcelableArrayList("browse-selection");
         if(selected!=null)for(Bundle entry:selected)selection.add(entry.getString("uri"),entry.getString("name"),entry.getString("kind"));
         ArrayList<String> grants=state.getStringArrayList("browse-owned-grants");if(grants!=null)ownedGrants.addAll(grants);
@@ -100,7 +104,13 @@ final class MediaImportWindow {
         header=a.row();header.setTag("import-media-header");header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=a.label("Import Media",18,EditorActivity.CYAN,true);title.setPadding(0,a.dp(8),a.dp(8),a.dp(8));
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        TextView close=a.compactButton("×","Close Import Media",v->close());close.setTextSize(24);
+        sizeProfile="import."+(a.wideLayout?"desktop":a.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT?"portrait":"landscape");
+        android.content.SharedPreferences prefs=a.getSharedPreferences(DynamicWorkspace.PREFS,0);
+        requestedWidth=prefs.getInt(sizeProfile+".width",0);
+        requestedHeight=prefs.getInt(sizeProfile+".height",0);
+        LinearLayout.LayoutParams resizeLp=new LinearLayout.LayoutParams(a.dp(48),a.dp(48));
+        resizeLp.rightMargin=a.dp(8);header.addView(resizeHandle(),resizeLp);
+        TextView close=a.compactButton("×","Close Import Media",v->close());close.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,24);close.setMinHeight(a.dp(48));
         header.addView(close,new LinearLayout.LayoutParams(a.dp(48),-2));content.addView(header,new LinearLayout.LayoutParams(-1,-2));
 
         // The two fixed bars keep confirmation and dismissal accessible. Every other control can
@@ -108,17 +118,26 @@ final class MediaImportWindow {
         scroll=new ScrollView(a);scroll.setFillViewport(false);scroll.setContentDescription("Import Media contents");
         body=a.column();scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        browseFiles=sourceButton("Browse in BLACK ICE","import-browse",v->browseInBlackIce());
         deviceFiles=sourceButton("Open Device Files","import-device-files",v->openDeviceFiles());
-        body.addView(browseFiles,spaced(-1,-2,4));body.addView(deviceFiles,spaced(-1,-2,8));
-        body.addView(a.note("Select one or more files, then tap Done to add them to Project Media."));
+        body.addView(deviceFiles,spaced(-1,-2,8));
+        append=new CheckBox(a);append.setText("Append to timeline in selection order");
+        append.setTextSize(13);append.setTextColor(EditorActivity.TEXT);append.setMinHeight(a.dp(48));
+        append.setChecked(appendToTimeline);append.setContentDescription("Append to timeline in selection order");
+        append.setOnCheckedChangeListener((view,on)->{appendToTimeline=on;updateStatus();});
+        body.addView(append,spaced(-1,-2,8));
         selectedFiles=a.column();selectedFiles.setContentDescription("Selected media for import");
         body.addView(selectedFiles,spaced(-1,-2,8));
         browser=a.column();body.addView(browser,new LinearLayout.LayoutParams(-1,-2));
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(14);search.setBackground(a.buttonBackground(false));
         search.setPadding(a.dp(8),0,a.dp(8),0);search.setTextColor(EditorActivity.TEXT);search.setHintTextColor(EditorActivity.MUTED);
         search.setHint("Search device media…");search.setContentDescription("Search device media");search.setText(query);
-        browser.addView(search,spaced(-1,a.dp(48),8));
+        LinearLayout searchRow=a.row();
+        searchRow.addView(search,new LinearLayout.LayoutParams(0,a.dp(48),1));
+        clearSearch=a.compactButton("×","Clear search",v->search.setText(""));
+        clearSearch.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,22);
+        clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);
+        LinearLayout.LayoutParams clearLp=new LinearLayout.LayoutParams(a.dp(48),a.dp(48));clearLp.leftMargin=a.dp(8);
+        searchRow.addView(clearSearch,clearLp);browser.addView(searchRow,spaced(-1,-2,8));
         filters=a.row();browser.addView(filters,new LinearLayout.LayoutParams(-1,-2));
         String[] names={"All","Video","Audio","Image"};
         for(int i=0;i<names.length;i++){
@@ -138,15 +157,15 @@ final class MediaImportWindow {
         clear=a.button("Clear",v->{if(!busy()){clearSelection();refreshSelectionViews();}});
         clear.setTextSize(13);clear.setMinWidth(a.dp(56));clear.setMinHeight(a.dp(48));clear.setContentDescription("Clear selected media");
         footer.addView(clear,new LinearLayout.LayoutParams(-2,-2));
-        done=a.button("Done",v->confirm());done.setTextSize(14);done.setMinWidth(a.dp(72));done.setMinHeight(a.dp(48));
+        done=a.button("Import",v->confirm());done.setTextSize(14);done.setMinWidth(a.dp(72));done.setMinHeight(a.dp(48));
         BlackIceTheme.styleControl(done,true);
-        done.setContentDescription("Done importing selected media");done.setTag("import-done");
+        done.setContentDescription("Import selected media");done.setTag("import-done");
         LinearLayout.LayoutParams doneLp=new LinearLayout.LayoutParams(-2,-2);doneLp.leftMargin=a.dp(6);footer.addView(done,doneLp);
         content.addView(footer,new LinearLayout.LayoutParams(-1,-2));
 
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-            public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();renderGrid();showBrowserStart();}
+            public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);renderGrid();showBrowserStart();}
             public void afterTextChanged(Editable e){}
         });
         decor=a.getWindow().getDecorView();Rect bounds=windowBounds();popupBounds.set(bounds);
@@ -156,7 +175,7 @@ final class MediaImportWindow {
         window.setOnDismissListener(()->{if(scroll!=null)scrollY=scroll.getScrollY();restoreOpen=pickerPending;removeBoundsListener();generation++;});
         window.showAtLocation(decor,Gravity.TOP|Gravity.LEFT,bounds.left,bounds.top);
         boundsListener=this::updateWindowBounds;decor.getViewTreeObserver().addOnGlobalLayoutListener(boundsListener);
-        content.setFocusableInTouchMode(true);content.requestFocus();render();if(browseExpanded&&items==null)load();
+        content.setFocusableInTouchMode(true);content.requestFocus();render();if(items==null)load();
         ScrollView current=scroll;int savedScroll=scrollY;
         current.post(()->{if(scroll==current&&showing())current.scrollTo(0,savedScroll);});
         UiGuardian.schedule(content,"Import Media");
@@ -169,20 +188,87 @@ final class MediaImportWindow {
     private LinearLayout.LayoutParams spaced(int width,int height,int bottomDp){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(width,height);lp.bottomMargin=a.dp(bottomDp);return lp;
     }
+    /** The lower left corner stays fixed as the top-right handle moves. Keep the saved
+     * request independent of keyboard, rotation and temporary window bounds. */
     private Rect windowBounds(){
         View anchor=a.getWindow().getDecorView();Rect frame=new Rect();anchor.getWindowVisibleDisplayFrame(frame);
         int[] origin=new int[2];anchor.getLocationOnScreen(origin);
-        int left=frame.left-origin[0],top=frame.top-origin[1],available=Math.max(1,frame.width()),height=Math.max(1,frame.height());
+        int left=frame.left-origin[0],bottom=frame.bottom-origin[1];
+        int available=Math.max(1,frame.width()),height=Math.max(1,frame.height());
         int gap=Math.min(a.dp(12),Math.min(available,height)/12);
-        int width=Math.max(1,Math.min(a.dp(520),available-2*gap)),x=left+available-width-gap;
+        int x=left+gap;
         if(a.wideLayout&&a.mediaBrowser!=null&&a.mediaBrowser.isShown()){
             int[] location=new int[2];a.mediaBrowser.getLocationOnScreen(location);
             int beside=location[0]-origin[0]+a.mediaBrowser.getWidth()+gap;
-            if(left+available-beside>=a.dp(320)){x=beside;width=Math.max(1,Math.min(a.dp(520),left+available-x-gap));}
+            if(beside>x&&left+available-beside-gap>=a.dp(320))x=beside;
         }
-        int popupHeight=Math.max(1,Math.min(a.dp(720),height-gap*2)),y=top+gap;
-        if(!a.wideLayout){width=Math.max(1,available-gap*2);x=left+gap;popupHeight=Math.min(popupHeight,Math.max(1,Math.round(height*.9f)));y=top+height-popupHeight-gap;}
+        int maxW=Math.max(1,left+available-x-gap),maxH=Math.max(1,height-gap*2);
+        int defaultH=a.wideLayout?a.dp(720):Math.min(a.dp(720),Math.round(height*.9f));
+        int width=requestedWidth<=0?(a.wideLayout?a.dp(520):maxW):a.dp(requestedWidth);
+        int popupHeight=requestedHeight<=0?defaultH:a.dp(requestedHeight);
+        width=Math.min(maxW,Math.max(a.dp(320),width));
+        popupHeight=Math.min(maxH,Math.max(a.dp(280),popupHeight));
+        int y=bottom-gap-popupHeight;
         return new Rect(x,y,x+width,y+popupHeight);
+    }
+    private int toDp(int px){return Math.round(px/a.getResources().getDisplayMetrics().density);}
+    private void saveSize(){
+        a.getSharedPreferences(DynamicWorkspace.PREFS,0).edit()
+            .putInt(sizeProfile+".width",requestedWidth).putInt(sizeProfile+".height",requestedHeight).apply();
+    }
+    private void resizeTo(int width,int height){
+        requestedWidth=Math.max(1,toDp(width));requestedHeight=Math.max(1,toDp(height));
+        updateWindowBounds();
+        // Save only the size that was reachable, even after dragging far off-screen.
+        requestedWidth=toDp(popupBounds.width());requestedHeight=toDp(popupBounds.height());
+    }
+    private View resizeHandle(){
+        TextView handle=a.compactButton("⤢","Resize Import Media",v->{
+            if(requestedWidth==0&&requestedHeight==0)resizeTo(a.dp(4096),a.dp(4096));
+            else{requestedWidth=0;requestedHeight=0;updateWindowBounds();}
+            saveSize();
+        });
+        handle.setTag("import-resize");handle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,22);
+        handle.setTooltipText("Drag or use arrow keys to resize. Tap to expand or reset.");
+        handle.setPointerIcon(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW));
+        handle.setFocusable(true);
+        handle.setOnKeyListener((v,key,event)->{
+            int dx=key==KeyEvent.KEYCODE_DPAD_RIGHT?1:key==KeyEvent.KEYCODE_DPAD_LEFT?-1:0;
+            int dy=key==KeyEvent.KEYCODE_DPAD_UP?1:key==KeyEvent.KEYCODE_DPAD_DOWN?-1:0;
+            if(dx==0&&dy==0)return false;
+            if(event.getAction()==KeyEvent.ACTION_DOWN){
+                int step=a.dp(event.isShiftPressed()?4:16);
+                resizeTo(popupBounds.width()+dx*step,popupBounds.height()+dy*step);saveSize();
+            }
+            return true;
+        });
+        handle.setOnTouchListener(new View.OnTouchListener(){
+            int initialW,initialH,oldW,oldH;float startX,startY;boolean moved;
+            final int slop=ViewConfiguration.get(a).getScaledTouchSlop();
+            public boolean onTouch(View view,MotionEvent event){
+                switch(event.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:
+                        startX=event.getRawX();startY=event.getRawY();moved=false;
+                        initialW=popupBounds.width();initialH=popupBounds.height();
+                        oldW=requestedWidth;oldH=requestedHeight;
+                        view.setPressed(true);view.getParent().requestDisallowInterceptTouchEvent(true);return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx=event.getRawX()-startX,dy=startY-event.getRawY();
+                        moved|=Math.abs(dx)>slop||Math.abs(dy)>slop;
+                        if(moved)resizeTo(initialW+Math.round(dx),initialH+Math.round(dy));
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        view.setPressed(false);view.getParent().requestDisallowInterceptTouchEvent(false);
+                        if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
+                            requestedWidth=oldW;requestedHeight=oldH;updateWindowBounds();
+                        }else if(moved)saveSize();else view.performClick();
+                        return true;
+                    default:return true;
+                }
+            }
+        });
+        return handle;
     }
     private void updateWindowBounds(){
         if(!showing())return;Rect bounds=windowBounds();
@@ -193,10 +279,6 @@ final class MediaImportWindow {
         boundsListener=null;decor=null;
     }
 
-    void browseInBlackIce(){
-        if(busy())return;browseExpanded=true;render();if(items==null)load();
-        showBrowserStart();
-    }
     private void showBrowserStart(){
         ScrollView current=scroll;
         current.post(()->{if(showing()&&scroll==current){scrollY=browser.getTop();current.scrollTo(0,scrollY);}});
@@ -208,7 +290,7 @@ final class MediaImportWindow {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         pickerPending=true;restoreOpen=true;updateStatus();
         try{a.startActivityForResult(intent,REQUEST);}
-        catch(ActivityNotFoundException error){pickerPending=false;selectionMessage="No device file picker is installed. Browse in BLACK ICE instead.";updateStatus();}
+        catch(ActivityNotFoundException error){pickerPending=false;selectionMessage="No device file picker is installed. Select a file in the gallery.";updateStatus();}
     }
 
     /** Consumes cancellation and success before the editor's immediate-import routes. */
@@ -227,7 +309,7 @@ final class MediaImportWindow {
                 retainReadGrant(uri,flags,existing);selection.add(key,uri.getLastPathSegment(),"File");loadMetadata(uri);
             }
             if(uris.isEmpty())selectionMessage="No files were returned. Your previous selection is unchanged.";
-        }else selectionMessage=selection.size()==0?"No files selected.":"Selection kept. Choose more files or tap Done.";
+        }else selectionMessage=selection.size()==0?"No files selected.":"Selection kept. Choose more files or tap Import.";
         if(!showing()&&!a.loading)show();refreshSelectionViews();return true;
     }
     private void retainReadGrant(Uri uri,int flags,Set<String> existing){
@@ -257,15 +339,19 @@ final class MediaImportWindow {
     void onImportCompleted(MediaImportResult result){
         submitting=false;
         for(Uri uri:result.imported){String key=uri.normalizeScheme().toString();selection.remove(key);releaseGrant(key);}
-        selectionMessage=result.errors.isEmpty()?null:"Some files could not be imported. They remain selected for retry.";
-        refreshSelectionViews();if(result.errors.isEmpty()&&selection.size()==0)close();
+        selectionMessage=result.errors.isEmpty()?null:result.errors.get(0)+" Unimported files remain selected.";
+        if(selectionMessage!=null&&showing())status.post(()->{
+            if(showing())status.requestRectangleOnScreen(new Rect(0,0,status.getWidth(),status.getHeight()),true);
+        });
+        if(result.errors.isEmpty()&&selection.size()==0){appendToTimeline=false;close();}
+        else refreshSelectionViews();
     }
     private void releaseGrant(String uri){
         if(!ownedGrants.remove(uri))return;
         try{a.getContentResolver().releasePersistableUriPermission(Uri.parse(uri),Intent.FLAG_GRANT_READ_URI_PERMISSION);}
         catch(SecurityException ignored){/* The provider may already have revoked access. */}
     }
-    private void clearSelection(){for(String uri:new ArrayList<>(ownedGrants))releaseGrant(uri);selection.clear();selectionMessage=null;}
+    private void clearSelection(){appendToTimeline=false;if(append!=null)append.setChecked(false);for(String uri:new ArrayList<>(ownedGrants))releaseGrant(uri);selection.clear();selectionMessage=null;}
     private void toggle(DeviceMedia.Item item){
         if(busy())return;String key=item.uri.normalizeScheme().toString();
         if(selection.remove(key))releaseGrant(key);
@@ -277,7 +363,7 @@ final class MediaImportWindow {
     private void refreshSelectionViews(){
         if(!showing()||selectedFiles==null)return;
         int oldY=scroll.getScrollY(),oldHeight=selectedFiles.getHeight();
-        boolean anchored=browseExpanded&&oldY>=browser.getTop();
+        boolean anchored=oldY>=browser.getTop()&&browser.getTop()>0;
         selectedFiles.removeAllViews();
         if(selection.size()>0){
             selectedFiles.addView(a.label("Selected files",13,EditorActivity.CYAN,true));
@@ -298,14 +384,14 @@ final class MediaImportWindow {
         shownBusy=null;updateStatus();
     }
 
-    void refresh(){items=null;if(showing()&&browseExpanded){render();load();}}
+    void refresh(){items=null;queryGeneration++;loading=false;if(showing()){render();load();}}
     void load(){
-        if(loading)return;loading=true;loadError=null;renderGrid();
+        if(loading)return;final int request=++queryGeneration;loading=true;loadError=null;renderGrid();
         a.io.execute(()->{
             List<DeviceMedia.Item> found=new ArrayList<>();String error=null;
             try{if(!gallery.access(false).equals("none"))found.addAll(gallery.query(false,300));if(!gallery.access(true).equals("none"))found.addAll(gallery.query(true,300));}
             catch(RuntimeException problem){error="Device media could not be loaded. Open Device Files to choose a file.";}
-            String problem=error;a.main.post(()->{if(a.isDestroyed())return;loading=false;items=found;loadError=problem;if(showing())render();});
+            String problem=error;a.main.post(()->{if(a.isDestroyed()||request!=queryGeneration)return;loading=false;items=found;loadError=problem;if(showing())render();});
         });
     }
     boolean matches(DeviceMedia.Item item){
@@ -313,8 +399,7 @@ final class MediaImportWindow {
             &&item.name.toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT));
     }
     void render(){
-        if(!showing())return;browser.setVisibility(browseExpanded?View.VISIBLE:View.GONE);
-        BlackIceTheme.styleControl(browseFiles,browseExpanded);
+        if(!showing())return;
         for(int i=0;i<filters.getChildCount();i++)BlackIceTheme.styleControl((TextView)filters.getChildAt(i),filter==i);
         albums.removeAllViews();List<DeviceMedia.Item> matching=new ArrayList<>();
         if(items!=null)for(DeviceMedia.Item item:items)if(matches(item))matching.add(item);
@@ -328,17 +413,19 @@ final class MediaImportWindow {
     }
     void renderGrid(){
         if(grid==null)return;int token=++generation;grid.removeAllViews();cards.clear();
-        if(!browseExpanded){updateStatus();return;}
         if(loading){grid.addView(a.note("Loading device media…"));updateStatus();return;}
-        if(gallery.access(false).equals("none")||gallery.access(true).equals("none")){
+        boolean requestVisual=filter!=2&&gallery.access(false).equals("none");
+        boolean requestAudio=(filter==0||filter==2)&&gallery.access(true).equals("none");
+        if(requestVisual||requestAudio){
             grid.addView(a.note("Open Device Files works without gallery access. Allow access to browse thumbnails here."));
-            if(gallery.access(false).equals("none"))grid.addView(a.button("Allow photos and videos",v->a.requestPermissions(DeviceMedia.visualPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
-            if(gallery.access(true).equals("none"))grid.addView(a.button("Allow audio",v->a.requestPermissions(DeviceMedia.audioPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
-        }else grid.addView(a.button("Manage media access",v->a.openAppSettings()),spaced(-1,-2,6));
+            if(requestVisual)grid.addView(a.button("Allow photos and videos",v->a.requestPermissions(DeviceMedia.visualPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
+            if(requestAudio)grid.addView(a.button("Allow audio",v->a.requestPermissions(DeviceMedia.audioPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
+        }
+        if(filter!=2&&gallery.access(false).equals("partial"))grid.addView(a.button("Change selected photos and videos",
+            v->a.requestPermissions(DeviceMedia.visualPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
         List<DeviceMedia.Item> shown=new ArrayList<>();
         if(items!=null)for(DeviceMedia.Item item:items)if(matches(item)&&(album.equals("All albums")||album.equals(item.album)))shown.add(item);
-        if(shown.isEmpty())grid.addView(a.note(query.isBlank()?"No device media to show. Open Device Files to choose local or cloud files.":"No matching files. Clear the search to see all media."));
-        if(!query.isBlank())grid.addView(a.button("Clear search",v->search.setText("")),spaced(-1,-2,6));
+        if(shown.isEmpty()&&!requestVisual&&!requestAudio)grid.addView(a.note(query.isBlank()?"No device media to show. Open Device Files to choose local or cloud files.":"No matching files. Clear the search to see all media."));
         MediaImportGrid tiles=new MediaImportGrid(a,filter==2);tiles.setTag("import-media-grid");
         for(int i=0;i<Math.min(shown.size(),90);i++){
             DeviceMedia.Item item=shown.get(i);MediaCard card=new MediaCard(item,token,filter==2);
@@ -346,6 +433,7 @@ final class MediaImportWindow {
         }
         grid.addView(tiles,new LinearLayout.LayoutParams(-1,-2));
         if(shown.size()>90)grid.addView(a.note("Showing the first 90 matches. Narrow the search or choose an album."));
+        grid.addView(a.button("Manage media access",v->a.openAppSettings()),spaced(-1,-2,6));
         updateStatus();UiGuardian.schedule(content,"Import Media gallery");
     }
 
@@ -412,13 +500,15 @@ final class MediaImportWindow {
         String countDescription="Selected media count: "+count;
         if(!countDescription.contentEquals(selectedCount.getContentDescription()==null?"":selectedCount.getContentDescription()))selectedCount.setContentDescription(countDescription);
         done.setEnabled(selection.size()>0&&!blocked);done.setAlpha(done.isEnabled()?1f:.5f);clear.setEnabled(selection.size()>0&&!blocked);
-        browseFiles.setEnabled(!blocked);deviceFiles.setEnabled(!blocked);
+        deviceFiles.setEnabled(!blocked);append.setEnabled(!blocked);
+        String label=selection.size()==0?"Import":"Import "+selection.size();
+        if(!label.contentEquals(done.getText()))done.setText(label);
         if(shownBusy==null||shownBusy!=blocked){
             shownBusy=blocked;for(MediaCard card:cards.values())card.setEnabled(!blocked);
             enableActions(selectedFiles,!blocked);enableActions(filters,!blocked);enableActions(albums,!blocked);
         }
         String text=submitting||a.importing?"Importing selected media…":selectionMessage!=null?selectionMessage:loadError!=null?loadError:
-            selection.size()==0?"No files selected.":selection.size()+(selection.size()==1?" file ready":" files ready")+" to add to Project Media.";
+            selection.size()==0?"No files selected.":selection.size()+(selection.size()==1?" file ready":" files ready")+ (appendToTimeline?" to add to Project Media and the timeline.":" to add to Project Media.");
         if(!text.contentEquals(status.getText()))status.setText(text);
         String statusDescription="Media import status: "+text;
         if(!statusDescription.contentEquals(status.getContentDescription()==null?"":status.getContentDescription()))status.setContentDescription(statusDescription);

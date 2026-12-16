@@ -43,21 +43,14 @@ final class DesktopHeader extends ViewGroup {
         wordmark.setLetterSpacing(.22f);
         wordmark.setSingleLine(true);
         brand.addView(wordmark, new LinearLayout.LayoutParams(-1, -2));
-        title = a.projectLabel = a.label(a.project.name + (a.dirty ? " •" : "") + "  ▾", 12, BlackIceTheme.MUTED, false);
+        title = a.projectLabel = a.label(a.project.name + (a.dirty ? " •" : ""), 12, BlackIceTheme.MUTED, false);
         title.setTag("desktop-header-title");
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         brand.addView(title, new LinearLayout.LayoutParams(-1, -2));
         brand.setMinimumHeight(a.dp(48));
-        brand.setFocusable(true);
-        brand.setContentDescription("Project menu: " + a.project.name);
-        brand.setTooltipText(a.project.name + " • project menu");
-        brand.setOnClickListener(v -> a.projectsMenu());
-        StateListDrawable feedback = new StateListDrawable();
-        for (int state : new int[]{android.R.attr.state_pressed, android.R.attr.state_focused, android.R.attr.state_hovered})
-            feedback.addState(new int[]{state}, BlackIceTheme.surface(getResources().getDisplayMetrics().density, false));
-        feedback.addState(new int[]{}, new ColorDrawable(android.graphics.Color.TRANSPARENT));
-        brand.setBackground(feedback);
+        brand.setContentDescription(a.project.name);
+        brand.setTooltipText(a.project.name);
         add(brand);
 
         clock = a.workClockView();
@@ -91,6 +84,7 @@ final class DesktopHeader extends ViewGroup {
     private void add(View child) { addView(child, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)); }
     private int naturalHeight(View child) { return Math.max(a.dp(48), child.getMeasuredHeight()); }
     private void natural(View child, int maximumWidth) {
+        if(child.getVisibility()==GONE){child.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));return;}
         child.measure(MeasureSpec.makeMeasureSpec(Math.max(1, maximumWidth), MeasureSpec.AT_MOST),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
     }

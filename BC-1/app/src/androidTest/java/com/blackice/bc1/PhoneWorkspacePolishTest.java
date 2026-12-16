@@ -167,6 +167,13 @@ public final class PhoneWorkspacePolishTest {
         scene.onActivity(a->{
             if(!a.portraitPhone()){
                 resolution.set(a.mobile.badge);
+                assertFalse("Add has its own slot below the timeline",Rect.intersects(rect(a.mobile.add),rect(a.phoneTimelineArea)));
+                assertFalse("Add never blocks navigation",Rect.intersects(rect(a.mobile.add),rect(a.mobile.nav)));
+                assertFalse("Quality and timeline tools have independent bounds",Rect.intersects(rect(a.phoneTimelineTools),rect(a.mobile.badge)));
+                for(String history:new String[]{"Undo","Redo"}){
+                    assertNull(WorkspaceV2Test.described(a.timelineTools,history));
+                    assertNotNull(WorkspaceV2Test.described(a.phoneTransport,history));
+                }
                 assertTrue("Short landscape fixture exercises the compact resolution location",a.monitor.getHeight()<a.dp(100));
                 assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
             }

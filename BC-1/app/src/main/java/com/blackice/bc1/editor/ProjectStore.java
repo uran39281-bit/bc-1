@@ -13,7 +13,16 @@ public final class ProjectStore {
     // .new file, so every project transaction shares this process-wide, reentrant lock.
     static final Object FILE_LOCK = new Object();
     private final File directory, cacheDirectory;
-    public ProjectStore(Context context) { cacheDirectory=context.getCacheDir(); directory=new File(context.getFilesDir(),"projects-v1"); directory.mkdirs(); }
+    private final boolean templates;
+    public ProjectStore(Context context) { this(context,false); }
+    /** Reuse the project codec and atomic writes. Templates never enter recents or consume a project slot. */
+    public static ProjectStore templates(Context context) { return new ProjectStore(context,true); }
+    private ProjectStore(Context context,boolean templates) {
+        this.templates=templates;
+        cacheDirectory=context.getCacheDir();
+        directory=new File(context.getFilesDir(),templates?"templates-v1":"projects-v1");
+        directory.mkdirs();
+    }
     public void save(EditProject p) throws IOException, JSONException {
         synchronized (FILE_LOCK) {
             if(new File(directory,p.id+".deleted").exists())throw new IOException("This project was deleted and cannot be overwritten by a pending save.");
@@ -21,7 +30,7 @@ public final class ProjectStore {
             if(!existing.exists()){
                 File[] records=directory.listFiles((d,n)->n.endsWith(".json"));
                 if(records==null)throw new IOException("Project storage is unavailable.");
-                if(records.length>=99)throw new IOException("Project limit reached (99). Delete a project before creating, importing or duplicating another. Existing projects are kept.");
+                if(records.length>=99)throw new IOException(templates?"Template limit reached (99). Delete a template to make room.":"Project limit reached (99). Delete a project before creating, importing or duplicating another. Existing projects are kept.");
                 if(p.name==null||p.name.isBlank()){
                     Set<String> names=new HashSet<>();for(File record:records)try{names.add(load(record.getName().replace(".json","")).name);}catch(Exception ignored){}
                     for(int i=1;i<=99;i++){String name=String.format(Locale.ROOT,"ICE_%02d",i);if(!names.contains(name)){p.name=name;break;}}
@@ -94,7 +103,13 @@ public final class ProjectStore {
         synchronized (FILE_LOCK) {
             if(id==null || !id.matches("[a-zA-Z0-9-]{1,80}")) throw new IOException("Invalid project ID");
             File record=new File(directory,id+".json");
-            if(!record.isFile()) throw new IOException("Project no longer exists.");
+            if(!record.isFile()) throw new IOException(templates?"Template no longer exists.":"Project no longer exists.");
+            if(templates) {
+                // A saved template has no editing session, preview cache or recovery checkpoints.
+                new AtomicFile(record).delete();
+                if(record.exists())throw new IOException("Could not delete the template.");
+                return;
+            }
             // Proxy keys include project identity; duplicates have different keys even when media is shared.
             String previewKey=null;
             try { EditProject p=load(id);p.playheadMs=0;p.landmarks.clear();
@@ -125,7 +140,7 @@ public final class ProjectStore {
         j.put("tracks",tracks); JSONArray markers=new JSONArray(); for(long m:p.markers) markers.put(m); j.put("markers",markers);
         JSONArray landmarks=new JSONArray();for(EditProject.Landmark m:p.landmarks)landmarks.put(new JSONObject().put("id",m.id).put("label",m.label).put("time",m.timeMs).put("slot",m.slot));j.put("landmarks",landmarks);
         JSONArray clips=new JSONArray();
-        for(EditProject.Clip c:p.clips) clips.put(link(new JSONObject().put("id",c.id).put("uri",c.uri).put("name",c.name)
+        for(EditProject.Clip c:p.clips) clips.put(link(new JSONObject().put("id",c.id).put("uri",c.uri).put("nestedSource",c.nestedSource).put("name",c.name)
                 .put("audio",c.audio.json()).put("audioOnly",c.audioOnly).put("image",c.image).put("sourceDurationMs",c.sourceDurationMs).put("inMs",c.inMs).put("outMs",c.outMs)
                 .put("effects",c.effectsJson()).put("effect",c.effect).put("intensity",c.intensity).put("opacity",c.opacity).put("volume",c.volume).put("unmutedVolume",c.unmutedVolume).put("speed",c.speed)
                 .put("track",c.track).put("startMs",c.startMs).put("gapMs",c.gapMs).put("fadeInMs",c.fadeInMs).put("fadeOutMs",c.fadeOutMs)
@@ -138,7 +153,7 @@ public final class ProjectStore {
         for(EditProject.Clip a:p.library) library.put(new JSONObject().put("id",a.id).put("uri",a.uri).put("name",a.name).put("image",a.image).put("audioOnly",a.audioOnly)
                 .put("sourceDurationMs",a.sourceDurationMs).put("inMs",a.inMs).put("outMs",a.outMs).put("width",a.width).put("height",a.height));
         j.put("library",library); JSONArray overlays=new JSONArray();
-        for(EditProject.Overlay o:p.overlays) overlays.put(link(new JSONObject().put("id",o.id).put("text",o.text)
+        for(EditProject.Overlay o:p.overlays) overlays.put(link(new JSONObject().put("id",o.id).put("text",o.text).put("effects",o.hasEffects()?o.effectsJson():null).put("adjustment",o.adjustment?Boolean.TRUE:null)
                 .put("visualizerClipId",o.visualizerClipId).put("visualizerStyle",o.visualizerStyle).put("motion",motion(o.motion)).put("imageUri",o.imageUri).put("startMs",o.startMs).put("endMs",o.endMs)
                 .put("x",o.x).put("y",o.y).put("scale",o.scale).put("opacity",o.opacity).put("font",o.font).put("color",o.color).put("fill",o.fill==null?null:o.fill.json()).put("alignment",o.alignment)
                 .put("shape",o.shape).put("name",o.name).put("group",o.group).put("hidden",o.hidden).put("solo",o.solo).put("locked",o.locked)
@@ -171,7 +186,7 @@ public final class ProjectStore {
             c.track=v.optInt("track",0);if(legacyTracks&&c.track>=4)c.track+=4;c.startMs=v.optLong("startMs",0);c.gapMs=v.optLong("gapMs",0);c.fadeInMs=v.optLong("fadeInMs",0);c.fadeOutMs=v.optLong("fadeOutMs",0);
             c.x=(float)v.optDouble("x",0);c.y=(float)v.optDouble("y",0);c.scale=(float)v.optDouble("scale",1);c.rotation=(float)v.optDouble("rotation",0);c.motion=motion(v.optJSONArray("motion"));
             c.chroma=v.optBoolean("chroma",false);c.keyColor=v.optInt("keyColor",0xFF00FF00);c.keyTolerance=(float)v.optDouble("keyTolerance",.25);c.keySoftness=(float)v.optDouble("keySoftness",.08);c.keySpill=(float)v.optDouble("keySpill",.5);
-            c.id=v.getString("id"); c.uri=v.getString("uri"); c.name=v.getString("name"); c.image=v.getBoolean("image");c.audioOnly=v.optBoolean("audioOnly",false);
+            c.id=v.getString("id"); c.uri=v.getString("uri"); c.nestedSource=v.isNull("nestedSource")?null:v.getString("nestedSource"); c.name=v.getString("name"); c.image=v.getBoolean("image");c.audioOnly=v.optBoolean("audioOnly",false);
             c.sourceDurationMs=v.getLong("sourceDurationMs"); c.inMs=v.getLong("inMs"); c.outMs=v.getLong("outMs");
             c.effect=v.getInt("effect"); c.intensity=(float)v.getDouble("intensity"); c.opacity=(float)v.getDouble("opacity");
             c.volume=(float)v.getDouble("volume");c.unmutedVolume=(float)v.optDouble("unmutedVolume",-1);c.speed=(float)v.optDouble("speed",1); c.transition=v.getInt("transition"); c.transitionMs=v.getLong("transitionMs"); c.easing=v.getInt("easing");c.blend=v.optInt("blend",0);
@@ -186,7 +201,7 @@ public final class ProjectStore {
         p.ensureLibrary();
         JSONArray overlays=j.getJSONArray("overlays");
         for(int i=0;i<overlays.length();i++) { JSONObject v=overlays.getJSONObject(i); EditProject.Overlay o=new EditProject.Overlay();o.visualizerClipId=v.optString("visualizerClipId",null);o.visualizerStyle=v.optInt("visualizerStyle",0);
-            o.motion=motion(v.optJSONArray("motion"));o.id=v.getString("id"); o.text=v.getString("text"); o.imageUri=v.optString("imageUri",null);
+            o.motion=motion(v.optJSONArray("motion"));o.id=v.getString("id"); o.readEffects(v.optJSONArray("effects"),false); o.adjustment=v.optBoolean("adjustment"); o.text=v.getString("text"); o.imageUri=v.optString("imageUri",null);
             o.startMs=v.getLong("startMs"); o.endMs=v.getLong("endMs"); o.x=(float)v.getDouble("x"); o.y=(float)v.getDouble("y");
             o.scale=(float)v.getDouble("scale"); o.opacity=(float)v.getDouble("opacity");o.font=v.optString("font","sans-serif-medium");o.color=v.optInt("color",0xFFFFFFFF);o.fill=FillStyle.read(v.optJSONObject("fill"));o.alignment=v.optInt("alignment",1);
             o.shape=v.optInt("shape",0); o.name=v.isNull("name")?null:v.optString("name",null); o.group=v.isNull("group")?null:v.optString("group",null);

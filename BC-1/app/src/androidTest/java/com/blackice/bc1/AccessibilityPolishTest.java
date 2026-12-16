@@ -150,11 +150,11 @@ public final class AccessibilityPolishTest {
             captures.put(capture(scene,"v1513-accessibility-import-selection",a->a.mediaImportWindow.content));
             scene.onActivity(a->{
                 a.mediaImportWindow.pickerPending=true;a.onActivityResult(MediaImportWindow.REQUEST,Activity.RESULT_CANCELED,null);
-                assertStatus(a,"cancelled",2,"Selection kept. Choose more files or tap Done.",true,states);
+                assertStatus(a,"cancelled",2,"Selection kept. Choose more files or tap Import.",true,states);
                 unchanged(a,document[0],history);a.mediaImportWindow.close();assertFalse(a.mediaImportWindow.showing());a.openMediaBrowser();
             });
             awaitLayout(scene,a->a.mediaImportWindow.content);
-            scene.onActivity(a->{assertStatus(a,"reopened",2,"Selection kept. Choose more files or tap Done.",true,states);unchanged(a,document[0],history);});
+            scene.onActivity(a->{assertStatus(a,"reopened",2,"Selection kept. Choose more files or tap Import.",true,states);unchanged(a,document[0],history);});
             try(CopyBarrier barrier=new CopyBarrier()){
                 scene.onActivity(a->{
                     assertTrue(a.mediaImportWindow.done.performClick());assertTrue(a.importing);assertTrue(a.mediaImportWindow.submitting);

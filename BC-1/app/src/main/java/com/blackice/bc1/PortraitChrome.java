@@ -14,6 +14,7 @@ final class PortraitChrome {
     final MobileChrome m;final EditorActivity a;final PhoneWorkspaceState state;
     int rowHeight;private ListView mediaList;private MediaRows adapter;
     private final ArrayList<PhoneActionView> filters=new ArrayList<>();
+    private LinearLayout audioActions;
     private boolean updating;
     PortraitChrome(MobileChrome owner){m=owner;a=m.a;state=a.phoneState;rowHeight=a.dp(46);m.dismissed=state.dismissed;float saved=a.workspace.savedDrawerHeight();if(saved>0)state.drawerHeightDp=saved;}
     int dp(float n){return a.dp(n);}
@@ -69,7 +70,7 @@ final class PortraitChrome {
     void update(){if(updating||m.stage==null||a.mobile!=m||a.isDestroyed())return;updating=true;try{
         String selection=a.selected+":"+a.selectedOverlay+":"+a.multiCount();if(!selection.equals(state.selection)){state.selection=selection;m.dismissed=false;}
         boolean selected=a.clip()!=null||a.overlay()!=null||a.multiCount()>1;
-        boolean visible=!m.dismissed&&(a.tab!=1||selected||a.effectCatalog.showing);
+        boolean visible=!m.dismissed&&(a.tab!=1||selected||a.effectCatalog.showing||a.panels.showing());
         state.drawer=!visible?PhoneWorkspaceState.Drawer.BASE:a.tab==0?PhoneWorkspaceState.Drawer.ADD_MEDIA:PhoneWorkspaceState.Drawer.SELECTED_LAYER;state.dismissed=m.dismissed;
         int w=m.stage.getWidth(),h=m.stage.getHeight();if(w<=0||h<=0)return;
         // Six complete native lanes; reserve footer space independently of which drawer is showing.
@@ -123,17 +124,23 @@ final class PortraitChrome {
     }
     private void library(LinearLayout into){
         a.binGrid=null;PhoneActionView imp=new PhoneActionView(a,"Import Media",null,false,34,a::openMediaBrowser);android.text.SpannableString importTitle=new android.text.SpannableString("  Import Media");android.graphics.drawable.Drawable importIcon=a.icon("Add",BlackIceTheme.ICE);importIcon.setBounds(0,0,dp(18),dp(18));importTitle.setSpan(new android.text.style.ImageSpan(importIcon,android.text.style.ImageSpan.ALIGN_BOTTOM),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);imp.text.setText(importTitle);into.addView(imp,new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a)));
-        String[] names={"All","Video","Audio","Image","Shapes","Favorites"};String[] icons={"Grid","Video","Audio","Image","Shapes","Star"};
-        for(int r=0;r<2;r++){LinearLayout row=a.row();into.addView(row,new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a)));for(int c=0;c<3;c++){int index=r*3+c;PhoneActionView f=new PhoneActionView(a,names[index],icons[index],false,36,()->{capture();state.mediaViewState=null;state.firstMedia=state.mediaOffset=0;if(index==5){a.favoritesOnly=true;a.mediaKind=MediaFilter.Kind.ALL;}else{a.favoritesOnly=false;a.mediaKind=MediaFilter.Kind.values()[index];}refreshLibrary(true);});f.setContentDescription("Filter "+names[index]);filters.add(f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(c==0?0:dp(3),0,c==2?0:dp(3),0);row.addView(f,p);}}
+        String[] names={"All","Video","Audio","Image","Shapes","Text"};String[] icons={"Grid","Video","Audio","Image","Shapes","Text"};
+        for(int r=0;r<2;r++){LinearLayout row=a.row();into.addView(row,new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a)));for(int c=0;c<3;c++){int index=r*3+c;PhoneActionView f=new PhoneActionView(a,names[index],icons[index],false,36,()->{capture();state.mediaViewState=null;state.firstMedia=state.mediaOffset=0;if(index==5){a.favoritesOnly=false;a.openTextSettings();return;}else{a.favoritesOnly=false;a.mediaKind=MediaFilter.Kind.values()[index];}refreshLibrary(true);});if(index==5){f.setContentDescription("Text settings");f.setTag("text-settings");}
+            else f.setContentDescription("Filter "+names[index]);
+            filters.add(f);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(c==0?0:dp(3),0,c==2?0:dp(3),0);row.addView(f,p);}}
+        audioActions=a.row();
+        audioActions.addView(a.button("Voice-over",v->a.voiceOver.request(a.project.playheadMs)),new LinearLayout.LayoutParams(0,dp(48),1));
+        audioActions.addView(a.button("Music track",v->{if(a.project.music==null)a.pick(EditorActivity.MUSIC,"audio/*");else a.musicDialog();}),new LinearLayout.LayoutParams(0,dp(48),1));
+        into.addView(audioActions);
         FrameLayout frame=new FrameLayout(a);frame.setMinimumHeight(dp(104));frame.setPadding(dp(6),dp(6),dp(6),dp(4));frame.setBackground(a.buttonBackground(false));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,0,1);fp.topMargin=dp(8);into.addView(frame,fp);
         mediaList=new ListView(a);mediaList.setDivider(null);mediaList.setDividerHeight(0);mediaList.setClipToPadding(false);mediaList.setContentDescription("Project media library");mediaList.setItemsCanFocus(true);adapter=new MediaRows();mediaList.setAdapter(adapter);frame.addView(mediaList,new FrameLayout.LayoutParams(-1,-1));mediaList.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView v,int s){}public void onScroll(AbsListView v,int f,int count,int total){if(v!=mediaList)return;state.firstMedia=f;state.mediaOffset=v.getChildCount()==0?0:v.getChildAt(0).getTop();}});
         refreshLibrary();if(state.mediaViewState!=null&&state.mediaOwner.equals(a.project.id))mediaList.onRestoreInstanceState(state.mediaViewState);
         // Search/sort/view commands stay accessible without repeating a permanent toolbar in the tray.
         imp.setOnLongClickListener(v->{libraryOptions();return true;});imp.setTooltipText("Import media. Long press for search and sorting.");
     }
-    private void libraryOptions(){new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Project media").setItems(new String[]{"Search media","Clear search","Import order","Name","Duration","Saved elements","Add text"},(d,i)->{if(i==0)a.numberDialog("Search media",a.mediaQuery,v->{a.mediaQuery=v;state.firstMedia=0;refreshLibrary();});else if(i==1){a.mediaQuery="";refreshLibrary();}else if(i<5){a.mediaSort=i-2;refreshLibrary();}else if(i==5){a.addDrawer.category=4;a.renderInspector();}else m.inputText(false);}).show();}
+    private void libraryOptions(){new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Project media").setItems(new String[]{"Search media","Clear search","Import order","Name","Duration","Saved elements","Add text","Add adjustment layer"},(d,i)->{if(i==0)a.numberDialog("Search media",a.mediaQuery,v->{a.mediaQuery=v;state.firstMedia=0;refreshLibrary();});else if(i==1){a.mediaQuery="";refreshLibrary();}else if(i<5){a.mediaSort=i-2;refreshLibrary();}else if(i==5){a.addDrawer.category=4;a.renderInspector();}else if(i==6)m.inputText(false);else a.addAdjustmentLayer();}).show();}
     void refreshLibrary(){refreshLibrary(false);}
-    void refreshLibrary(boolean reset){if(adapter==null)return;adapter.load();if(reset){state.mediaViewState=null;state.firstMedia=state.mediaOffset=0;mediaList.setSelectionFromTop(0,0);}for(int i=0;i<filters.size();i++)filters.get(i).active(a,i==5?a.favoritesOnly:!a.favoritesOnly&&a.mediaKind.ordinal()==i);}
+    void refreshLibrary(boolean reset){if(adapter==null)return;if(audioActions!=null)audioActions.setVisibility(a.mediaKind==MediaFilter.Kind.AUDIO?View.VISIBLE:View.GONE);adapter.load();if(reset){state.mediaViewState=null;state.firstMedia=state.mediaOffset=0;mediaList.setSelectionFromTop(0,0);}for(int i=0;i<filters.size();i++)filters.get(i).active(a,i<5&&!a.favoritesOnly&&a.mediaKind.ordinal()==i);}
     void refreshThumbnails(){if(mediaList==null)return;for(int i=0;i<mediaList.getChildCount();i++)refreshImages(mediaList.getChildAt(i));}
     private void refreshImages(View v){if(v instanceof ImageView&&v.getTag() instanceof EditProject.Clip){EditProject.Clip c=(EditProject.Clip)v.getTag();if(!c.audioOnly){Bitmap b=a.thumbnails.peek(c);if(b!=null)((ImageView)v).setImageBitmap(b);}}if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)refreshImages(((ViewGroup)v).getChildAt(i));}
     /** Only visible rows are bound; thumbnail decoding stays in the existing asynchronous cache. */

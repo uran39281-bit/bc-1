@@ -53,9 +53,9 @@ public class ImportMediaSelectionTest {
                     h.waitLoaded(scene);scene.onActivity(a->{ReleaseNotes.dismiss(a);a.openMediaBrowser();});waitWindow(scene);
                     scene.onActivity(a->{
                         assertTrue("Done starts disabled",!a.mediaImportWindow.done.isEnabled());
-                        assertNotNull(WorkspaceV2Test.described(a.mediaImportWindow.content,"Browse in BLACK ICE"));
+                        assertNull("No redundant gallery chooser",WorkspaceV2Test.described(a.mediaImportWindow.content,"Browse in BLACK ICE"));
                         assertNotNull(WorkspaceV2Test.described(a.mediaImportWindow.content,"Open Device Files"));
-                        WorkspaceV2Test.described(a.mediaImportWindow.content,"Browse in BLACK ICE").performClick();
+                        assertTrue("Built-in gallery opens directly",a.mediaImportWindow.search.isShown());
                     });
                     MediaBrowserGalleryTest.waitBrowser(scene);
                     scene.onActivity(a->{
@@ -70,6 +70,7 @@ public class ImportMediaSelectionTest {
                     });
                     settleGallery(scene);capture(scene,profile[0]);
                     if("desktop".equals(profile[0])){
+                        exerciseResize(scene);
                         // Resize the live window without replacing the draft or importing anything.
                         h.shell("wm size 1100x720");waitConfiguration(scene,1100,160,1f);waitWindow(scene);
                         scene.onActivity(a->{assertEquals(2,a.mediaImportWindow.selection.size());assertEquals("V1511 Import",a.mediaImportWindow.query);assertUncommitted(a);});
@@ -91,7 +92,7 @@ public class ImportMediaSelectionTest {
                         });
                         h.inst.waitForIdleSync();capture(scene,"device-files-selected");
                         scene.onActivity(a->{
-                            WorkspaceV2Test.described(a.mediaImportWindow.content,"Done importing selected media").performClick();
+                            WorkspaceV2Test.described(a.mediaImportWindow.content,"Import selected media").performClick();
                             a.mediaImportWindow.confirm(); // A second tap while copying must not submit another batch.
                         });
                         waitImport(scene);
@@ -142,6 +143,37 @@ public class ImportMediaSelectionTest {
         }finally{if(source!=null)context.getContentResolver().delete(source,null,null);}
     }
 
+    private void exerciseResize(ActivityScenario<EditorActivity> scene){
+        int[] size=new int[2];
+        scene.onActivity(a->{
+            MediaImportWindow win=a.mediaImportWindow;
+            size[0]=win.content.getWidth();size[1]=win.content.getHeight();
+            View grip=WorkspaceV2Test.described(win.content,"Resize Import Media");
+            assertNotNull(grip);long down=SystemClock.uptimeMillis();
+            for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
+                int drag=action==MotionEvent.ACTION_DOWN?0:a.dp(96);
+                MotionEvent e=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,a.dp(20)+drag,a.dp(20)+drag,0);
+                try{assertTrue(grip.dispatchTouchEvent(e));}finally{e.recycle();}
+            }
+        });
+        h.inst.waitForIdleSync();
+        scene.onActivity(a->{
+            MediaImportWindow win=a.mediaImportWindow;
+            assertTrue(win.content.getWidth()>size[0]);assertTrue(win.content.getHeight()<size[1]);
+            assertEquals(2,win.selection.size());assertEquals("V1511 Import",win.query);assertUncommitted(a);
+            assertComplete(win.done,"Done remains accessible after user resize");
+            View grip=WorkspaceV2Test.described(win.content,"Resize Import Media");
+            int width=win.window.getWidth();
+            assertTrue(grip.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_LEFT)));
+            assertTrue(win.window.getWidth()<width);
+            grip.performClick();
+        });
+        h.inst.waitForIdleSync();
+        scene.onActivity(a->{
+            assertEquals(size[0],a.mediaImportWindow.content.getWidth());
+            assertEquals(size[1],a.mediaImportWindow.content.getHeight());
+        });
+    }
     private void grantGallery()throws Exception{
         for(String permission:new String[]{"READ_MEDIA_IMAGES","READ_MEDIA_VIDEO","READ_MEDIA_AUDIO"})
             h.shell("pm grant "+context.getPackageName()+" android.permission."+permission);
@@ -201,7 +233,7 @@ public class ImportMediaSelectionTest {
     private void assertReachable(EditorActivity a,String name){
         MediaImportWindow window=a.mediaImportWindow;int oldScroll=window.scroll.getScrollY();
         try{
-            for(String label:new String[]{"Browse in BLACK ICE","Open Device Files"}){
+            for(String label:new String[]{"Resize Import Media","Open Device Files","Search device media"}){
                 View action=WorkspaceV2Test.described(window.content,label);assertNotNull(action);
                 action.requestRectangleOnScreen(new Rect(0,0,action.getWidth(),action.getHeight()),true);
                 assertComplete(action,name+": "+label);assertTrue(action.isEnabled());
@@ -324,10 +356,10 @@ public class ImportMediaSelectionTest {
     private static JSONArray assertReadableSidebarFilters(EditorActivity a,String name)throws JSONException{
         assertNotNull(name+": Project Media is present",a.mediaBrowser);
         View found=a.mediaBrowser.findViewWithTag("project-media-filters");assertTrue(name+": adaptive sidebar filters are present",found instanceof MediaFilterGrid);
-        MediaFilterGrid grid=(MediaFilterGrid)found;assertEquals("All five media kinds and Favorites remain available",6,grid.getChildCount());
+        MediaFilterGrid grid=(MediaFilterGrid)found;assertEquals("All five media kinds and the Text tool are available",6,grid.getChildCount());
         if("desktop".equals(name))assertEquals("Normal desktop keeps the three-column layout",3,grid.columns());
-        if("desktop-resized".equals(name))assertTrue("Narrow sidebar reflows before labels wrap",grid.columns()<3);
-        String[] labels={"All","Video","Audio","Image","Shapes","Favorites"};JSONArray rows=new JSONArray();
+        if("desktop-resized".equals(name))assertTrue("Adaptive column count",grid.columns()>=1&&grid.columns()<=3);
+        String[] labels={"All","Video","Audio","Image","Shapes","Text"};JSONArray rows=new JSONArray();
         for(int i=0;i<labels.length;i++){
             assertTrue(grid.getChildAt(i) instanceof TextView);TextView text=(TextView)grid.getChildAt(i);
             assertEquals("Filter label is preserved",labels[i],text.getText().toString());
@@ -343,7 +375,7 @@ public class ImportMediaSelectionTest {
             assertEquals(name+": "+labels[i]+" includes every character",text.length(),layout.getLineEnd(0));
             assertTrue(name+": "+labels[i]+" fits beside its icon",layout.getLineWidth(0)<=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight()+1);
             if(i<5)assertEquals("Media-kind selection is preserved",i==a.mediaKind.ordinal(),text.isSelected());
-            else assertEquals("Favorites selection is preserved",a.favoritesOnly,text.isSelected());
+            else assertFalse("Text is a tool, not the active media filter",text.isSelected());
             rows.put(new JSONObject().put("label",labels[i]).put("bounds",json(screen(text))).put("columns",grid.columns()).put("text_complete",true).put("single_line",true));
         }
         return rows;

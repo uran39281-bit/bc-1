@@ -15,7 +15,7 @@ final class EasingControls {
     String scope(int property){return a.project.id+":"+(a.clip()!=null?a.clip().id:a.overlay()!=null?a.overlay().id:"")+":"+property;}
     void select(int property,long time){Motion m=a.selectedMotion();if(m==null)return;Motion.Key k=Keyframes.keyAt(m,property,time,a.panels.tolerance());if(k!=null)selected.put(scope(property),k.id);else selected.remove(scope(property));}
     void build(LinearLayout parent,int property){
-        Motion motion=a.selectedMotion();if(motion==null)return;String scope=scope(property);String identity=selected.get(scope);List<Motion.Key> keys=motion.curves.get(property);
+        Motion motion=a.selectedMotion();if(motion==null)return;String scope=scope(property);String identity=selected.get(scope);List<Motion.Key> keys=motion.curves.get(property);if(keys.isEmpty())return;
         int index=CurveEdits.indexOf(keys,identity);Motion.Key first=index>=0&&index+1<keys.size()?keys.get(index):null;
         String status=index<0?"Select a keyframe.":first==null?"No next keyframe.":Motion.PROPERTIES[property]+" · Key "+(index+1)+" → Key "+(index+2);
         LinearLayout content=a.column();TextView select=a.button(status,v->choose(property));content.addView(select);
@@ -39,7 +39,7 @@ final class EasingControls {
     String fillScope(String property){return a.project.id+":"+(a.overlay()==null?"":a.overlay().id)+":fill:"+property;}
     void selectFill(String property,FillStyle.Track track,long time){FillStyle.Track.Interval key=track.interval(time);if(key==null)selected.remove(fillScope(property));else selected.put(fillScope(property),key.id);}
     void buildFill(LinearLayout parent,String title,String property,java.util.function.Supplier<FillStyle.Track> source,Runnable activate){
-        String scope=fillScope(property),identity=selected.get(scope);FillStyle.Track track=source.get();List<Long> times=new ArrayList<>(track.keys.keySet());int index=-1;for(int i=0;i<times.size();i++)if(track.interval(times.get(i)).id.equals(identity))index=i;
+        String scope=fillScope(property),identity=selected.get(scope);FillStyle.Track track=source.get();if(track.keys.isEmpty())return;List<Long> times=new ArrayList<>(track.keys.keySet());int index=-1;for(int i=0;i<times.size();i++)if(track.interval(times.get(i)).id.equals(identity))index=i;
         final Long start=index>=0&&index+1<times.size()?times.get(index):null;
         String status=index<0?"Select a keyframe.":start==null?"No next keyframe.":title+" · Key "+(index+1)+" → Key "+(index+2);
         java.util.function.BooleanSupplier valid=()->start!=null&&scope.equals(fillScope(property))&&a.overlay()!=null&&source.get().keys.higherKey(start)!=null&&source.get().interval(start)!=null&&identity.equals(source.get().interval(start).id);

@@ -9,7 +9,7 @@ import com.blackice.bc1.core.*;
 import com.blackice.bc1.editor.*;
 import java.util.*;
 
-/** In-place effect browsing; thumbnail playback never mutates the selected clip. */
+/** In-place effect browsing; thumbnail playback never mutates the selected layer. */
 final class EffectCatalogPanel {
     private static final int[] ART={0,1,2,4,5};
     final EditorActivity a;
@@ -177,8 +177,14 @@ final class EffectCatalogPanel {
     }
     void destroy(){releaseViews();previewModes.clear();}
     void trimMemory(){if(previews!=null)previews.trim();}
+    /** Resolve from the current project each time. Undo, reordering and recovery may replace objects. */
+    EditProject.EffectLayer target(){
+        if(a.multiCount()>1)return null;
+        EditProject.EffectLayer layer=a.clip()!=null?a.clip():a.overlay();
+        return layer!=null&&layer.supportsEffects()?layer:null;
+    }
     private String selectionToken(){
-        EditProject.Clip clip=a.clip();StringBuilder token=new StringBuilder(a.project.id).append(':').append(a.uiLocked).append(':').append(a.multiCount());
+        EditProject.EffectLayer clip=target();StringBuilder token=new StringBuilder(a.project.id).append(':').append(a.uiLocked).append(':').append(a.multiCount());
         if(clip!=null){token.append(':').append(clip.id).append(':').append(a.selectionLocked());for(EffectInstance effect:clip.effects())token.append(':').append(effect.id).append('/').append(effect.type);}
         return token.toString();
     }
@@ -248,7 +254,7 @@ final class EffectCatalogPanel {
             EffectCardGrid grid=new EffectCardGrid(a);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
                 final int c=i,artHeight=a.dp(a.mobile==null?84:60);Illustration art=new Illustration(ART[i]);
-                LinearLayout card=new LinearLayout(a){
+                LinearLayout card=new CatalogCard(){
                     @Override protected void onMeasure(int widthSpec,int heightSpec){
                         int cap=results==null?0:results.previewHeightCap(a.dp(48));
                         art.getLayoutParams().height=cap>0?Math.min(artHeight,cap):artHeight;
@@ -256,8 +262,7 @@ final class EffectCatalogPanel {
                     }
                 };card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);card.setPadding(a.dp(5),a.dp(4),a.dp(5),a.dp(8));
                 card.setBackground(a.buttonBackground(false));card.setFocusable(true);card.setClickable(true);
-                card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x337CD5F3),null,null));
-                card.setOnFocusChangeListener((v,focus)->{android.graphics.drawable.GradientDrawable bg=a.buttonBackground(false);bg.setStroke(a.dp(1),focus?BlackIceTheme.ICE:BlackIceTheme.BORDER);v.setBackground(bg);});
+                card.setForeground(null);
                 card.setContentDescription(EffectCatalogBrowser.CATEGORIES[i]);card.setOnClickListener(v->{category=c;catalogScroll=0;renderResults();});
                 card.addView(art,new LinearLayout.LayoutParams(-1,artHeight));
                 TextView label=categoryLabel(EffectCatalogBrowser.CATEGORIES[i],12);label.setGravity(Gravity.CENTER);label.setMinHeight(a.dp(40));card.addView(label,new LinearLayout.LayoutParams(-1,-2));
@@ -268,7 +273,7 @@ final class EffectCatalogPanel {
             if(category>=0)results.addView(categoryLabel(EffectCatalogBrowser.CATEGORIES[category],14));
             java.util.List<EffectGroups.Entry> entries=EffectCatalogBrowser.entries(category,query);
             if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
-            EditProject.Clip clip=a.clip();boolean visual=clip!=null&&a.multiCount()<=1&&clip.track<EditProject.AUDIO_FIRST&&!clip.audioOnly;
+            EditProject.EffectLayer clip=target();
             // Keep search results grouped under their original categories as well.
             int previousCategory=-1;EffectCardGrid grid=null;
             for(EffectGroups.Entry entry:entries){
@@ -276,7 +281,7 @@ final class EffectCatalogPanel {
                     if(category<0)results.addView(categoryLabel(EffectCatalogBrowser.CATEGORIES[entry.category],14));
                     grid=new EffectCardGrid(a);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,-2);gp.topMargin=a.dp(4);gp.bottomMargin=a.dp(8);results.addView(grid,gp);
                 }
-                grid.addView(effectCard(entry,visual?clip:null));previousCategory=entry.category;
+                grid.addView(effectCard(entry,clip));previousCategory=entry.category;
             }
         }
         if(!query.isEmpty())results.addView(a.button("Clear search",v->search.setText("")));
@@ -290,7 +295,17 @@ final class EffectCatalogPanel {
         TextView label=a.label(name,size,BlackIceTheme.ACCENT,true);
         label.setTag("effect-category-name");return label;
     }
-    private View effectCard(EffectGroups.Entry entry,EditProject.Clip clip){
+    /** Child preview mode spinners may consume hover. Highlight the entire card even then. */
+    private class CatalogCard extends LinearLayout {
+        CatalogCard(){super(a);}
+        @Override public boolean dispatchHoverEvent(MotionEvent e){
+            boolean result=super.dispatchHoverEvent(e);
+            if(!e.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN))
+                setHovered(isEnabled()&&e.getActionMasked()!=MotionEvent.ACTION_HOVER_EXIT);
+            return result;
+        }
+    }
+    private View effectCard(EffectGroups.Entry entry,EditProject.EffectLayer clip){
         String targetId=clip==null?null:clip.id;EffectInstance current=clip==null?null:applied(clip,entry);
         java.util.List<EffectGroups.Mode> modes=entry.choices(current==null?entry.defaultId():current.type);
         int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):current==null?entry.defaultId():current.type;
@@ -300,7 +315,7 @@ final class EffectCatalogPanel {
         FrameLayout picture=new FrameLayout(a);picture.setTag("effect-preview-frame");
         picture.addView(preview,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         TextView action=a.label("",12,BlackIceTheme.TEXT,true);
-        LinearLayout card=new LinearLayout(a){
+        LinearLayout card=new CatalogCard(){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 int width=Math.max(1,View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
                 int thumbnail=width,nameMinimumHeight=results!=null&&results.compactNames()?0:a.dp(32);
@@ -317,10 +332,11 @@ final class EffectCatalogPanel {
         };card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);card.setPadding(a.dp(6),a.dp(6),a.dp(6),a.dp(6));card.setTag("effect-card");
         card.setBackground(current==null?a.buttonBackground(false):com.blackice.bc1.menu.MenuPalette.surfaceGreen(a));
         card.setFocusable(true);card.setClickable(true);card.setSelected(current!=null);
-        card.setForeground(com.blackice.bc1.menu.MenuPalette.interaction(a));
+        card.setForeground(null);
         card.setOnClickListener(v->apply(entry,targetId,selectedMode[0]));
         boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.Clip.MAX_EFFECTS);
         card.setEnabled(canApply);
+        if(!canApply)card.setTooltipText(clip==null?"Select one visual layer":a.uiLocked||a.selectionLocked()?"Unlock the layer to edit":"Remove an effect to free a slot");
         card.addView(picture,new LinearLayout.LayoutParams(-1,a.dp(64)));
         action.setTag("effect-name");action.setGravity(Gravity.CENTER);action.setPadding(a.dp(2),a.dp(6),a.dp(2),a.dp(4));
         action.setMinHeight(a.dp(32));
@@ -330,7 +346,7 @@ final class EffectCatalogPanel {
             boolean remove=current!=null&&current.type==selectedMode[0];
             action.setText(entry.name);
             action.setTextColor(!canApply?BlackIceTheme.MUTED:current!=null?BlackIceTheme.ACCENT:BlackIceTheme.TEXT);
-            card.setContentDescription(entry.name+(clip==null?". Select a video or picture to apply.":remove?". Applied. Activate to remove.":current!=null?". Change mode to "+EffectCatalog.name(selectedMode[0])+".":". Apply effect."));
+            card.setContentDescription(entry.name+(clip==null?". Select one visual layer to apply.":remove?". Applied. Activate to remove.":current!=null?". Change mode to "+EffectCatalog.name(selectedMode[0])+".":". Apply effect."));
             if(android.os.Build.VERSION.SDK_INT>=30)card.setStateDescription(remove?"Applied":canApply?"Available":"Unavailable");
         };label.run();
         if(modes.size()>1){
@@ -372,15 +388,15 @@ final class EffectCatalogPanel {
         }
         return card;
     }
-    private static EffectInstance applied(EditProject.Clip clip,EffectGroups.Entry entry){for(EffectInstance e:clip.effects())if(entry.has(e.type))return e;return null;}
+    private static EffectInstance applied(EditProject.EffectLayer clip,EffectGroups.Entry entry){for(EffectInstance e:clip.effects())if(entry.has(e.type))return e;return null;}
     private void apply(EffectGroups.Entry entry,String expectedLayer,int id){
-        EditProject.Clip c=a.clip();if(c==null||!c.id.equals(expectedLayer)||c.track>=EditProject.AUDIO_FIRST||c.audioOnly||!a.layerEditable()||!entry.has(id))return;
+        EditProject.EffectLayer c=target();if(c==null||!c.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id))return;
         EffectInstance existing=applied(c,entry);boolean remove=existing!=null&&existing.type==id;
         if(existing==null&&c.effects().size()>=EditProject.Clip.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
         if(existing!=null&&!remove&&c.effectType(id)!=null){a.tell(EffectCatalog.name(id)+" is already applied to this layer.");return;}
         capture();String projectId=a.project.id,layerId=c.id;
         a.edit(remove?"Effect removed":"Effect: "+EffectGroups.title(id),()->{
-            EditProject.Clip target=a.clip();if(target==null||!target.id.equals(layerId)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");
+            EditProject.EffectLayer target=target();if(target==null||!target.id.equals(layerId)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");
             if(remove)target.removeEffect(existing.id);
             else if(existing==null)a.transformPanel.menus.selectedEffectId=target.addEffect(id);
             else{
@@ -391,7 +407,9 @@ final class EffectCatalogPanel {
                 target.updateEffect(effect);a.transformPanel.menus.selectedEffectId=effect.id;
             }
         });
-        a.renderInspector();refreshSelection();
+        if(!a.panels.showing()||!"Effects".equals(a.panels.title()))a.panels.category("Effects");
+        else a.renderInspector();
+        refreshSelection();
     }
     /** Native vector category art, decorative only. */
     final class Illustration extends View {

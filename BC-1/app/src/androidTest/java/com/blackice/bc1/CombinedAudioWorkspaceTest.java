@@ -26,8 +26,8 @@ public class CombinedAudioWorkspaceTest {
             try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
                 h.waitLoaded(scenario);
                 scenario.onActivity(a->{a.selectClip(0,false);View audio=WorkspaceV2Test.described(a.inspector,"Media Settings: Audio");assertNotNull(audio);audio.performClick();
-                    for(String name:new String[]{"Noise reduction","Equalizer","Loudness normalization"}){View button=WorkspaceV2Test.text(a.inspector,name);assertNotNull(button);assertTrue(button.isEnabled());}
-                    assertNull(WorkspaceV2Test.text(a.inspector,"Fade In"));assertNull(WorkspaceV2Test.text(a.inspector,"Fade Out"));assertNotNull(WorkspaceV2Test.text(a.inspector,"Audio visualizer temporarily disabled"));
+                    for(String name:new String[]{"Noise reduction","Equalizer","Loudness normalization","Record voice-over","Detect beats","Find silence","Music ducking"}){View button=WorkspaceV2Test.text(a.inspector,name);assertNotNull(button);assertTrue(button.isEnabled());}
+                    assertNull(WorkspaceV2Test.text(a.inspector,"Fade In"));assertNull(WorkspaceV2Test.text(a.inspector,"Fade Out"));assertNull(WorkspaceV2Test.text(a.inspector,"Audio visualizer temporarily disabled"));
                     assertEquals(1,a.project.landmarks.size());assertEquals(1,a.clip().motion.curves.get(Motion.VOLUME).size());assertEquals(200,a.clip().fadeInMs);
                 });Thread.sleep(400);h.capture(wide?"combined-landscape-audio":"combined-portrait-audio");
                 scenario.onActivity(a->WorkspaceV2Test.text(a.inspector,"Equalizer").performClick());Thread.sleep(400);h.capture(wide?"combined-landscape-eq":"combined-portrait-eq");WorkflowControlsTest.click(h,"Cancel");

@@ -3,7 +3,7 @@ package com.blackice.bc1.core;
 import java.util.*;
 
 /**
- * The Effect Catalog as people browse it: 35 entries in five categories. Each entry's modes point at existing
+ * The Effect Catalog as people browse it: 32 entries in five categories. Each entry's modes point at existing
  * {@link EffectCatalog} ids, so projects keep storing the same ids and nothing is migrated. Legacy modes are
  * ids that older projects still use but new clips no longer get (for example Exposure, now part of Light);
  * they show only on a clip that already has them, next to the mode that replaces them.
@@ -80,21 +80,18 @@ public final class EffectGroups {
         new Entry("Glow / Bloom", 0, modes(m("Glow / Bloom", 2)), NONE, NO_WORDS),
         new Entry("Vignette", 0, modes(m("Plain", 6), m("Tinted", 63)), NONE, NO_WORDS),
         new Entry("Light Leak", 0, modes(m("Light Leak", 28)), NONE, words("flare")),
-        // Blur & Stylize · 6
+        // Blur & Stylize · 5
         new Entry("Blur", 1, modes(m("Gaussian", 1), m("Box", 12), m("Motion", 13), m("Spin", 14), m("Zoom", 15)), NONE, NO_WORDS),
         new Entry("Detail", 1, modes(m("Sharpen", 7), m("Clarity", 54), legacy("Unsharp Mask", 16)), NONE, words("sharp")),
         new Entry("Edge Stylize", 1, modes(m("Edge Detect", 39), m("Emboss", 40)), NONE, words("outline")),
-        new Entry("Posterize", 1, modes(m("Posterize", 24)), NONE, NO_WORDS),
+        new Entry("Posterize", 1, modes(m("Posterize", 24), m("Threshold", 38)), NONE, words("tones", "cutoff")),
         new Entry("Invert", 1, modes(m("Invert", 25)), NONE, words("negative")),
-        new Entry("Threshold", 1, modes(m("Threshold", 38)), NONE, NO_WORDS),
-        // Distortion, Glitch & Motion · 8
+        // Distortion, Glitch & Motion · 6
         new Entry("Lens Warp", 2, modes(m("Bulge", 30), m("Pinch", 31), m("Fisheye", 34)), NONE, NO_WORDS),
         new Entry("Swirl", 2, modes(m("Swirl", 29)), NONE, words("twirl")),
         new Entry("Wave Distortion", 2, modes(m("Ripple", 32), m("Wave", 33)), NONE, NO_WORDS),
         new Entry("Mirror & Kaleidoscope", 2, modes(m("Mirror", 35), m("Kaleidoscope", 36)), NONE, NO_WORDS),
-        new Entry("Glitch", 2, modes(m("Glitch", 44)), NONE, NO_WORDS),
-        new Entry("VHS", 2, modes(m("VHS", 45)), NONE, words("tape", "retro")),
-        new Entry("RGB Split", 2, modes(m("RGB Split", 46)), NONE, words("chromatic aberration")),
+        new Entry("Glitch", 2, modes(m("Digital", 44), m("VHS", 45), m("RGB Split", 46)), NONE, words("tape", "retro", "chromatic aberration")),
         new Entry("Shake", 2, modes(m("Shake", 37)), NONE, words("camera shake", "jitter")),
         // Patterns & Texture · 5
         new Entry("Pixelate", 3, modes(m("Pixelate", 8)), NONE, words("mosaic")),

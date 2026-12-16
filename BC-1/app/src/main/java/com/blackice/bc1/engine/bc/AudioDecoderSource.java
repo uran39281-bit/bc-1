@@ -19,7 +19,7 @@ import java.util.Map;
 /** Recovered from the saved Black Ice Audio build. */
 final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     private static final long WAIT_MS = 5000;
-    private int channels;
+    private int channels, channelMask;
     private MediaCodec codec;
     private boolean inputEos;
     private boolean outputEos;
@@ -47,6 +47,11 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         }
         try {
             source.prime();
+            if(segment.audio.preservePitch && Math.abs(segment.speed-1f)>.001f){
+                long frames=Math.round(Math.max(0,segment.durationMs-localMs)*segment.speed*(double)source.rate/1000d);
+                PitchSource stretched=new PitchSource(source,source.rate,segment.speed,frames);
+                return new AudioMixer.Opened(stretched,source.rate,source,true);
+            }
             return new AudioMixer.Opened(source, source.rate, source);
         } catch (Exception e) {
             source.close();
@@ -79,6 +84,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         }
         this.extractor.selectTrack(track);
         this.channels = format.getInteger("channel-count");
+        if(format.containsKey(MediaFormat.KEY_CHANNEL_MASK)) channelMask=format.getInteger(MediaFormat.KEY_CHANNEL_MASK);
         this.rate = format.getInteger("sample-rate");
         this.codec = MediaCodec.createDecoderByType(format.getString("mime"));
         try {
@@ -143,6 +149,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         if (index2 == -2) {
             MediaFormat f = this.codec.getOutputFormat();
             this.channels = f.getInteger("channel-count");
+            if(f.containsKey(MediaFormat.KEY_CHANNEL_MASK)) channelMask=f.getInteger(MediaFormat.KEY_CHANNEL_MASK);
             this.rate = f.getInteger("sample-rate");
             this.encoding = f.containsKey("pcm-encoding") ? f.getInteger("pcm-encoding") : 2;
             return;
@@ -172,7 +179,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
                     this.pending = new float[keep * 2];
                 }
                 float[] stereo = new float[frames * 2];
-                Resampler.toStereo(interleaved, frames, this.channels, stereo);
+                Resampler.toStereo(interleaved, frames, this.channels, this.channelMask, stereo);
                 System.arraycopy(stereo, skip * 2, this.pending, 0, keep * 2);
                 this.pendingFrames = keep;
                 this.pendingOffset = 0;

@@ -40,6 +40,12 @@ public enum ExportEngine {
      */
     public static Route route(ExportEngine requested, int videoDecoders, boolean hdr) { return route(requested, videoDecoders, hdr, false); }
 
+    public static Route route(ExportEngine requested, int videoDecoders, boolean hdr, boolean blends, boolean overlayEffects) {
+        if (!overlayEffects) return route(requested, videoDecoders, hdr, blends);
+        return new Route(BC_CORE, hdr ? "HDR clips exported without tone mapping (overlay effects need ICE Lite)"
+                : requested == MEDIA3 ? "ICE Lite used for overlay effects" : null);
+    }
+
     /** Same, where {@code blends} means a clip uses a blend mode only ICE Lite renders. */
     public static Route route(ExportEngine requested, int videoDecoders, boolean hdr, boolean blends) {
         if (requested == MEDIA3 && videoDecoders > MEDIA3_MAX_DECODERS)

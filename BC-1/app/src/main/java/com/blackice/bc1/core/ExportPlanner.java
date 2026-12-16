@@ -47,6 +47,19 @@ public final class ExportPlanner {
         }
     }
 
+    /** Peak local storage including the copy-out stage and any overlapping intermediate passes. */
+    public static long stagingBytes(Plan plan, long durationMs, int passes) {
+        long output = plan.estimatedBytes(durationMs);
+        long peak = 2 * output;
+        if (passes > 1) {
+            long intermediate = Math.round(Math.min(200_000_000L, 2L * plan.bitrate) * (double) durationMs / 8000 * 1.01);
+            long audio = Math.round(OutputSpec.AUDIO_BITRATE * (double) durationMs / 8000 * 1.01);
+            peak = Math.max(peak, intermediate + output + audio);
+            if (passes > 2) peak = Math.max(peak, 2 * intermediate + audio);
+        }
+        return peak + 64L * 1024 * 1024;
+    }
+
     private ExportPlanner() {}
 
     public static boolean validShortEdge(int edge) { for (int e : SHORT_EDGES) if (e == edge) return true; return false; }

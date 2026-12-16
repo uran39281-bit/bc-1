@@ -38,6 +38,7 @@ public final class ShapePaths {
        p.addOval(-h*.7f,-h*.9f,h*.7f,h*.65f,Path.Direction.CW);p.addOval(-h*.5f,h*.1f,h*.5f,h*.95f,Path.Direction.CW);
        Path holes=new Path();holes.addOval(-h*.47f,-h*.22f,-h*.13f,h*.12f,Path.Direction.CW);holes.addOval(h*.13f,-h*.22f,h*.47f,h*.12f,Path.Direction.CW);
        holes.addOval(-h*.18f,h*.32f,h*.18f,h*.44f,Path.Direction.CW);holes.addRoundRect(-h*.25f,h*.65f,h*.25f,h*.72f,h*.035f,h*.035f,Path.Direction.CW);p.op(holes,Path.Op.DIFFERENCE);break;
+   case 28:p.addRect(-h,-h*.6f,h,-h*.44f,Path.Direction.CW);p.addRect(-h,h*.44f,h,h*.6f,Path.Direction.CW);break;
    default:throw new IllegalArgumentException("Unsupported shape");
   }return p;
  }

@@ -119,6 +119,73 @@ public class LayerOrderUiTest {
         } finally { h.shell("wm size " + size); h.shell("wm density " + density); }
     }
 
+    @Test public void directBodyDragsDoNotRequireHoldOrChangeTimeOnPhoneAndDesktop() throws Exception {
+        String size=h.override(h.shell("wm size")), density=h.override(h.shell("wm density"));
+        try {
+            for(boolean phone:new boolean[]{true,false}){
+                h.shell("wm size "+(phone?"1080x1920":"1920x1080"));
+                h.shell("wm density "+(phone?"320":"160")); fixture();
+                try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                    h.waitLoaded(scene);h.inst.waitForIdleSync();
+                    scene.onActivity(a->{
+                        a.seek(700);a.deselect();if(a.mobile!=null)a.mobile.dismiss();
+                        int history=a.undo.size();
+                        float from=a.timeline.rowTopOfOverlay(0), to=a.timeline.rowTopOfOverlay(2);
+                        dragBody(a,from,to,phone,true);
+                        assertEquals(history,a.undo.size());assertEquals("Shape 1",a.project.overlays.get(0).name);
+                        dragBody(a,from,to,phone,false);
+                        assertEquals("Shape 1",a.overlay().name);assertEquals(2,a.selectedOverlay);
+                        assertEquals(0,a.overlay().startMs);assertEquals(5000,a.overlay().endMs);
+                        assertEquals(700,a.project.playheadMs);assertEquals(history+1,a.undo.size());
+                        dragBody(a,to,from,phone,false);
+                        assertEquals("Shape 1",a.overlay().name);assertEquals(0,a.selectedOverlay);
+                        a.project.overlays.get(1).locked=true;
+                        dragBody(a,from,to,phone,false);assertEquals(history+2,a.undo.size());
+                        a.project.overlays.get(1).locked=false;
+                        float main=a.timeline.rowTopOfTrack(0), upper=a.timeline.rowTopOfTrack(1);
+                        assertTrue(upper>=0&&upper<main);
+                        dragBody(a,main,upper,phone,false);
+                        assertEquals(1,a.clip().track);assertEquals(0,a.project.placements().get(a.selected).startMs);
+                        assertEquals(700,a.project.playheadMs);assertEquals(history+3,a.undo.size());
+                        a.undo(false);assertEquals(0,a.clip().track);
+                    });
+                }
+            }
+        } finally {h.shell("wm size "+size);h.shell("wm density "+density);}
+    }
+
+    private static void dragBody(EditorActivity a,float from,float to,boolean touch,boolean cancel){
+        long down=SystemClock.uptimeMillis();float x=a.timeline.x(1000),half=a.timeline.rowHeight()/2f;
+        event(a,touch,down,down,MotionEvent.ACTION_DOWN,x,from+half);
+        // Slight horizontal jitter should never slide time during a vertical gesture.
+        event(a,touch,down,down+40,MotionEvent.ACTION_MOVE,x+a.dp(4),to+half);
+        event(a,touch,down,down+80,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,x+a.dp(4),to+half);
+    }
+
+    @Test public void shortcutSplitHonorsLocksAndSplitsOverlaysAndFitToggles() throws Exception {
+        fixture();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);h.inst.waitForIdleSync();
+            scene.onActivity(a->{
+                a.seek(1000); a.selectClip(0,false); int history=a.undo.size();
+                a.project.tracks[0].locked=true; Shortcuts.execute(a,Shortcuts.Command.SPLIT);
+                assertEquals(1,a.project.clips.size());assertEquals(history,a.undo.size());
+                a.project.tracks[0].locked=false;a.selectOverlay(0);
+                a.overlay().locked=true;Shortcuts.execute(a,Shortcuts.Command.SPLIT);
+                assertEquals(3,a.project.overlays.size());assertEquals(history,a.undo.size());
+                a.overlay().locked=false;Shortcuts.execute(a,Shortcuts.Command.SPLIT);
+                assertEquals(4,a.project.overlays.size());assertEquals(history+1,a.undo.size());
+                assertEquals(1000,a.project.overlays.get(0).endMs);
+                assertEquals(1000,a.project.overlays.get(1).startMs);
+                a.undo(false);a.project.overlays.get(0).endMs=3600000L;
+                float prior=a.pixelsPerSecond;a.fitTimeline();
+                assertTrue(a.pixelsPerSecond>0&&a.pixelsPerSecond<8);
+                assertTrue(a.timeline.x(3600000L)-a.timelineScroll.getScrollX()<=a.timeline.viewport());
+                a.fitTimeline();assertEquals(prior,a.pixelsPerSecond,0);
+            });
+        }
+    }
+
     private static void drag(EditorActivity a, int from, int to, boolean touch, boolean cancel) {
         a.timeline.rows();
         float x = a.timelineScroll.getScrollX() + a.dp(touch ? 22 : 13);

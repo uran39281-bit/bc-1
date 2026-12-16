@@ -128,7 +128,7 @@ public final class PreviewProxy implements AutoCloseable {
     static boolean needsIceLite(EditProject project){
         if(withoutVisualClips(project))return true;
         if(project.clips.isEmpty()&&!project.overlays.isEmpty())return true;
-        if(com.blackice.bc1.core.RenderPlan.usesBlend(project))return true;
+        if(com.blackice.bc1.core.RenderPlan.usesBlend(project)||com.blackice.bc1.core.RenderPlan.usesOverlayEffects(project))return true;
         int decoders=0;
         try{for(int d:new com.blackice.bc1.core.RenderPlan(project,true).decoderDemand())decoders+=d;}catch(IllegalArgumentException noVisual){return false;}
         return decoders>com.blackice.bc1.core.ExportEngine.MEDIA3_MAX_DECODERS;

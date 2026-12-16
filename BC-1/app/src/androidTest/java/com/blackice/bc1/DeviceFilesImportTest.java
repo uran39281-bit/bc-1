@@ -159,7 +159,7 @@ public final class DeviceFilesImportTest {
                 assertEquals(0, a.undo.size()); assertFalse(a.importing);
             });
 
-            act(context.getPackageName(), n -> described(n, "Done importing selected media"), AccessibilityNodeInfo.ACTION_CLICK);
+            act(context.getPackageName(), n -> described(n, "Import selected media"), AccessibilityNodeInfo.ACTION_CLICK);
             awaitActivity(scene, "confirmed pool-only batch", a -> !a.importing && a.project.library.size() == 2);
             scene.onActivity(a -> {
                 assertTrue("Done must never insert footage on the timeline", a.project.clips.isEmpty());

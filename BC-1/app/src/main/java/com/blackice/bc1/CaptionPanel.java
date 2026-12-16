@@ -6,6 +6,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.blackice.bc1.core.SubtitleFiles;
+import com.blackice.bc1.captions.CaptionJobs;
+import com.blackice.bc1.captions.CaptionService;
+import java.util.LinkedHashMap;
 import com.blackice.bc1.editor.EditProject;
 import java.util.List;
 import java.util.Locale;
@@ -13,17 +16,30 @@ import java.util.Locale;
 /** Caption text and timing are edited through the editor's existing undo/project machinery. */
 final class CaptionPanel {
     static void show(EditorActivity a) {
-        new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Speech & captions")
-            .setItems(new String[]{"Generate auto captions", "Review / edit captions", "Export subtitles (.srt)", "Export subtitles (.vtt)", "Speech models", "Resume saved transcription", "Review pending result", "Discard saved transcription", "Shift caption timing"}, (d, which) -> {
-                if (which == 0) a.autoCaptions();
-                else if (which == 1) review(a);
-                else if (which == 2 || which == 3) a.exportSubtitles(which == 3);
-                else if(which==4)a.speechModels();
-                else if(which==5)a.resumeCaptions();
-                else if(which==6)a.reviewPendingCaptions();
-                else if(which==7)a.discardCaptionJob();
-                else shift(a);
-            }).setNegativeButton("Close", null).show();
+        String id=a.project.id;
+        boolean running=CaptionService.isRunning();
+        boolean pending=CaptionService.hasResult(a,id);
+        boolean saved=CaptionJobs.exists(a,id);
+        boolean captions=!SubtitleFiles.captions(a.project).isEmpty();
+        LinkedHashMap<String,Runnable> actions=new LinkedHashMap<>();
+        if(running)actions.put("Transcription progress",a::autoCaptions);
+        if(pending)actions.put("Review pending result",a::reviewPendingCaptions);
+        else if(saved&&!running)actions.put("Resume saved transcription",a::resumeCaptions);
+        if(captions)actions.put("Review / edit captions",()->review(a));
+        if(!pending&&!saved&&!running)actions.put("Generate auto captions",a::autoCaptions);
+        if(captions){
+            actions.put("Export subtitles",()->new TraceDialogBuilder(a).setTitle("Export subtitles")
+                .setItems(new String[]{"SubRip (.srt)","WebVTT (.vtt)"},(d,index)->{
+                    if(id.equals(a.project.id))a.exportSubtitles(index==1);
+                }).setNegativeButton("Cancel",null).show());
+            actions.put("Shift caption timing",()->shift(a));
+        }
+        actions.put("Speech models",a::speechModels);
+        if(saved&&!pending&&!running)actions.put("Discard saved transcription",a::discardCaptionJob);
+        String[] labels=actions.keySet().toArray(new String[0]);
+        new TraceDialogBuilder(a).setTitle("Speech & captions")
+            .setItems(labels,(dialog,index)->{if(id.equals(a.project.id))actions.get(labels[index]).run();})
+            .setNegativeButton("Close",null).show();
     }
     static void shift(EditorActivity a) {
         if(!a.editable())return;String id=a.project.id;

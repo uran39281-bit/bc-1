@@ -10,6 +10,7 @@ import androidx.media3.transformer.*;
 import com.blackice.bc1.EditorActivity;
 import com.blackice.bc1.R;
 import com.blackice.bc1.core.ExportEngine;
+import com.blackice.bc1.core.ExportSpan;
 import com.blackice.bc1.engine.bc.BcExporter;
 import com.blackice.bc1.engine.bc.EncoderCaps;
 import com.blackice.bc1.core.ExportPlanner;
@@ -26,6 +27,8 @@ public final class ExportService extends Service {
     private com.blackice.bc1.ActionTrace.Span exportTrace;
     public static final String ACTION_CANCEL="com.blackice.bc1.CANCEL_EXPORT";
     public static final String PREFS="bc1-export";
+    public static final String IN_MS="range-in-ms", OUT_MS="range-out-ms";
+    private boolean checking;
     public static final String LAST_FAILURE="lastFailure";
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newSingleThreadExecutor();
@@ -59,7 +62,7 @@ public final class ExportService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int startId) {
         if(intent==null){stopSelf();return START_NOT_STICKY;}
         if(ACTION_CANCEL.equals(intent.getAction())) {cancelExport();return START_NOT_STICKY;}
-        if(transformer!=null || coreThread!=null || copying)return START_NOT_STICKY;
+        if(checking || transformer!=null || coreThread!=null || copying)return START_NOT_STICKY;
         com.blackice.bc1.CrashLogs.operation("Export");exportTrace=com.blackice.bc1.ActionTrace.begin("export");exportTrace.started();
         Notification initial=notification("Preparing export…",-1);
         if(wakeLock==null){wakeLock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"BC1:export");wakeLock.setReferenceCounted(false);wakeLock.acquire(6L*60*60*1000);}
@@ -67,32 +70,49 @@ public final class ExportService extends Service {
         else if(Build.VERSION.SDK_INT>=29)startForeground(41,initial,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(41,initial);
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("running",true).putBoolean("success",false).putInt("percent",-1).putLong("outputBytes",0).putString("status","Preparing export…").putLong("startedAt",System.currentTimeMillis()).apply();
+        checking = true;
+        destination = Uri.parse(intent.getStringExtra("destination"));
+        io.execute(() -> prepare(intent));
+        return START_NOT_STICKY;
+    }
+
+    /** Probe media off the UI thread. Transformer creation stays on the service looper. */
+    private void prepare(Intent intent) {
+        File snapshot = null;
         try {
-            destination=Uri.parse(intent.getStringExtra("destination"));
-            String path=intent.getStringExtra("project");
-            EditProject project=ProjectStore.decode(new String(java.nio.file.Files.readAllBytes(new File(path).toPath()),StandardCharsets.UTF_8));
+            snapshot = new File(intent.getStringExtra("project"));
+            EditProject project = ProjectStore.decode(new String(java.nio.file.Files.readAllBytes(snapshot.toPath()), StandardCharsets.UTF_8));
+            SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+            ExportPlanner.Plan selected;
+            if (intent.hasExtra(ExportPlanner.PREF_RESOLUTION)) {
+                VideoCodec.Choice codecChoice = VideoCodec.Choice.parse(preferences.getString(VideoCodec.Choice.PREF_KEY, null));
+                selected = EncoderCaps.plan(intent.getIntExtra(ExportPlanner.PREF_RESOLUTION, OutputSpec.EXPORT_SHORT_EDGE),
+                        project.frameRate, project.ratioName(), codecChoice);
+            } else selected = ExportOptions.plan(project, preferences);
+            String engineName = intent.getStringExtra(ExportEngine.PREF_KEY);
+            if (engineName == null) engineName = preferences.getString(ExportEngine.PREF_KEY, null);
+            ExportSpan span = ExportSpan.of(project.durationMs(), intent.getLongExtra(IN_MS, -1), intent.getLongExtra(OUT_MS, -1));
+            ExportPreflight check = ExportPreflight.inspect(this, project, selected,
+                    ExportEngine.resolve(engineName, getPackageName()), span);
+            check.checkSpace(this);
+            main.post(() -> startChecked(project, check));
+        } catch (Exception e) {
+            main.post(() -> { if (!cancelled.get() && !finished) exportFailed("preparation", e); });
+        } finally { if (snapshot != null) snapshot.delete(); }
+    }
+
+    private void startChecked(EditProject project, ExportPreflight check) {
+        checking = false;
+        if (cancelled.get() || finished) return;
+        try {
             com.blackice.bc1.CrashLogs.project(project);
-            new File(path).delete();
-            output=new File(getCacheDir(),"bc1-export-"+System.currentTimeMillis()+".mp4");
-            // Resolution and frame rate the device can actually encode (may step down from the request).
-            // The saved export options apply unless the caller requests a specific short edge.
-            if(intent.hasExtra(ExportPlanner.PREF_RESOLUTION)){
-                VideoCodec.Choice codecChoice=VideoCodec.Choice.parse(getSharedPreferences(PREFS,MODE_PRIVATE).getString(VideoCodec.Choice.PREF_KEY,null));
-                plan=EncoderCaps.plan(intent.getIntExtra(ExportPlanner.PREF_RESOLUTION,OutputSpec.EXPORT_SHORT_EDGE),project.frameRate,project.ratioName(),codecChoice);
-            }else plan=ExportOptions.plan(project,getSharedPreferences(PREFS,MODE_PRIVATE));
-            // Pre-flight: the MP4 is written privately, then copied, so both copies must fit.
-            long needed=plan.estimatedBytes(project.durationMs())*2+64L*1024*1024,free=new android.os.StatFs(getCacheDir().getPath()).getAvailableBytes();
-            if(free<needed)throw new IOException(String.format(java.util.Locale.US,"Not enough storage: this export needs about %.1f GB free, %.1f GB available.",needed/1e9,free/1e9));
-            project.frameRate=plan.frameRate;
-            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("plan",plan.describe()).apply();
-            String engineName=intent.getStringExtra(ExportEngine.PREF_KEY);
-            if(engineName==null)engineName=getSharedPreferences(PREFS,MODE_PRIVATE).getString(ExportEngine.PREF_KEY,null);
-            // Heavy projects go to ICE Lite (it can render in passes); HDR clips go to Media3 (it tone-maps).
-            int decoders=0;try{for(int d:new com.blackice.bc1.core.RenderPlan(project,false).decoderDemand())decoders+=d;}catch(IllegalArgumentException noVisual){}
-            ExportEngine.Route route=ExportEngine.route(ExportEngine.resolve(engineName,getPackageName()),decoders,com.blackice.bc1.engine.bc.HdrCheck.anyHdr(this,project),com.blackice.bc1.core.RenderPlan.usesBlend(project));
-            routeNote=route.reason;
-            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("route",routeNote==null?"":routeNote).apply();
-            if(route.engine==ExportEngine.BC_CORE||(PreviewProxy.withoutVisualClips(project)&&!project.overlays.isEmpty())){startCore(project);return START_NOT_STICKY;}
+            output = new File(getCacheDir(), "bc1-export-" + System.currentTimeMillis() + ".mp4");
+            plan = check.plan;
+            project.frameRate = plan.frameRate;
+            routeNote = check.note;
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+                    .putString("plan",plan.describe()).putString("route",routeNote==null?"":routeNote).apply();
+            if (check.ice) { startCore(project, check.span); return; }
             transformer=new Transformer.Builder(this).setAssetLoaderFactory(CompositionFactory.assetLoader(this)).setVideoMimeType(plan.codec.mime).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true)
                     .setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
@@ -104,14 +124,13 @@ public final class ExportService extends Service {
                     }).build();
             transformer.start(CompositionFactory.buildAtHeight(this,project,plan.shortEdge),output.getAbsolutePath());main.post(poll);
         } catch(Exception e) {exportFailed("preparation",e);}
-        return START_NOT_STICKY;
     }
     /** ICE Lite renders on its own thread (it owns a GL context); results return to the main thread. */
-    private void startCore(EditProject project) {
+    private void startCore(EditProject project, ExportSpan span) {
         final File target=output;
         coreThread=new Thread(()->{
             try {
-                new BcExporter(this,project,plan,cancelled,p->coreProgress=p).export(target);
+                new BcExporter(this,project,plan,cancelled,p->coreProgress=p).range(span).export(target);
                 main.post(()->{if(!cancelled.get()&&!finished)publish();});
             } catch(CancellationException ignored) {
             } catch(Throwable t) {

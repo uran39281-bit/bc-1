@@ -7,14 +7,10 @@ import com.blackice.bc1.editor.*;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Media Settings → Layer Tools: Speed, Reverse, Screenshot, Joint Movement and Copy All as five separate tabs.
- * Every control here is wired to a real project edit; a tab whose engine support does not exist yet says so
- * and keeps its action disabled rather than pretending to work.
- */
+/** Contextual layer actions. Tab identities are stable even when a layer supports only a subset. */
 final class LayerToolsPanel {
     static final String TITLE = "Layer Tools";
-    static final String[] TABS = {"Speed", "Reverse", "Screenshot", "Joint Movement", "Copy All"};
+    static final String[] TABS = {"Speed", "Reverse", "Screenshot", "Joint Movement", "Copy style"};
     private final EditorActivity a;
     private int tab;
     private final int[] scroll = new int[TABS.length];
@@ -28,8 +24,23 @@ final class LayerToolsPanel {
 
     private ScrollView scroller() { return a.inspector.getParent() instanceof ScrollView ? (ScrollView) a.inspector.getParent() : null; }
 
+    private boolean still() { return a.clip() == null || a.clip().image; }
+
+    private boolean available(int index) {
+        EditProject.Clip clip=a.clip();
+        if (index==1) return clip!=null && !clip.audioOnly && ReverseOps.unsupported(clip)==null;
+        if (index==2 || index==3) return clip!=null ? !EditProject.audioTrack(clip.track) && !clip.audioOnly
+                : a.overlay()!=null && a.overlay().visualizerClipId==null;
+        return true;
+    }
+
+    private String tabLabel(int index) {
+        if(index==0 && still()) return "Duration";
+        return TABS[index];
+    }
+
     void select(int index) {
-        if (index == tab || index < 0 || index >= TABS.length) return;
+        if (index == tab || index < 0 || index >= TABS.length || !available(index)) return;
         ScrollView scrollView = scroller();
         if (scrollView != null) scroll[tab] = scrollView.getScrollY();
         tab = index;
@@ -49,13 +60,19 @@ final class LayerToolsPanel {
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         inspector.addView(bar);
         layerOrder(inspector);
+        if(!available(tab))tab=0;
         inspector.addView(tabStrip());
         switch (tab) {
-            case 0: speed(inspector); break;
+            case 0:
+                if(still() && a.selectedMotion()!=null) {
+                    inspector.addView(heading("Duration"));
+                    a.panels.durationPanel();
+                } else speed(inspector);
+                break;
             case 1: reverse(inspector); break;
             case 2: screenshot(inspector); break;
             case 3: jointMovement(inspector); break;
-            default: copyAll(inspector); break;
+            default: style(inspector); break;
         }
         ScrollView scrollView = scroller();
         if (scrollView != null) { int y = scroll[tab]; scrollView.post(() -> scrollView.scrollTo(0, y)); }
@@ -69,13 +86,14 @@ final class LayerToolsPanel {
         LinearLayout row = a.row();
         row.setGravity(Gravity.CENTER_VERTICAL);
         for (int i = 0; i < TABS.length; i++) {
+            if(!available(i)) continue;
             final int index = i;
             boolean selected = i == tab;
-            TextView b = a.button(TABS[i], v -> select(index));
+            TextView b = a.button(tabLabel(i), v -> select(index));
             b.setTextSize(12);
             b.setMaxLines(1);
             BlackIceTheme.styleControl(b, selected);
-            b.setContentDescription(TABS[i] + (selected ? ", selected tab" : " tab"));
+            b.setContentDescription(tabLabel(i) + (selected ? ", selected tab" : " tab"));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.dp(40));
             lp.rightMargin = a.dp(8);
             row.addView(b, lp);
@@ -90,22 +108,19 @@ final class LayerToolsPanel {
 
     private TextView heading(String text) { TextView h = a.label(text, 16, EditorActivity.TEXT, true); h.setPadding(0, a.dp(6), 0, a.dp(4)); return h; }
 
-    /** Stacking commands are available for every selected text, shape or image overlay. */
+    /** Show the same vertical movement commands for selected clips and overlays. */
     private void layerOrder(LinearLayout into) {
-        if (a.overlay() == null || a.multiCount() > 1) return;
-        final String id = a.overlay().id;
-        int[] row = {1, a.selectedOverlay};
+        if ((a.overlay() == null && a.clip() == null) || a.multiCount() > 1) return;
+        final String id = a.overlay() != null ? a.overlay().id : a.clip().id;
         LinearLayout buttons = a.row();
         for (boolean up : new boolean[]{true, false}) {
             TextView b = a.button(up ? "Move Layer Up" : "Move Layer Down", v -> {
-                // A selected layer can move while a panel is open; resolve the stable ID at click time.
-                for (int i = 0; i < a.project.overlays.size(); i++) if (id.equals(a.project.overlays.get(i).id)) {
-                    LayerOrderController.moveRow(a, new int[]{1, i}, up); return;
-                }
+                String selected = a.overlay() != null ? a.overlay().id : a.clip() != null ? a.clip().id : null;
+                if (id.equals(selected)) LayerOrderController.moveSelection(a, up);
             });
             b.setTextSize(12); b.setGravity(Gravity.CENTER); b.setMaxLines(2);
             b.setContentDescription(up ? "Move Layer Up" : "Move Layer Down");
-            EditorActivity.dim(b, LayerOrderController.canMoveRow(a, row, up));
+            EditorActivity.dim(b, LayerOrderController.canMoveSelection(a, up));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(48), 1);
             if (up) lp.rightMargin = a.dp(8);
             buttons.addView(b, lp);
@@ -146,7 +161,7 @@ final class LayerToolsPanel {
         into.addView(reset, new LinearLayout.LayoutParams(-1, a.dp(44)));
         long source = c.outMs - c.inMs;
         into.addView(a.note("Trimmed source: " + seconds(source) + "\nOn the timeline: " + seconds(c.durationMs())
-                + "\nThe clip keeps its start; its end moves with the rate. Audio follows the same rate. Reverse direction is its own tab."));
+                + "\nThe clip keeps its start; its end moves with the rate. Audio follows the same rate."));
     }
 
     // ---- Reverse ----------------------------------------------------------------------------------------
@@ -309,22 +324,26 @@ final class LayerToolsPanel {
         return c != null ? c.id : o != null ? o.id : null;
     }
 
-    // ---- Copy All ---------------------------------------------------------------------------------------
+    // ---- Copy style -------------------------------------------------------------------------------------
+    static final int COPY_STYLE = Attributes.TRANSFORM | Attributes.EFFECTS | Attributes.STYLE | Attributes.ANIMATION;
 
-    /** Transformations, effects and their keyframes; never source media, trim, placement, speed, reverse or parenting. */
-    static final int COPY_ALL = Attributes.TRANSFORM | Attributes.EFFECTS | Attributes.ANIMATION;
-
-    private void copyAll(LinearLayout into) {
-        into.addView(heading("Copy All"));
+    private void style(LinearLayout into) {
         String name = selectedName();
         if (name == null) { unavailable(into, "Select a layer."); return; }
-        into.addView(a.label("Source: " + name, 14, EditorActivity.TEXT, false));
-        into.addView(a.label("Transformations and effects", 12, EditorActivity.MUTED, false));
-        TextView copy = a.button("Copy All", v -> copy());
-        into.addView(copy, new LinearLayout.LayoutParams(-1, a.dp(44)));
-        TextView status = a.note(a.copiedAttributes == null ? "Nothing copied yet. Use Paste attributes… from the layer menu to apply it to another layer."
-                : "Settings snapshot copied (" + Attributes.names(a.copiedAttributes.categories) + "). Use Paste attributes… from the layer menu to apply it.");
-        into.addView(status);
+        into.addView(heading(name));
+        LinearLayout actions=a.row();
+        TextView copy=a.button("Copy style", v -> copy());
+        TextView paste=a.button("Paste style", v -> a.pasteAttributes());
+        EditorActivity.dim(paste,a.copiedAttributes!=null && !a.selectionLocked() && !a.uiLocked);
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);
+        half.rightMargin=a.dp(8);
+        copy.setMinHeight(a.dp(48));paste.setMinHeight(a.dp(48));
+        actions.addView(copy,half);
+        actions.addView(paste,new LinearLayout.LayoutParams(0,-2,1));
+        into.addView(actions);
+        into.addView(a.note(a.copiedAttributes==null
+                ? "Copy settings and keyframes, then choose what to apply on the destination layer."
+                : "Copied • "+Attributes.names(a.copiedAttributes.categories)));
     }
 
     /** Re-checks the selection when pressed; snapshots the settings without touching the project or its history. */
@@ -332,9 +351,9 @@ final class LayerToolsPanel {
         EditProject.Clip c = a.clip();
         EditProject.Overlay o = a.overlay();
         if (c == null && o == null) { a.tell("Select a layer to copy from."); return; }
-        Attributes snapshot = c != null ? Attributes.of(c, COPY_ALL) : Attributes.of(o, COPY_ALL);
+        Attributes snapshot = c != null ? Attributes.of(c, EditProject.audioTrack(c.track)?Attributes.ANIMATION:COPY_STYLE) : Attributes.of(o, COPY_STYLE);
         a.copiedAttributes = snapshot;
-        a.tell("Copied transformations and effects");
+        a.tell("Copied • "+Attributes.names(snapshot.categories));
         a.renderInspector();
     }
 }

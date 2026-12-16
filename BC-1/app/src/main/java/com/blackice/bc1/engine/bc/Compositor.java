@@ -324,7 +324,7 @@ final class Compositor {
         boolean stacked=d.effects.size()>1||(!d.effects.isEmpty()&&!d.effects.get(0).enabled);
         boolean pass=stacked||(effectPasses&&com.blackice.bc1.core.LayerShader.separable(d.clip.effect));
         int key=pass?0:d.clip.effect;
-        if(pass){int target=0;for(com.blackice.bc1.editor.EffectInstance instance:d.effects)if(instance.enabled){texture=applyEffect(d,instance,texture,target);target=1-target;}}
+        if(pass){int target=0;for(com.blackice.bc1.editor.EffectInstance instance:d.effects)if(instance.enabled){texture=applyEffect(d.sourceTimeMs,instance,texture,target);target=1-target;}}
         GlKit.Program p = begin(d, false, key);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
@@ -335,7 +335,7 @@ final class Compositor {
     }
 
     /** Runs the clip's effect over a frame-sized texture with the layer shader's own uniforms; returns the result. */
-    private int applyEffect(RenderPlan.LayerDraw d, com.blackice.bc1.editor.EffectInstance instance,int texture,int target) {
+    private int applyEffect(long sourceTimeMs, com.blackice.bc1.editor.EffectInstance instance,int texture,int target) {
         if(effected==null)effected=new GlKit.Target[2];
         // A single effect keeps the original one-target cost; a stack allocates the second only when needed.
         if(effected[target]==null)effected[target]=new GlKit.Target(width,height);
@@ -349,9 +349,9 @@ final class Compositor {
         p.set("uTexel", 1f / width, 1f / height);
         p.set("uAspect", (float) width / height);
         p.set("uEffect", instance.type);
-        p.set("uIntensity", instance.strength(d.sourceTimeMs));
+        p.set("uIntensity", instance.strength(sourceTimeMs));
         float[] values=instance.resolved();p.set("uParams",values[0],values[1],values[2],values[3]);
-        p.set("uTime", d.sourceTimeMs / 1000f);
+        p.set("uTime", sourceTimeMs / 1000f);
         quad.draw();
         GlKit.check("effect pass");
         // Back to where layers are being composed (begin() binds the other buffer itself for a blend layer).
@@ -410,6 +410,99 @@ final class Compositor {
         quad.draw();
     }
 
+    // Canvas pixels have a top-left origin and premultiplied RGB. Convert once before the
+    // same straight-alpha shader stack used for video. Keep every intermediate on the GPU.
+    private GlKit.Program unpackOverlay, composeOverlay;
+    private static final String UNPACK_OVERLAY =
+            "precision highp float; varying vec2 vTex; uniform sampler2D uTex;\n" +
+            "void main(){vec4 s=texture2D(uTex,vTex); gl_FragColor=s.a>0.0?vec4(s.rgb/s.a,s.a):vec4(0.0);}";
+    private static final String OVERLAY_BLEND =
+            "#version 300 es\nprecision highp float; in vec2 vUV; out vec4 fragColor;\n" +
+            "uniform sampler2D uInput,uBackdrop;uniform int uMode;\n" +
+            "void main(){vec4 s=texture(uInput,vUV),d=texture(uBackdrop,vUV);float A=s.a,B=d.a;" +
+            "vec3 a=s.rgb*A,b=d.rgb;vec3 edges=a*(1.0-B)+b*(1.0-A);" +
+            "float alpha=A+B-A*B;vec3 rgb=a+b*(1.0-A);" +
+            // Android PorterDuff modes in EditProject.BLENDS order. Keep RGB premultiplied.
+            "if(uMode==1){rgb=a*b;alpha=A*B;}" +
+            "if(uMode==2)rgb=a+b-a*b;" +
+            "if(uMode==3)rgb=edges+mix(2.0*a*b,vec3(A*B)-2.0*(vec3(A)-a)*(vec3(B)-b),step(vec3(B*.5),b));" +
+            "if(uMode==4){rgb=a+b;alpha=A+B;}" +
+            "if(uMode==5)rgb=edges+min(a*B,b*A);" +
+            "if(uMode==6)rgb=edges+max(a*B,b*A);" +
+            "fragColor=vec4(rgb,alpha);}";
+    /** Isolate overlay blend modes from the video beneath, just as the original Canvas path does. */
+    void beginOverlayGroup() {
+        if(accum==null)accum=new GlKit.Target[]{new GlKit.Target(width,height),new GlKit.Target(width,height)};
+        current=0;accumulating=true;accum[current].bind();clear(0,0,0,0);
+    }
+    void endOverlayGroup() {
+        accumulating=false;bindOutput();
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFunc(GLES30.GL_ONE,GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        drawOverlayTexture(accum[current].texture);
+    }
+    private void drawOverlayTexture(int texture) {
+        fit2d.use();fit2d.matrix("uSt",IDENTITY);fit2d.set("uRotation",0);fit2d.set("uFlipY",0f);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,texture);
+        fit2d.set("uTex",0);quad.draw();
+    }
+    void drawFilteredOverlay(int texture, EditProject.Overlay o, long localMs) {
+        if(unpackOverlay==null)unpackOverlay=new GlKit.Program(OVERLAY_VERTEX,UNPACK_OVERLAY);
+        if(effected==null)effected=new GlKit.Target[2];
+        if(effected[1]==null)effected[1]=new GlKit.Target(width,height);
+        effected[1].bind();GLES30.glDisable(GLES30.GL_BLEND);
+        unpackOverlay.use();GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,texture);unpackOverlay.set("uTex",0);quad.draw();
+        int sampled=effected[1].texture,target=0;
+        for(com.blackice.bc1.editor.EffectInstance instance:o.effects())if(instance.enabled){
+            sampled=applyEffect(localMs,instance,sampled,target);target=1-target;
+        }
+        if(o.blend!=0&&accumulating){
+            if(composeOverlay==null)composeOverlay=new GlKit.Program(vertex,OVERLAY_BLEND);
+            accum[1-current].bind();GLES30.glDisable(GLES30.GL_BLEND);composeOverlay.use();
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1);GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,accum[current].texture);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,sampled);
+            composeOverlay.set("uInput",0);composeOverlay.set("uBackdrop",1);composeOverlay.set("uMode",o.blend);
+            quad.draw();current=1-current;
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1);GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,0);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }else{
+            if(accumulating)accum[current].bind();else bindOutput();
+            GLES30.glEnable(GLES30.GL_BLEND);
+            GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA,GLES30.GL_ONE_MINUS_SRC_ALPHA,GLES30.GL_ONE,GLES30.GL_ONE_MINUS_SRC_ALPHA);
+            drawOverlayTexture(sampled);
+        }
+        GlKit.check("overlay effects");
+    }
+
+    /** Capture the current framebuffer on the GPU. A later adjustment sees earlier adjustments
+     * and any intervening artwork. Never change clip attributes or sample an attached texture. */
+    private GlKit.Program adjustmentMix;
+    void adjust(EditProject.Overlay layer,long localMs) {
+        float amount=layer.motion.value(com.blackice.bc1.editor.Motion.OPACITY,localMs,layer.opacity);
+        if(amount<=0)return;
+        if(effected==null)effected=new GlKit.Target[2];
+        if(effected[1]==null)effected[1]=new GlKit.Target(width,height);
+        bindOutput();
+        int sampled=effected[1].texture,target=0;
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,sampled);
+        GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D,0,0,0,0,0,width,height);
+        for(com.blackice.bc1.editor.EffectInstance fx:layer.effects())if(fx.enabled){
+            sampled=applyEffect(localMs,fx,sampled,target);target=1-target;
+        }
+        if(adjustmentMix==null)adjustmentMix=new GlKit.Program(vertex,
+                "#version 300 es\nprecision highp float; in vec2 vUV;out vec4 fragColor;"+
+                "uniform sampler2D uInput;uniform float uAmount;"+
+                "void main(){vec4 s=texture(uInput,vUV);fragColor=vec4(s.rgb*s.a,uAmount);}");
+        bindOutput();
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA,GLES30.GL_ONE_MINUS_SRC_ALPHA,GLES30.GL_ONE,GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        adjustmentMix.use();adjustmentMix.set("uInput",0);adjustmentMix.set("uAmount",amount);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,sampled);
+        quad.draw();GlKit.check("adjustment layer");
+    }
+
     /** Premultiplied overlay texture over the whole frame. */
     void drawOverlay(int texture) {
         GLES30.glEnable(GLES30.GL_BLEND);
@@ -437,6 +530,9 @@ final class Compositor {
         if(effected!=null)for(GlKit.Target t:effected)if(t!=null)t.release();
         if(stackedExternal!=null)stackedExternal.release();
         if (previewOutput != null) previewOutput.release();
+        if(adjustmentMix!=null)adjustmentMix.release();
+        if(unpackOverlay!=null)unpackOverlay.release();
+        if(composeOverlay!=null)composeOverlay.release();
         overlay.release(); quad.release();
     }
 }

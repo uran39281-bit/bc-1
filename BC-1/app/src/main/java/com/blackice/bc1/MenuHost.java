@@ -32,7 +32,8 @@ final class MenuHost implements MenuScreenFactory.Host {
     private EditProject.Clip clip() { return a.clip(); }
     private EditProject.Overlay overlay() { return a.overlay(); }
     private boolean present() { return a.multiCount() <= 1 && (clip() != null || overlay() != null); }
-    private EffectInstance selectedEffect(){EditProject.Clip c=clip();if(c==null)return null;EffectInstance e=c.effect(owner.selectedEffectId);return e!=null?e:c.effects().isEmpty()?null:c.effects().get(0);}
+    private EditProject.EffectLayer effectTarget(){return a.effectCatalog.target();}
+    private EffectInstance selectedEffect(){EditProject.EffectLayer c=effectTarget();if(c==null)return null;EffectInstance e=c.effect(owner.selectedEffectId);return e!=null?e:c.effects().isEmpty()?null:c.effects().get(0);}
     private Motion motion(Property p){EffectInstance e=p==Property.EFFECT_STRENGTH?selectedEffect():null;return e!=null?e.motion:a.selectedMotion();}
     private String scope(Property p,int track){return p==Property.EFFECT_STRENGTH?a.project.id+":"+layerId()+":effect:"+(selectedEffect()==null?"":selectedEffect().id):a.easingControls.scope(track);}
     @Override public String curveScope(Property p){return scope(p,track(p));}
@@ -216,7 +217,7 @@ final class MenuHost implements MenuScreenFactory.Host {
             Motion.Key key = Keyframes.keyAt(m, track, t, tol);
             if (key != null) {
                 m.curves.get(track).remove(key);
-                if (m.curves.get(track).isEmpty()){if(p==Property.EFFECT_STRENGTH){EffectInstance e=selectedEffect();e.intensity=v;clip().updateEffect(e);}else a.setStatic(track,v);}
+                if (m.curves.get(track).isEmpty()){if(p==Property.EFFECT_STRENGTH){EffectInstance e=selectedEffect();e.intensity=v;effectTarget().updateEffect(e);}else a.setStatic(track,v);}
             } else m.put(track, new Motion.Key(t, v));
             selectKey(p,track,t);
         });
@@ -278,7 +279,7 @@ final class MenuHost implements MenuScreenFactory.Host {
         if (Keyframes.set(a.selectedMotion(), id, time(), value, tolerance())) a.setStatic(id, value);
     }
 
-    private void setEffectValue(float value){EffectInstance e=selectedEffect();if(e==null||!Motion.allowed(Motion.INTENSITY,value))throw new IllegalArgumentException("Invalid effect strength");if(Keyframes.set(e.motion,Motion.INTENSITY,time(),value,tolerance())){e.intensity=value;clip().updateEffect(e);}}
+    private void setEffectValue(float value){EffectInstance e=selectedEffect();if(e==null||!Motion.allowed(Motion.INTENSITY,value))throw new IllegalArgumentException("Invalid effect strength");if(Keyframes.set(e.motion,Motion.INTENSITY,time(),value,tolerance())){e.intensity=value;effectTarget().updateEffect(e);}}
 
     // ---- Discrete commands -----------------------------------------------------------------------
     @Override public void reset(Property p) {
@@ -418,14 +419,14 @@ final class MenuHost implements MenuScreenFactory.Host {
     }
 
     // ---- Effects ---------------------------------------------------------------------------------
-    @Override public boolean hasSelectedEffect(){return present()&&visualClip()&&selectedEffect()!=null;}
+    @Override public boolean hasSelectedEffect(){return present()&&selectedEffect()!=null;}
     @Override public String effectTitle(){return hasSelectedEffect()?com.blackice.bc1.core.EffectGroups.title(selectedEffect().type):"";}
-    @Override public int effectCount(){return visualClip()?clip().effects().size():0;}
-    @Override public String effectId(int i){return clip().effects().get(i).id;}
-    @Override public String effectName(int i){return com.blackice.bc1.core.EffectGroups.title(clip().effects().get(i).type);}
+    @Override public int effectCount(){return effectTarget()!=null?effectTarget().effects().size():0;}
+    @Override public String effectId(int i){return effectTarget().effects().get(i).id;}
+    @Override public String effectName(int i){return com.blackice.bc1.core.EffectGroups.title(effectTarget().effects().get(i).type);}
     @Override public boolean effectSelected(int i){return selectedEffect()!=null&&effectId(i).equals(selectedEffect().id);}
-    @Override public void selectEffect(String id){if(clip()!=null&&clip().effect(id)!=null)owner.selectedEffectId=id;}
-    @Override public boolean canAddEffects(){return !a.loading&&!a.importing&&!a.captionApplying&&!a.uiLocked&&(!visualClip()||effectCount()<EditProject.Clip.MAX_EFFECTS);}
+    @Override public void selectEffect(String id){if(effectTarget()!=null&&effectTarget().effect(id)!=null)owner.selectedEffectId=id;}
+    @Override public boolean canAddEffects(){return unlocked()&&effectTarget()!=null&&effectCount()<EditProject.EffectLayer.MAX_EFFECTS;}
     @Override public void addEffects(){a.effectCatalog.open();}
     @Override public int effectParamCount(){return hasSelectedEffect()?EffectCatalog.paramCount(selectedEffect().type):0;}
     @Override public String effectParamName(int i){return paramAt(i)==null?"":paramAt(i).name;}
@@ -433,7 +434,7 @@ final class MenuHost implements MenuScreenFactory.Host {
     @Override public double effectParam(int i){return hasSelectedEffect()&&i>=0&&i<EffectCatalog.MAX_PARAMS?selectedEffect().resolved()[i]:0;}
     @Override public double effectParamDefault(int i){return paramAt(i)==null?0:paramAt(i).def;}
     @Override public boolean effectParamEditable(){return hasSelectedEffect()&&editable(Property.EFFECT_STRENGTH);}
-    @Override public void previewEffectParam(int i,double value){verifyGesture();a.liveAdjust(()->{EffectInstance e=selectedEffect();if(e==null||i<0||i>=EffectCatalog.paramCount(e.type))return;e.params=e.resolved().clone();e.params[i]=(float)Math.max(0,Math.min(1,value));clip().updateEffect(e);});}
+    @Override public void previewEffectParam(int i,double value){verifyGesture();a.liveAdjust(()->{EffectInstance e=selectedEffect();if(e==null||i<0||i>=EffectCatalog.paramCount(e.type))return;e.params=e.resolved().clone();e.params[i]=(float)Math.max(0,Math.min(1,value));effectTarget().updateEffect(e);});}
     private EffectCatalog.Param paramAt(int i){if(!hasSelectedEffect())return null;EffectCatalog.Param[] all=EffectCatalog.params(selectedEffect().type);return i>=0&&i<all.length?all[i]:null;}
     // Modes and presets of the selected effect's catalog entry (see EffectGroups). A mode is another effect id.
     private java.util.List<com.blackice.bc1.core.EffectGroups.Mode> modes(){if(!hasSelectedEffect())return java.util.Collections.emptyList();com.blackice.bc1.core.EffectGroups.Entry e=com.blackice.bc1.core.EffectGroups.entry(selectedEffect().type);return e==null?java.util.Collections.emptyList():e.choices(selectedEffect().type);}
@@ -446,8 +447,8 @@ final class MenuHost implements MenuScreenFactory.Host {
     @Override public void selectEffectMode(int i){
         java.util.List<com.blackice.bc1.core.EffectGroups.Mode> m=modes();if(i<0||i>=m.size()||!effectParamEditable())return;
         int to=m.get(i).id,from=selectedEffect().type;if(to==from)return;
-        if(clip().effectType(to)!=null){reportInputError(m.get(i).label+" is already applied to this layer.");return;}
-        String identity=selectedEffect().id;EditProject.Clip target=clip();
+        if(effectTarget().effectType(to)!=null){reportInputError(m.get(i).label+" is already applied to this layer.");return;}
+        String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();
         a.transformPanel.commit("Effect: "+com.blackice.bc1.core.EffectGroups.title(to),()->{EffectInstance e=target.effect(identity);if(e==null)throw new IllegalArgumentException("The selected effect changed.");
             boolean sameStrength=EffectCatalog.centered(from)==EffectCatalog.centered(to)&&EffectCatalog.defaultStrength(from)==EffectCatalog.defaultStrength(to);
             e.type=to;e.params=null;if(!sameStrength){e.intensity=EffectCatalog.defaultStrength(to);e.motion.curves.get(Motion.INTENSITY).clear();}target.updateEffect(e);});
@@ -456,10 +457,10 @@ final class MenuHost implements MenuScreenFactory.Host {
     @Override public String effectPresetLabel(int i){java.util.List<com.blackice.bc1.core.EffectGroups.Preset> p=presets();return i>=0&&i<p.size()?p.get(i).label:"";}
     @Override public void applyEffectPreset(int i){
         java.util.List<com.blackice.bc1.core.EffectGroups.Preset> p=presets();if(i<0||i>=p.size()||!effectParamEditable())return;
-        float[] values=p.get(i).params();String identity=selectedEffect().id;EditProject.Clip target=clip();
+        float[] values=p.get(i).params();String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();
         a.transformPanel.commit("Preset: "+p.get(i).label,()->{EffectInstance e=target.effect(identity);if(e==null)throw new IllegalArgumentException("The selected effect changed.");e.params=values;target.updateEffect(e);});
     }
-    @Override public void removeSelectedEffect(){if(!hasSelectedEffect())return;String identity=selectedEffect().id;EditProject.Clip target=clip();a.transformPanel.commit("Effect removed",()->target.removeEffect(identity));}
+    @Override public void removeSelectedEffect(){if(!hasSelectedEffect())return;String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();a.transformPanel.commit("Effect removed",()->target.removeEffect(identity));}
 
     // ---- Navigation ------------------------------------------------------------------------------
     @Override public void back() { a.panels.back(); }

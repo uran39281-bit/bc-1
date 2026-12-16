@@ -74,6 +74,48 @@ public final class LayerOrder {
         return p.overlays.indexOf(source);
     }
 
+    /**
+     * A vertical body drag preserves time. A free range accepts a single clip. If two
+     * independent rows overlap, reorder the rows instead of rippling or overwriting media.
+     * Occupied main-sequence ranges are protected because their timing is sequential.
+     */
+    public static String clipMoveReason(EditProject p, int index, int target) {
+        if (index < 0 || index >= p.clips.size() || target < 0 || target >= EditProject.TRACK_COUNT)
+            return "Choose a timeline clip and destination.";
+        int source = p.clips.get(index).track;
+        if (source == target) return "The clip is already on this layer.";
+        if (EditProject.audioTrack(source) != EditProject.audioTrack(target))
+            return "Move video between visual layers and sound between audio layers.";
+        for (int i = Math.min(source, target); i <= Math.max(source, target); i++)
+            if (p.tracks[i].locked) return "Unlock the layers between these positions to move this clip.";
+        if (!clipFits(p,index,target)) {
+            if (source == 0 || target == 0) return "Choose an empty range to move a main-sequence clip.";
+            for (int i = 0; i < p.clips.size(); i++) if (i != index && p.clips.get(i).track == source)
+                return "This range is occupied. Use the row handle to move the whole layer.";
+        }
+        return null;
+    }
+
+    public static boolean clipFits(EditProject p, int index, int target) {
+        EditProject.Placement at = p.placements().get(index);
+        return LayerOps.free(p, target, at.startMs, at.endMs, index);
+    }
+
+    /** Called within the editor's snapshot transaction. Return the moved clip's updated selection. */
+    public static int moveClip(EditProject p, int index, int target) {
+        String problem = clipMoveReason(p, index, target);
+        if (problem != null) throw new IllegalArgumentException(problem);
+        EditProject.Placement at = p.placements().get(index);
+        if (!clipFits(p, index, target)) {
+            moveTrack(p, at.clip.track, target);
+            return index;
+        }
+        int moved = TimelineEdits.place(p, index, target, at.startMs);
+        if (p.placements().get(moved).startMs != at.startMs)
+            throw new IllegalArgumentException("That position would change the clip's timing.");
+        return moved;
+    }
+
     public static String trackReason(EditProject p, int from, int to) {
         if (from <= 0 || to <= 0 || from >= EditProject.TRACK_COUNT || to >= EditProject.TRACK_COUNT
                 || EditProject.audioTrack(from) != EditProject.audioTrack(to))

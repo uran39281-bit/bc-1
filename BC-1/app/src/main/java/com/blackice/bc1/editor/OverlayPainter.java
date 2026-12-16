@@ -23,6 +23,7 @@ public final class OverlayPainter {
     public void draw(Canvas canvas,int width,int height,EditProject.Overlay o,long local) throws IOException {draw(canvas,width,height,o,local,null);}
     /** {@code world} is the pose composed with its Joint Movement parents, or null to use the layer's own transform. */
     public void draw(Canvas canvas,int width,int height,EditProject.Overlay o,long local,TransformMath.Transform world) throws IOException {
+        if(o.adjustment)return; // Rendered directly by the compositor, never as empty text.
         if(o.shape<=0||o.blend!=0||o.visualizerClipId!=null){drawDirect(canvas,width,height,o,local,world);return;}
         RectF bounds=new RectF();LayerGeometry.shapePath(o,width,height).computeBounds(bounds,true);
         Matrix matrix=LayerGeometry.canvasMatrix(world!=null?world:TransformMath.of(o,local),width,height);matrix.mapRect(bounds);

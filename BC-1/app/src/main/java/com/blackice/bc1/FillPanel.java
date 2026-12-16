@@ -13,7 +13,7 @@ final class FillPanel {
  final List<Runnable> easingGroups=new ArrayList<>();String renderedStop;
  void save(android.os.Bundle state){state.putString("fill-stop",stopId);state.putString("fill-easing-property",activeEasing);}
  void restore(android.os.Bundle state){if(state!=null){stopId=state.getString("fill-stop");activeEasing=state.getString("fill-easing-property","Fill color and alpha");}}
- Wheel wheel;Ramp ramp;View swatch;EditText hex,rgba;TextView activeLabel,colorKey,positionKey,angleKey,previous,next;
+ Wheel wheel;Ramp ramp;View swatch;EditText hex,rgba;TextView activeLabel,colorKey,positionKey,angleKey;KeyNavigation navigation;
  FillRuler value,alpha,position,angle;TextView valueLabel,alphaLabel,positionLabel,angleLabel;
  FillPanel(EditorActivity a){this.a=a;}
  long time(){return Math.max(0,a.project.playheadMs-a.overlay().startMs);}
@@ -30,7 +30,7 @@ final class FillPanel {
   easingGroups.clear();
   owner=a.overlay().id;draft=a.overlay().fill==null?new FillStyle(a.overlay().color):a.overlay().fill;List<String> ids=style().ids(time());if(!ids.contains(stopId))stopId=ids.get(0);renderedStop=stopId;
   LinearLayout modes=a.row();for(boolean gradient:new boolean[]{false,true}){TextView b=button(gradient?"Linear gradient":"Solid color",()->commit("Fill mode updated",()->style().gradient=gradient));BlackIceTheme.styleControl(b,style().gradient==gradient);modes.addView(b,new LinearLayout.LayoutParams(0,a.dp(48),1));}into.addView(modes);
-  KeyNavigation navigation=new KeyNavigation(a,48,()->jump(false),()->jump(true));previous=navigation.previous;next=navigation.next;into.addView(navigation);
+  navigation=new KeyNavigation(a,48,()->jump(false),()->jump(true));into.addView(navigation);
   ramp=null;position=null;positionKey=null;angle=null;angleKey=null;
   if(style().gradient){
    activeLabel=a.note("");into.addView(activeLabel);ramp=new Ramp();into.addView(ramp,new LinearLayout.LayoutParams(-1,a.dp(72)));
@@ -67,10 +67,23 @@ final class FillPanel {
  }
  FillRuler slider(LinearLayout into,String name,int max,SliderAction action){FillRuler ruler=new FillRuler(name,max,action);into.addView(ruler,new LinearLayout.LayoutParams(-1,a.dp(64)));return ruler;}
  void number(String title,FillStyle.Track track,double multiplier,double min,double max){a.numberDialog(title,String.format(Locale.ROOT,"%.2f",track.at(time())*multiplier),text->{double v=Double.parseDouble(text);if(!Double.isFinite(v)||v<min||v>max)throw new IllegalArgumentException("Use "+min+" to "+max);commit(title+" updated",()->track.set(time(),v/multiplier));});}
+ // When switching gradient stops, choose a keyed property on the visible stop.
+ void refreshNavigation(){
+  FillStyle fill=style();
+  if(!fill.gradient)activeEasing="Fill color and alpha";
+  else if(activeTrack().keys.isEmpty()){
+   if(!color().keys.isEmpty())activeEasing="Fill color and alpha";
+   else if(!fill.stops.get(stopId).position.keys.isEmpty())activeEasing="Stop position";
+   else if(!fill.angle.keys.isEmpty())activeEasing="Gradient direction";
+  }
+  boolean keyed=!activeTrack().keys.isEmpty();
+  navigation.setVisibility(keyed?View.VISIBLE:View.GONE);
+  if(keyed)navigation.available(neighbor(false)>=0,neighbor(true)>=0);
+ }
  long neighbor(boolean next){Long t=next?activeTrack().keys.higherKey(time()):activeTrack().keys.lowerKey(time());return t==null?-1:t;}
  void jump(boolean next){long key=neighbor(next);if(key>=0){a.pausePlayback();a.seek(a.overlay().startMs+key);a.easingControls.selectFill(easingScope(activeEasing),activeTrack(),key);a.renderInspector();}}
  void key(TextView view,FillStyle.Track track){if(view==null)return;((KeyframeButton)view).state(!track.keys.isEmpty(),track.keys.containsKey(time()));}
- void refresh(){if(!visible()||wheel==null)return;FillStyle f=style();List<String> ids=f.ids(time());if(!ids.contains(stopId))stopId=ids.get(0);if(!Objects.equals(renderedStop,stopId)){renderedStop=stopId;for(Runnable render:easingGroups)render.run();}updating=true;int c=(int)color().at(time());float[] hsv=new float[3];Color.colorToHSV(c,hsv);value.setProgress(Math.round(hsv[2]*1000));alpha.setProgress(Color.alpha(c));valueLabel.setText(String.format(Locale.ROOT,"Brightness · %.1f%%",hsv[2]*100));alphaLabel.setText(String.format(Locale.ROOT,"Fill alpha · %.1f%%",Color.alpha(c)*100/255f));swatch.setBackgroundColor(c);if(!hex.hasFocus())hex.setText(String.format(Locale.ROOT,"#%06X%02X",c&0xFFFFFF,Color.alpha(c)));if(!rgba.hasFocus())rgba.setText(Color.red(c)+", "+Color.green(c)+", "+Color.blue(c)+", "+Color.alpha(c));key(colorKey,color());if(position!=null){FillStyle.Stop stop=f.stops.get(stopId);position.setProgress((int)Math.round(stop.position.at(time())*1000));positionLabel.setText(String.format(Locale.ROOT,"Position · %.1f%%",stop.position.at(time())*100));angle.setProgress((int)Math.round(f.angle.at(time())*10));angleLabel.setText(String.format(Locale.ROOT,"Direction · %.1f°",f.angle.at(time())));activeLabel.setText("Selected stop "+(ids.indexOf(stopId)+1)+" of "+ids.size());key(positionKey,stop.position);key(angleKey,f.angle);ramp.invalidate();}EditorActivity.dim(previous,neighbor(false)>=0);EditorActivity.dim(next,neighbor(true)>=0);wheel.invalidate();updating=false;}
+ void refresh(){if(!visible()||wheel==null)return;FillStyle f=style();List<String> ids=f.ids(time());if(!ids.contains(stopId))stopId=ids.get(0);if(!Objects.equals(renderedStop,stopId)){renderedStop=stopId;for(Runnable render:easingGroups)render.run();}updating=true;int c=(int)color().at(time());float[] hsv=new float[3];Color.colorToHSV(c,hsv);value.setProgress(Math.round(hsv[2]*1000));alpha.setProgress(Color.alpha(c));valueLabel.setText(String.format(Locale.ROOT,"Brightness · %.1f%%",hsv[2]*100));alphaLabel.setText(String.format(Locale.ROOT,"Fill alpha · %.1f%%",Color.alpha(c)*100/255f));swatch.setBackgroundColor(c);if(!hex.hasFocus())hex.setText(String.format(Locale.ROOT,"#%06X%02X",c&0xFFFFFF,Color.alpha(c)));if(!rgba.hasFocus())rgba.setText(Color.red(c)+", "+Color.green(c)+", "+Color.blue(c)+", "+Color.alpha(c));key(colorKey,color());if(position!=null){FillStyle.Stop stop=f.stops.get(stopId);position.setProgress((int)Math.round(stop.position.at(time())*1000));positionLabel.setText(String.format(Locale.ROOT,"Position · %.1f%%",stop.position.at(time())*100));angle.setProgress((int)Math.round(f.angle.at(time())*10));angleLabel.setText(String.format(Locale.ROOT,"Direction · %.1f°",f.angle.at(time())));activeLabel.setText("Selected stop "+(ids.indexOf(stopId)+1)+" of "+ids.size());key(positionKey,stop.position);key(angleKey,f.angle);ramp.invalidate();}refreshNavigation();wheel.invalidate();updating=false;}
  void setHsv(float hue,float saturation,float brightness){int c=(int)color().at(time());float[] hsv=new float[3];Color.colorToHSV(c,hsv);if(hue>=0)hsv[0]=hue;if(saturation>=0)hsv[1]=saturation;if(brightness>=0)hsv[2]=brightness;color().set(time(),Color.HSVToColor(Color.alpha(c),hsv));}
  final class Wheel extends View {
   final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);Wheel(){super(a);setFocusable(true);setContentDescription("Hue and saturation wheel. Arrow keys change hue and saturation; use HEX or RGBA for exact input.");}

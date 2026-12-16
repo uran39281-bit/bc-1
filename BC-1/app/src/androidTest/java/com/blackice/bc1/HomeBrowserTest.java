@@ -62,6 +62,12 @@ public class HomeBrowserTest {
         shell("wm size 1080x1920");shell("wm density 420");
         try(ActivityScenario<HomeActivity> scenario=ActivityScenario.launch(HomeActivity.class)){
             await(scenario,"Your projects");Thread.sleep(900);scenario.onActivity(a->{TextView label=text(a.getWindow().getDecorView(),"Import project");assertNotNull(label);assertTrue("Import label fits its card",label.getPaint().measureText(label.getText().toString())<=label.getWidth()-label.getPaddingLeft()-label.getPaddingRight()+1);});shell("settings put global sysui_demo_allowed 1");shell("am broadcast -a com.android.systemui.demo -e command enter");shell("am broadcast -a com.android.systemui.demo -e command notifications --ez visible false");capture("home-portrait");capture("v145-home-portrait");
+            scenario.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                assertNotNull(described(root,"Projects"));assertNull(described(root,"Home"));
+                assertNull(described(root,"List view"));assertNull(described(root,"Grid view"));
+                assertFalse(described(root,"BLACK ICE BI logo").isClickable());
+            });
             scenario.onActivity(a->{View search=described(a.getWindow().getDecorView(),"Search projects");assertNotNull(search);search.performClick();});
             scenario.onActivity(a->{EditText search=findEdit(a.getWindow().getDecorView());assertNotNull(search);search.setText("no such project xyz");});
             scenario.onActivity(a->assertNotNull(text(a.getWindow().getDecorView(),"No projects match")));
@@ -80,6 +86,26 @@ public class HomeBrowserTest {
             try(ActivityScenario<HomeActivity> scene=ActivityScenario.launch(HomeActivity.class)){await(scene,"No projects yet");scene.onActivity(a->{assertNotNull(text(a.getWindow().getDecorView(),"Your saved projects will appear here."));assertNotNull(text(a.getWindow().getDecorView(),"Create your first project"));assertNotNull(text(a.getWindow().getDecorView(),"0 projects"));});Thread.sleep(300);capture(wide?"v145-home-empty-wide":"v145-home-empty-phone");}
         }}finally{File[] children=records.listFiles();assertTrue(children==null||children.length==0);assertTrue(records.delete());assertTrue(parked.renameTo(records));shell("wm size "+size);shell("wm density "+density);}
     }
+    @Test public void projectRateSelectionSurvivesDialogReflow()throws Exception{
+        try(ActivityScenario<HomeActivity> scenario=ActivityScenario.launch(HomeActivity.class)){
+            await(scenario,"Your projects");
+            scenario.onActivity(a->{
+                ReleaseNotes.dismiss(a);EditProject[] created={null};
+                AlertDialog create=NewProjectDialog.show(a,project->created[0]=project);
+                View root=create.getWindow().getDecorView();
+                assertTrue(described(root,"Project frame rate 30 fps").isSelected());
+                described(root,"Project frame rate 60 fps").performClick();
+                described(root,"Aspect ratio 9:16").performClick();
+                android.os.Bundle state=new android.os.Bundle();NewProjectDialog.save(a,state);create.dismiss();
+                AlertDialog restored=NewProjectDialog.show(a,project->created[0]=project,state.getBundle("new-project-form"));
+                View restoredRoot=restored.getWindow().getDecorView();
+                assertTrue(described(restoredRoot,"Project frame rate 60 fps").isSelected());
+                text(restoredRoot,"Create project").performClick();
+                assertEquals(60,created[0].frameRate);assertEquals("9:16",created[0].ratioName());
+            });
+        }
+    }
+
     @Test public void creationOpensEditorAndBackSavesBeforeReturningHome()throws Exception{
         context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();
         Instrumentation.ActivityMonitor monitor=inst.addMonitor(EditorActivity.class.getName(),null,false);

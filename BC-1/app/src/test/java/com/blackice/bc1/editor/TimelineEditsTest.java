@@ -37,4 +37,70 @@ public class TimelineEditsTest {
         assertEquals(3_000_003_501L,c.outMs);
         p.validate();
     }
+
+    @Test public void frameSteppingFromGridHasNoAccumulatedErrorAtAnyRateOrSlipSpeed() {
+        for (int fps : new int[]{24,25,30,50,60,120}) {
+            for (double speed : new double[]{.25,.5,1,1.5,2,4}) {
+                long ms=0;
+                for(int step=1;step<=10*fps;step++) {
+                    ms=TimelineEdits.stepFrames(ms,fps,1,speed);
+                    assertEquals(Math.round(step*1000d*speed/fps),ms);
+                }
+                for(int step=0;step<fps;step++)ms=TimelineEdits.stepFrames(ms,fps,-10,speed);
+                assertEquals(0,ms);
+            }
+        }
+    }
+
+    @Test public void fitScaleAccommodatesLongClipsOnEitherSideOfCenter() {
+        for(long end:new long[]{300_000L,3_600_000L,7_200_000_000L}){
+            for(long at:new long[]{0,end/10,end/2,end}){
+                float scale=TimelineEdits.fitScale(0,end,at,145,180);
+                assertTrue(scale>0 && scale<8);
+                assertTrue(at/1000d*scale<=145.001);
+                assertTrue((end-at)/1000d*scale<=180.001);
+            }
+        }
+    }
+
+    @Test public void verticalDragKeepsTimeIdentityAndDoesNotBypassLocks() {
+        EditProject p=project(false); EditProject.Clip first=p.clips.get(0);
+        first.gapMs=750;first.addEffect(1);p.playheadMs=1270;
+        first.motion.put(Motion.OPACITY,new Motion.Key(900,.4f));
+        EditProject.Clip next=first.copy(); next.gapMs=0; p.clips.add(next);
+        assertEquals(3750,p.placements().get(1).startMs);
+        p.tracks[1].locked=true;
+        assertNotNull(LayerOrder.clipMoveReason(p,0,2));
+        try { LayerOrder.moveClip(p,0,1);fail(); } catch(IllegalArgumentException expected) { }
+        assertEquals(0,first.track);p.tracks[1].locked=false;
+        int moved=LayerOrder.moveClip(p,0,1);
+        assertSame(first,p.clips.get(moved));assertEquals(1,first.track);
+        assertEquals(750,p.placements().get(moved).startMs);
+        assertEquals(3750,p.placements().get(p.clips.indexOf(next)).startMs);
+        assertEquals(1270,p.playheadMs);assertEquals(1,first.effects().size());
+        assertEquals(1,first.motion.curves.get(Motion.OPACITY).size());
+        assertNotNull(LayerOrder.clipMoveReason(p,moved,EditProject.AUDIO_FIRST));
+        moved=LayerOrder.moveClip(p,moved,0);
+        assertSame(first,p.clips.get(moved));assertEquals(0,first.track);
+        assertEquals(750,p.placements().get(moved).startMs);
+        assertEquals(3750,p.placements().get(p.clips.indexOf(next)).startMs);
+    }
+
+    @Test public void verticalOverlapReordersIndependentLayersWithoutRipple() {
+        EditProject p=project(false);EditProject.Clip first=p.clips.get(0);
+        first.track=1;first.startMs=700;EditProject.Clip second=first.copy();second.track=2;
+        p.clips.add(second);p.validate();
+        assertEquals(0,LayerOrder.moveClip(p,0,2));
+        assertEquals(2,first.track);assertEquals(1,second.track);
+        assertEquals(700,first.startMs);assertEquals(700,second.startMs);
+        first.track=0; first.startMs=0;
+        assertNotNull(LayerOrder.clipMoveReason(p,0,1));
+        assertNotNull(LayerOrder.clipMoveReason(p,1,0));
+    }
+
+    @Test public void lockedClipCannotBeSplitByAnyCommand() {
+        EditProject p=project(false);p.tracks[0].locked=true;
+        try { p.split(0,1000);fail(); } catch(IllegalArgumentException expected) { }
+        assertEquals(1,p.clips.size());assertEquals(3000,p.durationMs());
+    }
 }

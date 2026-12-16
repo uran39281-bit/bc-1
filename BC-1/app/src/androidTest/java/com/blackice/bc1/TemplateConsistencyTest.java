@@ -100,10 +100,17 @@ public final class TemplateConsistencyTest {
             scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.category("Shape & Style");});capture(scene,"phone-shape-style",a->a.inspector);
             open(scene,"Color & Fill");capture(scene,"phone-color-fill",a->a.inspector);
             open(scene,"Border & Shadow");capture(scene,"phone-border-shadow",a->a.inspector);
-            scene.onActivity(a->{a.panels.reset();a.layerTools.open();});
+            scene.onActivity(a->{a.panels.reset();a.layerTools.open();
+                assertNotNull(WorkspaceV2Test.described(a.inspector,"Duration, selected tab"));
+                assertNull(WorkspaceV2Test.described(a.inspector,"Reverse tab"));
+                a.panels.reset();a.selectClip(3,true);a.layerTools.open();
+            });
             String[] layerNames={"speed","reverse","screenshot","joint","copy"};
             for(int i=0;i<layerNames.length;i++){
-                final int index=i;scene.onActivity(a->a.layerTools.select(index));capture(scene,"phone-layer-"+layerNames[i],a->a.inspector);
+                final int index=i;scene.onActivity(a->{
+                    if(index==2){a.panels.reset();a.selectOverlay(0);a.seek(0);a.layerTools.open();}
+                    a.layerTools.select(index);assertEquals(index,a.layerTools.tab());
+                });capture(scene,"phone-layer-"+layerNames[i],a->a.inspector);
             }
             scene.onActivity(a->{a.selectOverlay(1);a.panels.reset();a.renderInspector();clickDescription(a.inspector,"Media Settings: Text & Style");});
             capture(scene,"phone-text-style",a->a.inspector);
@@ -139,12 +146,12 @@ public final class TemplateConsistencyTest {
             scene.onActivity(CaptionPanel::show);capture(scene,"phone-speech-captions",a->focusedDialog(a,"Speech & captions"));
             scene.onActivity(a->{
                 View dialog=focusedDialog(a,"Speech & captions");ListView list=MenuConsistencyTest.find(dialog,ListView.class);assertNotNull(list);
-                assertEquals("All nine caption actions remain in the native adapter",9,list.getCount());
-                assertEquals("All nine caption rows fit this portrait viewport",9,list.getChildCount());
+                assertEquals("Only applicable caption actions are shown",2,list.getCount());
+                assertEquals("Available caption rows fit this portrait viewport",2,list.getChildCount());
                 assertNotNull("Caption selection keeps its native click handler",list.getOnItemClickListener());
                 assertNativeChoiceRowsFillWidth(list,"Speech & captions");
-                String[] labels={"Generate auto captions","Review / edit captions","Export subtitles (.srt)","Export subtitles (.vtt)","Speech models","Resume saved transcription","Review pending result","Discard saved transcription","Shift caption timing"};
-                for(int i=0;i<labels.length;i++)assertEquals("Caption action order and labels are unchanged",labels[i],((TextView)list.getChildAt(i)).getText().toString());
+                String[] labels={"Generate auto captions","Speech models"};
+                for(int i=0;i<labels.length;i++)assertEquals("Available caption actions",labels[i],((TextView)list.getChildAt(i)).getText().toString());
                 TextView close=dialog.findViewById(android.R.id.button2);assertNotNull(close);
                 assertEquals("Native footer label is preserved","Close",close.getText().toString());
                 assertTrue("Native footer remains enabled and clickable",close.isEnabled()&&close.isClickable());
@@ -284,6 +291,11 @@ public final class TemplateConsistencyTest {
         File audio=new File(context.getFilesDir(),"template-qc-"+project.id+".wav");mediaFiles.add(audio);
         try(InputStream source=h.inst.getContext().getAssets().open("music.wav");FileOutputStream output=new FileOutputStream(audio)){source.transferTo(output);}
         EditProject.Clip sound=new MediaImporter(context).importClip(Uri.fromFile(audio),true);trackImported(sound);sound.name="Audio fixture";sound.track=EditProject.AUDIO_FIRST;project.clips.add(sound);project.library.add(sound.copy());
+        // Use real moving footage for the Speed and Reverse screenshots.
+        File video=new File(context.getFilesDir(),"template-qc-"+project.id+".mp4");mediaFiles.add(video);
+        try(InputStream source=h.inst.getContext().getAssets().open("red.mp4");FileOutputStream output=new FileOutputStream(video)){source.transferTo(output);}
+        EditProject.Clip footage=new MediaImporter(context).importClip(Uri.fromFile(video),false);trackImported(footage);
+        footage.name="Video fixture";project.clips.add(footage);project.library.add(footage.copy());
         EditProject.Overlay shape=ShapeCatalog.create(14,0);shape.endMs=8000;shape.color=0xFF40BFFF;shape.scale=.5f;project.overlays.add(shape);
         EditProject.Overlay text=new EditProject.Overlay();text.text="BLACK ICE";text.startMs=0;text.endMs=8000;text.x=.25f;text.y=.25f;project.overlays.add(text);
         new ProjectStore(context).save(project);

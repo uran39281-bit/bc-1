@@ -16,6 +16,7 @@ import com.blackice.bc1.core.AudioMixer;
 import com.blackice.bc1.core.AudioPlan;
 import com.blackice.bc1.core.ExportPlanner;
 import com.blackice.bc1.core.FrameClock;
+import com.blackice.bc1.core.ExportSpan;
 import com.blackice.bc1.core.OutputSpec;
 import com.blackice.bc1.core.RenderPlan;
 import com.blackice.bc1.core.Staging;
@@ -47,7 +48,8 @@ public final class BcExporter {
     private final Context context;
     private final EditProject project;
     private final ExportPlanner.Plan plan;
-    private final OutputSpec spec;
+    private OutputSpec spec;
+    private ExportSpan span;
     private final AtomicBoolean cancelled;
     private final Listener listener;
     private int budget = -1;
@@ -64,6 +66,7 @@ public final class BcExporter {
         project.validate();
         if ((project.clips.isEmpty() && project.overlays.isEmpty())) throw new IllegalArgumentException("Import a video or image first.");
         this.spec = OutputSpec.of(project, plan.shortEdge);
+        this.span = ExportSpan.of(spec.durationMs, -1, -1);
         this.cancelled = cancelled;
         this.listener = listener;
     }
@@ -71,6 +74,13 @@ public final class BcExporter {
     /** H.264 at the project frame rate and the given short edge, without a device check. */
     public BcExporter(Context context, EditProject project, int shortEdge, AtomicBoolean cancelled, Listener listener) {
         this(context, project, ExportPlanner.fixed(shortEdge, project.frameRate, VideoCodec.H264, project.ratioName()), cancelled, listener);
+    }
+
+    /** Only the sampling interval changes. Keep the full project for transitions, keyframes and links. */
+    public BcExporter range(ExportSpan span) {
+        this.spec = OutputSpec.of(project, plan.shortEdge).range(span);
+        this.span = span;
+        return this;
     }
 
     public OutputSpec spec() { return spec; }
@@ -93,10 +103,19 @@ public final class BcExporter {
 
     public void export(File output) throws Exception {
         RenderPlan renderPlan = new RenderPlan(project, preview);
-        AudioPlan audioPlan = AudioPlan.of(project, preview);
+        AudioPlan audioPlan = AudioPlan.of(project, preview).range(span);
         File temp = new File(output.getParentFile(), output.getName() + ".aac.tmp");
         AudioEncoder.Encoded audio;
-        try (AudioMixer mixer = new AudioMixer(audioPlan, s -> AudioDecoderSource.open(context, s), OutputSpec.AUDIO_RATE)) {
+        try (AudioMixer mixer = new AudioMixer(audioPlan, new AudioMixer.Opener() {
+            @Override public AudioMixer.Opened open(AudioPlan.Segment s) throws Exception {
+                return AudioDecoderSource.open(context, s);
+            }
+            @Override public AudioMixer.Opened openAt(AudioPlan.Segment s, long localMs) throws Exception {
+                return AudioDecoderSource.openAt(context, s, localMs);
+            }
+            @Override public boolean seeks() { return true; }
+        }, OutputSpec.AUDIO_RATE)) {
+            mixer.seek(span.startMs);
             audio = AudioEncoder.encode(mixer, temp, cancelled::get, p -> listener.onProgress(p * AUDIO_SHARE / 100));
         }
         int limit = budget > 0 ? budget : DecoderBudget.estimate(context, project, spec).budget;
@@ -184,7 +203,7 @@ public final class BcExporter {
             for (int n = 0; n < frames; n++) {
                 checkCancelled();
                 long timeUs = FrameClock.frameTimeUs(n, spec.frameRate);
-                long timeMs = timeUs / 1000;
+                long timeMs = span.sourceMs(n, spec.frameRate);
                 List<RenderPlan.LayerDraw> layers = renderPlan.layersAt(timeMs, pass[0], pass[1]);
                 // Phase 1: every source picks its frame and starts delivery, so all decoders work at once.
                 FrameSource[] frame = new FrameSource[layers.size()];
@@ -195,7 +214,7 @@ public final class BcExporter {
                         EditProject.Placement p = renderPlan.placements().get(d.placementIndex);
                         try {
                             source = p.clip.image ? new ImageSource(context, p.clip.uri, compositor)
-                                    : new VideoSource(context, p.clip.uri, p.clip.inMs, p.clip.outMs, compositor);
+                                    : new VideoSource(context, p.clip.uri, Math.min(d.sourceTimeMs, p.clip.outMs - 1), p.clip.outMs, compositor);
                         } catch (VideoSource.DecoderUnavailable e) {
                             int open = baseSource == null ? 0 : 1;
                             for (FrameSource s : sources.values()) if (s instanceof VideoSource) open++;
@@ -218,13 +237,13 @@ public final class BcExporter {
                 compositor.endLayers();
                 if (overlays != null) {
                     List<EditProject.Overlay> active = renderPlan.overlaysAt(timeMs);
-                    if (!active.isEmpty()) compositor.drawOverlay(overlays.texture(active, timeMs, renderPlan));
+                    if (!active.isEmpty()) overlays.draw(compositor, active, timeMs, renderPlan);
                 }
                 egl.setPresentationTime(timeUs * 1000);
                 egl.swap();
                 drain(encoder, mux, false);
                 // Release decoders whose placement has ended before the next frame.
-                long nextMs = FrameClock.frameTimeMs(n + 1, spec.frameRate);
+                long nextMs = span.sourceMs(n + 1L, spec.frameRate);
                 for (Iterator<Map.Entry<Integer, FrameSource>> it = sources.entrySet().iterator(); it.hasNext(); ) {
                     Map.Entry<Integer, FrameSource> e = it.next();
                     if (renderPlan.placements().get(e.getKey()).endMs <= nextMs) { releaseSource(e.getValue()); it.remove(); }

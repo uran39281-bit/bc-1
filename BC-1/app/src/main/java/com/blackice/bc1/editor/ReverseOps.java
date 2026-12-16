@@ -34,6 +34,7 @@ public final class ReverseOps {
         shift(c.motion,-base);for(EffectInstance e:c.effects())if(!c.primary(e.id))shift(e.motion,-base);
         c.forwardUri = c.uri; c.forwardName = c.name; c.forwardSourceDurationMs = c.sourceDurationMs;
         c.reverseBaseMs = base; c.reverseSpanMs = span;
+        c.audio.clearDucking(); // source timing has changed
         c.uri = derivativeUri;
         c.name = (c.name == null ? "Clip" : c.name) + " (reversed)";
         // The file reports a duration up to one frame short of the range it holds (the last frame's own length);
@@ -51,6 +52,7 @@ public final class ReverseOps {
         in = Math.max(0, Math.min(in, c.forwardSourceDurationMs)); out = Math.max(in, Math.min(out, c.forwardSourceDurationMs));
         if (out <= in) throw new IllegalArgumentException("Nothing is left to restore.");
         shift(c.motion,in-c.inMs);for(EffectInstance e:c.effects())if(!c.primary(e.id))shift(e.motion,in-c.inMs);
+        c.audio.clearDucking();
         c.uri = c.forwardUri; c.name = c.forwardName == null ? c.name : c.forwardName; c.sourceDurationMs = c.forwardSourceDurationMs;
         c.inMs = in; c.outMs = out;
         c.reversed = false; c.forwardUri = null; c.forwardName = null; c.forwardSourceDurationMs = 0; c.reverseBaseMs = 0; c.reverseSpanMs = 0;

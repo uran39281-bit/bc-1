@@ -26,9 +26,10 @@ public class MenuUpdateTest {
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){h.waitLoaded(scene);
                 // Position: order, no automatic keyframes, no preset buttons.
                 scene.onActivity(a->{a.selectClip(0,false);a.seek(1000);a.transformPanel.tab=0;a.panels.category("Move & Transform");
-                    for(String text:new String[]{"Move & Transform","Position","Rotation","Scale","Previous Key","Reset all","Next Key","Easing Curve Editor","Reset curve","Drag handles to adjust easing"})assertNotNull(text,WorkspaceV2Test.text(a.inspector,text));
+                    for(String text:new String[]{"Move & Transform","Position","Rotation","Scale","Reset all"})assertNotNull(text,WorkspaceV2Test.text(a.inspector,text));
                     assertNoPresetButtons(a);assertFalse("Opening the menu does not create animation",a.selectedMotion().animated());
-                    assertEquals("No next keyframe",WorkspaceV2Test.startsWith(a.inspector,"No next keyframe").getText().toString());assertFalse("Reset curve is disabled without an interval",WorkspaceV2Test.described(a.inspector,"Reset curve").isEnabled());
+                    for(String hidden:new String[]{"Previous Key","Next Key","Easing Curve Editor","Reset curve","No next keyframe"})
+                        assertNull(hidden,WorkspaceV2Test.text(a.inspector,hidden));
                     assertEquals("0.00",field(a,"X exact value in pixels"));assertEquals("0.00",field(a,"Y exact value in pixels"));
                     type(a,"X exact value in pixels","100");assertEquals(100*2f/a.exportSize()[0],a.clip().x,1e-5);assertFalse("A static layer stays static",a.selectedMotion().animated());a.undo(false);assertEquals(0,a.clip().x,0);
                     type(a,"X exact value in pixels","not a number");assertEquals("Invalid text never reaches the model",0,a.clip().x,0);});

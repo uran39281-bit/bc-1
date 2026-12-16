@@ -69,7 +69,12 @@ public final class CaptionService extends Service {
 
     public static void cancel(Context context) { context.startService(new Intent(context, CaptionService.class).setAction(ACTION_CANCEL)); }
 
-    /** Finished captions waiting for the project, or null. Retained until the editor acknowledges a successful application. */
+    /** Check availability without decoding the transcript to build a menu. */
+    public static boolean hasResult(Context context, String projectId) {
+        return resultFile(context,projectId).isFile();
+    }
+
+    /** Finished captions waiting for the project, or null. Retained until acknowledged. */
     public static Taken takeResult(Context context, String projectId) {
         File f = resultFile(context, projectId);
         if (!f.isFile()) return null;

@@ -69,7 +69,7 @@ final class AudioEncoder {
             codec.start();
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             float[] block = new float[2 * 1024];
-            long framesQueued = 0, total = Math.max(1, mixer.totalFrames());
+            long framesQueued = 0, total = Math.max(1, mixer.totalFrames() - mixer.position());
             boolean inputDone = false, outputDone = false;
             long deadline = System.currentTimeMillis() + 10_000;
             while (!outputDone) {

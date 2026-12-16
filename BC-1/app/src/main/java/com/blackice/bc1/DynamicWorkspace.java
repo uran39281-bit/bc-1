@@ -16,7 +16,7 @@ final class DynamicWorkspace {
     private LinearLayout root, body, center;
     private String profile = "desktop";
     private int requestedLeft, requestedRight, requestedTimeline, defaultTimeline;
-    private boolean hiddenLeft, hiddenRight, resizingRight, applying, catalogShowing;
+    private boolean hiddenLeft, hiddenRight, inspectorPinned, resizingRight, applying, catalogShowing;
     private WorkspaceDivider mobilePanelHandle;
     private View.OnLayoutChangeListener boundsListener;
 
@@ -42,18 +42,32 @@ final class DynamicWorkspace {
         requestedTimeline = Math.max(0,prefs.getInt(key("timeline"),0));
         hiddenLeft = prefs.getBoolean(key("left-collapsed"),false);
         hiddenRight = prefs.getBoolean(key("right-collapsed"),false);
+        inspectorPinned = prefs.getBoolean(key("right-pinned"),false);
     }
 
     void save() {
         preferences().edit().putInt(key("left"),requestedLeft).putInt(key("right"),requestedRight)
             .putInt(key("timeline"),requestedTimeline).putBoolean(key("left-collapsed"),hiddenLeft)
-            .putBoolean(key("right-collapsed"),hiddenRight).apply();
+            .putBoolean(key("right-collapsed"),hiddenRight).putBoolean(key("right-pinned"),inspectorPinned).apply();
     }
 
     int savedTimelineDp() { return requestedTimeline; }
     void useTimelinePreset(){requestedTimeline=0;a.customTimelineHeight=0;preferences().edit().remove(key("timeline")).apply();}
     boolean leftCollapsed() { return hiddenLeft; }
-    boolean rightCollapsed() { return hiddenRight; }
+    // Temporary space savings must never overwrite a manual collapse or a restored width.
+    boolean rightCollapsed() {
+        return hiddenRight || (a.wideLayout && !a.fullscreenPreview && !inspectorPinned && requestedRight==0
+            && a.getResources().getConfiguration().screenWidthDp<900 && a.tab==1
+            && a.clip()==null && a.overlay()==null && a.multiCount()<=1
+            && !a.panels.showing() && !a.effectCatalog.showing);
+    }
+    void revealInspector() {
+        // Opening a tool may restore a manually closed inspector. It must not pin an idle one.
+        if(a.wideLayout&&hiddenRight)setCollapsed(false,false);
+    }
+    void inspectorContentChanged() {
+        if(a.wideLayout && rightPanel!=null && (rightPanel.getVisibility()==View.GONE)!=rightCollapsed())apply();
+    }
     int leftWidthDp() { return leftPanel != null && leftPanel.getWidth()>0 ? toDp(leftPanel.getWidth()) : requestedLeft>0?requestedLeft:defaultLeft(); }
     int rightWidthDp() { return rightPanel != null && rightPanel.getWidth()>0 ? toDp(rightPanel.getWidth()) : requestedRight>0?requestedRight:defaultRight(); }
     int timelineHeightDp() { return timelineArea != null && timelineArea.getHeight()>0 ? toDp(timelineArea.getHeight()) : requestedTimeline>0?requestedTimeline:defaultTimeline; }
@@ -113,7 +127,7 @@ final class DynamicWorkspace {
             public void begin(){before=requestedRight;collapsed=hiddenRight;priority=resizingRight;}
             public void cancel(int initial){requestedRight=before;hiddenRight=collapsed;resizingRight=priority;apply();}
             public int size(){return rightWidthDp();} public void change(int size){resizeRight(size,false);} public void finish(){save();}
-        },()->setCollapsed(false,!hiddenRight));
+        },()->setCollapsed(false,!rightCollapsed()));
     }
 
     WorkspaceDivider makeTimelineHandle() {
@@ -160,7 +174,7 @@ final class DynamicWorkspace {
 
     void setCollapsed(boolean left,boolean collapsed) {
         if(a.uiLocked)return;
-        if(left)hiddenLeft=collapsed;else hiddenRight=collapsed;
+        if(left)hiddenLeft=collapsed;else {hiddenRight=collapsed;inspectorPinned=!collapsed;}
         apply();save();
     }
     void inspectorMoved(boolean left){if(rightHandle!=null)rightHandle.direction(left?1:-1);apply();}
@@ -182,16 +196,17 @@ final class DynamicWorkspace {
                 int width=view.getLayoutParams().width;fixed+=width>=0?width:view.getWidth();
                 if(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)view.getLayoutParams();fixed+=margins.leftMargin+margins.rightMargin;}
             }
+            boolean collapseInspector=rightCollapsed();
             // Collapsed rails are always reachable, including after an Android window resize.
-            fixed+=a.dp((hiddenLeft?24:3)+(hiddenRight?24:8))-leftHandle.getLayoutParams().width-rightHandle.getLayoutParams().width;
+            fixed+=a.dp((hiddenLeft?24:3)+(collapseInspector?24:8))-leftHandle.getLayoutParams().width-rightHandle.getLayoutParams().width;
             WorkspaceGeometry.Columns sizes=WorkspaceGeometry.columns(toDp(body.getWidth()),toDp(fixed),
                 requestedLeft>0?requestedLeft:defaultLeft(),requestedRight>0?requestedRight:defaultRight(),
-                hiddenLeft,hiddenRight,a.getResources().getConfiguration().fontScale,resizingRight);
-            visibility(leftPanel,!hiddenLeft);visibility(rightPanel,!hiddenRight);
+                hiddenLeft,collapseInspector,a.getResources().getConfiguration().fontScale,resizingRight);
+            visibility(leftPanel,!hiddenLeft);visibility(rightPanel,!collapseInspector);
             width(leftPanel,a.dp(sizes.left));width(rightPanel,a.dp(sizes.right));
-            width(leftHandle,a.dp(hiddenLeft?24:3));width(rightHandle,a.dp(hiddenRight?24:8));
+            width(leftHandle,a.dp(hiddenLeft?24:3));width(rightHandle,a.dp(collapseInspector?24:8));
             leftHandle.collapsed(hiddenLeft,hiddenLeft?"Restore Media Browser and Effect Catalog":"Resize Media Browser and Effect Catalog");
-            rightHandle.collapsed(hiddenRight,hiddenRight?"Restore Inspector":"Resize Inspector");
+            rightHandle.collapsed(collapseInspector,collapseInspector?"Restore Inspector":"Resize Inspector");
             int available=toDp(availableWorkspacePixels());
             if(available>0){
                 int wanted=requestedTimeline>0?requestedTimeline:defaultTimeline;

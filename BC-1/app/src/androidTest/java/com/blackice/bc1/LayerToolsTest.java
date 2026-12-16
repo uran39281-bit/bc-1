@@ -9,7 +9,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 
-/** Layer Tools navigation and Copy All, plus the compact timeline toolbar without timeline zoom. */
+/** Layer Tools navigation and Copy style, plus the compact timeline toolbar without timeline zoom. */
 @RunWith(AndroidJUnit4.class)
 public class LayerToolsTest {
     final WorkspaceV2Test h=new WorkspaceV2Test();
@@ -26,23 +26,28 @@ public class LayerToolsTest {
                     tile.performClick();assertEquals("Layer Tools",a.panels.title());});
                 Thread.sleep(400);
                 scene.onActivity(a->{
-                    String[] order={"Speed","Reverse","Screenshot","Joint Movement","Copy All"};
-                    assertNotNull(WorkspaceV2Test.described(a.inspector,"Speed, selected tab"));
-                    for(int i=1;i<order.length;i++)assertNotNull(order[i]+" tab",WorkspaceV2Test.described(a.inspector,order[i]+" tab"));
+                    String[] order={"Duration","Reverse","Screenshot","Joint Movement","Copy style"};
+                    assertNotNull(WorkspaceV2Test.described(a.inspector,"Duration, selected tab"));
+                    assertNull(WorkspaceV2Test.described(a.inspector,"Speed tab"));
+                    assertNull(WorkspaceV2Test.described(a.inspector,"Reverse tab"));
                     assertNotNull("Back returns to Media Settings",WorkspaceV2Test.described(a.inspector,"Back to Media Settings"));
-                    assertNotNull("A still image has no playback rate",WorkspaceV2Test.startsWith(a.inspector,"Pictures have no playback speed"));
-                    for(int i=1;i<order.length;i++){a.layerTools.select(i);assertEquals("Switching tabs",i,a.layerTools.tab());assertEquals("Tab changes are not document edits",undoBefore[0],a.undo.size());}
-                    assertNotNull("Copy All tab shows its action",WorkspaceV2Test.text(a.inspector,"Transformations and effects"));
+                    for(int i=2;i<order.length;i++){
+                        assertNotNull(order[i]+" tab",WorkspaceV2Test.described(a.inspector,order[i]+" tab"));
+                        a.layerTools.select(i);assertEquals("Switching tabs",i,a.layerTools.tab());
+                        assertEquals("Tab changes are not document edits",undoBefore[0],a.undo.size());
+                    }
+                    assertNotNull(WorkspaceV2Test.text(a.inspector,"Copy style"));
+                    assertFalse(WorkspaceV2Test.text(a.inspector,"Paste style").isEnabled());
                 });
                 h.capture("v150-layer-tools-copy-all");
                 scene.onActivity(a->{
-                    a.layerTools.select(1);assertNotNull("Pictures cannot be reversed",WorkspaceV2Test.startsWith(a.inspector,"Reverse is available for video footage only"));
+                    a.layerTools.select(1);assertEquals("Pictures cannot enter Reverse",4,a.layerTools.tab());
                     a.layerTools.select(2);assertNotNull(WorkspaceV2Test.startsWith(a.inspector,"Capture the selected layer at the playhead"));
                     a.layerTools.select(3);assertNotNull(WorkspaceV2Test.text(a.inspector,"Parent & Child"));
                     a.layerTools.select(4);
                     boolean dirty=a.dirty;int undo=a.undo.size();
-                    a.layerTools.copy();
-                    assertNotNull("Copy All snapshots the selected layer",a.copiedAttributes);assertEquals("Copy All is not a document edit",undo,a.undo.size());assertEquals(dirty,a.dirty);
+                    a.layerTools.copy();assertTrue(WorkspaceV2Test.text(a.inspector,"Paste style").isEnabled());
+                    assertNotNull("Copy style snapshots the selected layer",a.copiedAttributes);assertEquals("Copy style is not a document edit",undo,a.undo.size());assertEquals(dirty,a.dirty);
                     int categories=a.copiedAttributes.categories;assertTrue((categories&com.blackice.bc1.editor.Attributes.TRANSFORM)!=0);
                     a.panels.back();assertNull("Back leaves Layer Tools",a.panels.title());assertEquals("Same layer",0,a.selected);assertEquals("Same playhead",playhead[0],a.project.playheadMs);
                     assertNotNull("Media Settings shown again",WorkspaceV2Test.described(a.inspector,"Media Settings: Layer Tools"));
@@ -193,7 +198,10 @@ public class LayerToolsTest {
             h.shell("wm size 1920x900");h.shell("wm density 160");
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){h.waitLoaded(scene);Thread.sleep(800);
                 final int[] undo=new int[1];
-                scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.renderInspector();a.layerTools.open();a.layerTools.select(1);
+                scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.renderInspector();a.layerTools.open();
+                    for(String label:new String[]{"Speed, selected tab","Reverse tab","Screenshot tab","Joint Movement tab","Copy style tab"})
+                        assertNotNull(label,WorkspaceV2Test.described(a.inspector,label));
+                    a.layerTools.select(1);
                     assertNotNull("Direction readout",WorkspaceV2Test.text(a.inspector,"Direction: Forward"));assertNotNull(WorkspaceV2Test.text(a.inspector,"Reverse Footage"));
                     undo[0]=a.undo.size();assertNull(a.reverseTool.unavailableReason());a.reverseTool.start();assertTrue("Runs in the background",a.reverseTool.running());});
                 boolean[] running={true};for(int i=0;i<600&&running[0];i++){scene.onActivity(a->running[0]=a.reverseTool.running());if(running[0])Thread.sleep(200);}

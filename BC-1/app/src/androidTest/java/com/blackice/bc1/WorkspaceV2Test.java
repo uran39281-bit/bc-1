@@ -29,6 +29,18 @@ public class WorkspaceV2Test {
     void capture(String name)throws Exception{inst.waitForIdleSync();Bitmap b=null;long deadline=SystemClock.elapsedRealtime()+5000;do{b=inst.getUiAutomation().takeScreenshot();if(b==null)Thread.sleep(100);}while(b==null&&SystemClock.elapsedRealtime()<deadline);assertNotNull("Android did not provide a screenshot after display changes: "+name,b);File qa=new File(inst.getTargetContext().getFilesDir(),"qa");qa.mkdirs();try(OutputStream out=new FileOutputStream(new File(qa,name+".png"))){assertTrue("Screenshot PNG must be written: "+name,b.compress(Bitmap.CompressFormat.PNG,100,out));}b.recycle();}
     void waitLoaded(ActivityScenario<EditorActivity> scenario)throws Exception{AtomicBoolean loaded=new AtomicBoolean();long deadline=SystemClock.elapsedRealtime()+15000;while(!loaded.get()&&SystemClock.elapsedRealtime()<deadline){scenario.onActivity(a->loaded.set(!a.loading));Thread.sleep(50);}assertTrue(loaded.get());inst.waitForIdleSync();}
 
+    private static void verifyTextAction(EditorActivity a, View media){
+        int edits=a.undo.size(),overlays=a.project.overlays.size();
+        View action=described(media,"Text settings");
+        assertNotNull(action);assertEquals("text-settings",action.getTag());
+        assertTrue(action.isFocusable());assertTrue(action.isEnabled());assertFalse(action.isSelected());
+        assertTrue(action.performClick());assertEquals("Text settings",a.panels.title());
+        EditText entry=field(a.inspector,"New layer text");assertNotNull(entry);
+        assertTrue("The inspector is open on every layout",entry.isShown());
+        assertNotNull(text(a.inspector,"Add text layer"));
+        assertEquals(overlays,a.project.overlays.size());assertEquals(edits,a.undo.size());
+        a.panels.reset();a.renderInspector();
+    }
     @Test public void addDrawerPanelsLayersAndKeyframesOnPhoneAndDex()throws Exception{
         String size=override(shell("wm size")),density=override(shell("wm density"));
         try{for(boolean wide:new boolean[]{false,true}){
@@ -43,10 +55,10 @@ public class WorkspaceV2Test {
                     assertEquals("The requested project is loaded, not a stale save from the previous Activity",p.id,a.project.id);assertTrue(a.monitorInfo.getText().toString().startsWith(p.name));assertEquals(0xFF07111B,EditorActivity.BG);if(wide){assertNotNull(text(root,"Media Settings"));assertNull(text(root,"Project"));}else{assertNotNull(described(root,"Add content"));assertEquals(View.GONE,a.mobile.sheet.getVisibility());assertNull(text(root,"Inspector"));}
                     long duration=a.project.durationMs();if(wide)described(root,"Next frame").performClick();else a.seek(Math.round(1000d/a.project.frameRate));assertEquals(Math.round(1000d/a.project.frameRate),a.project.playheadMs);if(wide)described(root,"Previous frame").performClick();else a.seek(0);assertEquals(0,a.project.playheadMs);assertEquals(duration,a.project.durationMs());
                     if(wide)assertNotNull(described(root,"Preview scaling, volume and fullscreen"));else assertNull(described(root,"Preview resolution"));
-                    if(wide){assertNotNull(described(root,"Resize timeline height"));assertNotNull(described(root,"Save project"));assertNotNull(text(root,"Favorites"));assertNotNull(described(root,"Grid / List: show list"));assertNotNull(described(root,"Sort media"));assertTrue(a.timeline.getWidth()>0);assertNull(text(a.header,"Audio"));assertNull("Redundant media navigation removed",text(a.mediaBrowser,"Add content"));a.tab=0;a.addDrawer.category=1;a.renderInspector();assertEquals(1,a.addDrawer.category);a.addDrawer.category=0;a.renderInspector();assertEquals("Navigation preserves the project",duration,a.project.durationMs());}
+                    if(wide){assertNotNull(described(root,"Resize timeline height"));assertNotNull(described(root,"Save project"));assertNull(text(a.mediaBrowser,"Favorites"));verifyTextAction(a,a.mediaBrowser);assertNotNull(described(root,"Grid / List: show list"));assertNotNull(described(root,"Sort media"));assertTrue(a.timeline.getWidth()>0);assertNull(text(a.header,"Audio"));assertNull("Redundant media navigation removed",text(a.mediaBrowser,"Add content"));a.tab=0;a.addDrawer.category=1;a.renderInspector();assertEquals(1,a.addDrawer.category);a.addDrawer.category=0;a.renderInspector();assertEquals("Navigation preserves the project",duration,a.project.durationMs());}
                     assertNull("No separate + Add button repeats the navigation",text(root,"+ Add"));
                     if(wide){a.tab=0;a.addDrawer.category=2;a.renderInspector();assertEquals(2,a.addDrawer.category);assertNotNull("Add categories remain reachable after removing header tabs",described(root,"Add Media"));assertNotNull("Shapes are available in the shared catalog",described(root,"Insert shape: Square"));}
-                    else{described(root,"Add content").performClick();for(String filter:new String[]{"All","Video","Audio","Image","Shapes","Favorites"})assertNotNull(described(root,"Filter "+filter));described(root,"Filter Audio").performClick();assertEquals(MediaFilter.Kind.AUDIO,a.mediaKind);described(root,"Filter Shapes").performClick();}});
+                    else{described(root,"Add content").performClick();for(String filter:new String[]{"All","Video","Audio","Image","Shapes"})assertNotNull(described(root,"Filter "+filter));verifyTextAction(a,a.inspector);a.mobile.openAdd(0);described(root,"Filter Audio").performClick();assertEquals(MediaFilter.Kind.AUDIO,a.mediaKind);described(root,"Filter Shapes").performClick();}});
                 Thread.sleep(300);capture(wide?"v2-wide-add-drawer":"v2-phone-add-drawer");
                 scenario.onActivity(a->{a.seek(1000);described(a.getWindow().getDecorView(),"Insert shape: Square").performClick();});
 

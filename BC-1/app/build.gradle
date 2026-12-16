@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' }
 
-def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate'].findAll { project.hasProperty(it) }
+// Optional smaller package keeps the offline speech code but imports a verified model on demand.
+def litePackage = project.hasProperty('bc1Lite')
+def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate','bc1Parallel58'].findAll { project.hasProperty(it) }
 if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
 
 android {
@@ -16,7 +18,9 @@ android {
         if (project.hasProperty('bc1IceLite')) { applicationIdSuffix '.icelite'; versionNameSuffix '-icelite' }
         // A review candidate can be installed without replacing any existing signed editor.
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
-        manifestPlaceholders = [appLabel: 'BLACK ICE']
+        // A separately signed evaluation build never overwrites existing Preview installations.
+        if (project.hasProperty('bc1Parallel58')) applicationIdSuffix '.preview58'
+        manifestPlaceholders = [appLabel: litePackage ? 'BLACK ICE Lite' : 'BLACK ICE']
         minSdk 26
         targetSdk 35
         versionCode 58
@@ -27,7 +31,9 @@ android {
     }
 
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/modelAssets')
+    if (!litePackage) {
+        sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/modelAssets')
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -45,7 +51,7 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
 }
 
-// Download only on the BUILD machine. The verified file is packaged in every APK;
+// Download only on the BUILD machine. The verified file is packaged in standard APKs;
 // speech recognition on the phone never downloads a model or sends audio anywhere.
 def modelOutput=layout.buildDirectory.file('generated/modelAssets/speech/ggml-base.en-q5_1.bin')
 tasks.register('prepareBundledSpeechModel') {
@@ -67,4 +73,6 @@ tasks.register('prepareBundledSpeechModel') {
   }finally{temporary.delete()}
  }
 }
-tasks.named('preBuild').configure { dependsOn 'prepareBundledSpeechModel' }
+if (!litePackage) {
+    tasks.named('preBuild').configure { dependsOn 'prepareBundledSpeechModel' }
+}

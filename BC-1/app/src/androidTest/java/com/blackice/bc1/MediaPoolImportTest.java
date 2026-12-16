@@ -62,6 +62,31 @@ public class MediaPoolImportTest {
         }finally{first.delete();second.delete();}
     }
 
+    @Test public void optionalTimelineAppendPreservesOrderWithOneUndo()throws Exception{
+        File first=image("sequence-first.png",0xFF1155BB),second=image("sequence-second.png",0xFF22AA77);
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){
+            project(fixtures,"Append selection QC");
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);scene.onActivity(a->{ReleaseNotes.dismiss(a);stage(a,first,second);});
+                h.inst.waitForIdleSync();
+                scene.onActivity(a->{
+                    assertFalse(a.mediaImportWindow.append.isChecked());
+                    a.mediaImportWindow.append.performClick();assertTrue(a.mediaImportWindow.appendToTimeline);
+                    assertTimelineEmpty(a);a.mediaImportWindow.confirm();
+                });
+                waitImport(scene);
+                scene.onActivity(a->{
+                    assertEquals(2,a.project.library.size());assertEquals(2,a.project.clips.size());
+                    assertEquals(a.project.library.get(0).uri,a.project.clips.get(0).uri);
+                    assertEquals(a.project.library.get(1).uri,a.project.clips.get(1).uri);
+                    assertEquals(a.project.placements().get(0).endMs,a.project.placements().get(1).startMs);
+                    assertFalse(a.mediaImportWindow.appendToTimeline);
+                    assertEquals(1,a.undo.size());a.undo(false);assertTimelineEmpty(a);assertTrue(a.project.library.isEmpty());
+                });
+            }
+        }finally{first.delete();second.delete();}
+    }
+
     @Test public void resultReceiptReconcilesAnOlderSavedDraftWithoutRepeatingTheImport()throws Exception{
         File source=image("saved-draft-import.png",0xFF4D8A68);
         try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){

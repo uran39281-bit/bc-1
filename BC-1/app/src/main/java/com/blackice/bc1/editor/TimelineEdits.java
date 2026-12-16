@@ -3,6 +3,25 @@ package com.blackice.bc1.editor;
 /** Portable, validated timeline operations. UI gestures commit one history entry. */
 public final class TimelineEdits {
     private TimelineEdits() {}
+
+    /** Convert to a frame index before stepping. Only the final absolute timestamp is rounded.
+     * For Slip the source clock advances at clip speed for each project frame. */
+    public static long stepFrames(long timeMs,int fps,int count,double speed) {
+        if(fps<=0 || !Double.isFinite(speed) || speed<=0) throw new IllegalArgumentException("Invalid frame grid.");
+        // Divide last so exact half-milliseconds round up even at repeating frame intervals.
+        long frame=Math.round(timeMs*(double)fps/(1000d*speed));
+        return Math.round((frame+count)*1000d*speed/fps);
+    }
+
+    /** Available logical pixels on each side of a centered playhead determine the limiting scale.
+     * A long recording may need a fraction of a dp per second. */
+    public static float fitScale(long start,long end,long playhead,float leftDp,float rightDp) {
+        if(end<=start || leftDp<=0 || rightDp<=0) throw new IllegalArgumentException("Invalid timeline range.");
+        double scale=2400;
+        if(playhead>start) scale=Math.min(scale,1000d*leftDp/(playhead-start));
+        if(playhead<end) scale=Math.min(scale,1000d*rightDp/(end-playhead));
+        return (float)scale;
+    }
     public static void duration(EditProject p,int index,long duration) {
         EditProject.Clip c=p.clips.get(index);
         if(duration<EditProject.MIN_CLIP_MS || duration>7_200_000_000L)
@@ -37,6 +56,8 @@ public final class TimelineEdits {
     public static int place(EditProject p,int index,int track,long start) {
         EditProject.Clip c=p.clips.get(index);
         if(track<0||track>=EditProject.TRACK_COUNT)throw new IllegalArgumentException("No such layer.");
+        if(p.tracks[c.track].locked||p.tracks[track].locked)
+            throw new IllegalArgumentException("Unlock the source and destination layers before moving a clip.");
         if(EditProject.audioTrack(c.track)!=EditProject.audioTrack(track))throw new IllegalArgumentException(EditProject.audioTrack(c.track)?"Audio stays on audio layers.":"Video and pictures stay on visual layers.");
         start=Math.max(0,start);
         java.util.Map<EditProject.Clip,Long> kept=new java.util.IdentityHashMap<>();

@@ -23,6 +23,11 @@ public final class OutputSpec {
         return new OutputSpec(size[0], size[1], project.frameRate, project.durationMs());
     }
 
+    public OutputSpec range(ExportSpan span) {
+        if (span.endMs > durationMs) throw new IllegalArgumentException("Range exceeds the timeline.");
+        return new OutputSpec(width, height, frameRate, span.durationMs());
+    }
+
     public static OutputSpec export(EditProject project) { return of(project, EXPORT_SHORT_EDGE); }
 
     public float aspect() { return (float) width / height; }

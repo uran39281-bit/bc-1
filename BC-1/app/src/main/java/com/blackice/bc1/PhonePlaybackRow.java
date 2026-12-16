@@ -54,7 +54,7 @@ final class PhonePlaybackRow extends ViewGroup {
         String[] labels={next?"Next frame":"Previous frame",next?"Next edit point":"Previous edit point",
             (next?"Jump to end of ":"Jump to beginning of ")+destination};
         new TraceDialogBuilder(a).setTitle(next?"Forward":"Backward").setItems(labels,(d,index)->{
-            if(index==0)a.seek(a.project.playheadMs+(next?1:-1)*Math.round(1000d/a.project.frameRate));
+            if(index==0)a.stepFrames(next?1:-1);
             else if(index==1)mobile.boundary(next);
             else a.jump(next);
         }).setNegativeButton("Back",null).show();
@@ -65,7 +65,7 @@ final class PhonePlaybackRow extends ViewGroup {
         String[] labels={"Previous frame","Next frame","Previous edit point","Next edit point",
             "Jump to beginning of "+destination,"Jump to end of "+destination};
         new TraceDialogBuilder(a).setTitle("Playback navigation").setItems(labels,(d,index)->{
-            if(index<2)a.seek(a.project.playheadMs+(index==1?1:-1)*Math.round(1000d/a.project.frameRate));
+            if(index<2)a.stepFrames(index==1?1:-1);
             else if(index<4)mobile.boundary(index==3);
             else a.jump(index==5);
         }).setNegativeButton("Back",null).show();

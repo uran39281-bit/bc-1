@@ -39,8 +39,16 @@ public final class LayerCapture {
         if ((long) spec.width * spec.height > MAX_PIXELS) throw new IllegalArgumentException("The canvas is too large to capture.");
         RenderPlan plan = new RenderPlan(project, true);
         long time = Math.max(0, Math.min(timeMs, Math.max(0, project.durationMs() - 1)));
-        for (EditProject.Overlay o : plan.overlaysAt(time)) if (o.id.equals(layerId)) return renderOverlay(context, spec, o, time, plan.overlayPose(o, time));
-        for (RenderPlan.LayerDraw d : plan.layersAt(time)) if (d.clip.id.equals(layerId)) return renderClip(context, spec, d);
+        for (EditProject.Overlay o : plan.overlaysAt(time)) if (o.id.equals(layerId)) {
+            if (o.adjustment) throw new Unavailable("An adjustment affects the layers beneath it. Capture a visible layer instead.");
+            if (!o.hasEffects()) return renderOverlay(context, spec, o, time, plan.overlayPose(o, time));
+            // Capture receives a private project. A blend needs a backdrop, so temporarily
+            // composite the selected overlay normally, retaining its id for linked transforms.
+            int blend=o.blend;
+            try { o.blend=0;return renderGl(context,spec,null,o,time,plan); }
+            finally { o.blend=blend; }
+        }
+        for (RenderPlan.LayerDraw d : plan.layersAt(time)) if (d.clip.id.equals(layerId)) return renderGl(context,spec,d,null,time,plan);
         throw new Unavailable("The selected layer is not visible at the playhead.");
     }
 
@@ -61,32 +69,40 @@ public final class LayerCapture {
         }
     }
 
-    private static Bitmap renderClip(Context context, OutputSpec spec, RenderPlan.LayerDraw draw) throws Exception {
+    private static Bitmap renderGl(Context context, OutputSpec spec, RenderPlan.LayerDraw draw,
+                                   EditProject.Overlay overlay, long time, RenderPlan plan) throws Exception {
         HandlerThread thread = new HandlerThread("bc1-layer-capture");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Bitmap> result = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         new Handler(thread.getLooper()).post(() -> {
-            EglCore egl = null; Compositor compositor = null; FrameSource source = null;
+            EglCore egl = null; Compositor compositor = null; FrameSource source = null;OverlayLayer overlays=null;
             try {
                 egl = EglCore.offscreen();
                 compositor = new Compositor(context, spec.width, spec.height, true);
                 compositor.setTransparentBackground(true);
-                EditProject.Clip c = draw.clip;
-                long sourceUs = draw.sourceTimeMs * 1000;
-                source = c.image ? new ImageSource(context, c.uri, compositor)
-                        : new VideoSource(context, c.uri, draw.sourceTimeMs, Math.max(c.outMs, draw.sourceTimeMs + 1), compositor, true);
-                source.prepare(sourceUs);
-                source.latch();
-                compositor.beginPreviewFrame(false);
-                source.draw(compositor, draw);
-                compositor.endLayers();
+                if (overlay!=null) {
+                    overlays=new OverlayLayer(context,spec.width,spec.height);
+                    compositor.beginPreviewFrame(false);
+                    overlays.draw(compositor,List.of(overlay),time,plan);
+                } else {
+                    EditProject.Clip c = draw.clip;
+                    long sourceUs = draw.sourceTimeMs * 1000;
+                    source = c.image ? new ImageSource(context, c.uri, compositor)
+                            : new VideoSource(context, c.uri, draw.sourceTimeMs, Math.max(c.outMs, draw.sourceTimeMs + 1), compositor, true);
+                    source.prepare(sourceUs);
+                    source.latch();
+                    compositor.beginPreviewFrame(false);
+                    source.draw(compositor, draw);
+                    compositor.endLayers();
+                }
                 GLES30.glFinish();
                 result.set(compositor.readPreview());
             } catch (Throwable t) {
                 failure.set(t);
             } finally {
+                try { if (overlays != null) overlays.release(); } catch (Throwable ignored) { }
                 try { if (source != null) source.release(); } catch (Throwable ignored) { }
                 try { if (compositor != null) compositor.release(); } catch (Throwable ignored) { }
                 try { if (egl != null) egl.close(); } catch (Throwable ignored) { }

@@ -132,6 +132,12 @@ public final class RenderPlan {
         return result;
     }
 
+    /** Media3 flattens overlays into one Canvas. Per-overlay shaders require the ICE Lite path. */
+    public static boolean usesOverlayEffects(EditProject project) {
+        for (EditProject.Overlay o : project.overlays) if (o.hasEffects()) return true;
+        return false;
+    }
+
     /** True when any clip uses a non-normal blend mode (Media3 cannot render these). */
     public static boolean usesBlend(EditProject project) {
         for (EditProject.Clip c : project.clips) if (c.blend != 0 && !EditProject.audioTrack(c.track)) return true;

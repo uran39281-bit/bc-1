@@ -7,8 +7,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
-    @Test public void thirtyFiveEntriesInFiveCategoriesCoverEveryEffectOnce() {
-        assertEquals(35, EffectGroups.all().size());
+    @Test public void thirtyTwoEntriesInFiveCategoriesCoverEveryEffectOnce() {
+        assertEquals(32, EffectGroups.all().size());
         int[] perCategory = new int[EffectGroups.CATEGORIES.length];
         Set<Integer> ids = new HashSet<>(); Set<String> names = new HashSet<>();
         for (EffectGroups.Entry e : EffectGroups.all()) {
@@ -17,7 +17,7 @@ public class EffectGroupsTest {
             assertFalse(e.name + " offers a mode for new clips", e.allModes().get(0).legacy);
             for (EffectGroups.Mode m : e.allModes()) assertTrue("Effect " + m.id + " is listed once", ids.add(m.id));
         }
-        assertArrayEquals(new int[]{13, 6, 8, 5, 3}, perCategory);
+        assertArrayEquals(new int[]{13, 5, 6, 5, 3}, perCategory);
         for (int id = 1; id < EffectCatalog.count(); id++) assertNotNull(EffectCatalog.name(id) + " has an entry", EffectGroups.entry(id));
         assertNull(EffectGroups.entry(0));
     }
@@ -53,6 +53,15 @@ public class EffectGroupsTest {
         assertEquals(Arrays.asList("Split Tone", "Shadows", "Midtones", "Highlights"), labels(EffectGroups.entry(57).choices(57)));
     }
 
+    @Test public void groupedModesRemainSearchableAndKeepTheirIds(){
+        assertEquals(Arrays.asList("Glitch"), names(EffectGroups.entries(-1,"RGB Split")));
+        assertEquals(Arrays.asList("Digital","VHS","RGB Split"),labels(EffectGroups.entry(45).choices(45)));
+        assertEquals(Arrays.asList("Posterize","Threshold"),labels(EffectGroups.entry(38).choices(38)));
+        assertSame(EffectGroups.entry(38),EffectGroups.entry(24));
+        assertEquals("Glitch · VHS",EffectGroups.title(45));
+        assertEquals("Posterize · Threshold",EffectGroups.title(38));
+    }
+
     @Test public void presetsFitTheirModesControls() {
         assertEquals(Arrays.asList("Warm", "Cool", "Neutral"), presetLabels(EffectGroups.entry(67).presets(67)));
         assertTrue("Presets belong to the combined mode only", EffectGroups.entry(51).presets(51).isEmpty());
@@ -74,7 +83,7 @@ public class EffectGroupsTest {
         assertTrue(EffectGroups.entries(4, "blur").isEmpty());
         assertEquals(Arrays.asList("Color Balance"), names(EffectGroups.entries(-1, "color wheels")));
         assertTrue(names(EffectGroups.entries(-1, "hsl")).contains("HSL"));
-        assertEquals(35, EffectGroups.entries(-1, "  ").size());
+        assertEquals(32, EffectGroups.entries(-1, "  ").size());
     }
 
     /** Switching mode is a type change on the same instance; the project keeps a valid, saved effect. */

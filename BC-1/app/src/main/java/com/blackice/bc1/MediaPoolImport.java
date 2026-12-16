@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
-/** A confirmed pool-only batch survives Activity replacement without importing it twice. */
+/** A confirmed media batch survives Activity replacement without importing it twice. */
 final class MediaPoolImport {
     private static final Map<String, Batch> ACTIVE = new LinkedHashMap<>();
     private static final LinkedHashMap<String, Receipt> FINISHED = new LinkedHashMap<>();
@@ -96,6 +96,34 @@ final class MediaPoolImport {
         batch.trace.end("cancelled");
     }
 
+    /** Place each selected source after the previous one without moving existing layers.
+     * Keep main-track gaps for audio-only selections and avoid activating a pending cut. */
+    static List<EditProject.Clip> sequence(EditProject project,List<EditProject.Clip> sources) {
+        if (project.clips.size()+sources.size()>100)
+            throw new IllegalArgumentException("The timeline holds 100 clips. Turn off Append or select fewer files.");
+        List<EditProject.Clip> result = new ArrayList<>();
+        long cursor=project.durationMs();
+        int base=project.lastBase();
+        long mainEnd=base<0?0:project.placements().get(base).endMs;
+        boolean pendingTransition=base>=0&&project.clips.get(base).transition>=0;
+        for (EditProject.Clip source:sources) {
+            EditProject.Clip clip=EditProject.asset(source);
+            int first=clip.audioOnly?EditProject.AUDIO_FIRST:0;
+            int last=clip.audioOnly?EditProject.AUDIO_LAST:EditProject.LAST_LAYER;
+            if (first==0&&pendingTransition&&cursor==mainEnd) first=1;
+            while (first<=last&&project.tracks[first].locked) first++;
+            if (first>last) throw new IllegalArgumentException("Unlock a compatible track or turn off Append to timeline.");
+            clip.track=first;
+            if (first==0) {
+                clip.gapMs=cursor-mainEnd;
+                mainEnd=cursor+clip.durationMs();pendingTransition=false;
+            } else clip.startMs=cursor;
+            cursor+=clip.durationMs();
+            result.add(clip);
+        }
+        return result;
+    }
+
     private static final class Receipt {
         final String projectId;
         final MediaImportResult result;
@@ -108,6 +136,7 @@ final class MediaPoolImport {
         final String id = UUID.randomUUID().toString();
         final List<Uri> sources;
         final int capacity;
+        final boolean appendToTimeline;
         final LinkedHashMap<Uri, EditProject.Clip> copies = new LinkedHashMap<>();
         final List<String> errors = new ArrayList<>();
         final ActionTrace.Span trace = ActionTrace.begin("media_import_batch");
@@ -121,6 +150,7 @@ final class MediaPoolImport {
             context = activity.getApplicationContext();
             projectId = activity.project.id;
             this.sources = sources;
+            appendToTimeline = activity.mediaImportWindow.appendToTimeline;
             capacity = Math.max(0, EditProject.LIBRARY_LIMIT - activity.project.library.size());
             owner = new WeakReference<>(activity);
             this.completion = completion;
@@ -169,17 +199,25 @@ final class MediaPoolImport {
             List<EditProject.Clip> accepted = new ArrayList<>();
             int room = Math.max(0, EditProject.LIBRARY_LIMIT - activity.project.library.size());
             for (EditProject.Clip clip : copies.values()) if (accepted.size() < room) accepted.add(clip);
+            // Prepare placements before the transaction so an unavailable lane never
+            // produces a silent, partial sequence or modifies the original project.
+            List<EditProject.Clip> timeline = new ArrayList<>();
+            if (appendToTimeline && !accepted.isEmpty()) {
+                try { timeline.addAll(sequence(activity.project, accepted)); }
+                catch (IllegalArgumentException e) { errors.add(e.getMessage()); accepted.clear(); }
+            }
             if (!accepted.isEmpty()) {
                 // The existing edit transaction validates, records one undo entry, and rolls back on failure.
                 activity.edit("Added " + accepted.size() + " item(s) to Project Media", () -> {
                     for (EditProject.Clip clip : accepted) activity.project.library.add(EditProject.asset(clip));
+                    activity.project.clips.addAll(timeline);
                 });
             }
             for (Map.Entry<Uri, EditProject.Clip> entry : copies.entrySet()) {
                 if (activity.project.libraryIndex(entry.getValue().uri) >= 0) imported.add(entry.getKey());
                 else {
                     discard(entry.getValue());
-                    errors.add("A selected file could not be added to Project Media. Review the selection and try again.");
+                    if (errors.isEmpty()) errors.add("A selected file could not be added to Project Media. Review the selection and try again.");
                 }
             }
             if (!imported.isEmpty()) {
@@ -187,9 +225,11 @@ final class MediaPoolImport {
                 activity.favoritesOnly = false;
                 activity.mediaQuery = "";
                 activity.renderMediaBrowser();
+                for (EditProject.Clip clip : timeline) if (clip.audioOnly) activity.loadWaveform(clip,true);
             }
             if (!errors.isEmpty()) activity.tell("Import issue: " + String.join("; ", errors));
-            else activity.tell("Added " + imported.size() + " item(s) to Project Media • drag onto the timeline");
+            else activity.tell("Added " + imported.size() + " item(s) to Project Media" +
+                (appendToTimeline ? " and the timeline" : " • drag onto the timeline"));
             activity.syncPosition();
             trace.end(errors.isEmpty() ? "success" : "partial_or_failure");
             Consumer<MediaImportResult> listener = completion;

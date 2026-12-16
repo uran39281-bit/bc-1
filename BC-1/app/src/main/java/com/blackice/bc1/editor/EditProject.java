@@ -53,14 +53,14 @@ public final class EditProject {
     public final Track[] tracks = new Track[TRACK_COUNT];
     /** Beat / cue markers in timeline milliseconds, kept sorted. */
     public final List<Long> markers = new ArrayList<>();
-    /** Preview-only loop range; negative when unset. Never affects export. */
+    /** Preview loop and optional export range. Negative when unset. Export defaults to the whole project. */
     public long loopInMs = -1, loopOutMs = -1;
     public EditProject(){for(int t=0;t<tracks.length;t++)tracks[t]=new Track(Track.defaultName(t));}
 
     /** Model-boundary snapshot: preserve identities, detach every mutable graph. */
     public EditProject copy(){EditProject p=new EditProject();p.id=id;p.name=name;p.appliedCaptionJobId=appliedCaptionJobId;p.portrait=portrait;p.canvasRatio=canvasRatio;p.previewHeight=previewHeight;p.playheadMs=playheadMs;p.frameRate=frameRate;p.loopInMs=loopInMs;p.loopOutMs=loopOutMs;
         for(int i=0;i<tracks.length;i++)p.tracks[i]=tracks[i].copy();p.markers.addAll(markers);
-        for(Clip c:clips)p.clips.add(c.copy(false));for(Clip c:library)p.library.add(c.copy(false));for(Overlay o:overlays){Overlay n=o.copy();n.id=o.id;p.overlays.add(n);}
+        for(Clip c:clips)p.clips.add(c.copy(false));for(Clip c:library)p.library.add(c.copy(false));for(Overlay o:overlays){Overlay n=o.copy(false);n.id=o.id;p.overlays.add(n);}
         for(Landmark m:landmarks){Landmark n=new Landmark();n.id=m.id;n.label=m.label;n.timeMs=m.timeMs;n.slot=m.slot;p.landmarks.add(n);}
         if(music!=null){Music n=new Music();n.uri=music.uri;n.name=music.name;n.sourceDurationMs=music.sourceDurationMs;n.inMs=music.inMs;n.outMs=music.outMs;n.startMs=music.startMs;n.volume=music.volume;n.loop=music.loop;p.music=n;}return p;
     }
@@ -72,12 +72,22 @@ public final class EditProject {
         public Track copy(){Track c=new Track(name);c.color=color;c.hidden=hidden;c.solo=solo;c.locked=locked;c.muted=muted;c.collapsed=collapsed;return c;}
     }
 
-    public static final class Clip {
-        public com.blackice.bc1.audio.AudioSettings audio=new com.blackice.bc1.audio.AudioSettings();
-        public String id = UUID.randomUUID().toString(), uri, name;
-        /** Joint Movement: stable id of the visual parent layer, and the 2D attachment offset {a,b,c,d,tx,ty}; see ParentTransforms. */
-        public String parentId; public float[] attach;
-        /** Reverse: while reversed, uri/in/out point into a derived reversed file and the forward source is kept here; see ReverseOps. */
+    /** Clip animation uses source time. Drawn overlays use time from their own start.
+     * Keep one stack implementation so mode switches and keyframes survive copy, undo and reload. */
+    public static abstract class EffectLayer {
+        public String id=UUID.randomUUID().toString();
+        public Motion motion=new Motion();
+        public int effect;
+        public float intensity=.6f;
+        public abstract boolean supportsEffects();
+        public boolean hasEffects(){return effect!=0;}
+        final void copyEffectsTo(EffectLayer out,boolean fresh) {
+            out.effect=effect;out.intensity=intensity;
+            out.fx=fx==null?null:fx.clone();out.fxEffect=fxEffect;
+            out.primaryEffectId=effect==0?null:fresh?UUID.randomUUID().toString():primaryEffectId;
+            out.primaryEffectEnabled=primaryEffectEnabled;
+            for(EffectInstance e:additionalEffects)out.additionalEffects.add(e.copy(fresh));
+        }
         /** Effect controls (0..1) for the effect id in fxEffect; ignored when the clip's effect has changed since (defaults apply). */
         public float[] fx; public int fxEffect;
         /** The four values the shader reads for this clip's current effect. */
@@ -96,7 +106,7 @@ public final class EditProject {
         public EffectInstance effectType(int definition){for(EffectInstance e:effects())if(e.type==definition)return e;return null;}
         public boolean primary(String identity){return effect!=0&&effects().get(0).id.equals(identity);}
         public String addEffect(int definition){
-            if(audioOnly||audioTrack(track)||definition==0||!com.blackice.bc1.core.EffectCatalog.valid(definition))throw new IllegalArgumentException("Select a video or picture for visual effects.");
+            if(!supportsEffects()||definition==0||!com.blackice.bc1.core.EffectCatalog.valid(definition))throw new IllegalArgumentException("Select an editable visual layer for effects.");
             if(effects().size()>=MAX_EFFECTS)throw new IllegalArgumentException("Three effects per layer maximum. Remove an effect first.");
             if(effectType(definition)!=null)throw new IllegalArgumentException("This effect is already applied.");
             EffectInstance e=new EffectInstance(definition);
@@ -125,6 +135,16 @@ public final class EditProject {
             if(!values.isEmpty()){EffectInstance e=values.remove(0);effect=e.type;primaryEffectId=e.id;primaryEffectEnabled=e.enabled;intensity=e.intensity;fx=e.params;fxEffect=e.type;for(Motion.Key k:e.motion.curves.get(Motion.INTENSITY))motion.curves.get(Motion.INTENSITY).add(k.copy());additionalEffects.addAll(values);}
         }
         public void validateEffects(){List<EffectInstance> all=effects();if(all.size()>MAX_EFFECTS||effect==0&&!additionalEffects.isEmpty())throw new IllegalArgumentException("Three effects per layer maximum");java.util.Set<String> ids=new java.util.HashSet<>();for(EffectInstance e:all){e.validate();if(!ids.add(e.id))throw new IllegalArgumentException("Duplicate effect identity");}}
+    }
+
+    public static final class Clip extends EffectLayer {
+        public com.blackice.bc1.audio.AudioSettings audio=new com.blackice.bc1.audio.AudioSettings();
+        public String uri, name;
+        public String nestedSource;
+        /** Joint Movement: stable id of the visual parent layer, and the 2D attachment offset {a,b,c,d,tx,ty}; see ParentTransforms. */
+        public String parentId; public float[] attach;
+        @Override public boolean supportsEffects(){return !audioOnly&&track>=0&&track<AUDIO_FIRST;}
+        /** Reverse: while reversed, uri/in/out point into a derived reversed file and the forward source is kept here; see ReverseOps. */
         public boolean reversed; public String forwardUri, forwardName; public long forwardSourceDurationMs, reverseBaseMs, reverseSpanMs;
         public boolean image, audioOnly;
         public int track; public long startMs,fadeInMs,fadeOutMs;
@@ -139,35 +159,41 @@ public final class EditProject {
         /** Optional group identifier shared by layers that move together. */
         public String group;
         public int keyColor=0xFF00FF00; public boolean chroma;
-        public Motion motion=new Motion();
         public long sourceDurationMs, inMs, outMs;
-        public int effect, transition = -1, easing = 1;
+        public int transition = -1, easing = 1;
         /** Blend mode over the layers below (core.BlendMode id; 0 normal). Rendered by ICE Lite. */
         public int blend;
         public float unmutedVolume=-1;
-        public float intensity = .6f, opacity = 1f, volume = .7f,speed=1f;
+        public float opacity = 1f, volume = .7f,speed=1f;
         public long transitionMs = 500;
         public long durationMs() { return Math.round((outMs - inMs)/(double)speed); }
         /** A new timeline layer receives new layer/effect identities. */
         public Clip copy() { return copy(true); }
         /** Session/render/recovery snapshots detach state while retaining the same document identities. */
         private Clip copy(boolean newIdentities) {
-            Clip c = new Clip(); if(!newIdentities)c.id=id;c.audio=audio.copy();c.gapMs=gapMs; c.uri=uri; c.name=name; c.image=image;c.audioOnly=audioOnly;
+            Clip c = new Clip(); if(!newIdentities)c.id=id;c.audio=audio.copy();c.gapMs=gapMs; c.uri=uri; c.nestedSource=nestedSource; c.name=name; c.image=image;c.audioOnly=audioOnly;
             c.track=track;c.startMs=startMs;c.fadeInMs=fadeInMs;c.fadeOutMs=fadeOutMs;c.x=x;c.y=y;c.scale=scale;c.rotation=rotation;c.chroma=chroma;c.keyColor=keyColor;c.keyTolerance=keyTolerance;c.keySoftness=keySoftness;c.keySpill=keySpill;c.motion=motion.copy();
             c.heightScale=heightScale;c.aspect=aspect;c.skewX=skewX;c.skewY=skewY;c.anchorX=anchorX;c.anchorY=anchorY;c.flipH=flipH;c.flipV=flipV;c.width=width;c.height=height;c.group=group;
             c.sourceDurationMs=sourceDurationMs; c.inMs=inMs; c.outMs=outMs;
-            c.effect=effect; c.transition=transition; c.easing=easing; c.blend=blend;
-            c.intensity=intensity; c.opacity=opacity; c.volume=volume;c.unmutedVolume=unmutedVolume; c.transitionMs=transitionMs;c.speed=speed;
-            c.parentId=parentId;c.attach=attach==null?null:attach.clone();c.fx=fx==null?null:fx.clone();c.fxEffect=fxEffect;c.primaryEffectId=effect==0?null:newIdentities?UUID.randomUUID().toString():primaryEffectId;c.primaryEffectEnabled=primaryEffectEnabled;for(EffectInstance e:additionalEffects)c.additionalEffects.add(e.copy(newIdentities));c.reversed=reversed;c.forwardUri=forwardUri;c.forwardName=forwardName;c.forwardSourceDurationMs=forwardSourceDurationMs;c.reverseBaseMs=reverseBaseMs;c.reverseSpanMs=reverseSpanMs;return c;
+            c.transition=transition; c.easing=easing; c.blend=blend;
+            c.opacity=opacity; c.volume=volume;c.unmutedVolume=unmutedVolume; c.transitionMs=transitionMs;c.speed=speed;
+            c.parentId=parentId;c.attach=attach==null?null:attach.clone();copyEffectsTo(c,newIdentities);c.reversed=reversed;c.forwardUri=forwardUri;c.forwardName=forwardName;c.forwardSourceDurationMs=forwardSourceDurationMs;c.reverseBaseMs=reverseBaseMs;c.reverseSpanMs=reverseSpanMs;return c;
         }
     }
-    public static final class Overlay {
+    public static final class Overlay extends EffectLayer {
+        /** A timed stack that processes the rendered layers below it instead of drawing a bitmap. */
+        public boolean adjustment;
+        public static Overlay adjustment(long start,long end){
+            if(start<0||end<=start)throw new IllegalArgumentException("Choose a nonempty adjustment range.");
+            Overlay layer=new Overlay();layer.adjustment=true;layer.text="";layer.startMs=start;layer.endMs=end;
+            return layer;
+        }
         public String visualizerClipId;public int visualizerStyle;
-        public String id = UUID.randomUUID().toString(), text = "BLACK ICE", imageUri;
+        public String text = "BLACK ICE", imageUri;
         /** Joint Movement: stable id of the visual parent layer, and the 2D attachment offset {a,b,c,d,tx,ty}; see ParentTransforms. */
         public String parentId; public float[] attach;
         public long startMs, endMs = 3000;
-        public float x=0, y=-.65f, scale=.7f, opacity=1f; public Motion motion=new Motion();
+        public float x=0, y=-.65f, scale=.7f, opacity=1f;
         public FillStyle fill;
         public String font="sans-serif-medium";public int color=0xFFFFFFFF,alignment=1;
         /** 0 text/image; 1 and above index {@link #SHAPES} (vector shapes). */
@@ -177,10 +203,18 @@ public final class EditProject {
         public float heightScale=-1;
         public float rotation, aspect=1, skewX, skewY, anchorX, anchorY, borderWidth, shadow;
         public int borderColor=0xFF000000, blend;
-        public Overlay copy(){Overlay o=new Overlay();o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
-        public String label(){if(visualizerClipId!=null)return "Audio visualizer (disabled)";if(name!=null&&!name.isEmpty())return name;if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
+        @Override public boolean supportsEffects(){return visualizerClipId==null;}
+        /** Both the base animation and every additional effect start at the new in-point. */
+        public void trimKeys(long offset){
+            Keyframes.splitAt(motion,offset);
+            if(fill!=null)fill.split(offset);
+            for(EffectInstance e:effects())if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
+        }
+        public Overlay copy(){return copy(true);}
+        private Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
+        public String label(){if(visualizerClipId!=null)return "Audio visualizer (disabled)";if(name!=null&&!name.isEmpty())return name;if(adjustment)return "Adjustment layer";if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
     }
-    public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head"};
+    public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars"};
     public static final String[] BLENDS={"Normal","Multiply","Screen","Overlay","Add","Darken","Lighten"};
     public static final class Music {
         public String uri, name;
@@ -237,6 +271,7 @@ public final class EditProject {
         try{validate();}catch(RuntimeException e){c.inMs=oldIn;c.outMs=oldOut;c.sourceDurationMs=oldSource;c.fadeInMs=fadeIn;c.fadeOutMs=fadeOut;throw e;}
     }
     public void split(int index,long timelineMs) {
+        if(LayerOps.locked(this,index))throw new IllegalArgumentException("Unlock the layer before splitting it.");
         if(clips.size()>=100)throw new IllegalArgumentException("This preview supports up to 100 clips.");
         Placement p=placements().get(index); long offset=timelineMs-p.startMs;
         if(offset<MIN_CLIP_MS || p.clip.durationMs()-offset<MIN_CLIP_MS)
@@ -288,7 +323,10 @@ public final class EditProject {
         }
         List<Placement> ps=placements();
         for(int i=0;i<ps.size();i++)for(int n=i+1;n<ps.size();n++){Placement a=ps.get(i),b=ps.get(n);if(a.clip.track>0&&a.clip.track==b.clip.track&&a.startMs<b.endMs&&b.startMs<a.endMs)throw new IllegalArgumentException("Clips on the same layer cannot overlap. Use another layer or move the start time.");}
-        for(Overlay o:overlays){o.motion.validate();if(o.fill!=null)o.fill.validate();if(!(o.heightScale==-1||Motion.allowed(Motion.HEIGHT,o.heightScale))||o.shape<0||o.shape>=SHAPES.length||o.blend<0||o.blend>=BLENDS.length||!(o.aspect>=.05f&&o.aspect<=20)||!(Math.abs(o.skewX)<=80)||!(Math.abs(o.skewY)<=80)||!Float.isFinite(o.rotation)||!Motion.allowed(Motion.ANCHOR_X,o.anchorX)||!Motion.allowed(Motion.ANCHOR_Y,o.anchorY)||!(o.borderWidth>=0&&o.borderWidth<=1)||!(o.shadow>=0&&o.shadow<=1)||(o.name!=null&&o.name.length()>60)||(o.group!=null&&o.group.length()>40))throw new IllegalArgumentException("Invalid overlay style.");}
+        for(Overlay o:overlays){
+            if(o.adjustment&&(o.shape!=0||o.imageUri!=null||o.visualizerClipId!=null))
+                throw new IllegalArgumentException("Adjustment layers cannot contain artwork.");
+            o.motion.validate();if(o.hasEffects())o.validateEffects();if(o.fill!=null)o.fill.validate();if(!(o.heightScale==-1||Motion.allowed(Motion.HEIGHT,o.heightScale))||o.shape<0||o.shape>=SHAPES.length||o.blend<0||o.blend>=BLENDS.length||!(o.aspect>=.05f&&o.aspect<=20)||!(Math.abs(o.skewX)<=80)||!(Math.abs(o.skewY)<=80)||!Float.isFinite(o.rotation)||!Motion.allowed(Motion.ANCHOR_X,o.anchorX)||!Motion.allowed(Motion.ANCHOR_Y,o.anchorY)||!(o.borderWidth>=0&&o.borderWidth<=1)||!(o.shadow>=0&&o.shadow<=1)||(o.name!=null&&o.name.length()>60)||(o.group!=null&&o.group.length()>40))throw new IllegalArgumentException("Invalid overlay style.");}
         for(Overlay o:overlays) if(o.startMs<0 || o.endMs<=o.startMs || !unit(o.opacity)
                 || !Float.isFinite(o.scale) || o.scale<.1f || o.scale>Motion.MAX_SCALE || !Float.isFinite(o.x) || Math.abs(o.x)>100000
                 || !Float.isFinite(o.y) || Math.abs(o.y)>100000 || o.text==null || o.text.length()>200 || o.alignment<0||o.alignment>2 || !("sans-serif-medium".equals(o.font)||"serif".equals(o.font)||"monospace".equals(o.font)))

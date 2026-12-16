@@ -33,13 +33,20 @@ final class TimelineView extends View {
     private final Runnable reorderScroll=new Runnable(){@Override public void run(){reorderScrollStep();}};
     private int autoDirection;
     private int reorderDirection;
+    private boolean verticalBody;
+    private EditProject dragDocument;
+    private long dragRevision;
+    private float beforeFit;
+    private String fitProject;
+    private long fitStart,fitEnd,fitAt;
+    private int fitWidth;
     // Media dragged in from Project Media: target row and start, or -1 when nothing is hovering.
     private EditProject.Clip dropAsset;private ShapeCatalog.Drag dropShape;private int dropTrack=-1,dropShapeIndex=-1;private float dropShapeY;private long dropStart;
     static final int OP_TRIM_START=1,OP_TRIM_END=2,OP_MOVE=3,OP_OV_START=4,OP_OV_END=5,OP_OV_MOVE=6,OP_MULTI=7,OP_SCRUB=8;
 
     TimelineView(EditorActivity activity){
         super(activity);a=activity;accessibility=activity.getSystemService(AccessibilityManager.class);setFocusable(true);
-        setContentDescription("Timeline: drag the layer handle at the left of a row up or down to change stacking order. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
+        setContentDescription("Timeline: drag a layer up or down to change rows, or drag its left handle to reorder the whole row. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
         pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             public boolean onScaleBegin(ScaleGestureDetector d){pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();return true;}
             public boolean onScale(ScaleGestureDetector d){a.zoomTimeline(d.getScaleFactor(),d.getFocusX()-a.timelineScroll.getScrollX());return true;}
@@ -212,9 +219,30 @@ final class TimelineView extends View {
     int viewport(){int w=a.timelineScroll==null?0:a.timelineScroll.getWidth();return w>0?w:getResources().getDisplayMetrics().widthPixels;}
     /** Time zero starts centered, with enough leading space to scrub back to the beginning. */
     float pad(){return viewport()/2f;}
-    float timelineScale(){return Math.min(a.dp(a.pixelsPerSecond),16_000_000f/Math.max(1f,a.timelineEnd()/1000f));}
+    float timelineScale(){
+        // Preserve subpixel-per-second zoom for long projects, including hit testing.
+        float pixels=a.pixelsPerSecond*getResources().getDisplayMetrics().density;
+        return Math.min(pixels,16_000_000f/Math.max(1f,a.timelineEnd()/1000f));
+    }
+    void resetFit(){beforeFit=0;fitProject=null;}
+    void fitRange(long start,long end){
+        if(beforeFit>0&&a.project.id.equals(fitProject)&&start==fitStart&&end==fitEnd
+                &&fitWidth==viewport()&&fitAt==a.project.playheadMs){
+            a.pixelsPerSecond=beforeFit;
+            resetFit();
+        }else{
+            beforeFit=a.pixelsPerSecond;fitProject=a.project.id;fitWidth=viewport();
+            fitAt=a.project.playheadMs;fitStart=start;fitEnd=end;
+            float density=getResources().getDisplayMetrics().density;
+            int handle=a.portraitPhone()?a.dp(44):headerWidth();
+            float left=Math.max(a.dp(8),pad()-handle-a.dp(14))/density;
+            float right=Math.max(a.dp(8),viewport()-pad()-a.dp(24))/density;
+            a.pixelsPerSecond=TimelineEdits.fitScale(start,end,fitAt,left,right);
+        }
+        reveal(start);
+    }
     float x(long ms){return pad()+ms/1000f*timelineScale();}
-    long time(float x){return Math.round((x-pad())/timelineScale()*1000);}
+    long time(float x){return Math.round((x-pad())*1000d/timelineScale());}
     int headerWidth(){return a.portraitPhone()?0:a.dp(56);}
     int rowHeight(){return a.portraitPhone()?a.mobile.portrait.rowHeight:a.dp(ROW_DP);}
     int barHeight(){return a.portraitPhone()?Math.min(a.dp(34),rowHeight()-a.dp(8)):a.dp(BAR_DP);}
@@ -263,9 +291,16 @@ final class TimelineView extends View {
         if(dropShape!=null&&dropShapeIndex>=0)ghost(canvas,x(dropStart),dropShapeY+inset,x(dropStart+3000),bar,EditProject.SHAPES[dropShape.shape]+" · new layer");
         if(guide>=0){paint.setColor(0xAA9FEAFF);paint.setStrokeWidth(a.dp(1));for(float y=a.dp(RULER_DP);y<height;y+=a.dp(8))canvas.drawLine(x(guide),y,x(guide),y+a.dp(4),paint);}
         if(!a.portraitPhone())drawHeaders(canvas,rows,left);
-        else for(Row row:rows)if(row.kind==1&&row.top+rowHeight()>top&&row.top<bottom)drawReorderHandle(canvas,row,left,a.dp(44));
+        else for(Row row:rows)if(row.kind!=2&&row.top+rowHeight()>top&&row.top<bottom
+            &&(row.kind==1||row.index>0&&!a.trackEmpty(row.index)))drawReorderHandle(canvas,row,left,a.dp(44));
         if(reorderFrom>=0&&moved&&reorderTo>=0&&reorderTo<rows.size()){
             Row target=rows.get(reorderTo);float line=target.top+(reorderTo>reorderFrom?rowHeight():0);
+            if(verticalBody&&original!=null){
+                float l=x(original.startMs),r=x(original.endMs);
+                ghost(canvas,l,target.top+inset,r,bar,original.clip.name);
+            }else if(verticalBody&&originalOverlay!=null){
+                ghost(canvas,x(originalOverlay.startMs),target.top+inset,x(originalOverlay.endMs),bar,originalOverlay.label());
+            }
             paint.setColor(com.blackice.bc1.menu.MenuPalette.GREEN);paint.setStrokeWidth(a.dp(2));canvas.drawLine(left,line,right,line,paint);
         }
         drawPlayhead(canvas,left,height);
@@ -317,9 +352,18 @@ final class TimelineView extends View {
         if(selected)drawKeys(canvas,c.motion,null,l,r,y,bar,k->x(pl.startMs+Math.round((k-c.inMs)/(double)c.speed)),left,right);
         if(hidden){paint.setColor(0x99060D13);canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);}
         if(p.tracks[c.track].locked){paint.setColor(0x33FFFFFF);paint.setStrokeWidth(a.dp(1));canvas.save();canvas.clipRect(l,y,r,y+bar);for(float xx=Math.max(l,left)-bar;xx<Math.min(r,right);xx+=a.dp(10))canvas.drawLine(xx,y+bar,xx+bar,y,paint);canvas.restore();}
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(selected?2:1));paint.setColor(selected?EditorActivity.CYAN:clipEdge(c));canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);paint.setStyle(Paint.Style.FILL);
-        if(pl.index==a.selected&&a.multiCount()<=1){paint.setColor(EditorActivity.CYAN);float handle=Math.min(a.dp(8),Math.max(a.dp(3),(r-l)/4));canvas.drawRoundRect(l,y,l+handle,y+bar,a.dp(3),a.dp(3),paint);canvas.drawRoundRect(r-handle,y,r,y+bar,a.dp(3),a.dp(3),paint);
-            paint.setColor(0xFF04121C);canvas.drawRect(l+handle/2-a.dp(.75f),y+bar/2-a.dp(7),l+handle/2+a.dp(.75f),y+bar/2+a.dp(7),paint);canvas.drawRect(r-handle/2-a.dp(.75f),y+bar/2-a.dp(7),r-handle/2+a.dp(.75f),y+bar/2+a.dp(7),paint);}
+        drawOutline(canvas,l,y,r,bar,radius,selected,clipEdge(c));
+    }
+    private void drawOutline(Canvas canvas,float l,float y,float r,float bar,float radius,boolean selected,int edge){
+        float stroke=Math.max(1,a.dp(selected?2:1));
+        float half=stroke/2f;
+        // Snap both sides to the same pixel grid. Keep the 16 dp trim hit zones invisible.
+        float left=Math.round(l)+half, right=Math.max(left,Math.round(r)-half);
+        float top=Math.round(y)+half, bottom=Math.round(y+bar)-half;
+        paint.setColor(selected?EditorActivity.CYAN:edge);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);
+        canvas.drawRoundRect(left,top,right,bottom,radius-half,radius-half,paint);
+        paint.setStyle(Paint.Style.FILL);paint.setStrokeWidth(a.dp(1));
     }
     interface KeyX{float x(long keyTime);}
     /** Diamonds at keyframe times so the clip's timing stays visible while editing animation. */
@@ -338,12 +382,13 @@ final class TimelineView extends View {
         if(chosen)drawKeys(canvas,o.motion,o.fill,l,r,y,bar,k->x(o.startMs+k),left,right);
         if(o.hidden){paint.setColor(0x99060D13);canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);}
         if(o.locked){paint.setColor(0x33FFFFFF);paint.setStrokeWidth(a.dp(1));canvas.save();canvas.clipRect(l,y,r,y+bar);for(float xx=Math.max(l,left)-bar;xx<Math.min(r,right);xx+=a.dp(10))canvas.drawLine(xx,y+bar,xx+bar,y,paint);canvas.restore();}
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(chosen?2:1));paint.setColor(chosen?EditorActivity.CYAN:edge);canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);paint.setStyle(Paint.Style.FILL);
-        if(chosen&&a.multiCount()<=1){paint.setColor(EditorActivity.CYAN);float handle=Math.min(a.dp(8),Math.max(a.dp(3),(r-l)/4));canvas.drawRoundRect(l,y,l+handle,y+bar,a.dp(3),a.dp(3),paint);canvas.drawRoundRect(r-handle,y,r,y+bar,a.dp(3),a.dp(3),paint);}
+        drawOutline(canvas,l,y,r,bar,radius,chosen,edge);
     }
     private void ghost(Canvas canvas,float l,float y,float r,float bar,String text){
         paint.setColor(0x5540BFFF);canvas.drawRoundRect(l,y,r,y+bar,a.dp(6),a.dp(6),paint);paint.setColor(EditorActivity.CYAN);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(2));canvas.drawRoundRect(l,y,r,y+bar,a.dp(6),a.dp(6),paint);paint.setStyle(Paint.Style.FILL);
+        canvas.save();canvas.clipRect(l,y,r,y+bar);
         paint.setTextSize(a.dp(11));canvas.drawText(text,Math.max(a.timelineScroll.getScrollX()+headerWidth(),l)+a.dp(6),y+a.dp(15),paint);
+        canvas.restore();
     }
     private void drawDragPreview(Canvas canvas,List<Row> rows,float bar,float inset){
         if(original!=null&&operation<=OP_MOVE){int track=operation==OP_MOVE?targetTrack():original.clip.track;float y=rowTopOfTrackCached(rows,track)+inset,l=x(original.startMs+(operation==OP_TRIM_START||operation==OP_MOVE?pendingDelta:0)),r=x(original.endMs+(operation==OP_TRIM_END||operation==OP_MOVE?pendingDelta:0));
@@ -367,7 +412,6 @@ final class TimelineView extends View {
             drawReorderHandle(canvas,r,left,a.dp(26));
             drawIcon(canvas,audio?(hidden?"Mute":"Volume"):hidden?"Hidden":"Eye",left+a.dp(30),mid-a.dp(10),hidden?EditorActivity.MUTED:EditorActivity.TEXT,20);
             drawIcon(canvas,locked?"Lock":overlay?(o.shape>0?"Shapes":o.imageUri!=null?"Media":"Text"):audio?"Audio":"Media",left+a.dp(32),r.top+a.dp(1),locked?EditorActivity.CYAN:EditorActivity.MUTED,10);
-            if(a.wideLayout&&!overlay&&a.trackEmpty(r.index)){paint.setColor(EditorActivity.MUTED);paint.setTextSize(a.dp(10));canvas.drawText("Drop media here",Math.max(x(0),left+w)+a.dp(8),mid+a.dp(4),paint);}
         }
     }
     private void drawReorderHandle(Canvas canvas,Row row,float left,int width){
@@ -378,7 +422,7 @@ final class TimelineView extends View {
         for(int line=-1;line<=1;line++)canvas.drawLine(center-a.dp(6),mid+a.dp(line*4),center+a.dp(6),mid+a.dp(line*4),paint);
     }
     private boolean inReorderHandle(float xx,Row row){
-        return row!=null&&row.kind!=2&&(!a.portraitPhone()||row.kind==1)
+        return row!=null&&row.kind!=2&&(!a.portraitPhone()||row.kind==1||row.index>0&&!a.trackEmpty(row.index))
                 &&xx>=a.timelineScroll.getScrollX()&&xx<a.timelineScroll.getScrollX()+a.dp(a.portraitPhone()?44:26);
     }
     private void drawIcon(Canvas canvas,String name,float x,float y,int color,int size){V1Icon icon=new V1Icon(name,color);icon.setBounds(Math.round(x),Math.round(y),Math.round(x+a.dp(size)),Math.round(y+a.dp(size)));icon.draw(canvas);}
@@ -415,6 +459,7 @@ final class TimelineView extends View {
     private boolean down(MotionEvent e){
         rows();downX=e.getX();downY=e.getY();lastEventX=downX;lastEventY=downY;lastEventScroll=a.timelineScroll.getScrollX();lastRawX=e.getRawX();lastRawY=e.getRawY();downTime=e.getEventTime();
         downRawX=e.getRawX();downPlayhead=a.project.playheadMs;moved=false;pinching=false;vertical=false;suppressClick=false;operation=0;hitClip=-1;hitOverlay=-1;pendingDelta=0;guide=-1;original=null;originalOverlay=null;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;
+        verticalBody=false;dragDocument=a.project;dragRevision=a.editRevision;
         getParent().requestDisallowInterceptTouchEvent(true);a.pausePlayback();
         Row handle=rowAt(downY);
         if(downY>=a.dp(RULER_DP)&&inReorderHandle(downX,handle)){
@@ -431,7 +476,7 @@ final class TimelineView extends View {
         // Edge handles of the selected clip win even slightly outside its bar.
         if(a.multiCount()<=1&&a.clip()!=null&&!LayerOps.locked(a.project,a.selected)){EditProject.Placement chosen=a.project.placements().get(a.selected);float y=rowTopOfTrack(chosen.clip.track);
             if(y>=0&&downY>=y&&downY<=y+rowHeight()&&Math.min(Math.abs(downX-x(chosen.startMs)),Math.abs(downX-x(chosen.endMs)))<=a.dp(16))hitClip=a.selected;}
-        if(a.uiLocked||a.loading||a.importing||a.exporting())return true;
+        if(!LayerOrderController.available(a))return true;
         if(a.multiCount()>1&&(hitClip>=0&&a.multiClips.contains(hitClip)||hitOverlay>=0&&a.multiOverlays.contains(hitOverlay))){boolean anyLocked=false;for(int i:a.selectedClips())anyLocked|=LayerOps.locked(a.project,i);for(int i:a.selectedOverlays())anyLocked|=a.project.overlays.get(i).locked;if(!anyLocked)operation=OP_MULTI;return true;}
         if(hitClip>=0&&!LayerOps.locked(a.project,hitClip)){original=a.project.placements().get(hitClip);
             if(hitClip==a.selected){float dl=Math.abs(downX-x(original.startMs)),dr=Math.abs(downX-x(original.endMs));operation=Math.min(dl,dr)<=a.dp(16)?(dl<dr?OP_TRIM_START:OP_TRIM_END):OP_MOVE;}
@@ -446,8 +491,16 @@ final class TimelineView extends View {
     private boolean move(MotionEvent e){
         float dx=e.getRawX()-lastRawX,dy=e.getRawY()-lastRawY;
         if(!moved&&Math.hypot(e.getX()-downX,e.getY()-downY)>a.dp(6)){moved=true;vertical=Math.abs(e.getY()-downY)>Math.abs(e.getX()-downX)*1.3f;
-            // A normal horizontal swipe navigates time. Hold first to move a layer;
-            // mouse drags and selected trim handles retain their editing behavior.
+            // Resolve direction before the long-press gate. Even a short clip whose edges
+            // occupy its entire width can be lifted vertically, without trimming or snapping.
+            if(vertical&&operation!=0&&operation!=OP_MULTI&&(original!=null||originalOverlay!=null)){
+                Row source=rowAt(downY);
+                if(source!=null){
+                    verticalBody=true;reorderFrom=rows.indexOf(source);reorderTo=-1;
+                    operation=0;pendingClip=-1;pendingOverlay=-1;pendingDelta=0;guide=-1;
+                }
+            }
+            // A horizontal swipe still scrubs. Hold before dragging horizontally to move in time.
             boolean mouse=(e.getSource()&android.view.InputDevice.SOURCE_MOUSE)==android.view.InputDevice.SOURCE_MOUSE;
             if(!mouse&&(operation==OP_MOVE||operation==OP_OV_MOVE||operation==OP_MULTI)&&e.getEventTime()-downTime<ViewConfiguration.getLongPressTimeout()){
                 operation=vertical?0:OP_SCRUB;pendingClip=-1;pendingOverlay=-1;
@@ -498,7 +551,46 @@ final class TimelineView extends View {
         rows();Row target=rowAt(y);reorderTo=-1;
         if(reorderFrom<0||reorderFrom>=rows.size()||target==null||target.kind==2)return;
         Row source=rows.get(reorderFrom);
-        if(LayerOrderController.canReorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index}))reorderTo=rows.indexOf(target);
+        if(target==source||!currentDrag())return;
+        if(verticalBody&&original!=null){
+            if(target.kind==0&&LayerOrder.clipMoveReason(a.project,original.index,target.index)==null)
+                reorderTo=rows.indexOf(target);
+        }else if(LayerOrderController.canReorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index}))
+            reorderTo=rows.indexOf(target);
+    }
+    private boolean currentDrag(){
+        return a.project==dragDocument&&a.editRevision==dragRevision&&LayerOrderController.available(a);
+    }
+    private void finishReorder(MotionEvent e,boolean longPress){
+        if(moved)updateReorderTarget(e.getY());
+        boolean dragged=moved,body=verticalBody,valid=currentDrag();
+        Row source=reorderFrom<rows.size()?rows.get(reorderFrom):null;
+        Row target=reorderTo>=0&&reorderTo<rows.size()?rows.get(reorderTo):null;
+        Row under=rowAt(e.getY());
+        EditProject.Placement clip=original;
+        reset();
+        if(!valid||source==null)return;
+        if(!dragged){
+            if(longPress)headerTap(source,2,true);
+            else a.tell("Drag the ≡ handle up or down to reorder layers.");
+            return;
+        }
+        if(target==null){
+            if(under==source)return;
+            String reason=body&&clip!=null&&under!=null&&under.kind==0
+                    ?LayerOrder.clipMoveReason(a.project,clip.index,under.index):null;
+            a.tell(reason!=null?reason:source.kind==1?"Drop on an unlocked text, shape or image layer.":"Drop on an unlocked compatible layer.");
+            return;
+        }
+        if(body){
+            // Delay selection until the drop. Opening a phone sheet mid-drag hides lower lanes.
+            boolean hidden=a.mobile!=null&&a.mobile.sheet.getVisibility()!=View.VISIBLE;
+            if(clip!=null&&a.clip()!=clip.clip)a.selectClip(clip.index,false);
+            else if(clip==null&&a.selectedOverlay!=source.index)a.selectOverlay(source.index);
+            if(hidden)a.mobile.dismiss();
+        }
+        if(body&&clip!=null)LayerOrderController.moveClip(a,clip.index,target.index);
+        else LayerOrderController.reorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index});
     }
     private void updateReorderScroll(){
         ScrollView scroll=(ScrollView)a.timelineScroll.getParent();int[] location=new int[2];scroll.getLocationOnScreen(location);
@@ -526,7 +618,7 @@ final class TimelineView extends View {
             else if(downY>=a.dp(RULER_DP)){if(hitClip>=0)a.selectClip(hitClip,false);else if(hitOverlay>=0)a.selectOverlay(hitOverlay);}
             reset();performClick();return true;
         }
-        if(reorderFrom>=0){int from=reorderFrom,to=reorderTo;boolean dragged=moved;Row row=rows.get(from);reset();if(dragged&&to>=0&&to!=from)LayerOrderController.reorderRows(a,from,to);else if(!dragged&&longPress)headerTap(row,2,true);else if(!dragged)a.tell("Drag the ≡ handle up or down to reorder layers.");else if(to<0)a.tell("Drop on an unlocked compatible layer.");return true;}
+        if(reorderFrom>=0){finishReorder(e,longPress);return true;}
         if(headerZone>=0&&!moved){Row r=rowAt(downY);int zone=headerZone;reset();if(r!=null)headerTap(r,zone,longPress);return true;}
         if(!pinching&&operation!=0&&moved&&(pendingDelta!=0||operation==OP_MOVE&&targetTrack()!=original.clip.track))commit();
         else if(!pinching&&!moved){
@@ -550,12 +642,12 @@ final class TimelineView extends View {
         if(op==OP_MULTI){java.util.List<Integer> clips=a.selectedClips(),overlays=a.selectedOverlays();java.util.List<Integer> movable=new ArrayList<>();for(int i:clips)if(a.project.clips.get(i).track>0)movable.add(i);
             if(movable.size()<clips.size())a.tell("Main-sequence clips keep their order; other selected layers moved.");a.edit("Layers moved",()->LayerOps.moveMany(a.project,movable,overlays,delta));return;}
         a.edit(op==OP_MOVE?(track!=origin.clip.track?"Moved to "+a.project.tracks[track].name:"Clip moved"):op==OP_OV_MOVE?"Layer moved":"Trim applied",()->{
-            if(op>=OP_OV_START){if(op==OP_OV_START){Keyframes.splitAt(ov.motion,delta);if(ov.fill!=null)ov.fill.split(delta);}if(op==OP_OV_START||op==OP_OV_MOVE)ov.startMs+=delta;if(op==OP_OV_END||op==OP_OV_MOVE)ov.endMs+=delta;}
+            if(op>=OP_OV_START){if(op==OP_OV_START){ov.trimKeys(delta);}if(op==OP_OV_START||op==OP_OV_MOVE)ov.startMs+=delta;if(op==OP_OV_END||op==OP_OV_MOVE)ov.endMs+=delta;}
             else if(op<OP_MOVE)TimelineEdits.edge(a.project,a.selected,op==OP_TRIM_START,delta);
             else a.selected=TimelineEdits.place(a.project,origin.index,track,origin.startMs+delta);
         });
     }
-    private void reset(){stopAutoScroll();movingMarker=null;operation=0;guide=-1;pendingDelta=0;pinching=false;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;getParent().requestDisallowInterceptTouchEvent(false);invalidate();}
+    private void reset(){stopAutoScroll();verticalBody=false;dragDocument=null;movingMarker=null;operation=0;guide=-1;pendingDelta=0;pinching=false;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;getParent().requestDisallowInterceptTouchEvent(false);invalidate();}
     @Override public boolean performClick(){super.performClick();return true;}
 
     // ---- Media dropped from Project Media ------------------------------------------------------------

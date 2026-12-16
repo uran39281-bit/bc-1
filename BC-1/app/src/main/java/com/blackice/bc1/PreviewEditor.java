@@ -38,6 +38,13 @@ final class PreviewEditor extends View {
         if(a.previewZoom!=1||a.previewPanX!=0||a.previewPanY!=0){paint.setColor(0xCC08131F);canvas.drawRoundRect(getWidth()-a.dp(84),a.dp(6),getWidth()-a.dp(6),a.dp(34),a.dp(6),a.dp(6),paint);paint.setColor(EditorActivity.CYAN);paint.setTextSize(a.dp(12));canvas.drawText(Math.round(a.previewZoom*100)+"% • Fit",getWidth()-a.dp(78),a.dp(25),paint);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(1));paint.setColor(0x6640BFFF);canvas.drawRect(surface().getLeft(),surface().getTop(),surface().getRight(),surface().getBottom(),paint);paint.setStyle(Paint.Style.FILL);}
         if(a.compareSnapshot!=null&&a.comparing){paint.setColor(0xCC08131F);canvas.drawRoundRect(a.dp(6),a.dp(6),a.dp(96),a.dp(34),a.dp(6),a.dp(6),paint);paint.setColor(EditorActivity.TEXT);paint.setTextSize(a.dp(12));canvas.drawText("Before",a.dp(14),a.dp(25),paint);}
+        if(a.safeGuides&&surface()!=null&&sw()>0&&sh()>0){
+            float left=surface().getLeft(),top=surface().getTop();
+            boolean vertical=sh()>sw();
+            paint.setColor(0xAAFFFFFF);paint.setStrokeWidth(Math.max(1,a.dp(1)));paint.setStyle(Paint.Style.STROKE);
+            canvas.drawRect(left+.06f*sw(),top+.08f*sh(),left+sw()*(vertical?.84f:.94f),top+sh()*(vertical?.80f:.92f),paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         if(!available())return;
         TransformMath.Transform t=gesture!=NONE&&live!=null?live:a.transformPanel.world();
         if(gesture==NONE&&!Float.isNaN(a.previewMoveX)){t=t.copy();t.x=a.previewMoveX;t.y=a.previewMoveY;}
@@ -166,7 +173,7 @@ final class PreviewEditor extends View {
     /** Visual layers active at the playhead whose transformed bounds contain the point, topmost first. */
     List<int[]> layersAt(float x,float y){
         List<int[]> hits=new ArrayList<>();long now=a.project.playheadMs;double A=sw()/(double)sh();
-        for(int i=a.project.overlays.size()-1;i>=0;i--){EditProject.Overlay o=a.project.overlays.get(i);if(o.hidden||now<o.startMs||now>=o.endMs)continue;if(contains(pose(o,TransformMath.of(o,now-o.startMs),now),a.layerBounds(null,o),x,y))hits.add(new int[]{1,i});}
+        for(int i=a.project.overlays.size()-1;i>=0;i--){EditProject.Overlay o=a.project.overlays.get(i);if(o.adjustment||o.hidden||now<o.startMs||now>=o.endMs)continue;if(contains(pose(o,TransformMath.of(o,now-o.startMs),now),a.layerBounds(null,o),x,y))hits.add(new int[]{1,i});}
         List<EditProject.Placement> ps=a.project.placements();
         for(int track=EditProject.LAST_LAYER;track>=0;track--)for(EditProject.Placement p:ps)if(p.clip.track==track&&!a.project.tracks[track].hidden&&now>=p.startMs&&now<p.endMs){EditProject.Clip c=p.clip;long source=c.inMs+Math.round((now-p.startMs)*c.speed);if(contains(pose(c,TransformMath.of(c,source),now),a.layerBounds(c,null),x,y))hits.add(new int[]{0,p.index});}
         return hits;

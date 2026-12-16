@@ -107,6 +107,16 @@ jobs:
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           retention-days: 30
+      - name: Build installable parallel preview from the same source
+        working-directory: BC-1
+        run: |
+          gradle --no-daemon -Pbc1Parallel58 assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk BLACK-ICE-1.5.14-build58.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.14-parallel
+          path: BC-1/BLACK-ICE-1.5.14-build58.apk
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:

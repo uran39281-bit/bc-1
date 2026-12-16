@@ -106,7 +106,7 @@ public class EffectPreviewTest {
         prefs.edit().putString("last-project",project.id).putBoolean("reduced-motion",true).commit();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
             h.waitLoaded(scene);AtomicReference<String> before=new AtomicReference<>();
-            scene.onActivity(a->{a.deselect();a.effectCatalog.open();((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select a video or picture to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
+            scene.onActivity(a->{a.deselect();a.effectCatalog.open();((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select one visual layer to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
             h.inst.waitForIdleSync();
             scene.onActivity(a->{
                 Spinner modes=(Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertNotNull(modes);

@@ -52,7 +52,13 @@ public class MenuConsistencyTest {
         try{for(boolean wide:new boolean[]{true,false}){
             new Workspace144Test().fixture();h.shell("wm size "+(wide?"1920x1080":"824x1784"));h.shell("wm density "+(wide?"160":"320"));
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){h.waitLoaded(scene);
-                scene.onActivity(a->{a.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().putString(MenuScreenFactory.POSITION_CONTROL,"RULER").commit();a.selectClip(0,false);a.seek(0);a.panels.category("Move & Transform");assertNull("No conventional position menu slider",find(a.inspector,SeekBar.class));assertNotNull(find(a.inspector,RulerView.class));CollapsibleSection section=find(a.inspector,CollapsibleSection.class);assertNotNull(section);assertFalse("First open is collapsed",section.expanded());});
+                scene.onActivity(a->{a.getSharedPreferences(MenuScreenFactory.CONTROL_PREFS,0).edit().putString(MenuScreenFactory.POSITION_CONTROL,"RULER").commit();a.selectClip(0,false);a.seek(0);a.panels.category("Move & Transform");assertNull("No conventional position menu slider",find(a.inspector,SeekBar.class));assertNotNull(find(a.inspector,RulerView.class));
+                    assertNull(find(a.inspector,CollapsibleSection.class));
+                    assertNull(find(a.inspector,KeyNavigation.class));
+                    KeyframeButton first=find(a.inspector,KeyframeButton.class);assertNotNull(first);first.performClick();
+                    assertEquals(1,a.clip().motion.curves.get(Motion.X).size());
+                    assertNotNull(find(a.inspector,KeyNavigation.class));
+                    CollapsibleSection section=find(a.inspector,CollapsibleSection.class);assertNotNull(section);assertFalse("First open is collapsed",section.expanded());});
                 Thread.sleep(250);scene.onActivity(a->keys(a.inspector));h.capture("v154-"+(wide?"wide":"phone")+"-position-collapsed");
                 scene.onActivity(a->{String before;try{before=ProjectStore.encode(a.project);}catch(Exception ex){throw new AssertionError(ex);}int undo=a.undo.size();CollapsibleSection section=find(a.inspector,CollapsibleSection.class);section.getChildAt(0).performClick();assertTrue(section.expanded());try{assertEquals("Expanding is not a document edit",before,ProjectStore.encode(a.project));}catch(Exception ex){throw new AssertionError(ex);}assertEquals(undo,a.undo.size());});
                 Thread.sleep(200);h.capture("v154-"+(wide?"wide":"phone")+"-position-expanded");
@@ -61,7 +67,10 @@ public class MenuConsistencyTest {
                     Thread.sleep(200);scene.onActivity(a->keys(a.inspector));h.capture("v154-"+(wide?"wide":"phone")+"-"+route.toLowerCase(java.util.Locale.ROOT).replace(" & ","-").replace(" ","-"));
                     if(route.equals("Effects"))scene.onActivity(a->{
                         assertEquals(3,a.clip().effects().size());addEffectsAppearance(a.inspector,false);String last=a.clip().effects().get(2).id;float first=a.clip().intensity;a.transformPanel.menus.selectedEffectId=last;a.renderInspector();EditText strength=WorkspaceV2Test.field(a.inspector,"Effect strength exact value in percent");strength.setText("65");strength.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);assertEquals(.65f,a.clip().effect(last).intensity,1e-5);assertEquals("Other instance's strength is independent",first,a.clip().intensity,0);
-                        KeyframeButton key=find(a.inspector,KeyframeButton.class);assertNotNull(key);key.performClick();assertEquals(1,a.clip().effect(last).motion.curves.get(Motion.INTENSITY).size());assertTrue(a.clip().motion.curves.get(Motion.INTENSITY).isEmpty());a.undo(false);assertTrue(a.clip().effect(last).motion.curves.get(Motion.INTENSITY).isEmpty());
+                        assertNull("Position keys do not expose an unkeyed effect editor",find(a.inspector,CollapsibleSection.class));
+                    assertNull(find(a.inspector,KeyNavigation.class));
+                    KeyframeButton key=find(a.inspector,KeyframeButton.class);assertNotNull(key);key.performClick();
+                    assertNotNull(find(a.inspector,KeyNavigation.class));assertNotNull(find(a.inspector,CollapsibleSection.class));assertEquals(1,a.clip().effect(last).motion.curves.get(Motion.INTENSITY).size());assertTrue(a.clip().motion.curves.get(Motion.INTENSITY).isEmpty());a.undo(false);assertTrue(a.clip().effect(last).motion.curves.get(Motion.INTENSITY).isEmpty());assertNull(find(a.inspector,KeyNavigation.class));assertNull(find(a.inspector,CollapsibleSection.class));
                         String middle=a.clip().effects().get(1).id;a.transformPanel.menus.selectedEffectId=middle;a.renderInspector();WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();assertEquals(2,a.clip().effects().size());assertNotNull(a.clip().effect(last));addEffectsAppearance(a.inspector,true);a.undo(false);assertEquals(middle,a.clip().effects().get(1).id);addEffectsAppearance(a.inspector,false);
                     });
                     if(route.equals("Color & Fill")){

@@ -1,28 +1,106 @@
 package com.blackice.bc1;
 import android.app.*;
 import android.content.*;
-import android.os.StatFs;
+import java.util.concurrent.atomic.AtomicInteger;
 import android.widget.*;
 import com.blackice.bc1.core.*;
 import com.blackice.bc1.editor.*;
 /** Native export form backed by the existing foreground exporter and document picker. */
 final class ExportWorkspace {
+ static void markRange(EditorActivity a, boolean markIn) {
+  if (!a.editable()) return;
+  a.pausePlayback();
+  long duration = a.project.durationMs();
+  long time = Math.max(0, Math.min(a.project.playheadMs, duration));
+  if (duration < EditProject.MIN_CLIP_MS) { a.tell("Add media before marking a range."); return; }
+  long start = markIn ? time : Math.max(0, a.project.loopInMs);
+  long end = markIn ? Math.min(duration, a.project.loopOutMs) : time;
+  if (markIn && end - start < EditProject.MIN_CLIP_MS) end = duration;
+  if (!markIn && end - start < EditProject.MIN_CLIP_MS) start = 0;
+  if (!ExportSpan.valid(duration, start, end)) { a.tell("Keep at least 0.10 seconds between In and Out."); return; }
+  final long from = start, to = end;
+  a.edit("Range " + EditorActivity.clock(from) + " – " + EditorActivity.clock(to), () -> {
+   a.project.loopInMs = from; a.project.loopOutMs = to;
+  });
+ }
+
  static void show(EditorActivity a){
   if(a.exportFormDialog!=null&&a.exportFormDialog.isShowing())return;
   SharedPreferences prefs=a.getSharedPreferences(ExportService.PREFS,0);
   BlackIceDialog shell=new BlackIceDialog(a,"Export video","Export",a.project.name+" · "+a.project.ratioName()+" · "+EditorActivity.clock(a.project.durationMs()));
   a.exportFormDialog=shell.dialog;
-  shell.content.addView(a.label("File name",14,EditorActivity.TEXT,true));
+  shell.content.addView(BlackIceDialog.action(a,"Export project (.ice)",false,()->IceExchange.choose(a)));
+  add(a,shell.content,a.label("Video file name",14,EditorActivity.TEXT,true),12);
   EditText filename=BlackIceDialog.field(a,"Export filename",a.exportDraftName==null?a.project.name.replaceAll("[^a-zA-Z0-9 ._-]","_")+".mp4":a.exportDraftName);
   add(a,shell.content,filename,8);filename.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){a.exportDraftName=s.toString();}public void afterTextChanged(android.text.Editable e){}});
   LinearLayout columns=a.column();columns.setOrientation(shell.wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);add(a,shell.content,columns,20);
   LinearLayout settings=a.column(),summary=a.column();summary.setPadding(a.dp(16),a.dp(16),a.dp(16),a.dp(16));summary.setBackground(com.blackice.bc1.menu.MenuPalette.surface(a,false));
   settings.addView(a.label("Video settings",18,EditorActivity.TEXT,true));summary.addView(a.label("Output summary",18,EditorActivity.TEXT,true));
-  String[] labels={"Dimensions","Video codec","Audio","Estimated size","Staging space"};TextView[] values=new TextView[labels.length];
+  String[] labels={"Dimensions","Video codec","Audio","Estimated size","Staging space","Frame rate","Duration","Engine"};TextView[] values=new TextView[labels.length];
   for(int i=0;i<labels.length;i++){LinearLayout row=a.row();row.setPadding(0,a.dp(12),0,a.dp(12));row.addView(a.label(labels[i],13,EditorActivity.TEXT,true),new LinearLayout.LayoutParams(0,-2,1));values[i]=a.label("",13,EditorActivity.TEXT,false);values[i].setGravity(android.view.Gravity.END);row.addView(values[i],new LinearLayout.LayoutParams(0,-2,1));summary.addView(row);if(i<labels.length-1){android.view.View rule=new android.view.View(a);rule.setBackgroundColor(com.blackice.bc1.menu.MenuPalette.BORDER);summary.addView(rule,new LinearLayout.LayoutParams(-1,a.dp(1)));}}
   TextView error=a.note("");final Runnable[] refresh={null};EditText bitrate=BlackIceDialog.field(a,"Video bitrate in megabits per second","");bitrate.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
   final boolean[] rendering={false};java.util.List<Runnable> fields=new java.util.ArrayList<>();
-  refresh[0]=()->{for(Runnable field:fields)field.run();try{ExportPlanner.Plan plan=ExportOptions.plan(a.project,prefs);values[0].setText(plan.width+" × "+plan.height);values[1].setText(plan.codec.label);values[2].setText("AAC · "+OutputSpec.AUDIO_BITRATE/1000+" kb/s");values[3].setText(String.format(java.util.Locale.US,"≈ %.1f MB",plan.estimatedBytes(a.project.durationMs())/1e6));values[4].setText(String.format(java.util.Locale.US,"%.1f GB",new StatFs(a.getCacheDir().getPath()).getAvailableBytes()/1e9));if(!bitrate.hasFocus()){rendering[0]=true;bitrate.setText(String.format(java.util.Locale.US,"%.2f",plan.bitrate/1e6));rendering[0]=false;}error.setText("Destination space is reported by its provider. Estimated size is approximate.");}catch(RuntimeException ex){for(TextView value:values)value.setText("Unavailable");error.setText("Encoder settings unavailable: "+ex.getMessage());}};
+  AtomicInteger generation = new AtomicInteger();
+  ExportPreflight[] checked = {null};
+  boolean hasRange = ExportSpan.valid(a.project.durationMs(), a.project.loopInMs, a.project.loopOutMs);
+  if (!hasRange) a.exportRange = false;
+  refresh[0] = () -> {
+   int ticket = generation.incrementAndGet();
+   checked[0] = null;
+   for (Runnable field : fields) field.run();
+   try {
+    ExportPlanner.Plan plan = ExportOptions.plan(a.project,prefs);
+    ExportSpan span = ExportSpan.of(a.project.durationMs(),a.exportRange?a.project.loopInMs:-1,a.exportRange?a.project.loopOutMs:-1);
+    values[0].setText(plan.width+" × "+plan.height);
+    values[1].setText(plan.codec.label);
+    values[2].setText("AAC · "+OutputSpec.AUDIO_BITRATE/1000+" kb/s");
+    values[3].setText(String.format(java.util.Locale.US,"≈ %.1f MB",plan.estimatedBytes(span.durationMs())/1e6));
+    values[4].setText("Checking…");
+    values[5].setText(plan.frameRate+" fps");
+    values[6].setText(EditorActivity.clock(span.durationMs()));
+    values[7].setText("Checking…");
+    if (!bitrate.hasFocus()) {
+     rendering[0]=true;
+     bitrate.setText(String.format(java.util.Locale.US,"%.2f",plan.bitrate/1e6));
+     rendering[0]=false;
+    }
+    error.setText("Checking video and storage…");
+    ExportEngine engine = ExportEngine.resolve(prefs.getString(ExportEngine.PREF_KEY,null),a.getPackageName());
+    EditProject snapshot = a.project.copy();
+    a.io.execute(() -> {
+     if (generation.get() != ticket) return;
+     try {
+      ExportPreflight check = ExportPreflight.inspect(a,snapshot,plan,engine,span);
+      long free = ExportPreflight.free(a);
+      a.main.post(() -> {
+       if (generation.get() != ticket || a.isDestroyed() || !shell.dialog.isShowing()) return;
+       checked[0] = check;
+       values[4].setText(String.format(java.util.Locale.US,"%.1f MB needed · %.1f MB free",check.required/1e6,free/1e6));
+       values[7].setText(check.ice?"ICE Lite":"Media3");
+       String message = plan.reduced?plan.describe()+"\n":"";
+       if (check.note != null) message += check.note+"\n";
+       if (free < check.required) message += String.format(java.util.Locale.US,"Free up %.1f MB before export.",(check.required-free)/1e6);
+       else message += "File size is an estimate. Destination space depends on the provider.";
+       error.setText(message);
+      });
+     } catch (Exception ex) {
+      a.main.post(() -> {
+       if (generation.get() != ticket || a.isDestroyed() || !shell.dialog.isShowing()) return;
+       values[4].setText("Unavailable");values[7].setText("Unavailable");
+       error.setText(ex.getMessage() == null ? "Unable to prepare video." : ex.getMessage());
+      });
+     }
+    });
+   } catch (RuntimeException ex) {
+    for (TextView value : values) value.setText("Unavailable");
+    error.setText("Encoder settings unavailable: "+ex.getMessage());
+   }
+  };
+  if (hasRange) {
+   String marks = "Selected range  "+EditorActivity.clock(a.project.loopInMs)+" – "+EditorActivity.clock(a.project.loopOutMs);
+   formChoice(a,settings,"Range",new String[]{"Whole project",marks},()->a.exportRange?1:0,
+     i->a.exportRange=i==1,refresh[0],fields);
+  } else add(a,settings,a.note("Whole project · To export a section, set a loop range or use I and O."),8);
   formChoice(a,settings,"Quality",new String[]{"Low","Medium","High","Maximum","Custom"},()->prefs.getInt("export-quality",2),i->prefs.edit().putInt("export-quality",i).apply(),refresh[0],fields);
   formChoice(a,settings,"Resolution",ExportPlanner.RESOLUTION_LABELS,()->ExportPlanner.resolutionIndex(prefs.getInt(ExportPlanner.PREF_RESOLUTION,1080)),i->prefs.edit().putInt(ExportPlanner.PREF_RESOLUTION,ExportPlanner.SHORT_EDGES[i]).apply(),refresh[0],fields);
   String[] fps=new String[ExportPlanner.FRAME_RATES.length];for(int i=0;i<fps.length;i++)fps[i]=ExportPlanner.FRAME_RATES[i]+" fps";
@@ -33,9 +111,16 @@ final class ExportWorkspace {
   columns.addView(settings,shell.wide?new LinearLayout.LayoutParams(0,-2,1.35f):new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams summaryLp=shell.wide?new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(-1,-2);if(shell.wide)summaryLp.leftMargin=a.dp(24);else summaryLp.topMargin=a.dp(16);columns.addView(summary,summaryLp);
   shell.footer("Back",false,shell.dialog::dismiss);TextView choose=shell.footer("Choose destination",true,()->{
    if(a.exportPickerPending||a.exporting())return;String name=filename.getText().toString().trim();if(name.isEmpty()||name.contains("/")||name.contains("\\")||name.chars().anyMatch(n->n<32)){filename.setError("Enter a valid filename");return;}
-   try{double rateValue=Double.parseDouble(bitrate.getText().toString());if(!Double.isFinite(rateValue)||rateValue<.5||rateValue>150)throw new IllegalArgumentException("Use 0.5–150 Mb/s");ExportPlanner.Plan plan=ExportOptions.plan(a.project,prefs);if(!com.blackice.bc1.engine.bc.EncoderCaps.supportsBitrate(plan))throw new IllegalArgumentException("No device encoder reports support for these settings. Choose lower settings.");if(new StatFs(a.getCacheDir().getPath()).getAvailableBytes()<plan.estimatedBytes(a.project.durationMs()))throw new IllegalArgumentException("Not enough staging space. Free app storage before exporting.");
+   try{
+    double rateValue=Double.parseDouble(bitrate.getText().toString());
+    if(!Double.isFinite(rateValue)||rateValue<.5||rateValue>150){bitrate.setError("Use 0.5–150 Mb/s");return;}
+    ExportPreflight check = checked[0];
+    if (check == null) { a.tell(error.getText().toString()); return; }
+    check.checkSpace(a);
+    a.pendingRangeStart = check.span.selected ? check.span.startMs : -1;
+    a.pendingRangeEnd = check.span.selected ? check.span.endMs : -1;
     if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".mp4"))name+=".mp4";a.exportDraftName=name;a.exportPickerPending=true;a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,name),EditorActivity.EXPORT);shell.dialog.dismiss();
-   }catch(RuntimeException ex){a.exportPickerPending=false;a.tell(ex.getMessage());}
+   }catch(Exception ex){a.exportPickerPending=false;a.tell(ex.getMessage());}
   });choose.setCompoundDrawablesRelativeWithIntrinsicBounds(new V1Icon("Folder",com.blackice.bc1.menu.MenuPalette.BACKGROUND),null,null,null);refresh[0].run();shell.show();
  }
  private static void add(EditorActivity a,LinearLayout parent,android.view.View v,int gap){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=a.dp(gap);parent.addView(v,lp);}

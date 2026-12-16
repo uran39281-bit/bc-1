@@ -58,6 +58,10 @@ public final class CompositionFactory {
         int[] size=project.canvasSize(shortEdge);
         int w=size[0],h=size[1];
         List<EditProject.Placement> placements=project.placements(); long duration=project.durationMs();
+        // Image sequences already use exactly project.frameRate via EditedMediaItem.
+        // Running a look-ahead frame-drop shader on both stages loses two terminal frames.
+        boolean convertRate = frameDrop && project.clips.stream()
+                .anyMatch(c -> !c.image && !EditProject.audioTrack(c.track));
         ParentTransforms links=null;for(EditProject.Clip c:project.clips)if(ParentTransforms.linked(c))links=new ParentTransforms(project);for(EditProject.Overlay o:project.overlays)if(ParentTransforms.linked(o))links=new ParentTransforms(project);
         List<EditedMediaItemSequence> sequences=new ArrayList<>();
         List<List<EditProject.Placement>> videoInputs=new ArrayList<>();
@@ -85,7 +89,7 @@ public final class CompositionFactory {
                 EditProject.Clip previous=null;int ordinal=0;
                 if(c.track==0)for(EditProject.Placement candidate:placements){if(candidate.index==p.index)break;if(candidate.clip.track==0){previous=candidate.clip;ordinal++;}}
                 boolean renders=LayerOps.renders(project,c,preview);
-                List<Effect> effects=new ArrayList<>();if(!audioOnly){effects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));boolean stacked=c.effects().size()>1||(!c.effects().isEmpty()&&!c.effects().get(0).enabled);if(stacked)for(EffectInstance instance:c.effects())if(instance.enabled)effects.add(new StackEffect(p,instance));effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(stacked));if(frameDrop)effects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));}
+                List<Effect> effects=new ArrayList<>();if(!audioOnly){effects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));boolean stacked=c.effects().size()>1||(!c.effects().isEmpty()&&!c.effects().get(0).enabled);if(stacked)for(EffectInstance instance:c.effects())if(instance.enabled)effects.add(new StackEffect(p,instance));effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(stacked));if(convertRate && !c.image)effects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));}
                 // Audio tracks honour mute; a hidden picture keeps its own sound (mute it with volume).
                 float volume=audioOnly&&!renders?-1:c.volume;
                 // Pictures carry no sound, so their (silent) audio path is left untouched.
@@ -102,6 +106,7 @@ public final class CompositionFactory {
         if(videoInputs.isEmpty())throw new IllegalArgumentException("Keep at least one video or image layer in the project.");
         if(project.music!=null && project.music.startMs<duration) {
             EditProject.Music m=project.music;
+            com.blackice.bc1.core.MusicDucking ducking=com.blackice.bc1.core.MusicDucking.of(project,preview);
             EditedMediaItemSequence.Builder audio=new EditedMediaItemSequence.Builder(Set.of(C.TRACK_TYPE_AUDIO));
             if(m.startMs>0) audio.addGap(m.startMs*1000);
             long cursor=m.startMs; int count=0;
@@ -110,7 +115,7 @@ public final class CompositionFactory {
                 MediaItem item=new MediaItem.Builder().setUri(m.uri).setClippingConfiguration(
                         new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(m.inMs).setEndPositionMs(m.inMs+length).build()).build();
                 audio.addItem(new EditedMediaItem.Builder(item).setRemoveVideo(true).setDurationUs(m.sourceDurationMs*1000)
-                        .setEffects(new Effects(List.of(gain(m.volume)),List.of())).build());
+                        .setEffects(new Effects(List.of(musicGain(m.volume,ducking,cursor)),List.of())).build());
                 cursor+=length;
                 if(++count>2000) throw new IllegalArgumentException("Music segment is too short to loop across this project. Use a longer trim.");
             } while(m.loop && cursor<duration);
@@ -121,7 +126,7 @@ public final class CompositionFactory {
         List<EditProject.Overlay> overlays=new ArrayList<>();for(EditProject.Overlay o:project.overlays)if(LayerOps.renders(project,o,preview))overlays.add(o);
         if(!overlays.isEmpty()) finalEffects.add(new OverlayEffect(ImmutableList.of(new ProjectOverlay(context,overlays,links))));
         finalEffects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
-        if(frameDrop)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
+        if(convertRate)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
         Composition.Builder composition=new Composition.Builder(sequences)
                 .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL);
         // Audio-only sequences do not make a multi-input video graph. Media3's
@@ -156,6 +161,17 @@ public final class CompositionFactory {
         return new GainProcessor(new GainProcessor.GainProvider(){
             public float getGainFactorAtSamplePosition(long sample,int rate){return ClipAudio.gain(snapshot,sample*1000.0/rate,muted);}
             public long isUnityUntil(long sample,int rate){if(!muted&&snapshot.unmutedVolume<0&&snapshot.volume==1&&snapshot.audio.normalizationDb==0&&snapshot.fadeInMs==0&&snapshot.fadeOutMs==0&&snapshot.motion.curves.get(Motion.VOLUME).isEmpty())return C.TIME_END_OF_SOURCE;return getGainFactorAtSamplePosition(sample,rate)==1?sample+1:C.TIME_UNSET;}
+        });
+    }
+    private static GainProcessor musicGain(float volume,com.blackice.bc1.core.MusicDucking ducking,long start){
+        if(!ducking.enabled())return gain(volume);
+        return new GainProcessor(new GainProcessor.GainProvider(){
+            @Override public float getGainFactorAtSamplePosition(long sample,int rate){
+                return volume*ducking.at(start+sample*1000d/rate);
+            }
+            @Override public long isUnityUntil(long sample,int rate){
+                return getGainFactorAtSamplePosition(sample,rate)==1?sample+1:C.TIME_UNSET;
+            }
         });
     }
     private static GainProcessor gain(float volume){return gain(volume,0,0,0);}

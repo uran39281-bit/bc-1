@@ -19,6 +19,7 @@ public final class AudioPlan {
         public final long fadeOutMs;
         public final boolean music;
         private EditProject.Clip clip;
+        private MusicDucking ducking;
         public final long sourceInMs;
         public final float speed;
         public final long timelineStartMs;
@@ -46,7 +47,7 @@ public final class AudioPlan {
             double envelope = 1;
             if (fadeInMs > 0) envelope = Math.min(envelope, localMs / fadeInMs);
             if (fadeOutMs > 0) envelope = Math.min(envelope, (durationMs - localMs) / fadeOutMs);
-            return (float) (volume * Math.pow(10,audio.normalizationDb/20.0) * Math.max(0, Math.min(1, envelope)));
+            return (float) ((ducking==null?1:ducking.at(timelineStartMs+localMs))*volume * Math.pow(10,audio.normalizationDb/20.0) * Math.max(0, Math.min(1, envelope)));
         }
     }
 
@@ -72,6 +73,7 @@ public final class AudioPlan {
         }
         EditProject.Music m = project.music;
         if (m != null && m.startMs < duration && m.volume > 0.0f) {
+            MusicDucking ducking=MusicDucking.of(project,preview);
             long cursor = m.startMs;
             int count = 0;
             long cursor2 = cursor;
@@ -79,6 +81,7 @@ public final class AudioPlan {
                 long cursor3 = m.outMs;
                 long length = Math.min(cursor3 - m.inMs, duration - cursor2);
                 list.add(new Segment(m.uri, cursor2, length, m.inMs, 1.0f, m.volume, 0L, 0L, true));
+                list.get(list.size()-1).ducking=ducking;
                 cursor2 += length;
                 count++;
                 if (count > 2000) {
@@ -90,6 +93,12 @@ public final class AudioPlan {
             } while (cursor2 < duration);
         }
         return new AudioPlan(list, duration);
+    }
+
+    /** Preserve original clip timing, fades and music loop positions. The mixer seeks to In. */
+    public AudioPlan range(ExportSpan span) {
+        if (span.endMs > durationMs) throw new IllegalArgumentException("Range exceeds the audio timeline.");
+        return new AudioPlan(between(span.startMs, span.endMs), span.endMs);
     }
 
     public AudioPlan filter(Predicate<Segment> keep) {

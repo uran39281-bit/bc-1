@@ -75,6 +75,22 @@ public final class DesktopHeaderTest {
                 scene.onActivity(a->{if(oldTouchMode==null)oldTouchMode=a.getWindow().getDecorView().isInTouchMode();
                     assertEquals(project.id,a.project.id);assertTrue(a.wideLayout);original[0]=a;engine[0]=a.live;before[0]=new Snapshot(a);});
                 capture(scene,name,width,height,font,before[0]);
+                if("narrow-large-font".equals(name)){
+                    scene.onActivity(a->{
+                        assertTrue(a.workspace.rightCollapsed());
+                        assertEquals(View.GONE,a.workspace.rightPanel.getVisibility());
+                        for(TextView item:a.navTabs){
+                            assertTrue(item.getContentDescription().length()>0);
+                            assertEquals("Large fonts keep icons without clipping labels",0,item.length());
+                        }
+                        a.selectOverlay(0);assertFalse(a.workspace.rightCollapsed());
+                        assertEquals(View.VISIBLE,a.workspace.rightPanel.getVisibility());
+                        a.deselect();assertTrue(a.workspace.rightCollapsed());
+                        a.workspace.setCollapsed(false,false);
+                        a.selectOverlay(0);a.deselect();
+                        assertFalse("Explicit restore keeps an empty inspector open",a.workspace.rightCollapsed());
+                    });
+                }
                 if("desktop".equals(name)){
                     // Resize the same native Activity, exercising its real configuration callback.
                     h.shell("wm size 1000x800");awaitConfiguration(1000,800,1f);
@@ -179,6 +195,11 @@ public final class DesktopHeaderTest {
                     assertTrue(names[i]+" retains native keyboard focus",view.isFocusable());}
                 controls.put(control(view,names[i],false,inks));
             }
+            for(View branding:new View[]{header.logo,header.brand,header.wordmark,header.title}){
+                assertFalse("Branding is informational",branding.isClickable());
+                assertFalse("Branding never opens a menu",branding.hasOnClickListeners());
+            }
+            assertNull(WorkspaceV2Test.described(header,"Project menu: "+a.project.name));
             controls.put(control(header.wordmark,"wordmark",false,inks));
             controls.put(control(header.title,"project-title",true,inks));
             assertFalse("The work clock is read-only",header.clock.isClickable());assertFalse(header.clock.isFocusable());

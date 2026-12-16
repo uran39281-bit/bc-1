@@ -24,8 +24,14 @@ public final class AudioMixer implements AutoCloseable {
         public final AutoCloseable closer;
         public final int sampleRate;
         public final Resampler.Source source;
+        final boolean speedApplied;
 
         public Opened(Resampler.Source source, int sampleRate, AutoCloseable closer) {
+            this(source,sampleRate,closer,false);
+        }
+
+        public Opened(Resampler.Source source,int sampleRate,AutoCloseable closer,boolean speedApplied) {
+            this.speedApplied=speedApplied;
             this.source = source;
             this.sampleRate = sampleRate;
             this.closer = closer;
@@ -59,7 +65,7 @@ public final class AudioMixer implements AutoCloseable {
             this.startFrame = start;
             this.endFrame = end;
             this.opened = opened;
-            this.resampler = opened == null ? null : new Resampler(opened.source, opened.sampleRate, rate, s.speed);
+            this.resampler = opened == null ? null : new Resampler(opened.source, opened.sampleRate, rate, opened.speedApplied?1f:s.speed);
         }
     }
 
