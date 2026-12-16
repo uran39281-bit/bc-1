@@ -5,7 +5,7 @@ Requirements: Python 3 + Pillow + numpy, a Java runtime with jdk.compiler,
 and an EGL implementation offering an OpenGL ES 3 pbuffer (Mesa works headless).
 No Android device, independently reimplemented filters, or image model is used.
 
-    python3 tools/generate_effect_previews.py --artwork Eight_4K_Paintings.zip
+    python3 tools/generate_effect_previews.py --artwork BLACK-ICE-Effect-Previews-25-44-16x9.zip
     python3 tools/generate_effect_previews.py --validate-only
 
 The Java exporter invokes EffectCatalog.resolve/defaultStrength and
@@ -17,7 +17,7 @@ grain is resolution-independent. CPU composition adds the checkerboard, a
 labelled before/after comparison wipe, and no additional effect equations.
 Animated shaders receive strictly increasing uTime. They are hidden behind the
 original at the loop boundary rather than played backwards. Only compact GIFs,
-WebP posters and the provenance manifest are packaged, never the 4K originals.
+WebP posters and the provenance manifest are packaged, never the full-size photographs.
 """
 
 from __future__ import annotations
@@ -48,34 +48,38 @@ ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62}
 ALPHA_DEMOS = {3, 5, 41, 65, 69}
 
 SOURCES = {
-    "angel": ("01_Fallen_Angel_Cabanel.jpg", (0.50, 0.42)),
-    "botticelli": ("02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg", (0.50, 0.40)),
-    "pearl": ("03_Girl_with_a_Pearl_Earring_Vermeer.jpg", (0.51, 0.26)),
-    "wave": ("04_Great_Wave_Hokusai.jpg", (0.50, 0.48)),
-    "june": ("05_Flaming_June_Leighton.jpg", (0.50, 0.51)),
-    "agnew": ("06_Lady_Agnew_Sargent.jpg", (0.51, 0.24)),
-    "madame": ("07_Madame_X_Sargent.jpg", (0.52, 0.23)),
-    "faces": ("file_000000007c1081f9a7e7f8b53687a6bb.png", (0.50, 0.50)),
+    "25": ("25_ocean_waves.jpg", (0.5, 0.5)),
+    "26": ("26_blue_ice.jpg", (0.5, 0.5)),
+    "27": ("27_northern_lights.jpg", (0.5, 0.5)),
+    "28": ("28_green_parrot.jpg", (0.5, 0.5)),
+    "29": ("29_autumn_road.jpg", (0.5, 0.5)),
+    "30": ("30_jellyfish.jpg", (0.5, 0.5)),
+    "31": ("31_volcanic_lava.jpg", (0.5, 0.5)),
+    "32": ("32_sahara_sunset.jpg", (0.5, 0.5)),
+    "33": ("33_golden_wheat.jpg", (0.5, 0.5)),
+    "34": ("34_snowy_peaks.jpg", (0.5, 0.5)),
+    "35": ("35_daylight_portrait.jpg", (0.5, 0.5)),
+    "36": ("36_neon_alley.jpg", (0.5, 0.5)),
+    "37": ("37_color_pencils.jpg", (0.5, 0.5)),
+    "38": ("38_skateboard_action.jpg", (0.5, 0.5)),
+    "39": ("39_geometric_facade.jpg", (0.5, 0.5)),
+    "40": ("40_rail_tunnel.jpg", (0.5, 0.5)),
+    "41": ("41_spice_palette.jpg", (0.5, 0.5)),
+    "42": ("42_outdoor_portrait.jpg", (0.5, 0.5)),
+    "43": ("43_patterned_textiles.jpg", (0.5, 0.5)),
+    "44": ("44_pocket_watch.jpg", (0.5, 0.5)),
 }
-# Source choices are not effect implementations. In particular colour-band
-# demos retain the photographed artwork's original colours and default params.
 SOURCE_BY_EFFECT = {
-    1: "faces", 2: "agnew", 3: "pearl", 4: "june", 5: "angel", 6: "pearl",
-    7: "wave", 8: "faces", 9: "pearl", 10: "june", 11: "angel",
-    12: "wave", 13: "wave", 14: "botticelli", 15: "faces", 16: "wave",
-    17: "agnew", 18: "pearl", 19: "madame", 20: "angel", 21: "june",
-    22: "faces", 23: "faces", 24: "june", 25: "wave", 26: "pearl",
-    27: "madame", 28: "madame", 29: "wave", 30: "faces", 31: "faces",
-    32: "wave", 33: "wave", 34: "angel", 35: "faces", 36: "botticelli",
-    37: "faces", 38: "pearl", 39: "wave", 40: "wave", 41: "madame",
-    42: "pearl", 43: "faces", 44: "faces", 45: "angel", 46: "wave",
-    47: "faces", 48: "agnew", 49: "madame", 50: "angel", 51: "faces",
-    52: "agnew", 53: "angel", 54: "wave", 55: "angel", 56: "agnew",
-    57: "angel", 58: "june", 59: "madame", 60: "angel", 61: "june",
-    62: "pearl", 63: "pearl", 64: "june", 65: "pearl", 66: "agnew",
-    67: "faces", 68: "june", 69: "pearl", 70: "june", 71: "june",
-    72: "pearl", 73: "angel", 74: "angel", 75: "wave", 76: "agnew",
-    77: "botticelli", 78: "madame", 79: "faces", 80: "agnew",
+    1: "35", 2: "36", 3: "28", 4: "42", 5: "30", 6: "32", 7: "26", 8: "37",
+    9: "34", 10: "41", 11: "26", 12: "43", 13: "38", 14: "44", 15: "40", 16: "39",
+    17: "35", 18: "33", 19: "42", 20: "31", 21: "37", 22: "34", 23: "32", 24: "28",
+    25: "39", 26: "35", 27: "30", 28: "36", 29: "44", 30: "39", 31: "40", 32: "25",
+    33: "25", 34: "39", 35: "29", 36: "43", 37: "38", 38: "44", 39: "26", 40: "39",
+    41: "30", 42: "35", 43: "36", 44: "36", 45: "38", 46: "40", 47: "42", 48: "34",
+    49: "27", 50: "29", 51: "42", 52: "35", 53: "28", 54: "26", 55: "34", 56: "29",
+    57: "35", 58: "41", 59: "36", 60: "33", 61: "42", 62: "27", 63: "30", 64: "32",
+    65: "28", 66: "34", 67: "42", 68: "37", 69: "35", 70: "31", 71: "29", 72: "33",
+    73: "28", 74: "25", 75: "26", 76: "30", 77: "43", 78: "36", 79: "35", 80: "34",
 }
 
 EXPORTER = r'''import com.blackice.bc1.core.EffectCatalog;
@@ -311,9 +315,9 @@ def source_image(effect_id: int, paths: dict[str, Path]) -> tuple[Image.Image, d
         portrait = ImageOps.contain(original, (RENDER_WIDTH - 120, RENDER_HEIGHT - 28), Image.Resampling.LANCZOS)
         source.paste(portrait, ((RENDER_WIDTH - portrait.width) // 2, (RENDER_HEIGHT - portrait.height) // 2))
         meta.update({"fit": "contain_on_key_color", "keyFieldRgb": list(key_rgb),
-                     "preprocessing": "Unmodified painting centered on a solid key-color demonstration field"})
+                     "preprocessing": "Unmodified photograph centered on a solid key-color demonstration field"})
     if 70 <= effect_id <= 77:
-        # Some of these paintings contain almost no green/purple/magenta. A
+        # Some of these photographs contain almost no green/purple/magenta. A
         # labelled input reference strip demonstrates that band at defaults
         # without secretly recolouring the painting or altering effect params.
         # These are SOURCE pixels; the shipping shader processes the entire
@@ -330,7 +334,7 @@ def source_image(effect_id: int, paths: dict[str, Path]) -> tuple[Image.Image, d
             draw.rectangle((i * 96, 184, (i + 1) * 96 - 1, RENDER_HEIGHT - 1), fill=rgb)
             samples.append({"hueDegrees": degrees, "saturation": saturation, "value": .90, "rgb": list(rgb)})
         meta.update({"fit": "painting_with_labelled_color_reference_strip", "colorSamples": samples,
-                     "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults"})
+                     "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults"})
     return source, meta
 
 

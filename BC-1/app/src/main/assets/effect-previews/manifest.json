@@ -56,10 +56,10 @@
       "gif": "effect-001.gif",
       "poster": "effect-001.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -73,16 +73,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.625852,
-        "maxDifferenceRgb255": 78,
-        "fractionPixelsChangedAtLeast2": 0.979456,
+        "meanAbsoluteDifferenceRgb255": 8.820216,
+        "maxDifferenceRgb255": 62,
+        "fractionPixelsChangedAtLeast2": 0.955295,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5250,
-      "posterSha256": "9ac74e9de10ebe0b3715489518d9fc26f3410a0a59842cd00744caaf16ce27a4",
+      "posterSizeBytes": 3018,
+      "posterSha256": "7d7df3e3611c255365d61db81cabc6dcd204e600c4d82ff74ffbbd3d51af13da",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -107,11 +107,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 61232,
-      "sha256": "1637e587d1cbfb201ae5481ce0bbec57592ee832b5259dc9c7c4dfe080f5e93b",
+      "sizeBytes": 54524,
+      "sha256": "afc71c587a62270e374b6a18fbe500f1b1644c5e8da3c8c74c6f9d6613839db3",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.041903,
-        "fractionPixelsChangedAtLeast2": 0.863222
+        "meanAbsoluteDifferenceRgb255": 9.137153,
+        "fractionPixelsChangedAtLeast2": 0.780362
       }
     },
     {
@@ -141,14 +141,14 @@
       "gif": "effect-002.gif",
       "poster": "effect-002.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -158,16 +158,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 59.862846,
-        "maxDifferenceRgb255": 158,
-        "fractionPixelsChangedAtLeast2": 0.986738,
+        "meanAbsoluteDifferenceRgb255": 37.082676,
+        "maxDifferenceRgb255": 142,
+        "fractionPixelsChangedAtLeast2": 0.900704,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3806,
-      "posterSha256": "1351a649c2875b763485d56ba5919289e0755e1cf2d4094c0599737d56d6248b",
+      "posterSizeBytes": 6780,
+      "posterSha256": "3bebaff81397af0cc5e36b2b5e68731365154b314390bf0fb68316d5fc4bd1e6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -192,11 +192,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47216,
-      "sha256": "76c86752202153962096041741e53647c7adc667e90acbfecdd43d9e259f83ee",
+      "sizeBytes": 49439,
+      "sha256": "8c620c9124c8ad251ce634d088af4cd7f69b4d37876507fe1798f9c5f1bcfb07",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 64.408989,
-        "fractionPixelsChangedAtLeast2": 0.995739
+        "meanAbsoluteDifferenceRgb255": 39.335346,
+        "fractionPixelsChangedAtLeast2": 0.897313
       }
     },
     {
@@ -221,16 +221,16 @@
       "gif": "effect-003.gif",
       "poster": "effect-003.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "28_green_parrot.jpg",
+        "sha256": "6942e62aeee0434d7be9daee38eead050119c4fa966015f76da0b2ca4a76e958",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "contain_on_key_color",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
-        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "preprocessing": "Unmodified photograph centered on a solid key-color demonstration field",
         "keyFieldRgb": [
           26,
           214,
@@ -243,16 +243,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 42.097881,
-        "maxDifferenceRgb255": 164,
-        "fractionPixelsChangedAtLeast2": 0.673708,
+        "meanAbsoluteDifferenceRgb255": 34.798306,
+        "maxDifferenceRgb255": 158,
+        "fractionPixelsChangedAtLeast2": 0.566985,
         "alphaMin": 0,
         "alphaMax": 255,
-        "transparentPixelFraction": 0.639612,
+        "transparentPixelFraction": 0.529164,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1892,
-      "posterSha256": "6ba82bdceb9269d5a567633fa67e5af6cc82524c7564037a4f0468071d3e83d9",
+      "posterSizeBytes": 2130,
+      "posterSha256": "79ab853ce1f0c2c5032af98b71d950e04fa6836b6f01b7826b442dc24a992113",
       "alphaDemo": true,
       "frameCount": 17,
       "durationMs": 3000,
@@ -277,11 +277,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 21724,
-      "sha256": "592548366b50c5c84aaec4bd00c15050b87d9f72e73998a903effaa62d4fbc4b",
+      "sizeBytes": 21505,
+      "sha256": "ee30fe15e2a1808d6901a7f528b457a71afbd3605bfb59e81dd96d0d2f6a6b04",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 40.595524,
-        "fractionPixelsChangedAtLeast2": 0.638554
+        "meanAbsoluteDifferenceRgb255": 28.760792,
+        "fractionPixelsChangedAtLeast2": 0.458866
       }
     },
     {
@@ -306,14 +306,14 @@
       "gif": "effect-004.gif",
       "poster": "effect-004.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -323,16 +323,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 22.932581,
-        "maxDifferenceRgb255": 63,
-        "fractionPixelsChangedAtLeast2": 0.990307,
+        "meanAbsoluteDifferenceRgb255": 7.781459,
+        "maxDifferenceRgb255": 84,
+        "fractionPixelsChangedAtLeast2": 0.998264,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3256,
-      "posterSha256": "7105593dbcf7868db523a0d729405c46a5437700ea386b961f12e564e73d16c0",
+      "posterSizeBytes": 3066,
+      "posterSha256": "7494e02e45ac529433c308a9e04a5bfa09f78e93f7fce4fe7e8797aba4c620d6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -357,11 +357,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47120,
-      "sha256": "1b7be69890c0de68f61f613c0a5f64ce46922fa271e76bb9e63d04d95326dd7b",
+      "sizeBytes": 43631,
+      "sha256": "be2e4d308e083d6f470dc6b229c00ae99d3bb849c689c44fbd2d703346f190bc",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 23.112492,
-        "fractionPixelsChangedAtLeast2": 0.976385
+        "meanAbsoluteDifferenceRgb255": 7.004814,
+        "fractionPixelsChangedAtLeast2": 0.840376
       }
     },
     {
@@ -380,14 +380,14 @@
       "gif": "effect-005.gif",
       "poster": "effect-005.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "30_jellyfish.jpg",
+        "sha256": "9e277e15e02df0081568524bded25da78125507f37f731a1beb0bfaeca8dc4f1",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -397,16 +397,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 31.353186,
-        "maxDifferenceRgb255": 81,
-        "fractionPixelsChangedAtLeast2": 0.999614,
+        "meanAbsoluteDifferenceRgb255": 34.204346,
+        "maxDifferenceRgb255": 77,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 153,
         "alphaMax": 153,
         "transparentPixelFraction": 1.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3572,
-      "posterSha256": "c6f687046cb88447864b17bd720857e1bd97fb0b1fc4ff4b376b7bc84218aff6",
+      "posterSizeBytes": 1290,
+      "posterSha256": "abb6d03c740efe4d0532d8159722b2c7f33b38cb8bc05200d39ecd29c8f5c3fc",
       "alphaDemo": true,
       "frameCount": 17,
       "durationMs": 3000,
@@ -431,11 +431,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47335,
-      "sha256": "90d0f53ff6afbeac460ed49b5428fdfe3fbd5a2658a78bc52a78ba4e25cfb097",
+      "sizeBytes": 27864,
+      "sha256": "771758280f1284ef784a875d7f9e8d915698b4f584679e3980b37b485e383995",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 27.275194,
-        "fractionPixelsChangedAtLeast2": 0.960405
+        "meanAbsoluteDifferenceRgb255": 34.261463,
+        "fractionPixelsChangedAtLeast2": 1.0
       }
     },
     {
@@ -465,14 +465,14 @@
       "gif": "effect-006.gif",
       "poster": "effect-006.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "32_sahara_sunset.jpg",
+        "sha256": "60cb7cc1d3d3b199b0e173572aaff7cf5f33c87cbfe3ae41964ee6c7fc246f6a",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -482,16 +482,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.133552,
-        "maxDifferenceRgb255": 127,
-        "fractionPixelsChangedAtLeast2": 0.838059,
+        "meanAbsoluteDifferenceRgb255": 30.942467,
+        "maxDifferenceRgb255": 141,
+        "fractionPixelsChangedAtLeast2": 0.839651,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2686,
-      "posterSha256": "8e9bef4886d9cf4cad9f15c6315725420923b65c05fffd9dd0bb4c3529fc3f4e",
+      "posterSizeBytes": 1278,
+      "posterSha256": "3b3ebc5e2ea5b2b5a3b47636159bc5f3fdc255f6246312ee3b10947bcf892264",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -516,11 +516,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45572,
-      "sha256": "eeccdc4991c05268a4f332e67ef504591e536828808d2272a2ac39842744b945",
+      "sizeBytes": 31459,
+      "sha256": "e82b25d93fcae1569c02249370fd8e66cad1e9af22e5d202de7cae3828a25c58",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 11.400134,
-        "fractionPixelsChangedAtLeast2": 0.73041
+        "meanAbsoluteDifferenceRgb255": 27.518623,
+        "fractionPixelsChangedAtLeast2": 0.763317
       }
     },
     {
@@ -545,14 +545,14 @@
       "gif": "effect-007.gif",
       "poster": "effect-007.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "26_blue_ice.jpg",
+        "sha256": "69b1b5a0cb849f041c9c0363db619ff18add88687f903a332eb452f35db5fb37",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -562,16 +562,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 7.297084,
-        "maxDifferenceRgb255": 78,
-        "fractionPixelsChangedAtLeast2": 0.826389,
+        "meanAbsoluteDifferenceRgb255": 5.567805,
+        "maxDifferenceRgb255": 55,
+        "fractionPixelsChangedAtLeast2": 0.884645,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8778,
-      "posterSha256": "3cad181ed83c3a921806f83b513397f66dfe889d0430e7cb11cec074e6c239df",
+      "posterSizeBytes": 8846,
+      "posterSha256": "325572467e1ba50cb37027da7db8ca3fac24d98684fbb76982ff42fa24d3eb38",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -596,11 +596,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 63308,
-      "sha256": "4b101930a33fa7685c3b66f303f16b2b3fb021d3d83c441ff7a027d769b4ceb4",
+      "sizeBytes": 66400,
+      "sha256": "7b45956a17a85752243b8dc6be09107753ecd2bc26ab9f2e7c62323b2bd57b1f",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 8.017085,
-        "fractionPixelsChangedAtLeast2": 0.738814
+        "meanAbsoluteDifferenceRgb255": 6.042949,
+        "fractionPixelsChangedAtLeast2": 0.786695
       }
     },
     {
@@ -625,10 +625,10 @@
       "gif": "effect-008.gif",
       "poster": "effect-008.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "37_color_pencils.jpg",
+        "sha256": "4513849ea7437d78ac0bfb51641e10047f5118dde40ceec5c07b02b2156d3cbe",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -642,16 +642,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 34.364006,
-        "maxDifferenceRgb255": 217,
-        "fractionPixelsChangedAtLeast2": 0.992236,
+        "meanAbsoluteDifferenceRgb255": 27.698078,
+        "maxDifferenceRgb255": 236,
+        "fractionPixelsChangedAtLeast2": 0.769049,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
       "posterSizeBytes": 1888,
-      "posterSha256": "7e8ef52883c1c11540cec3a49989cc0beb194cf706fde5021a2ead3889fefb7b",
+      "posterSha256": "bcb0b54143a0881d2ef3c850a2ac163652ba5207b12ee8591014dbe307b847aa",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -676,11 +676,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 51926,
-      "sha256": "78a308a8e01b339b4ae5e1b5c0942454d488853f37e404498675303e6038efb2",
+      "sizeBytes": 36460,
+      "sha256": "7fd66319a92fa965c81874252c5fa9c058bec78514eab8ccc7ed277dc6a4852b",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 36.34444,
-        "fractionPixelsChangedAtLeast2": 0.940814
+        "meanAbsoluteDifferenceRgb255": 25.992996,
+        "fractionPixelsChangedAtLeast2": 0.715554
       }
     },
     {
@@ -699,14 +699,14 @@
       "gif": "effect-009.gif",
       "poster": "effect-009.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -716,16 +716,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 21.96777,
-        "maxDifferenceRgb255": 64,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "meanAbsoluteDifferenceRgb255": 29.63299,
+        "maxDifferenceRgb255": 65,
+        "fractionPixelsChangedAtLeast2": 0.979167,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3952,
-      "posterSha256": "01f0a67e0c0309d76334984fc08248e13cbe2e34179a17dab7cbc4a96520770f",
+      "posterSizeBytes": 5122,
+      "posterSha256": "a6446887276c685bcf00342ad713951905288e23ce6407e3c4bcbc8907e1d2d2",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -750,11 +750,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 50078,
-      "sha256": "5d1949f6450fc7e885481fbcbb2051beefdfd7dafe057b3550642ef36a29d037",
+      "sizeBytes": 47539,
+      "sha256": "64dd5f58d93171d2af630c38c1f9a1dbc9831f41df2c8076d503492fed3380ec",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 22.177734,
-        "fractionPixelsChangedAtLeast2": 0.997514
+        "meanAbsoluteDifferenceRgb255": 28.410412,
+        "fractionPixelsChangedAtLeast2": 0.95496
       }
     },
     {
@@ -773,14 +773,14 @@
       "gif": "effect-010.gif",
       "poster": "effect-010.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "41_spice_palette.jpg",
+        "sha256": "af26a92e55c88bd44af600b513ef4a7beeebf8890f95f186837cf91e465d4b6d",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -790,16 +790,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 7.640802,
-        "maxDifferenceRgb255": 21,
-        "fractionPixelsChangedAtLeast2": 0.970004,
+        "meanAbsoluteDifferenceRgb255": 3.524707,
+        "maxDifferenceRgb255": 29,
+        "fractionPixelsChangedAtLeast2": 0.664304,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4058,
-      "posterSha256": "19d0fdedaaf610326ab9a971ea63246278e34af6035937c6b13ef2ac402f4739",
+      "posterSizeBytes": 8312,
+      "posterSha256": "cebfc2a53ec491ca7b809ae5458a9262ef58106d0d6184c2281e1ecc978e5d5e",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -824,11 +824,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 50781,
-      "sha256": "80bff57adef5489f8850ae73c954cc9d8d6b8fd37a83d1e0b4c8dfdce111020d",
+      "sizeBytes": 45606,
+      "sha256": "9f30316df428551d74043888fe207b9cb19cec20d1c4197f03551c8ff4050d5d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 7.374527,
-        "fractionPixelsChangedAtLeast2": 0.872573
+        "meanAbsoluteDifferenceRgb255": 3.882063,
+        "fractionPixelsChangedAtLeast2": 0.442294
       }
     },
     {
@@ -853,14 +853,14 @@
       "gif": "effect-011.gif",
       "poster": "effect-011.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "26_blue_ice.jpg",
+        "sha256": "69b1b5a0cb849f041c9c0363db619ff18add88687f903a332eb452f35db5fb37",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -870,16 +870,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 8.205713,
-        "maxDifferenceRgb255": 21,
-        "fractionPixelsChangedAtLeast2": 0.999711,
+        "meanAbsoluteDifferenceRgb255": 10.447933,
+        "maxDifferenceRgb255": 20,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5046,
-      "posterSha256": "00db0f8f7c222236e7da8e1ed6c6b9471d47e8e55b510e6401ac24374556505b",
+      "posterSizeBytes": 6910,
+      "posterSha256": "40f952a2f123f694b04fe5ab90532ea43bb7b86ca61c30160ffa491394700c6d",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -904,11 +904,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 48010,
-      "sha256": "543711f6a3631a42a5d802062fe312531f10a78c2d91f2aea77089558c677b7e",
+      "sizeBytes": 56604,
+      "sha256": "dd918f2640b35ca79f5f55c3d196960366ce72bcb13307b292cf24765959ab5c",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 7.240195,
-        "fractionPixelsChangedAtLeast2": 0.823035
+        "meanAbsoluteDifferenceRgb255": 10.155757,
+        "fractionPixelsChangedAtLeast2": 0.979759
       }
     },
     {
@@ -933,14 +933,14 @@
       "gif": "effect-012.gif",
       "poster": "effect-012.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "43_patterned_textiles.jpg",
+        "sha256": "38c1515a9c4c9ea045e044cf92e9d67568db794f01bf2ef1ee608d5db3d78c72",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -950,16 +950,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 23.17824,
-        "maxDifferenceRgb255": 139,
-        "fractionPixelsChangedAtLeast2": 0.961082,
+        "meanAbsoluteDifferenceRgb255": 31.140142,
+        "maxDifferenceRgb255": 162,
+        "fractionPixelsChangedAtLeast2": 0.999084,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1764,
-      "posterSha256": "2628fcd86ac994461109b35a1abe13f0be473da106957d0b5158725d3ff2ab30",
+      "posterSizeBytes": 2484,
+      "posterSha256": "f428a12b85126a7f7bbc076cdcd516dd1fabb6fb335e05fb3e81a73492751f53",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -984,11 +984,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 58850,
-      "sha256": "7b32212de2390fb292570e18755e49c8ab830e39466b9ad0923c8aaca3cf281e",
+      "sizeBytes": 51939,
+      "sha256": "396ba225372f3fe06d05d56a032657eb15df02388d867d08a4fd625ccaaf4020",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 26.206301,
-        "fractionPixelsChangedAtLeast2": 0.93312
+        "meanAbsoluteDifferenceRgb255": 30.32118,
+        "fractionPixelsChangedAtLeast2": 0.959991
       }
     },
     {
@@ -1018,14 +1018,14 @@
       "gif": "effect-013.gif",
       "poster": "effect-013.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1035,16 +1035,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 14.60137,
-        "maxDifferenceRgb255": 138,
-        "fractionPixelsChangedAtLeast2": 0.89675,
+        "meanAbsoluteDifferenceRgb255": 19.204798,
+        "maxDifferenceRgb255": 184,
+        "fractionPixelsChangedAtLeast2": 0.87717,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3104,
-      "posterSha256": "bf8cdb0a253672e9a04c18ba4882d3364881bed7278c3efabacd549e2f4f7c61",
+      "posterSizeBytes": 4436,
+      "posterSha256": "6c61ca1c11e19e66a4715a531f991d322ae9978b320f3c8053b159f047d66a6a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1069,11 +1069,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 60031,
-      "sha256": "55f14988a8321ae91032ad2240bf6c253a18a5b59df49fd3abfeaa79a0980dd1",
+      "sizeBytes": 56925,
+      "sha256": "5d310f9546f96319b540576e85b3c53df594199139262a1b8f130ef237f3d42d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 16.323488,
-        "fractionPixelsChangedAtLeast2": 0.850083
+        "meanAbsoluteDifferenceRgb255": 18.67659,
+        "fractionPixelsChangedAtLeast2": 0.766809
       }
     },
     {
@@ -1103,14 +1103,14 @@
       "gif": "effect-014.gif",
       "poster": "effect-014.webp",
       "source": {
-        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
-        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
-        "originalWidth": 3840,
-        "originalHeight": 3785,
+        "file": "44_pocket_watch.jpg",
+        "sha256": "8b0314fff6893be22a0a677094812e14d261b3463ab35da2d61a6a2a35fce9f4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.4
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1120,16 +1120,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 14.757073,
-        "maxDifferenceRgb255": 157,
-        "fractionPixelsChangedAtLeast2": 0.906443,
+        "meanAbsoluteDifferenceRgb255": 5.433417,
+        "maxDifferenceRgb255": 109,
+        "fractionPixelsChangedAtLeast2": 0.767216,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4344,
-      "posterSha256": "3c5fbe9a047be1b7b03f88e5e3183b972f349c974ab3794596e68ada10dc7c9d",
+      "posterSizeBytes": 2260,
+      "posterSha256": "8549ec1111557fa6c7523fe6e18422c487c878d8a6b18683cb9c9469533e3d72",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1154,11 +1154,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 60807,
-      "sha256": "e3f300d1fd63b10541ec7991cb6fcdc6a444812df42b5465cfea056984a26324",
+      "sizeBytes": 48115,
+      "sha256": "3c20384fe678a2deccd76215c5089f137fe7d2b4c7280d15b9a3a3448610e405",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 14.884884,
-        "fractionPixelsChangedAtLeast2": 0.785748
+        "meanAbsoluteDifferenceRgb255": 4.853989,
+        "fractionPixelsChangedAtLeast2": 0.627486
       }
     },
     {
@@ -1188,10 +1188,10 @@
       "gif": "effect-015.gif",
       "poster": "effect-015.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "40_rail_tunnel.jpg",
+        "sha256": "adad04d357089acd05f2372a441eeb72400c765b2b2fa5f9b175afa9f1d040fa",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -1205,16 +1205,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 23.564156,
+        "meanAbsoluteDifferenceRgb255": 12.827546,
         "maxDifferenceRgb255": 164,
-        "fractionPixelsChangedAtLeast2": 0.980806,
+        "fractionPixelsChangedAtLeast2": 0.967207,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4414,
-      "posterSha256": "d21bcb42a1aac5ffcb7c26f5ced587288b87a518a86d32dd21e2133fb2ca2767",
+      "posterSizeBytes": 3278,
+      "posterSha256": "83746ecec1dbb85662ccb61213c59f1efa64541a8a77abe6f651cb97bca19068",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1239,11 +1239,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 60985,
-      "sha256": "201cd3a3b8470ded7435e1152d00be2911215af8a548735f09e40d24242e5e92",
+      "sizeBytes": 57454,
+      "sha256": "fcfeacde769440bf9e2767c55569e6ff5189a4c50ba725edde64095fc8aa2c71",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 24.249073,
-        "fractionPixelsChangedAtLeast2": 0.888731
+        "meanAbsoluteDifferenceRgb255": 12.880958,
+        "fractionPixelsChangedAtLeast2": 0.845881
       }
     },
     {
@@ -1268,14 +1268,14 @@
       "gif": "effect-016.gif",
       "poster": "effect-016.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1285,16 +1285,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.363956,
-        "maxDifferenceRgb255": 95,
-        "fractionPixelsChangedAtLeast2": 0.918451,
+        "meanAbsoluteDifferenceRgb255": 15.08351,
+        "maxDifferenceRgb255": 91,
+        "fractionPixelsChangedAtLeast2": 0.836468,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 9858,
-      "posterSha256": "a1d1cfa80f1592f3ae8246054641f5a2fe59f8c2e3b9efb07ae304c240d45c92",
+      "posterSizeBytes": 8974,
+      "posterSha256": "60c1f9ac02bde5840499fcf6c904f6d0b4509df422bed877a30a4c321ed9f643",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1319,11 +1319,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 64617,
-      "sha256": "9868c98e931fb134a7b4f1a41eaffb52b83e043627add57099e02c91b7b62fda",
+      "sizeBytes": 63317,
+      "sha256": "555da2a0781f0b21f813f1d85d93a6a05c09eeceb041b854dbfb59247fd33bea",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.542732,
-        "fractionPixelsChangedAtLeast2": 0.834813
+        "meanAbsoluteDifferenceRgb255": 15.014067,
+        "fractionPixelsChangedAtLeast2": 0.838601
       }
     },
     {
@@ -1342,14 +1342,14 @@
       "gif": "effect-017.gif",
       "poster": "effect-017.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1359,16 +1359,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.158822,
-        "maxDifferenceRgb255": 26,
-        "fractionPixelsChangedAtLeast2": 0.996287,
+        "meanAbsoluteDifferenceRgb255": 10.386205,
+        "maxDifferenceRgb255": 25,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5272,
-      "posterSha256": "04ed26e487a2d498154d566f10bbe0a715e9874e4c9d7254a3302daa06668860",
+      "posterSizeBytes": 5578,
+      "posterSha256": "601fbd472b5330de4e2ae5b21ede93933dbaec43eeeafd6fc92f5732642eb2e4",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1393,11 +1393,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 52132,
-      "sha256": "94e79751baca5af85b6dede7c41190e03dd17cb726db2fba538ec03d15cc2c74",
+      "sizeBytes": 53552,
+      "sha256": "f5f5c7135a71ad06110af781d3be0f653706d2df67ebd24866517b635045399a",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 10.034604,
-        "fractionPixelsChangedAtLeast2": 0.811139
+        "meanAbsoluteDifferenceRgb255": 10.290089,
+        "fractionPixelsChangedAtLeast2": 0.932884
       }
     },
     {
@@ -1416,14 +1416,14 @@
       "gif": "effect-018.gif",
       "poster": "effect-018.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "33_golden_wheat.jpg",
+        "sha256": "a72421936c5cf7f3bf106bc19e6db6fbd4268392e48c6801347c6b4467a908be",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1433,16 +1433,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 19.863459,
-        "maxDifferenceRgb255": 22,
+        "meanAbsoluteDifferenceRgb255": 19.499903,
+        "maxDifferenceRgb255": 23,
         "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3182,
-      "posterSha256": "b3c6c2c2b2a1e9556a6ed49386f203e2911253c96bfa3345ed15a8e84688ea14",
+      "posterSizeBytes": 4060,
+      "posterSha256": "86088a6e192b416ef5769f9e55bc8e04c0b65e141476b8968d143bcee086e4ca",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1467,11 +1467,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 49508,
-      "sha256": "8a257358351ecad71ded707bb1421a730d2b8f669820738c7080a1847143c707",
+      "sizeBytes": 50941,
+      "sha256": "fbab1fe8d964041351756ae3088e8cfe92d449cd30da2b82779e0be3ff71a779",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 19.56761,
-        "fractionPixelsChangedAtLeast2": 0.993786
+        "meanAbsoluteDifferenceRgb255": 19.088463,
+        "fractionPixelsChangedAtLeast2": 0.992661
       }
     },
     {
@@ -1490,14 +1490,14 @@
       "gif": "effect-019.gif",
       "poster": "effect-019.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1507,16 +1507,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.942145,
+        "meanAbsoluteDifferenceRgb255": 8.516702,
         "maxDifferenceRgb255": 15,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "fractionPixelsChangedAtLeast2": 0.991319,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3230,
-      "posterSha256": "c1b3fd3a1adc8a1c1953356556f399116d48336cec9d7af564e2f7a486e89f56",
+      "posterSizeBytes": 3590,
+      "posterSha256": "5c2591bcdb187293af26f972787a71cf4bc682fcce314df05f14e0709ed89a4e",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1541,11 +1541,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 50525,
-      "sha256": "9ddc9aaa553e7b11e0a3799adb2c3c776e1dfa77fd72e30d3aa1b47bc3334f57",
+      "sizeBytes": 46966,
+      "sha256": "5a2f060162ba9470f0bc23af2b800feae9224dea86dd9a6892373aabe57dcdf9",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 10.551492,
-        "fractionPixelsChangedAtLeast2": 0.971887
+        "meanAbsoluteDifferenceRgb255": 7.997475,
+        "fractionPixelsChangedAtLeast2": 0.890803
       }
     },
     {
@@ -1570,14 +1570,14 @@
       "gif": "effect-020.gif",
       "poster": "effect-020.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "31_volcanic_lava.jpg",
+        "sha256": "c66369fa8295472137f66649cfda58c0f94b335b44dda6a4e612ca2b31bf1eac",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1587,16 +1587,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 20.226562,
-        "maxDifferenceRgb255": 41,
-        "fractionPixelsChangedAtLeast2": 0.997492,
+        "meanAbsoluteDifferenceRgb255": 22.963428,
+        "maxDifferenceRgb255": 39,
+        "fractionPixelsChangedAtLeast2": 0.999855,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5554,
-      "posterSha256": "8001b7117bd39c086b7a4e7c02fcf307a8ffdf8b77df31869313b8ab6157baf5",
+      "posterSizeBytes": 2938,
+      "posterSha256": "4604e2f3a9d8005ba3e7b7f0d2de5d661f5b67d3aa5d3d6c40e4b403b090f8ac",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1621,11 +1621,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45927,
-      "sha256": "6aa5a60b0261860081e1a921d897ec41eb9d92d34aa9c64112643ec6ec28a6ce",
+      "sizeBytes": 38804,
+      "sha256": "9fb738ac064ce578b687a4bae0daba5250499cc8b963b85beaf902b967a3ab6a",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 19.423355,
-        "fractionPixelsChangedAtLeast2": 0.935902
+        "meanAbsoluteDifferenceRgb255": 22.491615,
+        "fractionPixelsChangedAtLeast2": 0.955907
       }
     },
     {
@@ -1644,14 +1644,14 @@
       "gif": "effect-021.gif",
       "poster": "effect-021.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "37_color_pencils.jpg",
+        "sha256": "4513849ea7437d78ac0bfb51641e10047f5118dde40ceec5c07b02b2156d3cbe",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1661,16 +1661,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 73.96701,
-        "maxDifferenceRgb255": 171,
-        "fractionPixelsChangedAtLeast2": 0.996094,
+        "meanAbsoluteDifferenceRgb255": 31.775688,
+        "maxDifferenceRgb255": 185,
+        "fractionPixelsChangedAtLeast2": 0.805652,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2604,
-      "posterSha256": "5fa9aacdf2c3f4ddc59034f8c44b512bf5e0f1672efda4241eca2efdcf98bcd6",
+      "posterSizeBytes": 4302,
+      "posterSha256": "a88f6aa61542f0f04194e1417d9bd5c50c6ed267fa5593088b1b4d560a4e9ad6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1695,11 +1695,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 44621,
-      "sha256": "87bc4ca78d16816fcc4a8f954393c38d8c9680e38e749cd2695adad87aaf288e",
+      "sizeBytes": 37146,
+      "sha256": "63622668487875c981c448cf066f3163d4e775d5e9799416281d10fce0f96518",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 73.628456,
-        "fractionPixelsChangedAtLeast2": 0.986387
+        "meanAbsoluteDifferenceRgb255": 28.290089,
+        "fractionPixelsChangedAtLeast2": 0.683771
       }
     },
     {
@@ -1718,10 +1718,10 @@
       "gif": "effect-022.gif",
       "poster": "effect-022.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -1735,16 +1735,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.224408,
-        "maxDifferenceRgb255": 26,
-        "fractionPixelsChangedAtLeast2": 0.999904,
+        "meanAbsoluteDifferenceRgb255": 11.089956,
+        "maxDifferenceRgb255": 29,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7994,
-      "posterSha256": "e4383de415bea75e76bda62e0c98881cc3218d7addcf53c6e9f531db4644c9e7",
+      "posterSizeBytes": 6040,
+      "posterSha256": "c22fff35d73b0b381c9786203917cfe202db24550cf193e15e3dc5214c2ea564",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1769,11 +1769,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 59101,
-      "sha256": "8c3f8373791d6e9cf7d3e7d76329db6baddbb212313a07c1713b6ff53e2ca795",
+      "sizeBytes": 48660,
+      "sha256": "0cc183d60dbe06a3e3f7454d4756cacc81450ec9823ee8eb468ddada33ec3b41",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.807174,
-        "fractionPixelsChangedAtLeast2": 0.887725
+        "meanAbsoluteDifferenceRgb255": 11.257399,
+        "fractionPixelsChangedAtLeast2": 0.905362
       }
     },
     {
@@ -1792,10 +1792,10 @@
       "gif": "effect-023.gif",
       "poster": "effect-023.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "32_sahara_sunset.jpg",
+        "sha256": "60cb7cc1d3d3b199b0e173572aaff7cf5f33c87cbfe3ae41964ee6c7fc246f6a",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -1809,16 +1809,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.434783,
-        "maxDifferenceRgb255": 24,
+        "meanAbsoluteDifferenceRgb255": 9.941005,
+        "maxDifferenceRgb255": 25,
         "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7844,
-      "posterSha256": "73df51aeec08d10d6ff50dc4a8b9e661034c5b34ccc50c3d798c54723bb0d4a9",
+      "posterSizeBytes": 1312,
+      "posterSha256": "1fd8300991b4803fcfacbea7fce53fd6d9bc288ea047159acade5843b51539fc",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1843,11 +1843,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 58840,
-      "sha256": "53d80823d704e44f07b68ef08a456a49809d0f71701b22b661636528daba7708",
+      "sizeBytes": 32708,
+      "sha256": "24d83d89f80c58949f77769aa4e3a0d205e31aba8ded1e56d875688e78b7d4e5",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 10.172289,
-        "fractionPixelsChangedAtLeast2": 0.884943
+        "meanAbsoluteDifferenceRgb255": 9.482224,
+        "fractionPixelsChangedAtLeast2": 0.966738
       }
     },
     {
@@ -1866,14 +1866,14 @@
       "gif": "effect-024.gif",
       "poster": "effect-024.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "28_green_parrot.jpg",
+        "sha256": "6942e62aeee0434d7be9daee38eead050119c4fa966015f76da0b2ca4a76e958",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1883,16 +1883,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 6.670412,
-        "maxDifferenceRgb255": 25,
+        "meanAbsoluteDifferenceRgb255": 7.48079,
+        "maxDifferenceRgb255": 24,
         "fractionPixelsChangedAtLeast2": 0.996094,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4748,
-      "posterSha256": "084f53d9a325aa1449c6c181858035568c6042952913083241d7b59cfa22f434",
+      "posterSizeBytes": 3968,
+      "posterSha256": "bac1368c9e959f829af392e88acc4196cf2ee6a05681bbacb432a06f2838618d",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1917,11 +1917,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 49984,
-      "sha256": "a99ef584ee57055950120fcd741f179615e33685c85e108f86a9304c60939e58",
+      "sizeBytes": 38851,
+      "sha256": "bd190e1f80da5db5c9fe95622de482b09624fc7dd76948a9856342421ad1da7d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 6.003117,
-        "fractionPixelsChangedAtLeast2": 0.898615
+        "meanAbsoluteDifferenceRgb255": 6.690025,
+        "fractionPixelsChangedAtLeast2": 0.742306
       }
     },
     {
@@ -1940,14 +1940,14 @@
       "gif": "effect-025.gif",
       "poster": "effect-025.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -1957,16 +1957,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 70.145576,
-        "maxDifferenceRgb255": 154,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "meanAbsoluteDifferenceRgb255": 73.439766,
+        "maxDifferenceRgb255": 151,
+        "fractionPixelsChangedAtLeast2": 0.999662,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1888,
-      "posterSha256": "24ec3691452c1d8e485270079ad663fd5953c94941af0e2d13b4b94117987753",
+      "posterSizeBytes": 2104,
+      "posterSha256": "898222e239159d811a2535309f8dbc899d509977596a1828845402f8fed894ed",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -1991,11 +1991,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 50312,
-      "sha256": "799ea56cedca77dd8eac9d108758ac0e97a26803b043f1ab342078ab3bdf838e",
+      "sizeBytes": 49954,
+      "sha256": "a948e14d541dbf62ab5ba8f6a345a397c6d9a8cb4528947f4e627652592d12e4",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 66.209633,
-        "fractionPixelsChangedAtLeast2": 1.0
+        "meanAbsoluteDifferenceRgb255": 73.456482,
+        "fractionPixelsChangedAtLeast2": 0.999763
       }
     },
     {
@@ -2014,14 +2014,14 @@
       "gif": "effect-026.gif",
       "poster": "effect-026.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2031,16 +2031,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.08224,
-        "maxDifferenceRgb255": 54,
-        "fractionPixelsChangedAtLeast2": 0.999904,
+        "meanAbsoluteDifferenceRgb255": 15.119406,
+        "maxDifferenceRgb255": 63,
+        "fractionPixelsChangedAtLeast2": 0.998939,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3358,
-      "posterSha256": "86e339d3c1b4773686b6e94ee01547db54f934f5f7ee1b1b168db50ddc748648",
+      "posterSizeBytes": 4924,
+      "posterSha256": "fc3d80357eb42133f74a6b3e54c64230f0f0fdef56218618db60ba69f97e7ae6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2065,11 +2065,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 50117,
-      "sha256": "d7d916bf765760ea0670f929812df5727f9d0466db443b4e913005425430562f",
+      "sizeBytes": 53663,
+      "sha256": "d8a2f4cf3da15b50fce54302b66f6a78dc059a29658c4958e03176083be78d2a",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.944148,
-        "fractionPixelsChangedAtLeast2": 0.975438
+        "meanAbsoluteDifferenceRgb255": 14.198785,
+        "fractionPixelsChangedAtLeast2": 0.937737
       }
     },
     {
@@ -2088,14 +2088,14 @@
       "gif": "effect-027.gif",
       "poster": "effect-027.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "30_jellyfish.jpg",
+        "sha256": "9e277e15e02df0081568524bded25da78125507f37f731a1beb0bfaeca8dc4f1",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2105,16 +2105,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 20.300604,
-        "maxDifferenceRgb255": 63,
+        "meanAbsoluteDifferenceRgb255": 38.4669,
+        "maxDifferenceRgb255": 95,
         "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2736,
-      "posterSha256": "6dfe3b88f2264e8d4b0aeb69de4ab02ace62f16ce02f18cf969b160f3a246126",
+      "posterSizeBytes": 1110,
+      "posterSha256": "f03c952108289c9a875575a34b39cdbef462639048ad01884ff3d25222284c01",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2139,11 +2139,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 44079,
-      "sha256": "077d3cc209416f5c324c7e7cea7ea581f929c310d95188749e99c63210bcbb54",
+      "sizeBytes": 27572,
+      "sha256": "24831501d200a3e6dc3a80845b8b0747d49d4af86883c3929c10a66c0c786ba6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 20.272629,
-        "fractionPixelsChangedAtLeast2": 0.999882
+        "meanAbsoluteDifferenceRgb255": 38.400745,
+        "fractionPixelsChangedAtLeast2": 0.999941
       }
     },
     {
@@ -2178,14 +2178,14 @@
       "gif": "effect-028.gif",
       "poster": "effect-028.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2195,16 +2195,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 8.112108,
-        "maxDifferenceRgb255": 136,
-        "fractionPixelsChangedAtLeast2": 0.308787,
+        "meanAbsoluteDifferenceRgb255": 7.104231,
+        "maxDifferenceRgb255": 134,
+        "fractionPixelsChangedAtLeast2": 0.308353,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3274,
-      "posterSha256": "d6bce5bdcc661d9e4e323988f93a6a3f78f07594089273b6d44a08600ac4c38d",
+      "posterSizeBytes": 6414,
+      "posterSha256": "6c1981b160b4ff7178f5bac90938c568d6783cf6e2cdeb1a701f48780955680e",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -2242,11 +2242,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 68675,
-      "sha256": "bbd794a43edf84d9f3b6969924a282cca7c80a63ab5e33c32c3e2d4157240897",
+      "sizeBytes": 55801,
+      "sha256": "29d0110407626388e6fe60f4df12deddf1b95b76b0dc039b85a027f34762e4b0",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 6.258661,
-        "fractionPixelsChangedAtLeast2": 0.269946
+        "meanAbsoluteDifferenceRgb255": 5.65481,
+        "fractionPixelsChangedAtLeast2": 0.209576
       }
     },
     {
@@ -2281,14 +2281,14 @@
       "gif": "effect-029.gif",
       "poster": "effect-029.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "44_pocket_watch.jpg",
+        "sha256": "8b0314fff6893be22a0a677094812e14d261b3463ab35da2d61a6a2a35fce9f4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2298,16 +2298,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 15.830521,
-        "maxDifferenceRgb255": 210,
-        "fractionPixelsChangedAtLeast2": 0.409915,
+        "meanAbsoluteDifferenceRgb255": 14.327514,
+        "maxDifferenceRgb255": 194,
+        "fractionPixelsChangedAtLeast2": 0.372396,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6796,
-      "posterSha256": "d4dbdd0d9716a0ec55de5b14c18426fdb6a4f76a9caecd1822c480e54f6a0e71",
+      "posterSizeBytes": 3138,
+      "posterSha256": "f69ef97854d9dc51364c3e5e7c39b68206ed247427a8511b40f1218ac2163fc6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2332,11 +2332,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45783,
-      "sha256": "16196b413498725e64710cfe5121f39a4d544cd2ebb700c02823ed0d41295024",
+      "sizeBytes": 37856,
+      "sha256": "4a9115cc82129d445419ad536f9f4b65d21a07a8ed074941e5ea0de0ae8f19c7",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 18.355745,
-        "fractionPixelsChangedAtLeast2": 0.428326
+        "meanAbsoluteDifferenceRgb255": 16.194859,
+        "fractionPixelsChangedAtLeast2": 0.386778
       }
     },
     {
@@ -2371,10 +2371,10 @@
       "gif": "effect-030.gif",
       "poster": "effect-030.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -2388,16 +2388,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 11.745402,
-        "maxDifferenceRgb255": 205,
-        "fractionPixelsChangedAtLeast2": 0.354697,
+        "meanAbsoluteDifferenceRgb255": 10.311471,
+        "maxDifferenceRgb255": 207,
+        "fractionPixelsChangedAtLeast2": 0.28072,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7744,
-      "posterSha256": "cdc39d728552c58ed4dbe76f4896c74634d146d467dd11f95935864cb09ee4fe",
+      "posterSizeBytes": 6328,
+      "posterSha256": "48e065958a0f497784423e935548990ff4e853a07b122482ef6644df9a86228a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2422,11 +2422,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 43600,
-      "sha256": "9a0d404e21d89f8bf4ea3c0b1410d6ee32c36c5716332c5359b20de80fc78ef5",
+      "sizeBytes": 42446,
+      "sha256": "bce83e0febf9f318d3ef4384413fb368c305684d540e2b194fbc28c6ed1ec64a",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.156507,
-        "fractionPixelsChangedAtLeast2": 0.364761
+        "meanAbsoluteDifferenceRgb255": 12.135495,
+        "fractionPixelsChangedAtLeast2": 0.336648
       }
     },
     {
@@ -2461,10 +2461,10 @@
       "gif": "effect-031.gif",
       "poster": "effect-031.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "40_rail_tunnel.jpg",
+        "sha256": "adad04d357089acd05f2372a441eeb72400c765b2b2fa5f9b175afa9f1d040fa",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -2478,16 +2478,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.510931,
-        "maxDifferenceRgb255": 198,
-        "fractionPixelsChangedAtLeast2": 0.346788,
+        "meanAbsoluteDifferenceRgb255": 5.809655,
+        "maxDifferenceRgb255": 188,
+        "fractionPixelsChangedAtLeast2": 0.34592,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7958,
-      "posterSha256": "ea32acdc1c258b2b61180df64840269a12b6f8005c19db6d21b8cf7d9d15dda4",
+      "posterSizeBytes": 5034,
+      "posterSha256": "ff3b173408763b14c7bac90829f6242bf1e1946fc4a350f893ab0a1f320502a4",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2512,11 +2512,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 43345,
-      "sha256": "e6b793174ca61727051e56a20893c830a914a8c262e32d4e708cb20b1ece0d12",
+      "sizeBytes": 41363,
+      "sha256": "6596af3caf63c35f2d3762c5baa6bfb13dab975fedec538207ad7e727e280e99",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 11.763021,
-        "fractionPixelsChangedAtLeast2": 0.346532
+        "meanAbsoluteDifferenceRgb255": 6.182489,
+        "fractionPixelsChangedAtLeast2": 0.329368
       }
     },
     {
@@ -2546,14 +2546,14 @@
       "gif": "effect-032.gif",
       "poster": "effect-032.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "25_ocean_waves.jpg",
+        "sha256": "4819fb2ba9048e36d5c5335f68ce5e23eb141c41a7e7b2cfa70a41bb2ec54259",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2563,16 +2563,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 8.644049,
-        "maxDifferenceRgb255": 138,
-        "fractionPixelsChangedAtLeast2": 0.790365,
+        "meanAbsoluteDifferenceRgb255": 5.356176,
+        "maxDifferenceRgb255": 100,
+        "fractionPixelsChangedAtLeast2": 0.794705,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6624,
-      "posterSha256": "f9a841d32c6a641e7c249a66e9386e110888e0ace5f2a6809625a67796edfbf8",
+      "posterSizeBytes": 5476,
+      "posterSha256": "72d65603bb2e874c9d4e76c2b6280d37a81a5a54bac41afe1082791db8105963",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -2610,11 +2610,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 368683,
-      "sha256": "a7979c9ca02818337b3418d57cd831a4ea608b5d9eecbb1955d06eb571863cca",
+      "sizeBytes": 312688,
+      "sha256": "58f4e932ce93136484975608f17643aaddf35da1be3d0ac8fcfb985e941e45af",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.57268,
-        "fractionPixelsChangedAtLeast2": 0.731357
+        "meanAbsoluteDifferenceRgb255": 5.510969,
+        "fractionPixelsChangedAtLeast2": 0.623816
       }
     },
     {
@@ -2644,14 +2644,14 @@
       "gif": "effect-033.gif",
       "poster": "effect-033.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "25_ocean_waves.jpg",
+        "sha256": "4819fb2ba9048e36d5c5335f68ce5e23eb141c41a7e7b2cfa70a41bb2ec54259",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2661,16 +2661,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 15.899997,
-        "maxDifferenceRgb255": 199,
-        "fractionPixelsChangedAtLeast2": 0.883825,
+        "meanAbsoluteDifferenceRgb255": 12.110195,
+        "maxDifferenceRgb255": 175,
+        "fractionPixelsChangedAtLeast2": 0.900945,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6704,
-      "posterSha256": "2fcaa5c3abcb1041960c754a196019fc94f6c2ad3ada56731658d52120cb27d2",
+      "posterSizeBytes": 5548,
+      "posterSha256": "f32f5c47eee09bb52628f33553de712d9469f12de61652f05563089212c8e765",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -2708,11 +2708,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 381729,
-      "sha256": "5d51b28d1b2b37bc452179cd093d59390f18d7d70c1e271570ece47375b77f69",
+      "sizeBytes": 344992,
+      "sha256": "ece0acb1b96a0c795e850ed2ae607a2576b3561337c082c404f0a33ff129bae4",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 17.55818,
-        "fractionPixelsChangedAtLeast2": 0.822857
+        "meanAbsoluteDifferenceRgb255": 12.076152,
+        "fractionPixelsChangedAtLeast2": 0.778527
       }
     },
     {
@@ -2747,14 +2747,14 @@
       "gif": "effect-034.gif",
       "poster": "effect-034.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2764,16 +2764,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 47.071133,
-        "maxDifferenceRgb255": 232,
-        "fractionPixelsChangedAtLeast2": 0.972512,
+        "meanAbsoluteDifferenceRgb255": 49.508148,
+        "maxDifferenceRgb255": 199,
+        "fractionPixelsChangedAtLeast2": 0.891879,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3594,
-      "posterSha256": "85119c0b3637bdc778308ec4ebbcbdb2d0daf0a5ad058c1a97c13a5eb1686abb",
+      "posterSizeBytes": 4806,
+      "posterSha256": "72d676c2651411f9ded452680d0eb4ec1a460142c81f7872fa74f81afa99fc03",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2798,11 +2798,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47746,
-      "sha256": "7ff69dbe44bb3dead729f4958222da642370db053044e7e6958d756c97e55bd7",
+      "sizeBytes": 63529,
+      "sha256": "d386c7ea0a18867cbbafd2cf03c5572b82a57106b29c51a7a0b1a7167b0d74f1",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 43.826054,
-        "fractionPixelsChangedAtLeast2": 0.888909
+        "meanAbsoluteDifferenceRgb255": 47.773949,
+        "fractionPixelsChangedAtLeast2": 0.900213
       }
     },
     {
@@ -2827,10 +2827,10 @@
       "gif": "effect-035.gif",
       "poster": "effect-035.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "29_autumn_road.jpg",
+        "sha256": "59b70155e1ff0297a706b911a3ccd746739b6c0754ea8718d58c09bb8d4036bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -2844,16 +2844,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 24.045267,
-        "maxDifferenceRgb255": 206,
-        "fractionPixelsChangedAtLeast2": 0.50082,
+        "meanAbsoluteDifferenceRgb255": 30.527697,
+        "maxDifferenceRgb255": 254,
+        "fractionPixelsChangedAtLeast2": 0.504774,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8136,
-      "posterSha256": "5e634854b3a74a87d06b06c37c2ee3f40fb098d5e7fb0331d7573608e067a285",
+      "posterSizeBytes": 7676,
+      "posterSha256": "ae1be17782c251a90d6a965c2359ebc1a01dd5f58e5fecb6889caee9fb319e7c",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2878,11 +2878,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 48250,
-      "sha256": "135a461bcf966208a4c55f401667b4248c426eadeaafe66fb62132812dde8fb3",
+      "sizeBytes": 47081,
+      "sha256": "131832030e69314b1a0b7e8ab363fb4e91f86ddd1f258ff8afdf35b5854f55ba",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 25.532907,
-        "fractionPixelsChangedAtLeast2": 0.49053
+        "meanAbsoluteDifferenceRgb255": 23.038845,
+        "fractionPixelsChangedAtLeast2": 0.496449
       }
     },
     {
@@ -2917,14 +2917,14 @@
       "gif": "effect-036.gif",
       "poster": "effect-036.webp",
       "source": {
-        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
-        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
-        "originalWidth": 3840,
-        "originalHeight": 3785,
+        "file": "43_patterned_textiles.jpg",
+        "sha256": "38c1515a9c4c9ea045e044cf92e9d67568db794f01bf2ef1ee608d5db3d78c72",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.4
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -2934,16 +2934,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 53.442867,
-        "maxDifferenceRgb255": 224,
-        "fractionPixelsChangedAtLeast2": 0.936873,
+        "meanAbsoluteDifferenceRgb255": 69.340775,
+        "maxDifferenceRgb255": 236,
+        "fractionPixelsChangedAtLeast2": 0.99918,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8584,
-      "posterSha256": "6e70bcd408669292144958bdeeb79175cc0a41d50a0b54f9b1b28d20c1a217ce",
+      "posterSizeBytes": 7574,
+      "posterSha256": "d58373a254f25e55a8719b92adc471c362c7b870bfa5e43025bb87f9e1969cc3",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -2968,11 +2968,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 62161,
-      "sha256": "7ab6eab578d6a1ae714db7121455c6b58e739432bebb1a93f723643631730f31",
+      "sizeBytes": 55545,
+      "sha256": "b865d00986c10201c9c95943e003eed8d2e15800ee0da354256436dc9232ebee",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 51.001301,
-        "fractionPixelsChangedAtLeast2": 0.940814
+        "meanAbsoluteDifferenceRgb255": 67.982819,
+        "fractionPixelsChangedAtLeast2": 0.989583
       }
     },
     {
@@ -2997,10 +2997,10 @@
       "gif": "effect-037.gif",
       "poster": "effect-037.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -3014,16 +3014,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 21.68144,
-        "maxDifferenceRgb255": 207,
-        "fractionPixelsChangedAtLeast2": 0.98587,
+        "meanAbsoluteDifferenceRgb255": 31.801329,
+        "maxDifferenceRgb255": 252,
+        "fractionPixelsChangedAtLeast2": 0.934992,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7322,
-      "posterSha256": "4e9033bc872fadacc81c601247a87486a51269967e02517abd0f5838f6d6ecb2",
+      "posterSizeBytes": 8292,
+      "posterSha256": "c03c67ffe02c89894a9c520c5a8ddb05c38712901decfe710e52e08e1fc31d5d",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -3061,11 +3061,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 413982,
-      "sha256": "3b278504d5bbb2270b74b09a4b5d06c672a6f7cc60ce19e7592b4982e886a4a8",
+      "sizeBytes": 375483,
+      "sha256": "9f03faa65c2e58e2f3ce1e76438850cd55111acc323d021366fcd6c83cb5d74d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 22.636679,
-        "fractionPixelsChangedAtLeast2": 0.875414
+        "meanAbsoluteDifferenceRgb255": 31.464231,
+        "fractionPixelsChangedAtLeast2": 0.873224
       }
     },
     {
@@ -3084,14 +3084,14 @@
       "gif": "effect-038.gif",
       "poster": "effect-038.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "44_pocket_watch.jpg",
+        "sha256": "8b0314fff6893be22a0a677094812e14d261b3463ab35da2d61a6a2a35fce9f4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3101,16 +3101,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 50.98473,
-        "maxDifferenceRgb255": 191,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "meanAbsoluteDifferenceRgb255": 80.503716,
+        "maxDifferenceRgb255": 177,
+        "fractionPixelsChangedAtLeast2": 0.999855,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2662,
-      "posterSha256": "064b3482f849206b08f6d781b244ec7ac0730cec3254e74f56be7113ecd57ff3",
+      "posterSizeBytes": 4150,
+      "posterSha256": "4ac650604f6ca104fdb305dbac9b02acfd0c5d33f4b00962652d4a54d6ae2611",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3135,11 +3135,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 39967,
-      "sha256": "c9047b61a99ebbd33e070a7b02df7257be7dc95f80f5402b2e4a4a3ba72dcfb1",
+      "sizeBytes": 39866,
+      "sha256": "19feda7759a3e16f298fee2849f11c4ddd636dae6767718f7820769792e706c5",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 51.495068,
-        "fractionPixelsChangedAtLeast2": 0.999586
+        "meanAbsoluteDifferenceRgb255": 80.653152,
+        "fractionPixelsChangedAtLeast2": 0.997218
       }
     },
     {
@@ -3164,14 +3164,14 @@
       "gif": "effect-039.gif",
       "poster": "effect-039.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "26_blue_ice.jpg",
+        "sha256": "69b1b5a0cb849f041c9c0363db619ff18add88687f903a332eb452f35db5fb37",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3181,16 +3181,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 69.476303,
-        "maxDifferenceRgb255": 166,
-        "fractionPixelsChangedAtLeast2": 0.999855,
+        "meanAbsoluteDifferenceRgb255": 68.954376,
+        "maxDifferenceRgb255": 157,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8290,
-      "posterSha256": "1e9d0b2fb9cf6f242fbf213b8215466b217686c54490e074908017f847ef4b96",
+      "posterSizeBytes": 8172,
+      "posterSha256": "e2078f57af1e6c9bbf05631b096ee0a617ac3bf9ed97b22592072ac0a36ec0a6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3215,11 +3215,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 60950,
-      "sha256": "a37f49159979e445c645fb531fcd6bcc85e95ec8d90a602d7cc038837c2f5952",
+      "sizeBytes": 58947,
+      "sha256": "49a0f0f6b384cb34dcd8e880b9550fff9dfc6e96882a328b73c61d41a37022ad",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 63.988144,
-        "fractionPixelsChangedAtLeast2": 0.992365
+        "meanAbsoluteDifferenceRgb255": 65.566582,
+        "fractionPixelsChangedAtLeast2": 0.999882
       }
     },
     {
@@ -3249,14 +3249,14 @@
       "gif": "effect-040.gif",
       "poster": "effect-040.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3266,16 +3266,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 46.110226,
-        "maxDifferenceRgb255": 227,
-        "fractionPixelsChangedAtLeast2": 0.999711,
+        "meanAbsoluteDifferenceRgb255": 57.645092,
+        "maxDifferenceRgb255": 231,
+        "fractionPixelsChangedAtLeast2": 0.999759,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7628,
-      "posterSha256": "ec134f31865f3bf65afec7bbecee85688fb982f7ec34678d8a030356a2f9d63f",
+      "posterSizeBytes": 7800,
+      "posterSha256": "bf96b4b0c9ad4df8209c6d7a9f705623b571788a126d3add34e6a5803221d43b",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3300,11 +3300,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 61155,
-      "sha256": "2fb63f9b499190ad9413378d7b4dc652632d0f1029037e44cf3a586e5c4a0d34",
+      "sizeBytes": 60337,
+      "sha256": "db5af66f47456ce1a520c682d01787064f21432d7873fe22e2a9fdf67a89aca6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 46.466736,
-        "fractionPixelsChangedAtLeast2": 0.990057
+        "meanAbsoluteDifferenceRgb255": 57.323883,
+        "fractionPixelsChangedAtLeast2": 0.99349
       }
     },
     {
@@ -3329,14 +3329,14 @@
       "gif": "effect-041.gif",
       "poster": "effect-041.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "30_jellyfish.jpg",
+        "sha256": "9e277e15e02df0081568524bded25da78125507f37f731a1beb0bfaeca8dc4f1",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3346,16 +3346,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 30.129436,
-        "maxDifferenceRgb255": 135,
-        "fractionPixelsChangedAtLeast2": 0.9674,
+        "meanAbsoluteDifferenceRgb255": 82.271591,
+        "maxDifferenceRgb255": 206,
+        "fractionPixelsChangedAtLeast2": 0.994695,
         "alphaMin": 0,
         "alphaMax": 255,
-        "transparentPixelFraction": 0.944698,
+        "transparentPixelFraction": 0.983615,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1944,
-      "posterSha256": "2bc3d1390258d33c997090cdc345e3addbd0b6c2141b63fcd51b18324a133599",
+      "posterSizeBytes": 1300,
+      "posterSha256": "0f0aa7c5c653eb7f1780a587962f54f9225d07128026577f24dfcea2e2313e0f",
       "alphaDemo": true,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3380,11 +3380,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 41668,
-      "sha256": "d3338c6ed7d693fd3d94381c115d454c85c29b7aa8ae106516d53ea856531e3f",
+      "sizeBytes": 25506,
+      "sha256": "44fbee97f0e4100ac01de3ea5df58f631e57c4a902d666087fd443fd9040ee9d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 30.034071,
-        "fractionPixelsChangedAtLeast2": 0.94916
+        "meanAbsoluteDifferenceRgb255": 81.575241,
+        "fractionPixelsChangedAtLeast2": 0.986387
       }
     },
     {
@@ -3414,14 +3414,14 @@
       "gif": "effect-042.gif",
       "poster": "effect-042.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3431,16 +3431,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 5.500707,
+        "meanAbsoluteDifferenceRgb255": 5.511847,
         "maxDifferenceRgb255": 26,
-        "fractionPixelsChangedAtLeast2": 0.8845,
+        "fractionPixelsChangedAtLeast2": 0.892361,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5924,
-      "posterSha256": "4829db0521e5164da3656b512076c534ff23e0d44097099aaa993c3e6a2c3ab5",
+      "posterSizeBytes": 6694,
+      "posterSha256": "99d1ed98e96a6310e444ed552dcabd55c503ea0febeb65390e1969ae1a85c7fe",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -3478,11 +3478,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 382059,
-      "sha256": "b0eaca7790dbddc98a2fdee8d8b59d329ad8e9e0c16256c34e0f88d2158e7739",
+      "sizeBytes": 382135,
+      "sha256": "8e15092e6428af0d0fe78b334080c27704d0640db4817fbe5f755fecc712edea",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 5.379616,
-        "fractionPixelsChangedAtLeast2": 0.711648
+        "meanAbsoluteDifferenceRgb255": 5.440637,
+        "fractionPixelsChangedAtLeast2": 0.664122
       }
     },
     {
@@ -3507,10 +3507,10 @@
       "gif": "effect-043.gif",
       "poster": "effect-043.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -3524,16 +3524,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 25.242445,
-        "maxDifferenceRgb255": 67,
-        "fractionPixelsChangedAtLeast2": 0.998891,
+        "meanAbsoluteDifferenceRgb255": 16.032215,
+        "maxDifferenceRgb255": 73,
+        "fractionPixelsChangedAtLeast2": 0.990451,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7976,
-      "posterSha256": "61cad1e799d98fe3cc0f11ca50ff59955c672e808271328bed6cd8496afef815",
+      "posterSizeBytes": 6372,
+      "posterSha256": "bc6db69f725021602b3d77098925de252c70f8764778af4011f9ce19cdf62a5a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3558,11 +3558,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 60939,
-      "sha256": "2bde3dcefe317f3fb430eea30739745ae9c90c69472603e052279e96f0536aed",
+      "sizeBytes": 54698,
+      "sha256": "93ba66c9f63bb489c51a574a2a40fcd976f4be33c8afcd5dd55f84ead339389e",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 24.669804,
-        "fractionPixelsChangedAtLeast2": 0.950343
+        "meanAbsoluteDifferenceRgb255": 16.298828,
+        "fractionPixelsChangedAtLeast2": 0.862334
       }
     },
     {
@@ -3592,10 +3592,10 @@
       "gif": "effect-044.gif",
       "poster": "effect-044.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -3609,16 +3609,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 22.925186,
-        "maxDifferenceRgb255": 224,
-        "fractionPixelsChangedAtLeast2": 0.99185,
+        "meanAbsoluteDifferenceRgb255": 19.88905,
+        "maxDifferenceRgb255": 255,
+        "fractionPixelsChangedAtLeast2": 0.956549,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8002,
-      "posterSha256": "8d1e1c5ca4c126bce6908fc97adf1be989d1023d519a9bdf0df991e4f903194b",
+      "posterSizeBytes": 7044,
+      "posterSha256": "38214e773033effda0a468a067b6d160e8328000e4aac3cdf47d841ef23d70b2",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -3656,11 +3656,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 298641,
-      "sha256": "85c98f93c8b9a61de3c63ad7c73ef182029b46b69ba7dd8f64a9fd0aa15a12e1",
+      "sizeBytes": 280534,
+      "sha256": "48705903b25a34e6a1a1f4f81ef5e1295309245369c0641d49711720d44ee7f8",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 24.203638,
-        "fractionPixelsChangedAtLeast2": 0.861446
+        "meanAbsoluteDifferenceRgb255": 20.216875,
+        "fractionPixelsChangedAtLeast2": 0.756096
       }
     },
     {
@@ -3690,14 +3690,14 @@
       "gif": "effect-045.gif",
       "poster": "effect-045.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3707,16 +3707,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.18787,
-        "maxDifferenceRgb255": 158,
-        "fractionPixelsChangedAtLeast2": 0.986883,
+        "meanAbsoluteDifferenceRgb255": 15.079202,
+        "maxDifferenceRgb255": 217,
+        "fractionPixelsChangedAtLeast2": 0.985966,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5306,
-      "posterSha256": "d4d1b33d28b92cf5114df8a90eff3d64ce96a92169c17ce0dae34541f1f55c43",
+      "posterSizeBytes": 8908,
+      "posterSha256": "209dcf9488efa00078178ac634868b385c98419679a5a37a77dfd507ea70742e",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -3754,11 +3754,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 287269,
-      "sha256": "2d190b9445a260a2b8fc75777b28c413f35499e2a99676323f7fb72db9a4905c",
+      "sizeBytes": 329600,
+      "sha256": "13f45c17835b57d8459e53b83e4658a673d8bd391bb83275d9ffa7e0fdd9001f",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 11.151002,
-        "fractionPixelsChangedAtLeast2": 0.802083
+        "meanAbsoluteDifferenceRgb255": 14.043364,
+        "fractionPixelsChangedAtLeast2": 0.848426
       }
     },
     {
@@ -3783,14 +3783,14 @@
       "gif": "effect-046.gif",
       "poster": "effect-046.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "40_rail_tunnel.jpg",
+        "sha256": "adad04d357089acd05f2372a441eeb72400c765b2b2fa5f9b175afa9f1d040fa",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3800,16 +3800,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.495467,
-        "maxDifferenceRgb255": 206,
-        "fractionPixelsChangedAtLeast2": 0.951871,
+        "meanAbsoluteDifferenceRgb255": 9.470438,
+        "maxDifferenceRgb255": 198,
+        "fractionPixelsChangedAtLeast2": 0.978106,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6462,
-      "posterSha256": "50d1387bcba382592f7ed0079385e78c41b74d086bd05497ee6bf6d5b562c559",
+      "posterSizeBytes": 4618,
+      "posterSha256": "27ebbcd48ae4a0adcc2653fa06a7d292071ae143cc6235444a8eda730114d754",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3834,11 +3834,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 59511,
-      "sha256": "068e13a85f62ff61c749d176be0d3479d1b918c39ca745e5dff766dc732977f3",
+      "sizeBytes": 58452,
+      "sha256": "26818933efbefbe3b8fb7be960e2c1099a6e0b44b9df4d80b4bf298aae111e6b",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.215199,
-        "fractionPixelsChangedAtLeast2": 0.822917
+        "meanAbsoluteDifferenceRgb255": 10.10028,
+        "fractionPixelsChangedAtLeast2": 0.826349
       }
     },
     {
@@ -3868,10 +3868,10 @@
       "gif": "effect-047.gif",
       "poster": "effect-047.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -3885,16 +3885,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 62.297325,
-        "maxDifferenceRgb255": 242,
-        "fractionPixelsChangedAtLeast2": 0.999759,
+        "meanAbsoluteDifferenceRgb255": 40.550461,
+        "maxDifferenceRgb255": 203,
+        "fractionPixelsChangedAtLeast2": 0.999807,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 13032,
-      "posterSha256": "6234adf0e0354ec33ddf6ab459974803704ba85504aebf351ed6bb1f4eba789d",
+      "posterSizeBytes": 11246,
+      "posterSha256": "32c80804ddf72c0490d64468b37cb49c0c0faafd54dbd2b99d5a67e57feaa7f6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3919,11 +3919,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 61066,
-      "sha256": "9614868c899347f156c3043dc0270cb3c8b3772d0d15ddd0f6450225b0dd785e",
+      "sizeBytes": 48052,
+      "sha256": "a312fbe7d2a924e7185ed54cedeb0c1d8736be79aaa501a9fa255d8d20815261",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 61.106159,
-        "fractionPixelsChangedAtLeast2": 0.995857
+        "meanAbsoluteDifferenceRgb255": 40.198231,
+        "fractionPixelsChangedAtLeast2": 0.993667
       }
     },
     {
@@ -3948,14 +3948,14 @@
       "gif": "effect-048.gif",
       "poster": "effect-048.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -3965,16 +3965,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 6.553418,
-        "maxDifferenceRgb255": 41,
-        "fractionPixelsChangedAtLeast2": 0.393711,
+        "meanAbsoluteDifferenceRgb255": 10.711967,
+        "maxDifferenceRgb255": 39,
+        "fractionPixelsChangedAtLeast2": 0.638696,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4858,
-      "posterSha256": "e5b2bd8867ef5affcb2afc2431553d082ea6226207d9f4402fc50940f08a7cfa",
+      "posterSizeBytes": 5776,
+      "posterSha256": "d46cb81c69a3116461aeeccec463a69e4a603ede92c9af5f1a178bc0439780d6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -3999,11 +3999,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 39356,
-      "sha256": "6f1da99527ab004305733e174018a62311b534ca4e0a0f40d0222ab7fae1d6ab",
+      "sizeBytes": 45156,
+      "sha256": "6c0d73168eaa129a3a5e774264997e25038d9ac31530fc84a2bf6c62ccaccf3c",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 8.101523,
-        "fractionPixelsChangedAtLeast2": 0.416489
+        "meanAbsoluteDifferenceRgb255": 12.621982,
+        "fractionPixelsChangedAtLeast2": 0.713897
       }
     },
     {
@@ -4028,14 +4028,14 @@
       "gif": "effect-049.gif",
       "poster": "effect-049.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "27_northern_lights.jpg",
+        "sha256": "ddc9951d4bf666336df6afea0d8360e7cb137cabb4797577e78ad63e2253a50c",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4045,16 +4045,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 14.569412,
-        "maxDifferenceRgb255": 34,
-        "fractionPixelsChangedAtLeast2": 0.87553,
+        "meanAbsoluteDifferenceRgb255": 14.117638,
+        "maxDifferenceRgb255": 33,
+        "fractionPixelsChangedAtLeast2": 0.800347,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2760,
-      "posterSha256": "619d71187f532dc88337140a1046877bef6f42ba5b7f552f4ae1f55b49135bd7",
+      "posterSizeBytes": 2160,
+      "posterSha256": "c7367aa8db6575ce0697d1549e45f518be8665cb00c52545f2cee1a83f9adce9",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4079,11 +4079,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45872,
-      "sha256": "ebbf1b8d75df742dc7c0b1158f3ddf6a0e624ed50da3e70cb172ed4ece3af98e",
+      "sizeBytes": 36223,
+      "sha256": "7c66ab6740637a47b17c28d33433fa6a7cc56703c571b36871494a7f2cb27621",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.844283,
-        "fractionPixelsChangedAtLeast2": 0.815282
+        "meanAbsoluteDifferenceRgb255": 14.287761,
+        "fractionPixelsChangedAtLeast2": 0.719815
       }
     },
     {
@@ -4113,14 +4113,14 @@
       "gif": "effect-050.gif",
       "poster": "effect-050.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "29_autumn_road.jpg",
+        "sha256": "59b70155e1ff0297a706b911a3ccd746739b6c0754ea8718d58c09bb8d4036bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4130,16 +4130,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 23.156652,
-        "maxDifferenceRgb255": 51,
-        "fractionPixelsChangedAtLeast2": 0.997685,
+        "meanAbsoluteDifferenceRgb255": 33.00222,
+        "maxDifferenceRgb255": 69,
+        "fractionPixelsChangedAtLeast2": 0.996046,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4002,
-      "posterSha256": "06ae2db4ba09db0d92eda87d7d851c8405f9a4316ef743fc3a74bf35fb0cfab5",
+      "posterSizeBytes": 6270,
+      "posterSha256": "e5e71eed36b11d43092964852c5416aad63a74d69a002c1544d56cc5009d4664",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4164,11 +4164,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47751,
-      "sha256": "ee51c68cf4cfdd69c54a36865a603e58d54f3f33ff499fcf53faf219983108c6",
+      "sizeBytes": 56187,
+      "sha256": "a4f9073a41319e3a4d098e0c1e5419f578055bc921f8cd5e647386f88ea2cae6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 25.718533,
-        "fractionPixelsChangedAtLeast2": 0.972301
+        "meanAbsoluteDifferenceRgb255": 34.629063,
+        "fractionPixelsChangedAtLeast2": 0.963897
       }
     },
     {
@@ -4187,10 +4187,10 @@
       "gif": "effect-051.gif",
       "poster": "effect-051.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -4204,16 +4204,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 7.889371,
-        "maxDifferenceRgb255": 20,
-        "fractionPixelsChangedAtLeast2": 0.994792,
+        "meanAbsoluteDifferenceRgb255": 5.271589,
+        "maxDifferenceRgb255": 21,
+        "fractionPixelsChangedAtLeast2": 0.95544,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7970,
-      "posterSha256": "9d878485ffa9eccd2d92b7435b04ab9a63a935c161610510d60b2f85b5caee42",
+      "posterSizeBytes": 3580,
+      "posterSha256": "20544da01cf09813c71a1313dc1d4316afc82d1d03c59d9c98e3455b2db60f80",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4238,11 +4238,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 58272,
-      "sha256": "4c71e5916c55e8ba53e43fde5b9b998e914d596d18c1383c970f8e9e86ceb085",
+      "sizeBytes": 42704,
+      "sha256": "ccd97ad8d6d212e399ab4152ad5b9f4574bbf69bf3923da3a0e2e4321e173439",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 7.575442,
-        "fractionPixelsChangedAtLeast2": 0.811198
+        "meanAbsoluteDifferenceRgb255": 5.362946,
+        "fractionPixelsChangedAtLeast2": 0.673355
       }
     },
     {
@@ -4261,14 +4261,14 @@
       "gif": "effect-052.gif",
       "poster": "effect-052.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4278,16 +4278,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 5.700617,
+        "meanAbsoluteDifferenceRgb255": 5.804656,
         "maxDifferenceRgb255": 18,
-        "fractionPixelsChangedAtLeast2": 0.98288,
+        "fractionPixelsChangedAtLeast2": 0.94131,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4420,
-      "posterSha256": "baf1f52b5bb3136a998aac169699ff10e88d32852b69903301c5804bef6beb8b",
+      "posterSizeBytes": 4728,
+      "posterSha256": "ce0ad0ac78b56425b9a66b7d682e7ed5575899da377827976ffd97da8b00e147",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4312,11 +4312,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 46787,
-      "sha256": "cb807a3e1409c8c8f69dc6a2db29838341e9f80a611437511b57654590248165",
+      "sizeBytes": 47538,
+      "sha256": "1135eac82c27e2742fe50765f1c29897573dd1f8590f31e49c1678fb5516ed1c",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 5.223051,
-        "fractionPixelsChangedAtLeast2": 0.69188
+        "meanAbsoluteDifferenceRgb255": 4.947443,
+        "fractionPixelsChangedAtLeast2": 0.65773
       }
     },
     {
@@ -4335,14 +4335,14 @@
       "gif": "effect-053.gif",
       "poster": "effect-053.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "28_green_parrot.jpg",
+        "sha256": "6942e62aeee0434d7be9daee38eead050119c4fa966015f76da0b2ca4a76e958",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4352,16 +4352,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 9.574894,
-        "maxDifferenceRgb255": 43,
-        "fractionPixelsChangedAtLeast2": 0.962336,
+        "meanAbsoluteDifferenceRgb255": 12.445376,
+        "maxDifferenceRgb255": 56,
+        "fractionPixelsChangedAtLeast2": 0.997396,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5348,
-      "posterSha256": "1605cb3fc4ef085f14d878e85f7185ef59362c079461617336c0f2205fe43dbc",
+      "posterSizeBytes": 3096,
+      "posterSha256": "885ea6d45bec37ec4d30e2ae46b22b91eaf630a31f0544a028e308ab9cd97164",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4386,11 +4386,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45568,
-      "sha256": "39b47dc1986d9270855a18f010f7278713cacdc169be2d4f518ce59f0b63fc65",
+      "sizeBytes": 39152,
+      "sha256": "5bf6609b7cca897c4de797762f801cdc060326ed39c280260c5c70978e87faa8",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.215988,
-        "fractionPixelsChangedAtLeast2": 0.718099
+        "meanAbsoluteDifferenceRgb255": 11.629558,
+        "fractionPixelsChangedAtLeast2": 0.82197
       }
     },
     {
@@ -4415,14 +4415,14 @@
       "gif": "effect-054.gif",
       "poster": "effect-054.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "26_blue_ice.jpg",
+        "sha256": "69b1b5a0cb849f041c9c0363db619ff18add88687f903a332eb452f35db5fb37",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4432,16 +4432,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.584523,
-        "maxDifferenceRgb255": 99,
-        "fractionPixelsChangedAtLeast2": 0.873698,
+        "meanAbsoluteDifferenceRgb255": 11.427742,
+        "maxDifferenceRgb255": 96,
+        "fractionPixelsChangedAtLeast2": 0.932967,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 9054,
-      "posterSha256": "ba27b0871b927b220f305b58d2721063e9d98101db6768b3d7f7810eff95a6da",
+      "posterSizeBytes": 9442,
+      "posterSha256": "c279b0094cc68e87f2b04711ff7f5a89864743ed09b1ff625d76918ed2641dee",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4466,11 +4466,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 62864,
-      "sha256": "ce90d6dc29a3f358ca6acf772077bf9d179eac25d808fb3327cde5f7236ee7e4",
+      "sizeBytes": 65924,
+      "sha256": "b4faaac26deb8a560eccbd42a1dffb71acc18b6145eda4b740b60bd68cff9717",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 14.005761,
-        "fractionPixelsChangedAtLeast2": 0.834872
+        "meanAbsoluteDifferenceRgb255": 12.760002,
+        "fractionPixelsChangedAtLeast2": 0.88956
       }
     },
     {
@@ -4495,14 +4495,14 @@
       "gif": "effect-055.gif",
       "poster": "effect-055.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4512,16 +4512,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 19.763937,
-        "maxDifferenceRgb255": 48,
-        "fractionPixelsChangedAtLeast2": 0.991319,
+        "meanAbsoluteDifferenceRgb255": 18.094988,
+        "maxDifferenceRgb255": 44,
+        "fractionPixelsChangedAtLeast2": 0.981916,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5140,
-      "posterSha256": "74d28ded8a36842e55068821f4f22ca2e2fb25c2d88a3efbee2ab6b409d80670",
+      "posterSizeBytes": 6720,
+      "posterSha256": "045d322bb05b1e994468496e59814075644f76379d4f30484d6286aff86d5dbd",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4546,11 +4546,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 48577,
-      "sha256": "66501c68357534b1660ad0e9d8fd629b6d0b57446df2b5e8acb9d36f798bb8ff",
+      "sizeBytes": 53634,
+      "sha256": "4466f864af53a9bdcafb0c9c142947672ae54c900fff1d840e152cd303fb05cb",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 18.947443,
-        "fractionPixelsChangedAtLeast2": 0.950402
+        "meanAbsoluteDifferenceRgb255": 18.69553,
+        "fractionPixelsChangedAtLeast2": 0.960168
       }
     },
     {
@@ -4575,14 +4575,14 @@
       "gif": "effect-056.gif",
       "poster": "effect-056.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "29_autumn_road.jpg",
+        "sha256": "59b70155e1ff0297a706b911a3ccd746739b6c0754ea8718d58c09bb8d4036bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4592,16 +4592,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 17.208462,
-        "maxDifferenceRgb255": 34,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "meanAbsoluteDifferenceRgb255": 14.16313,
+        "maxDifferenceRgb255": 32,
+        "fractionPixelsChangedAtLeast2": 0.994936,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5526,
-      "posterSha256": "752dd6bf691cfd1224d9f9d10fdd37de4faad811d6b8737292b26d28791539ab",
+      "posterSizeBytes": 7426,
+      "posterSha256": "8869c2e2821bf0ccf05e62b626e2b5b5c5b7120c1ccf2aa18aec8087385dea27",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4626,11 +4626,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 52444,
-      "sha256": "94818a81bca2adfdeffd136d8f85f95683d9acf49a07f131bf83bd4b639963db",
+      "sizeBytes": 60273,
+      "sha256": "c13e8ef7c9388301b9f47104e43b0a8695fc14559fbdac8af1009f0a238ad5c5",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 16.669823,
-        "fractionPixelsChangedAtLeast2": 0.970052
+        "meanAbsoluteDifferenceRgb255": 14.081716,
+        "fractionPixelsChangedAtLeast2": 0.929451
       }
     },
     {
@@ -4665,14 +4665,14 @@
       "gif": "effect-057.gif",
       "poster": "effect-057.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4682,16 +4682,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 15.202241,
-        "maxDifferenceRgb255": 68,
+        "meanAbsoluteDifferenceRgb255": 12.201228,
+        "maxDifferenceRgb255": 58,
         "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5244,
-      "posterSha256": "0ef1a9c955e2daa213a0fc79884a00e443c56ed7d8184e5d517a38264170850f",
+      "posterSizeBytes": 5412,
+      "posterSha256": "2a7ae6525ac76e82db79c91966040d891c4b07db947725fa661283f47fa1189c",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4716,11 +4716,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 46169,
-      "sha256": "a3996aee7ffcab317e9782810bacbbb235a872c6fce1a4e3e6a2beb1a47e6e10",
+      "sizeBytes": 50499,
+      "sha256": "9829c9ee53942292d4c0fc41a5cf376778f39fdc4a831b331c520a31aadf1b6d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 12.497258,
-        "fractionPixelsChangedAtLeast2": 0.828835
+        "meanAbsoluteDifferenceRgb255": 11.534288,
+        "fractionPixelsChangedAtLeast2": 0.893584
       }
     },
     {
@@ -4760,14 +4760,14 @@
       "gif": "effect-058.gif",
       "poster": "effect-058.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "41_spice_palette.jpg",
+        "sha256": "af26a92e55c88bd44af600b513ef4a7beeebf8890f95f186837cf91e465d4b6d",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4777,16 +4777,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 20.053835,
-        "maxDifferenceRgb255": 72,
-        "fractionPixelsChangedAtLeast2": 0.987751,
+        "meanAbsoluteDifferenceRgb255": 11.149997,
+        "maxDifferenceRgb255": 101,
+        "fractionPixelsChangedAtLeast2": 0.769435,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4586,
-      "posterSha256": "91c466e4e4417ddd826ef6c86fa359ad9d425a58ccc52954b39754854483f483",
+      "posterSizeBytes": 8490,
+      "posterSha256": "c91620da05a753d17cbb797366be5f9e6ccc02c5cd8a545cf59b555357bf9122",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4811,11 +4811,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 44772,
-      "sha256": "cfbeed8779b384e1c479a3ff04ad81eb4f876a8c9f3824f7b219f1051a6ddf32",
+      "sizeBytes": 46250,
+      "sha256": "b1405a31580cb7f779ac8101de0abad0040b1d4584088c8d962a4293d93cc8e8",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 20.741693,
-        "fractionPixelsChangedAtLeast2": 0.954486
+        "meanAbsoluteDifferenceRgb255": 13.236585,
+        "fractionPixelsChangedAtLeast2": 0.621982
       }
     },
     {
@@ -4840,14 +4840,14 @@
       "gif": "effect-059.gif",
       "poster": "effect-059.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4857,16 +4857,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 41.652214,
-        "maxDifferenceRgb255": 54,
+        "meanAbsoluteDifferenceRgb255": 36.275433,
+        "maxDifferenceRgb255": 71,
         "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3228,
-      "posterSha256": "c8881416aab3ec1620a01b56e28d4d6e3d8a82342269ef93caac1c74b0d7a97d",
+      "posterSizeBytes": 6522,
+      "posterSha256": "b76043ac62f4152b35e998b36ae5f8353809c9533259893b9b94b0c3e22b9c4d",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4891,11 +4891,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 46876,
-      "sha256": "ff183cadc45c8e2aef82789ee6f190e4a2054225bff276946610574e0a84330d",
+      "sizeBytes": 52034,
+      "sha256": "10d1a993217677b29247c4e75a608cd21177b681ca465bce3cc9d5a2bffe1fdc",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 40.984356,
-        "fractionPixelsChangedAtLeast2": 0.999231
+        "meanAbsoluteDifferenceRgb255": 36.043896,
+        "fractionPixelsChangedAtLeast2": 0.982304
       }
     },
     {
@@ -4920,14 +4920,14 @@
       "gif": "effect-060.gif",
       "poster": "effect-060.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "33_golden_wheat.jpg",
+        "sha256": "a72421936c5cf7f3bf106bc19e6db6fbd4268392e48c6801347c6b4467a908be",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -4937,16 +4937,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 12.463558,
-        "maxDifferenceRgb255": 37,
-        "fractionPixelsChangedAtLeast2": 0.99783,
+        "meanAbsoluteDifferenceRgb255": 16.474585,
+        "maxDifferenceRgb255": 35,
+        "fractionPixelsChangedAtLeast2": 1.0,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5552,
-      "posterSha256": "ee3419cfa0660370a2be0cf6e7f196b7e406e8cb864ad1264b4d41d8313e1cfe",
+      "posterSizeBytes": 4462,
+      "posterSha256": "440c8ece480a1bc9726b690af1a6d38744c26c2cf94f60026175b43906adfc27",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -4971,11 +4971,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47289,
-      "sha256": "94115127bc7d03cb509811583e41b9dc87817a659c674f60d0d81e4a7ea87623",
+      "sizeBytes": 47432,
+      "sha256": "fe4547c2151b69f2b63252c55a6969d6d1b382909bd8af4705af513547820fb6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 11.23402,
-        "fractionPixelsChangedAtLeast2": 0.868549
+        "meanAbsoluteDifferenceRgb255": 15.668896,
+        "fractionPixelsChangedAtLeast2": 0.97384
       }
     },
     {
@@ -5010,14 +5010,14 @@
       "gif": "effect-061.gif",
       "poster": "effect-061.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5027,16 +5027,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 22.932581,
-        "maxDifferenceRgb255": 63,
-        "fractionPixelsChangedAtLeast2": 0.990307,
+        "meanAbsoluteDifferenceRgb255": 7.781443,
+        "maxDifferenceRgb255": 84,
+        "fractionPixelsChangedAtLeast2": 0.998264,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3256,
-      "posterSha256": "7105593dbcf7868db523a0d729405c46a5437700ea386b961f12e564e73d16c0",
+      "posterSizeBytes": 3066,
+      "posterSha256": "7494e02e45ac529433c308a9e04a5bfa09f78e93f7fce4fe7e8797aba4c620d6",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5061,11 +5061,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 47120,
-      "sha256": "1b7be69890c0de68f61f613c0a5f64ce46922fa271e76bb9e63d04d95326dd7b",
+      "sizeBytes": 43631,
+      "sha256": "459bc228942c09df5b10c0ca7d63972fcaab05b0036afed9741fd27be5d17297",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 23.112492,
-        "fractionPixelsChangedAtLeast2": 0.976385
+        "meanAbsoluteDifferenceRgb255": 7.004656,
+        "fractionPixelsChangedAtLeast2": 0.840376
       }
     },
     {
@@ -5100,14 +5100,14 @@
       "gif": "effect-062.gif",
       "poster": "effect-062.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "27_northern_lights.jpg",
+        "sha256": "ddc9951d4bf666336df6afea0d8360e7cb137cabb4797577e78ad63e2253a50c",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5117,16 +5117,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 4.444734,
-        "maxDifferenceRgb255": 181,
-        "fractionPixelsChangedAtLeast2": 0.420718,
+        "meanAbsoluteDifferenceRgb255": 4.546264,
+        "maxDifferenceRgb255": 190,
+        "fractionPixelsChangedAtLeast2": 0.41739,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6240,
-      "posterSha256": "f785b50dc306f59dcc9f2d0eedaeea6f0eab920044fa1d101cf2f717e75eb3e5",
+      "posterSizeBytes": 5876,
+      "posterSha256": "49536f17599743c7cd2ee14cb672f5745fab0b2526f4517c2fe7462cd7ea830c",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -5164,11 +5164,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 221773,
-      "sha256": "1531eb1a7095f25f48dc1fca26a78daafd22d1718edfcb1fffa2b5e235db544f",
+      "sizeBytes": 190610,
+      "sha256": "e58d92a525c0333be6d8a7d614bc64b974ba0bf05cae3dc18743084ca6034acb",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 4.375552,
-        "fractionPixelsChangedAtLeast2": 0.372514
+        "meanAbsoluteDifferenceRgb255": 4.133168,
+        "fractionPixelsChangedAtLeast2": 0.335346
       }
     },
     {
@@ -5203,14 +5203,14 @@
       "gif": "effect-063.gif",
       "poster": "effect-063.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "30_jellyfish.jpg",
+        "sha256": "9e277e15e02df0081568524bded25da78125507f37f731a1beb0bfaeca8dc4f1",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5220,16 +5220,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 14.831324,
-        "maxDifferenceRgb255": 102,
-        "fractionPixelsChangedAtLeast2": 0.830247,
+        "meanAbsoluteDifferenceRgb255": 12.109536,
+        "maxDifferenceRgb255": 47,
+        "fractionPixelsChangedAtLeast2": 0.841483,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2740,
-      "posterSha256": "6206061b7c99eb41c4e046b7d1c6750b4f8c25e2b8d0755295eef9f3121cd9be",
+      "posterSizeBytes": 1530,
+      "posterSha256": "94af3fd3f787e169ea5a90a7a6cd9c0b964a73210f30e415569945185840723f",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5254,11 +5254,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 43802,
-      "sha256": "57d0ca4afa48244d978405665d6b4841205b2740dcb77601292d0bcc19efc491",
+      "sizeBytes": 25512,
+      "sha256": "684bebd5921d28a1a47ab57a8a9ec292e5062b1a130a9ea7f08b42eb48d725b6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 13.589015,
-        "fractionPixelsChangedAtLeast2": 0.713838
+        "meanAbsoluteDifferenceRgb255": 10.935942,
+        "fractionPixelsChangedAtLeast2": 0.784446
       }
     },
     {
@@ -5283,14 +5283,14 @@
       "gif": "effect-064.gif",
       "poster": "effect-064.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "32_sahara_sunset.jpg",
+        "sha256": "60cb7cc1d3d3b199b0e173572aaff7cf5f33c87cbfe3ae41964ee6c7fc246f6a",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5300,16 +5300,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 27.164143,
-        "maxDifferenceRgb255": 44,
-        "fractionPixelsChangedAtLeast2": 1.0,
+        "meanAbsoluteDifferenceRgb255": 21.086693,
+        "maxDifferenceRgb255": 43,
+        "fractionPixelsChangedAtLeast2": 0.997106,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3932,
-      "posterSha256": "fc44afc0a9037ffc76b46b8582e483d82f8b709bd71c3131d5026cc27e143801",
+      "posterSizeBytes": 1418,
+      "posterSha256": "71999ddf7bfa43f41f54b103f5c7fc9df4f99d4e8e6e507826c8e19f18818a92",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5334,11 +5334,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 49894,
-      "sha256": "8c86cfab8774f1078046485a49a6452639f17734fc8177078a3b67b158c70bfa",
+      "sizeBytes": 32373,
+      "sha256": "bc3e719d2cea16539025cf8e192de2c2186e6891591202118eba79255d9cf163",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 26.149897,
-        "fractionPixelsChangedAtLeast2": 1.0
+        "meanAbsoluteDifferenceRgb255": 19.64315,
+        "fractionPixelsChangedAtLeast2": 0.967152
       }
     },
     {
@@ -5363,16 +5363,16 @@
       "gif": "effect-065.gif",
       "poster": "effect-065.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "28_green_parrot.jpg",
+        "sha256": "6942e62aeee0434d7be9daee38eead050119c4fa966015f76da0b2ca4a76e958",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "contain_on_key_color",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
-        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "preprocessing": "Unmodified photograph centered on a solid key-color demonstration field",
         "keyFieldRgb": [
           18,
           69,
@@ -5385,16 +5385,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 43.15583,
-        "maxDifferenceRgb255": 161,
-        "fractionPixelsChangedAtLeast2": 0.673466,
+        "meanAbsoluteDifferenceRgb255": 35.679062,
+        "maxDifferenceRgb255": 155,
+        "fractionPixelsChangedAtLeast2": 0.566165,
         "alphaMin": 0,
         "alphaMax": 255,
-        "transparentPixelFraction": 0.639648,
+        "transparentPixelFraction": 0.528935,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1892,
-      "posterSha256": "6ba82bdceb9269d5a567633fa67e5af6cc82524c7564037a4f0468071d3e83d9",
+      "posterSizeBytes": 2142,
+      "posterSha256": "58d904fb296d54a0e7aa0c1de57a15a683cfc6db0918b3ca7491b40f541d4e53",
       "alphaDemo": true,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5419,11 +5419,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 21721,
-      "sha256": "fea905eabaa499539ab2219e45d34268b0a3ed87f27dc0ea6750327847e655db",
+      "sizeBytes": 21157,
+      "sha256": "b24aa4905e4f3a95fc124933a5855771e0c1a32cce1e5530ba45efc2fd6b3b04",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 41.68322,
-        "fractionPixelsChangedAtLeast2": 0.638494
+        "meanAbsoluteDifferenceRgb255": 29.965672,
+        "fractionPixelsChangedAtLeast2": 0.456795
       }
     },
     {
@@ -5463,14 +5463,14 @@
       "gif": "effect-066.gif",
       "poster": "effect-066.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5480,16 +5480,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 22.488153,
-        "maxDifferenceRgb255": 80,
-        "fractionPixelsChangedAtLeast2": 0.835214,
+        "meanAbsoluteDifferenceRgb255": 40.748295,
+        "maxDifferenceRgb255": 84,
+        "fractionPixelsChangedAtLeast2": 0.986256,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2712,
-      "posterSha256": "84f5e4da1eb2281beafed37aed7f6483f62cf4f7d8f0c9c8c5f0b7aa49b5e0c4",
+      "posterSizeBytes": 3326,
+      "posterSha256": "6f7d5531332c38fc749d8e32fd51e12b2aba54cb2914eb9fb67a5e5dd6ca7d7a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5514,11 +5514,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 46961,
-      "sha256": "7c2a4f43274914bb20133e9fa1f564295e46fcd1923bb00f9104717a915c12e4",
+      "sizeBytes": 48625,
+      "sha256": "05fbe9b2d5d0c60d1a9d017c09ed127af0fdc02f239ff119f6504e2976a8bf6d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 21.246981,
-        "fractionPixelsChangedAtLeast2": 0.767164
+        "meanAbsoluteDifferenceRgb255": 46.133957,
+        "fractionPixelsChangedAtLeast2": 0.947088
       }
     },
     {
@@ -5548,10 +5548,10 @@
       "gif": "effect-067.gif",
       "poster": "effect-067.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -5565,16 +5565,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 15.474264,
-        "maxDifferenceRgb255": 38,
-        "fractionPixelsChangedAtLeast2": 0.999566,
+        "meanAbsoluteDifferenceRgb255": 10.244438,
+        "maxDifferenceRgb255": 41,
+        "fractionPixelsChangedAtLeast2": 0.995563,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8142,
-      "posterSha256": "c170287db5bbc3ceeeaac76cbaef7de147ad67d724ecbcf0d3bfc16d1b8468aa",
+      "posterSizeBytes": 3792,
+      "posterSha256": "0af993c864affbc580cdb3ff76eac6fefd432bda84cd53d934ded3dc80f28a63",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5599,11 +5599,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 58247,
-      "sha256": "a0816e24827b589713854f32e648a8991661ffd1a5e8f0738f63899e1774bdd9",
+      "sizeBytes": 44492,
+      "sha256": "63b9b19784d91b87dc504b9b882464ee54aabcaf37f8be518db6874272bdec12",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 14.72086,
-        "fractionPixelsChangedAtLeast2": 0.925012
+        "meanAbsoluteDifferenceRgb255": 10.410926,
+        "fractionPixelsChangedAtLeast2": 0.865826
       }
     },
     {
@@ -5633,14 +5633,14 @@
       "gif": "effect-068.gif",
       "poster": "effect-068.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "37_color_pencils.jpg",
+        "sha256": "4513849ea7437d78ac0bfb51641e10047f5118dde40ceec5c07b02b2156d3cbe",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -5650,16 +5650,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 17.195553,
-        "maxDifferenceRgb255": 39,
-        "fractionPixelsChangedAtLeast2": 0.992814,
+        "meanAbsoluteDifferenceRgb255": 8.011911,
+        "maxDifferenceRgb255": 49,
+        "fractionPixelsChangedAtLeast2": 0.669753,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4032,
-      "posterSha256": "d9c574ae8d4736460657a75064b5161d8e794fdd198d70da385c1c96e036d242",
+      "posterSizeBytes": 4610,
+      "posterSha256": "38b3e403c1864dddc54277a1033f5730db677a921a0c59b741f242dfb61082cc",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5684,11 +5684,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 48716,
-      "sha256": "05e9f6b44b963bce851ba279979a345e720fdd2c2d33df949b9a31a0c2064337",
+      "sizeBytes": 36628,
+      "sha256": "c04deceb940cab17ba1bb23b512f52637718a65a97b2b6437d28874a5fd6975b",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 16.592192,
-        "fractionPixelsChangedAtLeast2": 0.968691
+        "meanAbsoluteDifferenceRgb255": 7.778409,
+        "fractionPixelsChangedAtLeast2": 0.491773
       }
     },
     {
@@ -5728,16 +5728,16 @@
       "gif": "effect-069.gif",
       "poster": "effect-069.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "contain_on_key_color",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
-        "preprocessing": "Unmodified painting centered on a solid key-color demonstration field",
+        "preprocessing": "Unmodified photograph centered on a solid key-color demonstration field",
         "keyFieldRgb": [
           0,
           255,
@@ -5750,16 +5750,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 70.643585,
-        "maxDifferenceRgb255": 198,
-        "fractionPixelsChangedAtLeast2": 0.752315,
+        "meanAbsoluteDifferenceRgb255": 58.305042,
+        "maxDifferenceRgb255": 200,
+        "fractionPixelsChangedAtLeast2": 0.586034,
         "alphaMin": 0,
         "alphaMax": 255,
-        "transparentPixelFraction": 0.639612,
+        "transparentPixelFraction": 0.528935,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 1892,
-      "posterSha256": "059717619aafe8b33180b1a6defb1227720482d672c7994d91e144d5a9c80557",
+      "posterSizeBytes": 3228,
+      "posterSha256": "e099d7f9b3024a192b6272a9e56755ea3d121711e1ee7d96adbeb050b3728070",
       "alphaDemo": true,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5784,11 +5784,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 25112,
-      "sha256": "ebe440e3d01fb45aaabef9eb031749aaa3cf857fd4ad48396a0007e96da88676",
+      "sizeBytes": 24383,
+      "sha256": "279a2972399e65b50843ef3cfc0d747e644396152e136b4182fe194780f7142d",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 67.834435,
-        "fractionPixelsChangedAtLeast2": 0.704072
+        "meanAbsoluteDifferenceRgb255": 48.738102,
+        "fractionPixelsChangedAtLeast2": 0.478042
       }
     },
     {
@@ -5823,16 +5823,16 @@
       "gif": "effect-070.gif",
       "poster": "effect-070.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "31_volcanic_lava.jpg",
+        "sha256": "c66369fa8295472137f66649cfda58c0f94b335b44dda6a4e612ca2b31bf1eac",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 0,
@@ -5882,16 +5882,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 9.440972,
+        "meanAbsoluteDifferenceRgb255": 4.777569,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.866416,
+        "fractionPixelsChangedAtLeast2": 0.28342,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3584,
-      "posterSha256": "97c6d5102c3a83b2f3bc21487e9d3afffb6987bcfb0280c0983b139ece7ad21c",
+      "posterSizeBytes": 2736,
+      "posterSha256": "206460b9dc7c549571a2a8dc5846e1d871170c46b093d43ea899ce6abce02bdd",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -5916,11 +5916,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 40045,
-      "sha256": "df5bba145e813d06c633c93e15faaf1290c79fa642cc1ea6321a06a733119396",
+      "sizeBytes": 25772,
+      "sha256": "ebb4246f26db5057d036f393fea77602cb1195b6122eb93fb57d3257bc92eebc",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 10.82268,
-        "fractionPixelsChangedAtLeast2": 0.814098
+        "meanAbsoluteDifferenceRgb255": 6.044429,
+        "fractionPixelsChangedAtLeast2": 0.287287
       }
     },
     {
@@ -5955,16 +5955,16 @@
       "gif": "effect-071.gif",
       "poster": "effect-071.webp",
       "source": {
-        "file": "05_Flaming_June_Leighton.jpg",
-        "sha256": "45b2e37fde0fca04bf421cbb757b80e7acf582e07f74e71926e6e99af61ce9b7",
-        "originalWidth": 3840,
-        "originalHeight": 3877,
+        "file": "29_autumn_road.jpg",
+        "sha256": "59b70155e1ff0297a706b911a3ccd746739b6c0754ea8718d58c09bb8d4036bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.51
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 30,
@@ -6014,16 +6014,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.145061,
+        "meanAbsoluteDifferenceRgb255": 4.789834,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.862799,
+        "fractionPixelsChangedAtLeast2": 0.746576,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3178,
-      "posterSha256": "75e8c35cfc841ad5fd1b8677b2164d33aadf6224d6188fec93a2ec63d04a7bbd",
+      "posterSizeBytes": 6216,
+      "posterSha256": "b75938c025c650a8af56cb0db5a5d9d901dfae346276ea078449be009f7d6322",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6048,11 +6048,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 39703,
-      "sha256": "b5d22356ffb274d18972496380e38dff0766d2bed5c6729bcf93b0c61901cb91",
+      "sizeBytes": 46290,
+      "sha256": "f5def362ee116823305e9b2889fba57f39b75e2df21cc3198d7d2f74acd8e0b2",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.545258,
-        "fractionPixelsChangedAtLeast2": 0.787109
+        "meanAbsoluteDifferenceRgb255": 4.963404,
+        "fractionPixelsChangedAtLeast2": 0.549124
       }
     },
     {
@@ -6087,16 +6087,16 @@
       "gif": "effect-072.gif",
       "poster": "effect-072.webp",
       "source": {
-        "file": "03_Girl_with_a_Pearl_Earring_Vermeer.jpg",
-        "sha256": "422e22a2cfefa7e999c9ed98099891cb11c3a36d13bce49c1a4d3f2cbd1a9714",
-        "originalWidth": 3840,
-        "originalHeight": 4548,
+        "file": "33_golden_wheat.jpg",
+        "sha256": "a72421936c5cf7f3bf106bc19e6db6fbd4268392e48c6801347c6b4467a908be",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
-          0.51,
-          0.26
+          0.5,
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 60,
@@ -6146,16 +6146,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 1.988587,
+        "meanAbsoluteDifferenceRgb255": 2.058658,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.431472,
+        "fractionPixelsChangedAtLeast2": 0.401331,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 2886,
-      "posterSha256": "234fe9189859cc561dc9f51582f081fb5bbc74564e98bd53163a00f18492e992",
+      "posterSizeBytes": 3714,
+      "posterSha256": "eda9efe08733c60acbfccda107fac95e9d076c15f92e80f587d62851133700d9",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6180,11 +6180,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 30649,
-      "sha256": "2bbbe05e9adc5d112db33327852631f6b9fcb0665610fb5165e48870b7a6879b",
+      "sizeBytes": 31396,
+      "sha256": "ec25fe241678b74a43b60e20a803cb0e97fdbbdae67e6f4b1f94db71d78844c6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 2.381057,
-        "fractionPixelsChangedAtLeast2": 0.318892
+        "meanAbsoluteDifferenceRgb255": 2.761186,
+        "fractionPixelsChangedAtLeast2": 0.321496
       }
     },
     {
@@ -6219,16 +6219,16 @@
       "gif": "effect-073.gif",
       "poster": "effect-073.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "28_green_parrot.jpg",
+        "sha256": "6942e62aeee0434d7be9daee38eead050119c4fa966015f76da0b2ca4a76e958",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 120,
@@ -6278,16 +6278,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 3.281588,
+        "meanAbsoluteDifferenceRgb255": 5.560539,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.171441,
+        "fractionPixelsChangedAtLeast2": 0.742718,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4320,
-      "posterSha256": "48d7d5691a9fcb79d443bf3e22767953e63a5753fda79479a3a8832472e750ea",
+      "posterSizeBytes": 2788,
+      "posterSha256": "7052405978eb7ae7c719fc9aaee639bf6e93db27bfb2f69a19098384ad7ab06a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6312,11 +6312,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 24280,
-      "sha256": "2dbcc7a123ba726f61dab0248b2c6702b01852bd1b7056c34935a3e5ed6adc91",
+      "sizeBytes": 32180,
+      "sha256": "f433acdf67d03ceb6a58aaf245e8de441bc2c933395bf6a0945a28ed90fa6d69",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 4.084675,
-        "fractionPixelsChangedAtLeast2": 0.197917
+        "meanAbsoluteDifferenceRgb255": 6.298157,
+        "fractionPixelsChangedAtLeast2": 0.488696
       }
     },
     {
@@ -6351,16 +6351,16 @@
       "gif": "effect-074.gif",
       "poster": "effect-074.webp",
       "source": {
-        "file": "01_Fallen_Angel_Cabanel.jpg",
-        "sha256": "06f9129285b73183db8d770de87fe4cf1a6fdf92138ccc2ae4c261095219fc75",
-        "originalWidth": 3732,
-        "originalHeight": 2550,
+        "file": "25_ocean_waves.jpg",
+        "sha256": "4819fb2ba9048e36d5c5335f68ce5e23eb141c41a7e7b2cfa70a41bb2ec54259",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.42
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 180,
@@ -6410,16 +6410,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 2.475582,
+        "meanAbsoluteDifferenceRgb255": 3.081485,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.483989,
+        "fractionPixelsChangedAtLeast2": 0.546779,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4318,
-      "posterSha256": "56181fa5479d69f7e42123b215b33574a029b161afdd5640551c2600c1bb916c",
+      "posterSizeBytes": 4880,
+      "posterSha256": "1401c56d225923d113cadc56505d9cf03cd71a18f8b8177b8fa0ed15deebf628",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6444,11 +6444,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 28627,
-      "sha256": "14599f2d9716fa8a7e2bedefeaa69b38b8c57bb01e772cfc3041e5e16acf7aa4",
+      "sizeBytes": 33553,
+      "sha256": "b2702d5be7840197d2452a81eccdcf2b0bbf175c01c23bc3c4b27aa9d8445e75",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 2.865392,
-        "fractionPixelsChangedAtLeast2": 0.281072
+        "meanAbsoluteDifferenceRgb255": 3.805299,
+        "fractionPixelsChangedAtLeast2": 0.423887
       }
     },
     {
@@ -6483,16 +6483,16 @@
       "gif": "effect-075.gif",
       "poster": "effect-075.webp",
       "source": {
-        "file": "04_Great_Wave_Hokusai.jpg",
-        "sha256": "6eeadedff7b8578c094168485987a6d3ac033fe05f808e51b4e1926e0c59e5e7",
-        "originalWidth": 3840,
-        "originalHeight": 2545,
+        "file": "26_blue_ice.jpg",
+        "sha256": "69b1b5a0cb849f041c9c0363db619ff18add88687f903a332eb452f35db5fb37",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.48
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 240,
@@ -6542,16 +6542,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 3.525126,
+        "meanAbsoluteDifferenceRgb255": 3.240451,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.278983,
+        "fractionPixelsChangedAtLeast2": 0.152826,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 5634,
-      "posterSha256": "0864dd7a1cb627ec3d67b66a02636d78ca69a6e1fb513d5de544040ae33c733e",
+      "posterSizeBytes": 5312,
+      "posterSha256": "ce4b43b45e2d33fd438583d841aa711da787594bd40d116f9175c7177bffb8ca",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6576,11 +6576,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 29545,
-      "sha256": "cfac4af5592cb684196a4ed0e9d001f3be5a5e82198b542c13a5b797e34f7acc",
+      "sizeBytes": 27833,
+      "sha256": "4716572c15930297eef1aa7c1a00f5de417689a40868fad6a03eeda841580df6",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 4.612591,
-        "fractionPixelsChangedAtLeast2": 0.233073
+        "meanAbsoluteDifferenceRgb255": 4.092132,
+        "fractionPixelsChangedAtLeast2": 0.190459
       }
     },
     {
@@ -6615,16 +6615,16 @@
       "gif": "effect-076.gif",
       "poster": "effect-076.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "30_jellyfish.jpg",
+        "sha256": "9e277e15e02df0081568524bded25da78125507f37f731a1beb0bfaeca8dc4f1",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 270,
@@ -6674,7 +6674,7 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 2.435957,
+        "meanAbsoluteDifferenceRgb255": 2.435909,
         "maxDifferenceRgb255": 49,
         "fractionPixelsChangedAtLeast2": 0.152778,
         "alphaMin": 255,
@@ -6682,8 +6682,8 @@
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3712,
-      "posterSha256": "a6177fdebff58f171040792e3f80048e0a21edd0f378aecf2389fec4a3784bda",
+      "posterSizeBytes": 1874,
+      "posterSha256": "67c12f10ac814884d628924321961fc1e7178d9a538e6105c3683686f5aa419b",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6708,11 +6708,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 24519,
-      "sha256": "314db8c004ec1cd131ecb91db21bc239eb0b0b782aaac7d5b3b6ed5f514ab34d",
+      "sizeBytes": 19190,
+      "sha256": "c6ae7ecb507dfed863a10410b111b1cdb0ecf87b5fe2f4e26148e7008a4e0baf",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 3.153883,
-        "fractionPixelsChangedAtLeast2": 0.190518
+        "meanAbsoluteDifferenceRgb255": 3.047822,
+        "fractionPixelsChangedAtLeast2": 0.187559
       }
     },
     {
@@ -6747,16 +6747,16 @@
       "gif": "effect-077.gif",
       "poster": "effect-077.webp",
       "source": {
-        "file": "02_Mary_and_Child_with_Singing_Angels_Botticelli.jpg",
-        "sha256": "71427ed7f497f8f0a867cc8afe6a36bce6a5ffded968a2c0177e962febba725a",
-        "originalWidth": 3840,
-        "originalHeight": 3785,
+        "file": "43_patterned_textiles.jpg",
+        "sha256": "38c1515a9c4c9ea045e044cf92e9d67568db794f01bf2ef1ee608d5db3d78c72",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "painting_with_labelled_color_reference_strip",
         "cropCenter": [
           0.5,
-          0.4
+          0.5
         ],
-        "preprocessing": "Unmodified painting above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
+        "preprocessing": "Unmodified photograph above a labelled COLOR SAMPLE input strip; the actual shader processes both at catalog defaults",
         "colorSamples": [
           {
             "hueDegrees": 300,
@@ -6806,16 +6806,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 1.627106,
+        "meanAbsoluteDifferenceRgb255": 1.673675,
         "maxDifferenceRgb255": 49,
-        "fractionPixelsChangedAtLeast2": 0.155189,
+        "fractionPixelsChangedAtLeast2": 0.179446,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6536,
-      "posterSha256": "972095911a76e0ba58ab541940567ee1b9762709206817a0ee0577d7be596cb2",
+      "posterSizeBytes": 6010,
+      "posterSha256": "b320eb5982d1a31ea5f977cca7c7f665f079b123e4cd980bf4ad9fa2320efa6b",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6840,11 +6840,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 27661,
-      "sha256": "0885f48885144278cced9efa9fb99a4c5134ab055c2b533dc7b45e9553ca8c0a",
+      "sizeBytes": 25428,
+      "sha256": "2ae4f9039e5d3bed12c58cae9f96c00c63646ae429f10dde7213a4cd2afbcc1f",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 2.016059,
-        "fractionPixelsChangedAtLeast2": 0.18892
+        "meanAbsoluteDifferenceRgb255": 2.153449,
+        "fractionPixelsChangedAtLeast2": 0.194425
       }
     },
     {
@@ -6879,14 +6879,14 @@
       "gif": "effect-078.gif",
       "poster": "effect-078.webp",
       "source": {
-        "file": "07_Madame_X_Sargent.jpg",
-        "sha256": "198dbda70d9554eb775e82a9b62085c940937f8aab63eb3bf655c174a1d9f01e",
-        "originalWidth": 2194,
-        "originalHeight": 3722,
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.52,
-          0.23
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -6896,16 +6896,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.372139,
-        "maxDifferenceRgb255": 26,
-        "fractionPixelsChangedAtLeast2": 0.987413,
+        "meanAbsoluteDifferenceRgb255": 9.567018,
+        "maxDifferenceRgb255": 28,
+        "fractionPixelsChangedAtLeast2": 0.959153,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 3374,
-      "posterSha256": "2f755d5f8a745278549653e91ab387a061b44b806085e47deb925348ebd8e839",
+      "posterSizeBytes": 6570,
+      "posterSha256": "2b47c73bce5241cbb6593d225ad6717b13ced9a1fa550fb5796278ec107b3a39",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -6930,11 +6930,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 45899,
-      "sha256": "b4fa7005780227f51239314bf242e606b613d8db9cd72c5665096c0c932c20f2",
+      "sizeBytes": 47821,
+      "sha256": "e50ea96c8aa4959198e2726cf4ce839b6fccbbb0e9b686e176da3754b44c2b12",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 9.525845,
-        "fractionPixelsChangedAtLeast2": 0.869377
+        "meanAbsoluteDifferenceRgb255": 8.765211,
+        "fractionPixelsChangedAtLeast2": 0.655362
       }
     },
     {
@@ -6969,10 +6969,10 @@
       "gif": "effect-079.gif",
       "poster": "effect-079.webp",
       "source": {
-        "file": "file_000000007c1081f9a7e7f8b53687a6bb.png",
-        "sha256": "7f16d5b3cf6c9f4d9f74a1225f561a244a4f440e0f285f9c89f97d2251ab5f36",
-        "originalWidth": 1672,
-        "originalHeight": 941,
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
           0.5,
@@ -6986,16 +6986,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 9.016798,
+        "meanAbsoluteDifferenceRgb255": 8.407536,
         "maxDifferenceRgb255": 19,
-        "fractionPixelsChangedAtLeast2": 0.999855,
+        "fractionPixelsChangedAtLeast2": 0.997203,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 7938,
-      "posterSha256": "7cca0ded3511703f3940839c7275c8ac61b8c5e6010efc43b41459994bfae564",
+      "posterSizeBytes": 5008,
+      "posterSha256": "a8b740544e442073e1fb473f3029b8d169b5ac2d08bd8e6dfa47c8d92499418a",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -7020,11 +7020,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 59875,
-      "sha256": "437185e1839bb142afffc6daf70bd756067d32fee5c47ac1836d5538bdba5ad6",
+      "sizeBytes": 52341,
+      "sha256": "7059f91edb31d11e47745eaf4a6e9f427c50a12bf306c4dde5c0040d214b1204",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 8.510239,
-        "fractionPixelsChangedAtLeast2": 0.88009
+        "meanAbsoluteDifferenceRgb255": 8.109513,
+        "fractionPixelsChangedAtLeast2": 0.872514
       }
     },
     {
@@ -7059,14 +7059,14 @@
       "gif": "effect-080.gif",
       "poster": "effect-080.webp",
       "source": {
-        "file": "06_Lady_Agnew_Sargent.jpg",
-        "sha256": "8771fb9d7ac0d1f107c231dba9b38a27b2c2941a6f6fa1bfb6b70fb5e1656dae",
-        "originalWidth": 3840,
-        "originalHeight": 4875,
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
         "fit": "cover",
         "cropCenter": [
-          0.51,
-          0.24
+          0.5,
+          0.5
         ],
         "preprocessing": "Lanczos resize only"
       },
@@ -7076,16 +7076,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 5.87426,
-        "maxDifferenceRgb255": 33,
-        "fractionPixelsChangedAtLeast2": 0.917776,
+        "meanAbsoluteDifferenceRgb255": 8.624341,
+        "maxDifferenceRgb255": 34,
+        "fractionPixelsChangedAtLeast2": 0.947531,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 4600,
-      "posterSha256": "175bca4604db0d73b638d4b3d4081f06955dee4ac7b3374322aeafbcc1e514ae",
+      "posterSizeBytes": 6170,
+      "posterSha256": "4ff0d68c0e2ea5c3755e0dc3c61c18331a6e5f22b755c99a744d8bf3064406d3",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -7110,11 +7110,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 49048,
-      "sha256": "2b0cb0d549c62ba9db236299a6d2c3e02724fdf7b91d8cf31c03e0863df7f953",
+      "sizeBytes": 47048,
+      "sha256": "855043da2be7c77ea545f735fb268c9f0bdb738d6cd93ca30a024f43f8249445",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 6.347044,
-        "fractionPixelsChangedAtLeast2": 0.732244
+        "meanAbsoluteDifferenceRgb255": 9.664792,
+        "fractionPixelsChangedAtLeast2": 0.817057
       }
     }
   ]
