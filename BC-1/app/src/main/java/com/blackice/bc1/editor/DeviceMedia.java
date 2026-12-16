@@ -38,6 +38,7 @@ public final class DeviceMedia {
         if(audio) return granted(audioPermissions()[0])?"full":"none";
         if(Build.VERSION.SDK_INT>=33&&granted(Manifest.permission.READ_MEDIA_IMAGES)&&granted(Manifest.permission.READ_MEDIA_VIDEO)) return "full";
         if(Build.VERSION.SDK_INT>=34&&granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)) return "partial";
+        if(Build.VERSION.SDK_INT>=33&&(granted(Manifest.permission.READ_MEDIA_IMAGES)||granted(Manifest.permission.READ_MEDIA_VIDEO))) return "partial";
         if(Build.VERSION.SDK_INT<33&&granted(Manifest.permission.READ_EXTERNAL_STORAGE)) return "full";
         return "none";
     }

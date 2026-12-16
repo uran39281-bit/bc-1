@@ -2,12 +2,19 @@
 set -euo pipefail
 export BC1_TEST_PACKAGE=${BC1_TEST_PACKAGE:-com.blackice.bc1.preview}
 case "$BC1_TEST_PACKAGE" in
-  com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
+  com.blackice.bc1.preview58|com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
   *) echo 'Unsupported test package' >&2; exit 1 ;;
 esac
+bc1_record=.github/scripts/bc1-v1513-release-record.py
+bc1_provenance=.github/scripts/bc1-v1513-apk-provenance.py
+if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview58 ]; then
+  bc1_record=.github/scripts/bc1-v1514-checks.py
+  bc1_provenance=.github/scripts/bc1-v1514-apk-provenance.py
+fi
 if [ "${BC1_USE_PREBUILT:-0}" != 1 ]; then
   bash .github/scripts/bc1-media-fixtures.sh
   bc1_variant=bc1SideBySide
+  [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.preview58 ] || bc1_variant=bc1Parallel58
   [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.candidate ] || bc1_variant=bc1Candidate
   ( cd BC-1; gradle --no-daemon "-P$bc1_variant" assembleDebug assembleDebugAndroidTest )
 fi
@@ -19,7 +26,7 @@ collect_qa() {
 }
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-python3 .github/scripts/bc1-v1513-apk-provenance.py installed
+python3 "$bc1_provenance" installed
 adb logcat -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
 bc1_logcat_pid=
@@ -42,7 +49,7 @@ mkdir -p BC-1/app/build/reports/androidTests/guardian-focused
 bc1_guardian_failed=0
 adb shell am instrument -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
 if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt; then bc1_guardian_failed=1; fi
-python3 .github/scripts/bc1-v1513-release-record.py guardian-focused || bc1_guardian_failed=1
+python3 "$bc1_record" guardian-focused || bc1_guardian_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
 if [ "$bc1_guardian_failed" != 0 ]; then
@@ -60,7 +67,7 @@ start_logcat
 mkdir -p BC-1/app/build/reports/androidTests/ui-focused
 bc1_ui_focus_failed=0
 adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
-python3 .github/scripts/bc1-v1513-release-record.py ui-focused || bc1_ui_focus_failed=1
+python3 "$bc1_record" ui-focused || bc1_ui_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
 if [ "$bc1_ui_focus_failed" != 0 ]; then
@@ -78,7 +85,7 @@ start_logcat
 mkdir -p BC-1/app/build/reports/androidTests/phone-focused
 bc1_phone_focus_failed=0
 adb shell am instrument -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
-python3 .github/scripts/bc1-v1513-release-record.py phone-focused || bc1_phone_focus_failed=1
+python3 "$bc1_record" phone-focused || bc1_phone_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
 if [ "$bc1_phone_focus_failed" != 0 ]; then
@@ -106,7 +113,7 @@ stop_logcat
 mkdir -p BC-1/app/build/reports/androidTests/preflight
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
 bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
-python3 .github/scripts/bc1-v1513-release-record.py matrix BC-1/app/build/reports/androidTests/preflight/qa | tee BC-1/app/build/reports/androidTests/preflight/presentation-validation.txt
+python3 "$bc1_record" matrix BC-1/app/build/reports/androidTests/preflight/qa | tee BC-1/app/build/reports/androidTests/preflight/presentation-validation.txt
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/preflight/reset.txt)" = Success
@@ -279,5 +286,5 @@ PYV154
 done
 
 # Validate the complete retained catalog/workspace and new phone/import evidence.
-python3 .github/scripts/bc1-v1513-release-record.py native
-python3 .github/scripts/bc1-v1513-release-record.py matrix
+python3 "$bc1_record" native
+python3 "$bc1_record" matrix

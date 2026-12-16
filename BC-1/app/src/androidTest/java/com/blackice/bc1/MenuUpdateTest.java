@@ -79,6 +79,45 @@ public class MenuUpdateTest {
         }finally{h.shell("wm size "+size);h.shell("wm density "+density);}
     }
 
+    @Test public void navigationAndCurvesFollowOnlyTheCurrentWindow()throws Exception{
+        new Workspace144Test().fixture();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                a.selectOverlay(0);a.seek(0);a.transformPanel.tab=0;
+                a.panels.category("Move & Transform");
+                assertKeyControls(a,false);
+                click(a,"Y keyframe: not animated • tap to animate");
+                assertTrue(a.selectedMotion().curves.get(Motion.X).isEmpty());
+                assertKeyControls(a,true);
+                a.undo(false);assertKeyControls(a,false);
+                a.undo(true);assertKeyControls(a,true);
+                a.transformPanel.tab=1;a.renderInspector();assertKeyControls(a,false);
+                a.transformPanel.tab=0;a.renderInspector();assertKeyControls(a,true);
+                a.panels.reset();a.panels.category("Color & Fill");
+                assertKeyControls(a,false);
+                a.fillPanel.colorKey.performClick();assertKeyControls(a,true);
+                a.fillPanel.colorKey.performClick();assertKeyControls(a,false);
+                a.panels.reset();a.panels.runTool("Size");assertKeyControls(a,false);
+                click(a,"Size keyframe: not animated • tap to animate");
+                assertKeyControls(a,true);
+                a.undo(false);assertKeyControls(a,false);
+                a.panels.reset();a.panels.category("Move & Transform");
+                click(a,"Y keyframe: keyframe at playhead • tap to remove");
+                assertKeyControls(a,false);
+                a.panels.reset();a.panels.runTool("Animation");
+                assertKeyControls(a,false);
+                assertNull(WorkspaceV2Test.text(a.inspector,"Easing"));
+            });
+        }
+    }
+
+    private static void assertKeyControls(EditorActivity a,boolean shown){
+        View nav=find(a.inspector,com.blackice.bc1.menu.KeyNavigation.class);
+        assertEquals("Previous and next key visibility",shown,nav!=null&&nav.getVisibility()==View.VISIBLE);
+        assertEquals("Curve editor visibility",shown,find(a.inspector,com.blackice.bc1.menu.CollapsibleSection.class)!=null);
+    }
+
     @Test public void interruptedGraphGesturesRestoreTheOriginalCurve()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         try{new Workspace144Test().fixture();h.shell("wm size 1920x1080");h.shell("wm density 160");

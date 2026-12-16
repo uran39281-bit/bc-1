@@ -29,7 +29,8 @@ public final class Attributes {
             if((categories&TRANSFORM)!=0) j.put("transform",transform(o.x,o.y,o.scale,o.aspect,o.rotation,o.skewX,o.skewY,o.anchorX,o.anchorY,o.flipH,o.flipV).put("heightScale",o.heightScale));
             if((categories&EFFECTS)!=0) j.put("effects",new JSONObject().put("opacity",o.opacity).put("stack",o.effectsJson()));
             if((categories&STYLE)!=0) j.put("style",new JSONObject().put("font",o.font).put("color",o.color).put("alignment",o.alignment)
-                    .put("borderWidth",o.borderWidth).put("borderColor",o.borderColor).put("shadow",o.shadow).put("blend",o.blend));
+                    .put("borderWidth",o.borderWidth).put("borderColor",o.borderColor).put("shadow",o.shadow).put("blend",o.blend)
+                    .put("fill",o.fill==null?JSONObject.NULL:styleFill(o.fill,categories).json()));
             if((categories&ANIMATION)!=0) j.put("animation",ProjectStoreAccess.motion(o.motion));
             return new Attributes(j,mask(j));
         } catch(JSONException e) { throw new IllegalStateException(e); }
@@ -60,11 +61,27 @@ public final class Attributes {
             JSONObject e=data.optJSONObject("effects");
             if(e!=null&&(requested&EFFECTS)!=0){if(e.has("stack"))o.readEffects(e.getJSONArray("stack"),true);o.opacity=f(e,"opacity");applied|=EFFECTS;}
             JSONObject s=data.optJSONObject("style");
-            if(s!=null&&(requested&STYLE)!=0){o.font=s.getString("font");o.color=s.getInt("color");o.alignment=s.getInt("alignment");o.borderWidth=f(s,"borderWidth");o.borderColor=s.getInt("borderColor");o.shadow=f(s,"shadow");o.blend=s.getInt("blend");applied|=STYLE;}
+            if(s!=null&&(requested&STYLE)!=0){o.font=s.getString("font");o.color=s.getInt("color");o.alignment=s.getInt("alignment");o.borderWidth=f(s,"borderWidth");o.borderColor=s.getInt("borderColor");o.shadow=f(s,"shadow");o.blend=s.getInt("blend");
+                if(s.has("fill"))o.fill=styleFill(FillStyle.read(s.optJSONObject("fill")),requested);
+                applied|=STYLE;}
             JSONArray a=data.optJSONArray("animation");
             if(a!=null&&(requested&ANIMATION)!=0){o.motion=ProjectStoreAccess.motion(a);applied|=ANIMATION;}
         } catch(JSONException ex) { throw new IllegalArgumentException("The copied attributes are damaged."); }
         return applied;
+    }
+    /** A style-only paste uses the opening color and stop layout, without introducing animation. */
+    private static FillStyle styleFill(FillStyle source,int categories) {
+        if(source==null||(categories&ANIMATION)!=0||!source.animated())return source;
+        FillStyle still=source.copy();
+        still.active.clear();
+        still.active.addAll(source.ids(0));
+        still.structures.clear();
+        for(FillStyle.Track track:still.tracks()){
+            track.base=track.at(0);
+            track.keys.clear();
+            track.intervals.clear();
+        }
+        return still;
     }
     /** Clip keys use source time; presets store time from the layer's start so they fit any trim or speed. */
     private static Motion retime(Motion source,long inMs,float factor,boolean toRelative) {

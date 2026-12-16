@@ -110,6 +110,11 @@ public final class LayerOrder {
             moveTrack(p, at.clip.track, target);
             return index;
         }
+        // Two independent rows never need to rebuild the main sequence or its transitions.
+        if (target != 0 && at.clip.track != 0) {
+            p.setPlacement(index, target, at.startMs);
+            return index;
+        }
         int moved = TimelineEdits.place(p, index, target, at.startMs);
         if (p.placements().get(moved).startMs != at.startMs)
             throw new IllegalArgumentException("That position would change the clip's timing.");

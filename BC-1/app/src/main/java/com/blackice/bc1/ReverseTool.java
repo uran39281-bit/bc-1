@@ -42,9 +42,91 @@ final class ReverseTool {
 
     void cancel() { AtomicBoolean flag = cancelled; if (flag != null) flag.set(true); }
 
+    static final int LOCATE = 3818;
+    private EditProject.Clip locating;
+    private String locatingProject;
+
+    boolean needsOriginal(EditProject.Clip clip) {
+        if (clip.forwardUri == null || clip.forwardUri.isEmpty()) return true;
+        Uri uri = Uri.parse(clip.forwardUri);
+        if (!"file".equals(uri.getScheme()) || uri.getPath() == null) return true;
+        try {
+            File file = new File(uri.getPath()).getCanonicalFile();
+            return !file.getPath().startsWith(a.getFilesDir().getCanonicalPath() + File.separator)
+                    || !file.isFile() || !file.canRead() || file.length() == 0;
+        } catch (java.io.IOException e) { return true; }
+    }
+
+    void located(Uri video) {
+        EditProject.Clip expected = locating;
+        String projectId = locatingProject;
+        locating = null;
+        locatingProject = null;
+        if (video == null) return;
+        if (!"content".equals(video.getScheme())) { a.tell("Choose a video in the file picker."); return; }
+        if (!current(expected, projectId)) return;
+        a.importing = true;
+        a.tell("Checking the original video…");
+        a.io.execute(() -> {
+            try {
+                EditProject.Clip copy = new MediaImporter(a).importClip(video, false);
+                a.main.post(() -> confirmOriginal(expected, projectId, copy));
+            } catch (Exception e) {
+                a.main.post(() -> {
+                    a.importing = false;
+                    if (!a.isDestroyed()) a.tell("Cannot read the original video. " + e.getMessage());
+                });
+            }
+        });
+    }
+
+    private boolean current(EditProject.Clip expected, String projectId) {
+        if (a.isDestroyed() || a.isFinishing()) return false;
+        if (expected == null || a.project == null || !a.project.id.equals(projectId)
+                || a.clip() != expected || !expected.reversed || !needsOriginal(expected)) {
+            a.tell("Select the reversed layer and choose Locate original again.");
+            return false;
+        }
+        return a.layerEditable();
+    }
+
+    private void confirmOriginal(EditProject.Clip expected, String projectId, EditProject.Clip copy) {
+        a.importing = false;
+        // Only this new, unreferenced private MediaImporter copy may be discarded.
+        File pending = new File(Uri.parse(copy.uri).getPath());
+        if (!current(expected, projectId)) { pending.delete(); return; }
+        if (!ReverseOps.matchesOriginal(expected, copy)) {
+            pending.delete();
+            a.tell("Choose the original video with the same duration and dimensions.");
+            return;
+        }
+        AtomicBoolean linked = new AtomicBoolean();
+        new TraceDialogBuilder(a).setTitle("Link original video?")
+                .setMessage("Is “" + copy.name + "” the original for “" + expected.forwardName
+                        + "”? The timing matches. This saves a private copy and keeps the layer reversed.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Link", (d, w) -> {
+                    if (!current(expected, projectId)) return;
+                    a.edit("Original video linked", () -> {
+                        expected.forwardUri = copy.uri;
+                        expected.forwardName = copy.name;
+                    });
+                    EditProject.Clip target = find(expected.id);
+                    linked.set(target != null && copy.uri.equals(target.forwardUri));
+                    a.renderInspector();
+                })
+                .setOnDismissListener(d -> { if (!linked.get()) pending.delete(); }).show();
+    }
+
     void restore() {
         EditProject.Clip c = a.clip();
         if (c == null || !c.reversed || !a.layerEditable()) return;
+        if (needsOriginal(c)) {
+            locating = c;
+            locatingProject = a.project.id;
+            a.pick(LOCATE, "video/*");
+            return;
+        }
         final String id = c.id;
         a.edit("Footage restored to forward", () -> {
             EditProject.Clip target = find(id);

@@ -49,16 +49,20 @@ final class ProjectCopyDialog {
     }
 
     static void framing(Activity a, EditProject project, Consumer<ProjectCopies.Framing> accept) {
-        int gap = Math.round(16 * a.getResources().getDisplayMetrics().density);
-        RadioGroup options = new RadioGroup(a);
-        options.setPadding(gap, gap, gap, gap);
         boolean canFrame = false;
         for (EditProject.Clip c : project.clips) {
             if (c.track == 0 && !c.audioOnly && c.parentId == null) { canFrame = true; break; }
         }
+        framing(a, canFrame, accept);
+    }
+
+    static void framing(Activity a, boolean canFrame, Consumer<ProjectCopies.Framing> accept) {
+        int gap = Math.round(16 * a.getResources().getDisplayMetrics().density);
+        RadioGroup options = new RadioGroup(a);
+        options.setPadding(gap, gap, gap, gap);
         TextView explanation = new TextView(a);
         explanation.setText(canFrame
-                ? "Frame the first visible frame of each independent main clip. Later motion and edits on other tracks carry over. Your original stays unchanged."
+                ? "Use the opening shot of each independent main clip to set its framing. Motion and other layers carry over. Your original stays unchanged."
                 : "Create a vertical copy with the current layer settings. Your original stays unchanged.");
         explanation.setPadding(0, 0, 0, gap);
         options.addView(explanation);

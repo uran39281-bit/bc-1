@@ -11,6 +11,6 @@ The converted model repository declares the MIT license; OpenAI Whisper's MIT
 license is included in licenses/whisper-model.txt. whisper.cpp's license is
 included in licenses/whisper.cpp.txt.
 
-The included English model is extracted locally and verified before use.
-No network fallback is used for this model. Optional multilingual models
-remain downloadable. Speech recognition processes audio on the device.
+Standard builds extract the included English model locally and verify it before use.
+The smaller Lite package imports the same model through the Android file picker.
+BLACK ICE verifies the file before installation. All speech processing stays on the device.

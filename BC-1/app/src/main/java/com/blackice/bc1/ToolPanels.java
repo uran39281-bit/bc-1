@@ -149,7 +149,10 @@ final class ToolPanels {
             LinearLayout line=a.row();into.addView(line);
             for(int col=0;col<2;col++){
                 int index=row*2+col;
-                if(index>=names.length){line.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));break;}
+                if(index>=names.length){
+                    LinearLayout.LayoutParams filler=new LinearLayout.LayoutParams(0,1,1);
+                    filler.setMargins(a.dp(3),a.dp(5),a.dp(3),a.dp(5));line.addView(new View(a),filler);break;
+                }
                 String name=names[index];
                 MediaTile tile=new MediaTile(a,name,actionIcon(name));
                 tile.setOnClickListener(v->category(name));tile.setContentDescription("Media Settings: "+name);
@@ -234,7 +237,6 @@ final class ToolPanels {
     }
     void runTool(String tool){
         if(tool.startsWith("Duration:"))tool="Duration";else if(tool.startsWith("Speed:"))tool="Speed";
-        EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
         switch(tool){
             case "Split":a.splitSelected();return;
             case "Duplicate":a.duplicateSelected();return;
@@ -244,7 +246,10 @@ final class ToolPanels {
             case "Noise reduction":AudioToolsPanel.noise(a);return;
             case "Equalizer":AudioToolsPanel.eq(a);return;
             case "Loudness normalization":AudioToolsPanel.normalize(a);return;
-            case "Volume":open("Volume",()->percent("Volume",c.volume,.7f,v->{c.volume=v;c.unmutedVolume=-1;},c.motion,Motion.VOLUME));return;
+            case "Volume":open("Volume",()->{
+                EditProject.Clip c=a.clip();
+                if(c!=null)percent("Volume",c.volume,.7f,v->{c.volume=v;c.unmutedVolume=-1;},c.motion,Motion.VOLUME);
+            });return;
             case "Duration":open("Duration",this::durationPanel);return;
             case "Trim":open("Trim",this::trimPanel);return;
             case "Slip":open("Slip",this::slipPanel);return;
@@ -255,11 +260,20 @@ final class ToolPanels {
             case "Chroma Key":open("Chroma Key",this::chromaPanel);return;
             case "Edit Text":open("Edit Text",this::textPanel);return;
             case "Font":open("Font",this::fontPanel);return;
-            case "Size":open("Size",()->percent("Size",o.scale/2f,.35f,v->o.scale=Math.max(.1f,v*2),o.motion,Motion.SCALE,2,.05f));return;
+            case "Size":open("Size",()->{
+                EditProject.Overlay o=a.overlay();
+                if(o!=null)percent("Size",o.scale/2f,.35f,v->o.scale=Math.max(.1f,v*2),o.motion,Motion.SCALE,2,.05f);
+            });return;
             case "Color":category("Color & Fill");return;
             case "Alignment":open("Alignment",this::alignmentPanel);return;
             case "Animation":open("Animation",this::animationPanel);return;
         }
+    }
+    /** Enter from global navigation without silently applying to an arbitrary layer. */
+    void openEffectsTab(){
+        reset();a.tab=2;
+        if(a.mobile!=null)a.mobile.dismissed=false;
+        category("Effects");
     }
     void category(String name){
         switch(name){
@@ -275,7 +289,18 @@ final class ToolPanels {
             case "Color & Fill":open(name,this::colorPanel);return;
             case "Border & Shadow":open(name,this::borderPanel);return;
             case "Blending & Opacity":open(name,()->a.transformPanel.menus.mount(a.inspector,com.blackice.bc1.menu.MenuScreenFactory.Menu.BLENDING));return;
-            case "Effects":open(name,()->a.transformPanel.menus.mount(a.inspector,com.blackice.bc1.menu.MenuScreenFactory.Menu.EFFECTS));return;
+            case "Effects":{
+                EditProject.EffectLayer layer=a.effectCatalog.target();
+                if(layer==null){
+                    if(a.clip()!=null&&a.multiCount()<=1){
+                        a.effectCatalog.close();open("Audio",this::audioPanel);
+                    }else{a.renderInspector();a.effectCatalog.open();}
+                    return;
+                }
+                open(name,()->a.transformPanel.menus.mount(a.inspector,com.blackice.bc1.menu.MenuScreenFactory.Menu.EFFECTS));
+                if(!layer.hasEffects()&&!locked()&&!a.uiLocked)a.effectCatalog.open();
+                return;
+            }
             case "Presets":open(name,this::presetsPanel);return;
         }
     }
@@ -322,6 +347,10 @@ final class ToolPanels {
         actions.addView(a.button("Apply",v->{try{float typed=Float.parseFloat(exact.getText().toString().trim())/displayFactor;if(!Float.isFinite(typed)||typed<min-1e-6f||typed>max+1e-6f)throw new NumberFormatException();commit(title,typed,apply);}catch(NumberFormatException e){a.tell("Enter "+format(min*displayFactor)+" to "+format(max*displayFactor)+(unit.isEmpty()?"":" "+unit)+".");}}),new LinearLayout.LayoutParams(0,a.dp(48),1));
         actions.addView(a.button("Reset",v->commit(title,defaultValue,apply)),new LinearLayout.LayoutParams(0,a.dp(48),1));
         a.inspector.addView(actions);
+        if(motion!=null&&!motion.curves.get(property).isEmpty()){
+            keyNavigation(property);
+            a.easingControls.build(a.inspector,property);
+        }
     }
     private double rulerValue(Motion motion,int property,float factor,float value,double[] current){return motion==null?current[0]:motion.value(property,motionTime(),value*factor)/factor;}
     private void commit(String title,float value,Setter apply){if(!a.layerEditable()){a.renderInspector();return;}a.edit(title+" updated",()->apply.set(value));}
@@ -345,7 +374,7 @@ final class ToolPanels {
     void durationPanel(){
         EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
         long start=c!=null?a.project.placements().get(a.selected).startMs:o.startMs,end=c!=null?a.project.placements().get(a.selected).endMs:o.endMs;
-        a.inspector.addView(a.note(c!=null&&!c.image&&c.track<EditProject.AUDIO_FIRST||c!=null&&c.track>=EditProject.AUDIO_FIRST?"Video and audio are limited to the available source ("+EditorActivity.seconds(Math.round(c.sourceDurationMs/(double)c.speed))+" s at "+trimZero(c.speed)+"×).":"Pictures, text and shapes can extend to any project length."));
+        a.inspector.addView(a.note(c!=null&&!c.image&&c.track<EditProject.AUDIO_FIRST||c!=null&&c.track>=EditProject.AUDIO_FIRST?"Video and audio are limited to the available source ("+EditorActivity.seconds(Math.round(c.sourceDurationMs/(double)c.speed))+" s at "+trimZero(c.speed)+"×).":"Pictures and overlays can extend to any project length."));
         timeField("Duration (seconds)",end-start,value->a.edit("Duration updated",()->{if(c!=null)TimelineEdits.duration(a.project,a.selected,value);else{if(value<EditProject.MIN_CLIP_MS)throw new IllegalArgumentException("Keep at least 0.10 seconds.");o.endMs=Math.addExact(o.startMs,value);}}));
         if(c==null||c.track>0)timeField("Start (seconds)",start,value->a.edit("Start updated",()->{if(c!=null)a.project.setPlacement(a.selected,c.track,value);else{long length=o.endMs-o.startMs;o.startMs=value;o.endMs=value+length;}}));
         else a.inspector.addView(a.note("Main-sequence clips start where the previous clip ends. Move this clip to a layer to set an exact start."));
@@ -460,22 +489,21 @@ final class ToolPanels {
             row.addView(a.button("Duration",v->category("Duration")),new LinearLayout.LayoutParams(0,a.dp(48),1));
             into.addView(row);
             playheadRow(null,layer);
+            a.layerTools.layerOrder(into);
         }
         into.addView(a.button("Layer actions",v->a.moreMenu()),new LinearLayout.LayoutParams(-1,a.dp(48)));
     }
     private void effectsHome(){
         if(a.effectCatalog.target()!=null){
             String label=a.effectCatalog.target().hasEffects()?"Edit Effects":"Add Effects";
-            TextView effects=a.button(label,v->{
-                category("Effects");
-                if(a.effectCatalog.target()!=null&&!a.effectCatalog.target().hasEffects())a.effectCatalog.open();
-            });
+            TextView effects=a.button(label,v->category("Effects"));
             effects.setEnabled(!locked()&&!a.uiLocked);
             a.inspector.addView(effects,new LinearLayout.LayoutParams(-1,a.dp(48)));
         }else if(a.clip()!=null&&a.multiCount()<=1){
             a.inspector.addView(a.button("Audio effects",v->open("Audio",this::audioPanel)));
         }else{
-            a.inspector.addView(a.note("Select one video, image, shape, text or audio layer in the timeline."));
+            a.inspector.addView(a.note("Select one layer in the timeline to apply effects."));
+            a.inspector.addView(a.button("Browse effects",v->a.effectCatalog.open()),new LinearLayout.LayoutParams(-1,a.dp(48)));
         }
         a.inspector.addView(a.button("Add adjustment layer",v->a.addAdjustmentLayer()),new LinearLayout.LayoutParams(-1,a.dp(48)));
         a.inspector.addView(a.button("Styles",v->open("Styles",this::stylesPanel)));
@@ -551,11 +579,14 @@ final class ToolPanels {
     /** Timeline ms → this layer's key time, and back. */
     long toMotion(long timeline){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(0,c.inMs+Math.round((timeline-p.startMs)*c.speed));}return Math.max(0,timeline-o.startMs);}
     long toTimeline(long motion){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return p.startMs+Math.round((motion-c.inMs)/(double)c.speed);}return o.startMs+motion;}
-    void keyNavigation(){
+    private void keyNavigation(int... props){
         Motion m=a.selectedMotion();
-        if(m==null||!m.animated())return;
-        com.blackice.bc1.menu.KeyNavigation nav=new com.blackice.bc1.menu.KeyNavigation(a,48,()->a.jumpKeyframe(false),()->a.jumpKeyframe(true));
-        int[] props=Keyframes.all();
+        if(m==null)return;
+        boolean keyed=false;
+        for(int property:props)if(!m.curves.get(property).isEmpty()){keyed=true;break;}
+        if(!keyed)return;
+        com.blackice.bc1.menu.KeyNavigation nav=new com.blackice.bc1.menu.KeyNavigation(a,48,
+                ()->a.jumpKeyframe(false,props),()->a.jumpKeyframe(true,props));
         Runnable update=()->{
             long at=motionTime();
             nav.available(Keyframes.adjacent(m,at,false,props)>=0,Keyframes.adjacent(m,at,true,props)>=0);
@@ -565,7 +596,7 @@ final class ToolPanels {
     private void animationPanel(){
         Motion m=a.selectedMotion();if(m==null)return;EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();long t=motionTime(),tol=tolerance();
         a.inspector.addView(a.note("◇ grey: not animated (edits change the static value) • ◇ blue: animated between keyframes • ◆ keyframe at the playhead. Keyframes follow the layer's content when it is moved, trimmed, split or duplicated."));
-        keyNavigation();
+        keyNavigation(Keyframes.all());
         List<String> here=new ArrayList<>();for(int p=0;p<Motion.COUNT;p++)if(Keyframes.keyAt(m,p,t,tol)!=null)here.add(Motion.PROPERTIES[p]);
         a.inspector.addView(a.label(here.isEmpty()?"No keyframe at the playhead":"Keyframes here: "+String.join(", ",here),12,EditorActivity.TEXT,true));
         if(!here.isEmpty()){

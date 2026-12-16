@@ -109,7 +109,7 @@ final class LayerToolsPanel {
     private TextView heading(String text) { TextView h = a.label(text, 16, EditorActivity.TEXT, true); h.setPadding(0, a.dp(6), 0, a.dp(4)); return h; }
 
     /** Show the same vertical movement commands for selected clips and overlays. */
-    private void layerOrder(LinearLayout into) {
+    void layerOrder(LinearLayout into) {
         if ((a.overlay() == null && a.clip() == null) || a.multiCount() > 1) return;
         final String id = a.overlay() != null ? a.overlay().id : a.clip().id;
         LinearLayout buttons = a.row();
@@ -196,10 +196,12 @@ final class LayerToolsPanel {
             return;
         }
         String reason = c.reversed ? null : a.reverseTool.unavailableReason();
-        TextView action = a.button(c.reversed ? "Restore Forward" : "Reverse Footage", v -> { if (c.reversed) a.reverseTool.restore(); else a.reverseTool.start(); });
+        boolean missing = c.reversed && a.reverseTool.needsOriginal(c);
+        TextView action = a.button(missing ? "Locate original" : c.reversed ? "Restore Forward" : "Reverse Footage", v -> { if (c.reversed) a.reverseTool.restore(); else a.reverseTool.start(); });
         EditorActivity.dim(action, reason == null && !a.selectionLocked() && !a.uiLocked);
         into.addView(action, new LinearLayout.LayoutParams(-1, a.dp(44)));
-        into.addView(a.note(c.reversed ? "Restore Forward returns to the original footage and the same part of it. Nothing is re-encoded."
+        into.addView(a.note(missing ? "Choose the original video for " + c.forwardName + ". Linking a copy keeps this layer reversed."
+                : c.reversed ? "Restore Forward returns to the original footage and the same part of it. Nothing is re-encoded."
                 : "Plays the trimmed footage backwards, picture and sound together. Position, rotation and other animation keep their own timing; the original file is never changed."));
         if (reason != null) unavailable(into, reason);
     }

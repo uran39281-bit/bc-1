@@ -58,8 +58,9 @@ public final class Beats {
     /** Only append new cues. Never displace a user edit when capacity is reached. */
     public static final class Merge {
         public final List<Long> times;
-        public final int added, skipped;
-        private Merge(TreeSet<Long> result,int initial,int skipped){
+        public final int added;
+        public final long skipped;
+        private Merge(TreeSet<Long> result,int initial,long skipped){
             this.times=new ArrayList<>(result);this.added=result.size()-initial;this.skipped=skipped;
         }
     }
@@ -67,23 +68,32 @@ public final class Beats {
                               float speed,long duration,boolean loop){
         if(!(speed>0)||length<=0)throw new IllegalArgumentException("Invalid audio timing.");
         TreeSet<Long> times=new TreeSet<>(existing);
-        int skipped=0;
         long step=Math.max(1,Math.round(length/(double)speed));
-        for(long offset=start;offset<duration;offset+=step){
-            for(long time:local) {
-                long at=offset+Math.round(time/(double)speed);
-                if(at<0||at>duration||times.contains(at))continue;
-                if(times.size()>=MAX_CUES){skipped++; continue;}
-                times.add(at);
-            }
-            if(!loop||local.isEmpty())break;
-            if(times.size()>=MAX_CUES && offset+step<duration){
-                // A repeated music bed can cover an arbitrarily long timeline.
-                long full=(duration-offset-step)/step;
-                skipped+=(int)Math.min(Integer.MAX_VALUE-skipped,full*local.size());
-                offset+=full*step;
+        long span=duration-start;
+        TreeSet<Long> offsets=new TreeSet<>();
+        for(long time:local){
+            if(time>=0&&time<length){
+                long offset=Math.min(step-1,Math.round(time/(double)speed));
+                if(offset<span)offsets.add(offset);
             }
         }
-        return new Merge(times,existing.size(),skipped);
+        if(offsets.isEmpty())return new Merge(times,times.size(),0);
+        // Count candidates once, even when a tiny music loop repeats thousands of times.
+        long candidates=offsets.size();
+        if(loop)for(long offset:offsets)candidates+=(span-1-offset)/step;
+        for(long time:times){
+            long relative=time-start;
+            if(relative>=0&&relative<span&&(loop||relative<step)&&offsets.contains(relative%step))
+                candidates--;
+        }
+        int initial=times.size();
+        for(long base=start;base<duration&&times.size()<MAX_CUES;base+=step){
+            for(long offset:offsets){
+                if(offset>=duration-base||times.size()>=MAX_CUES)break;
+                times.add(base+offset);
+            }
+            if(!loop)break;
+        }
+        return new Merge(times,initial,candidates-(times.size()-initial));
     }
 }

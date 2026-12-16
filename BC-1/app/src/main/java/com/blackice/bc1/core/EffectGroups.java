@@ -46,6 +46,13 @@ public final class EffectGroups {
             for (Preset p : presets) if (p.id == currentId) out.add(p);
             return out;
         }
+        /** Exact names also choose the preview mode so a search for VHS applies VHS on the first tap. */
+        public int modeForSearch(String query){
+            String q=query==null?"":query.trim();
+            if(q.isEmpty())return 0;
+            for(Mode m:modes)if(!m.legacy&&(m.label.equalsIgnoreCase(q)||EffectCatalog.name(m.id).equalsIgnoreCase(q)))return m.id;
+            return 0;
+        }
         /** Matches the entry name, any mode or old effect name, and extra search words. */
         public boolean matches(String query) {
             String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);

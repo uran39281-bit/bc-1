@@ -51,6 +51,21 @@ public class HomeBrowserTest {
         EditProject restored=ProjectBundle.read(context,new ByteArrayInputStream(bytes.toByteArray()));ids.add(restored.id);
         assertNotEquals(p.id,restored.id);assertNotEquals(p.clips.get(0).uri,restored.clips.get(0).uri);assertEquals(p.durationMs(),restored.durationMs());assertTrue(new File(Uri.parse(restored.clips.get(0).uri).getPath()).exists());
     }
+    private ProjectStore.Summary summary(String id)throws Exception{
+        for(ProjectStore.Summary card:store.summaries())if(id.equals(card.id))return card;
+        return null;
+    }
+    @Test public void projectSummaryCacheTracksAtomicWritesDamageAndDeletion()throws Exception{
+        EditProject first=fixture("Original"),second=fixture("Unchanged");
+        ProjectStore.Summary before=summary(first.id),stable=summary(second.id);
+        assertNotNull(before);assertNotNull(stable);assertSame(before,summary(first.id));
+        assertEquals(first.durationMs(),before.duration);
+        assertEquals(first.clips.get(0).uri,before.thumbnail().uri);
+        new ProjectStore(context).rename(first.id,"Renamed!");
+        assertEquals("Renamed!",summary(first.id).name);assertSame(stable,summary(second.id));
+        Files.write(new File(context.getFilesDir(),"projects-v1/"+first.id+".json").toPath(),"damaged".getBytes(StandardCharsets.UTF_8));
+        assertNotNull(summary(first.id).error);store.delete(first.id);assertNull(summary(first.id));
+    }
     @Test public void damagedProjectsRemainVisible()throws Exception{
         String id=UUID.randomUUID().toString();ids.add(id);File f=new File(context.getFilesDir(),"projects-v1/"+id+".json");Files.write(f.toPath(),"broken".getBytes(StandardCharsets.UTF_8));
         ProjectStore.BrowserEntry found=null;for(ProjectStore.BrowserEntry e:store.browser())if(e.id.equals(id))found=e;
@@ -74,9 +89,11 @@ public class HomeBrowserTest {
             scenario.recreate();scenario.onActivity(a->{EditText search=findEdit(a.getWindow().getDecorView());assertEquals("no such project xyz",search.getText().toString());search.setText("Coastal");});
             shell("wm size 1920x1080");shell("wm density 240");Thread.sleep(1200);
             scenario.onActivity(a->{assertNotNull(text(a.getWindow().getDecorView(),"Coastal film"));assertNull(text(a.getWindow().getDecorView(),"Portrait story"));EditText search=findEdit(a.getWindow().getDecorView());search.setText("");});
-            scenario.onActivity(a->{described(a.getWindow().getDecorView(),"List view").performClick();assertNotNull(text(a.getWindow().getDecorView(),"Coastal film"));described(a.getWindow().getDecorView(),"Grid view").performClick();});Thread.sleep(500);capture("home-landscape");capture("v145-home-landscape");
+            scenario.onActivity(a->{findEdit(a.getWindow().getDecorView()).setText("Coastal");described(a.getWindow().getDecorView(),"List view").performClick();});
+            await(scenario,"Coastal film");
+            scenario.onActivity(a->{findEdit(a.getWindow().getDecorView()).setText("");described(a.getWindow().getDecorView(),"Grid view").performClick();});Thread.sleep(500);capture("home-landscape");capture("v145-home-landscape");
             scenario.onActivity(a->described(a.getWindow().getDecorView(),"Projects").performClick());
-            scenario.onActivity(a->assertNotNull(text(a.getWindow().getDecorView(),"Your projects")));
+            await(scenario,"Your projects");
         }finally{shell("am broadcast -a com.android.systemui.demo -e command exit");shell("wm size reset");shell("wm density reset");}
     }
     @Test public void emptyHomeHasCreationActionInBothLayouts()throws Exception{

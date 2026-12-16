@@ -19,6 +19,8 @@ public class AudioCueTest {
         for(long i=1;i<=500;i++)original.add(i*500);
         Beats.Merge result=Beats.merge(original,Arrays.asList(0L,250L,500L),0,1000,1,250_000,false);
         assertEquals(original,result.times);assertEquals(0,result.added);assertEquals(2,result.skipped);
+        result=Beats.merge(original,Arrays.asList(0L,250L),0,500,1,250_000,true);
+        assertEquals(original,result.times);assertEquals(0,result.added);assertEquals(501,result.skipped);
         original.remove(0);
         result=Beats.merge(original,Arrays.asList(0L,250L),0,1000,1,250_000,false);
         assertEquals(1,result.added);assertEquals(1,result.skipped);

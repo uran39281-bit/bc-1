@@ -86,6 +86,67 @@ public final class ProjectStore {
             result.sort((a,b)->Long.compare(b.edited,a.edited)); return result;
         }
     }
+    /** Display-only data, scoped to this browser instance. Project operations still read the original. */
+    public static final class Summary {
+        public final String id,name,searchName,error,ratio;
+        public final long edited,duration;
+        public final int fps;
+        public final boolean canFrame;
+        private final long inode,size;
+        private final String sourceUri;
+        private final boolean sourceImage;
+        private final long sourceIn;
+        Summary(String id,File file,long inode,EditProject document){
+            this.id=id;this.inode=inode;edited=file.lastModified();size=file.length();
+            name=document==null?"Unavailable project":document.name;
+            searchName=name.toLowerCase(Locale.ROOT);
+            error=document==null?"Project file is damaged or unsupported. Original retained.":null;
+            ratio=document==null?"":document.ratioName();
+            fps=document==null?0:document.frameRate;
+            duration=document==null?0:document.durationMs();
+            EditProject.Clip first=null;boolean main=false;
+            if(document!=null){
+                for(EditProject.Clip clip:document.clips)if(!clip.audioOnly){
+                    if(first==null)first=clip;
+                    if(clip.track==0&&clip.parentId==null)main=true;
+                }
+                if(first==null)for(EditProject.Clip clip:document.library)if(!clip.audioOnly){first=clip;break;}
+            }
+            canFrame=main;sourceUri=first==null?null:first.uri;
+            sourceImage=first!=null&&first.image;sourceIn=first==null?0:first.inMs;
+        }
+        public EditProject.Clip thumbnail(){
+            if(sourceUri==null)return null;
+            EditProject.Clip clip=new EditProject.Clip();
+            clip.uri=sourceUri;clip.inMs=sourceIn;clip.image=sourceImage;return clip;
+        }
+    }
+    private final Map<String,Summary> cards=new HashMap<>();
+    /** Android AtomicFile replaces the inode on commit. Also check timestamps, length and
+     * pending backup recovery. A changed or unreadable file is always examined afresh. */
+    public List<Summary> summaries()throws IOException{
+        synchronized(FILE_LOCK){
+            File[] files=directory.listFiles((d,n)->n.endsWith(".json"));
+            if(files==null)throw new IOException("Project storage is unavailable. Try again.");
+            Map<String,Summary> next=new HashMap<>();
+            for(File file:files){
+                String id=file.getName().substring(0,file.getName().length()-5);
+                long inode=0;
+                try{inode=android.system.Os.stat(file.getPath()).st_ino;}catch(android.system.ErrnoException ignored){}
+                Summary card=cards.get(id);
+                if(card==null||card.error!=null||inode==0||card.inode!=inode||card.edited!=file.lastModified()
+                        ||card.size!=file.length()||new File(file+".bak").exists()){
+                    try{card=new Summary(id,file,inode,load(id));}
+                    catch(Exception damaged){card=new Summary(id,file,inode,null);}
+                }
+                next.put(id,card);
+            }
+            cards.clear();cards.putAll(next);
+            List<Summary> result=new ArrayList<>(cards.values());
+            result.sort((a,b)->Long.compare(b.edited,a.edited));return result;
+        }
+    }
+
     public void rename(String id,String name) throws Exception {
         synchronized (FILE_LOCK) {
             if(name==null || name.isBlank() || name.length()>120) throw new IOException("Use a name from 1 to 120 characters.");
@@ -112,16 +173,14 @@ public final class ProjectStore {
             }
             // Proxy keys include project identity; duplicates have different keys even when media is shared.
             String previewKey=null;
-            try { EditProject p=load(id);p.playheadMs=0;p.landmarks.clear();
-                byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(encode(p).getBytes(StandardCharsets.UTF_8));
-                StringBuilder key=new StringBuilder();for(byte b:hash)key.append(String.format(Locale.ROOT,"%02x",b&255));previewKey=key.toString();
+            try { previewKey=new PreviewIdentity(load(id)).whole();
             } catch(Exception ignored) { /* A damaged project can still be deleted. */ }
             File tombstone=new File(directory,id+".deleted");if(!tombstone.createNewFile()&&!tombstone.exists())throw new IOException("Could not record deletion.");
             if(!record.delete()){tombstone.delete();throw new IOException("Could not delete project.");}
             File recoveryDir=new File(directory.getParentFile(),"project-recovery-v1");for(String suffix:new String[]{".current",".previous"})new AtomicFile(new File(recoveryDir,id+suffix)).delete();
             if(previewKey!=null){
                 final String key=previewKey;
-                File[] previews=new File(cacheDirectory,"bc1-preview-v11").listFiles((d,n)->
+                File[] previews=new File(cacheDirectory,"bc1-preview-v12").listFiles((d,n)->
                     n.equals(key+".mp4")||n.equals(key+".part.mp4")||(n.startsWith(key+".")&&n.endsWith(".part.mp4")));
                 if(previews!=null)for(File proxy:previews)if(!proxy.delete())throw new IOException("Project deleted, but its temporary preview could not be removed.");
             }
@@ -191,7 +250,7 @@ public final class ProjectStore {
             c.effect=v.getInt("effect"); c.intensity=(float)v.getDouble("intensity"); c.opacity=(float)v.getDouble("opacity");
             c.volume=(float)v.getDouble("volume");c.unmutedVolume=(float)v.optDouble("unmutedVolume",-1);c.speed=(float)v.optDouble("speed",1); c.transition=v.getInt("transition"); c.transitionMs=v.getLong("transitionMs"); c.easing=v.getInt("easing");c.blend=v.optInt("blend",0);
             c.heightScale=(float)v.optDouble("heightScale",-1); c.aspect=(float)v.optDouble("aspect",1); c.skewX=(float)v.optDouble("skewX",0); c.skewY=(float)v.optDouble("skewY",0); c.anchorX=(float)v.optDouble("anchorX",0); c.anchorY=(float)v.optDouble("anchorY",0);
-            c.flipH=v.optBoolean("flipH"); c.flipV=v.optBoolean("flipV"); c.width=v.optInt("width",0); c.height=v.optInt("height",0); c.group=v.isNull("group")?null:v.optString("group",null);c.parentId=v.isNull("parentId")?null:v.optString("parentId",null);c.attach=attach(v.optJSONArray("attach"));c.fx=fx(v.optJSONArray("fx"));c.fxEffect=v.optInt("fxEffect",0);if(c.fx!=null&&c.fxEffect!=c.effect)c.fx=null;c.reversed=v.optBoolean("reversed")&&v.has("forwardUri");if(c.reversed){c.forwardUri=v.optString("forwardUri",null);c.forwardName=v.optString("forwardName",c.name);c.forwardSourceDurationMs=v.optLong("forwardSourceDurationMs",c.sourceDurationMs);c.reverseBaseMs=v.optLong("reverseBaseMs",0);c.reverseSpanMs=v.optLong("reverseSpanMs",c.outMs-c.inMs);} c.readEffects(v.optJSONArray("effects"),false);p.clips.add(c); }
+            c.flipH=v.optBoolean("flipH"); c.flipV=v.optBoolean("flipV"); c.width=v.optInt("width",0); c.height=v.optInt("height",0); c.group=v.isNull("group")?null:v.optString("group",null);c.parentId=v.isNull("parentId")?null:v.optString("parentId",null);c.attach=attach(v.optJSONArray("attach"));c.fx=fx(v.optJSONArray("fx"));c.fxEffect=v.optInt("fxEffect",0);if(c.fx!=null&&c.fxEffect!=c.effect)c.fx=null;c.reversed=v.optBoolean("reversed")&&(v.has("forwardUri")||v.has("forwardSourceDurationMs"));if(c.reversed){c.forwardUri=v.isNull("forwardUri")?"":v.optString("forwardUri","");c.forwardName=v.optString("forwardName",c.name);c.forwardSourceDurationMs=v.optLong("forwardSourceDurationMs",c.sourceDurationMs);c.reverseBaseMs=v.optLong("reverseBaseMs",0);c.reverseSpanMs=v.optLong("reverseSpanMs",c.outMs-c.inMs);} c.readEffects(v.optJSONArray("effects"),false);p.clips.add(c); }
         // The media bin is optional: older files rebuild it from their timeline sources.
         JSONArray library=j.optJSONArray("library");
         if(library!=null) for(int i=0;i<library.length();i++) { JSONObject v=library.getJSONObject(i); EditProject.Clip a=new EditProject.Clip();

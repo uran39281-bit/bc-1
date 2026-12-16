@@ -100,12 +100,14 @@ final class EffectCatalogPanel {
         if(minimumResultsWidth==width&&minimumFontScale==scale)return;
         minimumResultsWidth=width;minimumFontScale=scale;
         int available=Math.max(1,width-horizontalPadding(results));
-        int heading=0,gridInset=0,minimumRow=0,regularRow=0,message=0;
+        int heading=0,gridInset=0,minimumRow=0,regularRow=0,message=0,notice=0;
         for(int i=0;i<results.getChildCount();i++){
             View view=results.getChildAt(i);
             if(view instanceof TextView){
                 int height=textHeight((TextView)view,available-horizontalMargins(view))+verticalMargins(view);
-                if("effect-category-name".equals(view.getTag()))heading=Math.max(heading,height);else message=Math.max(message,height);
+                if("effect-target-hint".equals(view.getTag()))notice=height;
+                else if("effect-category-name".equals(view.getTag()))heading=Math.max(heading,height);
+                else message=Math.max(message,height);
             }
             if(!(view instanceof EffectCardGrid))continue;
             EffectCardGrid grid=(EffectCardGrid)view;
@@ -123,7 +125,7 @@ final class EffectCatalogPanel {
                 regularRow=Math.max(regularRow,chrome+(effect?Math.max(a.dp(32),natural):natural));
             }
         }
-        int prefix=results.getPaddingTop()+heading+gridInset;
+        int prefix=results.getPaddingTop()+notice+heading+gridInset;
         minimumResultsHeight=prefix+(minimumRow>0?minimumRow:message);
         regularResultsHeight=prefix+(regularRow>0?regularRow:message);
         results.setMinimumViewportHeights(minimumResultsHeight,regularResultsHeight);
@@ -186,6 +188,7 @@ final class EffectCatalogPanel {
     private String selectionToken(){
         EditProject.EffectLayer clip=target();StringBuilder token=new StringBuilder(a.project.id).append(':').append(a.uiLocked).append(':').append(a.multiCount());
         if(clip!=null){token.append(':').append(clip.id).append(':').append(a.selectionLocked());for(EffectInstance effect:clip.effects())token.append(':').append(effect.id).append('/').append(effect.type);}
+        else if(a.clip()!=null)token.append(":audio");
         return token.toString();
     }
     void refreshSelection(){if(showing&&results!=null&&!selectionToken.equals(selectionToken())){capture();renderResults();}}
@@ -243,13 +246,26 @@ final class EffectCatalogPanel {
             }
         });
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
-        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;renderResults();}public void afterTextChanged(Editable e){}});
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;
+            for(EffectGroups.Entry entry:EffectGroups.all()){
+                int id=entry.modeForSearch(query);if(id!=0)previewModes.put(entry.defaultId(),id);
+            }
+            renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
     }
     private void renderResults(){
         if(results==null)return;
         minimumResultsWidth=minimumBodyWidth=-1;
         selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
+        String hint=null;
+        if(target()==null)hint=a.multiCount()>1?"Select just one visual layer.":
+                a.clip()!=null?"Use Audio for this layer.":
+                "Select a visual layer in the timeline to apply effects.";
+        else if(a.uiLocked||a.selectionLocked())hint="Unlock editing to apply effects.";
+        if(hint!=null){
+            TextView notice=a.note(hint);notice.setTag("effect-target-hint");notice.setTextSize(12);
+            results.addView(notice);
+        }
         if(category<0&&query.trim().isEmpty()){
             EffectCardGrid grid=new EffectCardGrid(a);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
@@ -285,7 +301,7 @@ final class EffectCatalogPanel {
             }
         }
         if(!query.isEmpty())results.addView(a.button("Clear search",v->search.setText("")));
-        TextView availability=a.note("Up to three effects per video or picture. Previews use example images and settings. Adjust your effect in the Effects panel.");availability.setTextSize(11);results.addView(availability);
+        TextView availability=a.note("Add up to three effects per visual layer. Previews use sample images. Tune the result in the Effects panel.");availability.setTextSize(11);results.addView(availability);
         if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
         if(previews!=null)previews.refreshSoon();
         if(host!=null)UiGuardian.schedule(host,"Effect catalog");
@@ -334,7 +350,7 @@ final class EffectCatalogPanel {
         card.setFocusable(true);card.setClickable(true);card.setSelected(current!=null);
         card.setForeground(null);
         card.setOnClickListener(v->apply(entry,targetId,selectedMode[0]));
-        boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.Clip.MAX_EFFECTS);
+        boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.EffectLayer.MAX_EFFECTS);
         card.setEnabled(canApply);
         if(!canApply)card.setTooltipText(clip==null?"Select one visual layer":a.uiLocked||a.selectionLocked()?"Unlock the layer to edit":"Remove an effect to free a slot");
         card.addView(picture,new LinearLayout.LayoutParams(-1,a.dp(64)));
@@ -378,7 +394,10 @@ final class EffectCatalogPanel {
             chooser.setBackground(com.blackice.bc1.menu.MenuPalette.interaction(a));
             chooser.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
                 public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
-                    selectedMode[0]=modes.get(position).id;previewModes.put(entry.defaultId(),selectedMode[0]);preview.setEffect(selectedMode[0]);label.run();
+                    int next=modes.get(position).id;
+                    if(next!=selectedMode[0]){
+                        selectedMode[0]=next;previewModes.put(entry.defaultId(),next);preview.setEffect(next);label.run();
+                    }
                     chooser.setTooltipText("Preview mode: "+names[position]);
                     if(android.os.Build.VERSION.SDK_INT>=30)chooser.setStateDescription(names[position]);
                 }
@@ -392,7 +411,7 @@ final class EffectCatalogPanel {
     private void apply(EffectGroups.Entry entry,String expectedLayer,int id){
         EditProject.EffectLayer c=target();if(c==null||!c.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id))return;
         EffectInstance existing=applied(c,entry);boolean remove=existing!=null&&existing.type==id;
-        if(existing==null&&c.effects().size()>=EditProject.Clip.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
+        if(existing==null&&c.effects().size()>=EditProject.EffectLayer.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
         if(existing!=null&&!remove&&c.effectType(id)!=null){a.tell(EffectCatalog.name(id)+" is already applied to this layer.");return;}
         capture();String projectId=a.project.id,layerId=c.id;
         a.edit(remove?"Effect removed":"Effect: "+EffectGroups.title(id),()->{

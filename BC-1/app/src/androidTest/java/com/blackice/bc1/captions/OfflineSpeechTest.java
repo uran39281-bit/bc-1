@@ -16,6 +16,15 @@ public class OfflineSpeechTest {
   Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
   assertEquals(PackageManager.PERMISSION_DENIED,c.checkSelfPermission("android.permission.INTERNET"));
   assertTrue("Native speech library must be packaged",WhisperLib.available());
+  boolean lite = "BLACK ICE Lite".contentEquals(c.getApplicationInfo().loadLabel(c.getPackageManager()));
+  assertEquals("Packaging policy", !lite, SpeechModels.included(c));
+  if(lite && !SpeechModels.installed(c,SpeechModels.Model.BASE_EN)) {
+   try {
+    SpeechModels.install(c,new java.io.ByteArrayInputStream(new byte[32]),()->false,p->{});
+    fail("Invalid model must be rejected");
+   } catch(java.io.IOException invalid) { assertFalse(SpeechModels.installed(c,SpeechModels.Model.BASE_EN)); }
+   return;
+  }
   File model=SpeechModels.ensure(c,SpeechModels.Model.BASE_EN,()->false,p->{});
   assertEquals(59721011L,model.length());float[] pcm=SpeechBenchmark.sample(c);
   try(WhisperLib w=new WhisperLib(model.getPath())){

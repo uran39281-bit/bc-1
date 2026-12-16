@@ -58,6 +58,9 @@ public class EffectGroupsTest {
         assertEquals(Arrays.asList("Digital","VHS","RGB Split"),labels(EffectGroups.entry(45).choices(45)));
         assertEquals(Arrays.asList("Posterize","Threshold"),labels(EffectGroups.entry(38).choices(38)));
         assertSame(EffectGroups.entry(38),EffectGroups.entry(24));
+        assertEquals(45,EffectGroups.entry(44).modeForSearch(" vHs "));
+        assertEquals(38,EffectGroups.entry(24).modeForSearch("Threshold"));
+        assertEquals(0,EffectGroups.entry(66).modeForSearch("Exposure"));
         assertEquals("Glitch · VHS",EffectGroups.title(45));
         assertEquals("Posterize · Threshold",EffectGroups.title(38));
     }

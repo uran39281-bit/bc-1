@@ -44,9 +44,20 @@ public final class ReverseOps {
         c.reversed = true;
     }
 
+    /** Metadata can rule out unrelated footage, but only the user can confirm an old original. */
+    public static boolean matchesOriginal(EditProject.Clip reversed, EditProject.Clip candidate) {
+        return reversed.reversed && !candidate.image && !candidate.audioOnly
+                && reversed.forwardSourceDurationMs == candidate.sourceDurationMs
+                && reversed.reverseBaseMs >= 0 && reversed.reverseSpanMs > 0
+                && reversed.reverseBaseMs <= candidate.sourceDurationMs - reversed.reverseSpanMs
+                && (reversed.width <= 0 || reversed.width == candidate.width)
+                && (reversed.height <= 0 || reversed.height == candidate.height);
+    }
+
     /** Goes back to the forward source, covering the same part of it that is currently shown. */
     public static void restore(EditProject.Clip c) {
-        if (!c.reversed || c.forwardUri == null) throw new IllegalArgumentException("This footage is not reversed.");
+        if (!c.reversed) throw new IllegalArgumentException("This footage is not reversed.");
+        if (c.forwardUri == null || c.forwardUri.isEmpty()) throw new IllegalArgumentException("Locate the original video first.");
         // Derivative time t shows forward time base + span - t.
         long in = c.reverseBaseMs + (c.reverseSpanMs - c.outMs), out = c.reverseBaseMs + (c.reverseSpanMs - c.inMs);
         in = Math.max(0, Math.min(in, c.forwardSourceDurationMs)); out = Math.max(in, Math.min(out, c.forwardSourceDurationMs));

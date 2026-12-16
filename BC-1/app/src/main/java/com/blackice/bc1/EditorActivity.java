@@ -24,7 +24,7 @@ import java.util.concurrent.*;
 public final class EditorActivity extends Activity {
     static final int BG=BlackIceTheme.BACKGROUND,PANEL=BlackIceTheme.PRIMARY,CARD=BlackIceTheme.SECONDARY,CYAN=BlackIceTheme.ACCENT,TEXT=BlackIceTheme.TEXT,MUTED=BlackIceTheme.MUTED;
     ProjectSession projectSession;TextView saveState;boolean leavingAfterSave;String shownSaveFailure,shownRecoveryWarning,lastSaveLabel;
-    boolean safeGuides;
+    boolean safeGuides,frameCounter;
     boolean dirty,reducedMotion,favoritesOnly,mediaList,fullscreenPreview; float monitorVolume=1f; LinearLayout timelineTools; int mediaSort,customTimelineHeight; long editRevision;
     final java.util.Set<String> favoriteMedia=new java.util.HashSet<>();
     public static final String PREFS="bc1-editor";
@@ -33,6 +33,7 @@ public final class EditorActivity extends Activity {
     String restoredPoolImport;
     boolean captionApplying;
     static final String[] NAV={"Add","Edit","Effects","Layers"};
+    AlertDialog audioAnalysis;
     final VoiceOver voiceOver=new VoiceOver(this);
     final ProjectClock workClock=new ProjectClock(this);
     final FillPanel fillPanel=new FillPanel(this);
@@ -182,6 +183,7 @@ public final class EditorActivity extends Activity {
         }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         thumbnails=new ThumbnailCache(this);previewProxy=new PreviewProxy(this);live=new com.blackice.bc1.engine.bc.LivePreview(this);addDrawer=new AddDrawer(this);mediaImportWindow=new MediaImportWindow(this);mediaImportWindow.restore(state);presets=new PresetStore(this);uiLocked=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("ui-locked",false);
+        frameCounter=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("frame-counter",false);
         safeGuides=getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("safe-guides",false);store=new ProjectStore(this);inspectorWidth=getSharedPreferences(PREFS,MODE_PRIVATE).getInt("panel-width",300);
         android.content.SharedPreferences exportState=getSharedPreferences(ExportService.PREFS,MODE_PRIVATE);
         if(exportState.getBoolean("running",false)&&!ExportService.isRunning())exportState.edit().putBoolean("running",false)
@@ -240,7 +242,7 @@ public final class EditorActivity extends Activity {
     @Override protected void onPause(){voiceOver.discard();mappedInput.reset();phoneDrawerDismiss.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused)phoneDrawerDismiss.reset();}
     @Override protected void onStart(){super.onStart();active=true;main.post(pulse);if(!loading)showLive();}
-    @Override protected void onStop(){cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
+    @Override protected void onStop(){if(audioAnalysis!=null)audioAnalysis.dismiss();cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
     @Override protected void onDestroy(){IceExchange.clear(this);ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();MediaPoolImport.detach(this,isChangingConfigurations());if(mediaImportWindow!=null)mediaImportWindow.destroy(isChangingConfigurations());main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
     @Override public void onTrimMemory(int level){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)effectCatalog.trimMemory();super.onTrimMemory(level);}
     @Override protected void onSaveInstanceState(Bundle state){
@@ -300,11 +302,13 @@ public final class EditorActivity extends Activity {
         EditProject snapshot=ProjectStore.snapshot(project);if(!PreviewProxy.required(snapshot))return;
         previewProxy.prepare(snapshot,new PreviewProxy.Listener(){
             @Override public void onProgress(int percent){}
+            @Override public boolean acceptsSections(){return true;}
+            @Override public void onSections(File[] files){android.util.Log.d(PREVIEW_LOG,"preview sections ready");}
             @Override public void onReady(File file){android.util.Log.d(PREVIEW_LOG,"playback render ready");}
             @Override public void onError(String error){android.util.Log.w(PREVIEW_LOG,"background playback render failed: "+error);}
         });
     };
-    void scheduleWarm(){main.removeCallbacks(warmPreview);if(previewProxy!=null&&!previewPending)previewProxy.cancel();main.postDelayed(warmPreview,WARM_MS);}
+    void scheduleWarm(){main.removeCallbacks(warmPreview);main.postDelayed(warmPreview,WARM_MS);}
     void preparePreview(boolean playWhenReady) {
         if(!active||loading||exporting())return;
         long position=project.playheadMs;releasePreview();project.playheadMs=position;
@@ -316,6 +320,23 @@ public final class EditorActivity extends Activity {
                 previewPending=true;previewAutoplay=playWhenReady;
                 previewProxy.prepare(snapshot,new PreviewProxy.Listener(){
                     @Override public void onProgress(int percent){if(!active||!previewPending)return;previewHint((percent<0?"Preparing preview…":"Preparing preview • "+percent+"%")+"\nTap to cancel");}
+                    @Override public boolean acceptsSections(){return true;}
+                    @Override public void onSections(File[] files){
+                        if(!active||!previewPending)return;
+                        try{
+                            androidx.media3.exoplayer.source.ConcatenatingMediaSource2.Builder queue=
+                                new androidx.media3.exoplayer.source.ConcatenatingMediaSource2.Builder().useDefaultMediaSourceFactory(EditorActivity.this);
+                            for(int i=0;i<files.length;i++){
+                                long span=i==files.length-1?project.durationMs()-i*PreviewIdentity.PART_MS:PreviewIdentity.PART_MS;
+                                queue.add(MediaItem.fromUri(Uri.fromFile(files[i])),span);
+                            }
+                            ExoPlayer prepared=new ExoPlayer.Builder(EditorActivity.this).build();
+                            attachPreview(prepared);previewPending=false;
+                            prepared.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
+                            prepared.setMediaSource(queue.build(),Math.min(project.playheadMs,Math.max(0,project.durationMs()-1)));
+                            prepared.prepare();prepared.setPlayWhenReady(previewAutoplay);previewAutoplay=false;
+                        }catch(RuntimeException e){releasePreview();onError(e.getMessage());}
+                    }
                     @Override public void onReady(File file){
                         if(!active||!previewPending)return;previewPending=false;
                         ExoPlayer prepared=new ExoPlayer.Builder(EditorActivity.this).build();attachPreview(prepared);
@@ -364,7 +385,11 @@ public final class EditorActivity extends Activity {
         for(EditProject.Clip clip:project.clips)if(clip.track>=EditProject.AUDIO_FIRST)loadWaveform(clip,true);
         if(monitor!=null)monitor.requestLayout();if(emptyPreview!=null)emptyPreview.setVisibility((project.clips.isEmpty()&&project.overlays.isEmpty())?View.VISIBLE:View.GONE);renderInspector();renderMediaBrowser();syncPosition();
     }
-    void syncPosition(){String count=project.landmarks.size()+"/5";if(markerCount!=null&&!count.contentEquals(markerCount.getText()))markerCount.setText(count);if(phoneTimelineTools instanceof TextView){String label="⚑ Markers • "+count;if(!label.contentEquals(((TextView)phoneTimelineTools).getText()))((TextView)phoneTimelineTools).setText(label);}if(transformPanel!=null)transformPanel.refresh();if(panels!=null)panels.refresh();if(fillPanel!=null)fillPanel.refresh();updatePlayheadTools();if(mobile!=null)mobile.sync();if(previewControls!=null)previewControls.invalidate();if(time!=null)time.setText(clock(project.playheadMs)+"  /  "+clock(project.durationMs()));if(timeline!=null)timeline.syncScroll();if(previewScrubber!=null&&!scrubbing)previewScrubber.setProgress((int)(1000*project.playheadMs/Math.max(1,project.durationMs())));}
+    String positionLabel(){
+        if(!frameCounter)return clock(project.playheadMs)+" / "+clock(project.durationMs());
+        return "F "+Math.round(project.playheadMs*project.frameRate/1000d)+" / "+project.frameRate+" fps";
+    }
+    void syncPosition(){String count=project.landmarks.size()+"/5";if(markerCount!=null&&!count.contentEquals(markerCount.getText()))markerCount.setText(count);if(phoneTimelineTools instanceof TextView){String label="⚑ Markers • "+count;if(!label.contentEquals(((TextView)phoneTimelineTools).getText()))((TextView)phoneTimelineTools).setText(label);}if(transformPanel!=null)transformPanel.refresh();if(panels!=null)panels.refresh();if(fillPanel!=null)fillPanel.refresh();updatePlayheadTools();if(mobile!=null)mobile.sync();if(previewControls!=null)previewControls.invalidate();if(time!=null)time.setText(positionLabel());if(timeline!=null)timeline.syncScroll();if(previewScrubber!=null&&!scrubbing)previewScrubber.setProgress((int)(1000*project.playheadMs/Math.max(1,project.durationMs())));}
     long timelineEnd(){long end=project.durationMs();for(EditProject.Landmark m:project.landmarks)end=Math.max(end,m.timeMs);return end;}
     long seekTarget(){return Math.min(project.playheadMs,Math.max(0,project.durationMs()-1));}
     void seek(long ms){
@@ -410,7 +435,7 @@ public final class EditorActivity extends Activity {
                         tab=index;
                         if(index==1&&workspace.rightCollapsed())workspace.setCollapsed(false,false);
                         else workspace.revealInspector();
-                        renderInspector();
+                        if(index==2)panels.openEffectsTab();else renderInspector();
                     });
                     // Keep all icons aligned when font scaling makes the narrow rail too small for labels.
                     if(b.getPaint().measureText("Effects")>dp(36)||b.getLineHeight()+dp(31)>dp(railHeight)){
@@ -811,6 +836,7 @@ public final class EditorActivity extends Activity {
             addAction("Keyboard & Mouse Mapping",()->Shortcuts.show(this));
             addAction("Patch Notes",()->ReleaseNotes.show(this,false));
             SharedPreferences options=getSharedPreferences(PREFS,MODE_PRIVATE);
+            addAction("Frame counter • "+(frameCounter?"On":"Off"),()->{frameCounter=!frameCounter;options.edit().putBoolean("frame-counter",frameCounter).apply();syncPosition();refreshSettingsWindow();});
             boolean clockOn=options.getBoolean("show-work-clock",true);
             addAction("Show work clock • "+(clockOn?"On":"Off"),()->{options.edit().putBoolean("show-work-clock",!clockOn).apply();buildWorkspace();refreshSettingsWindow();});
             addAction("Safe zone guides • "+(safeGuides?"On":"Off"),()->{safeGuides=!safeGuides;options.edit().putBoolean("safe-guides",safeGuides).apply();if(previewControls!=null)previewControls.invalidate();refreshSettingsWindow();});
@@ -969,7 +995,7 @@ public final class EditorActivity extends Activity {
     void flushGrid(){if(gridRow!=null){int columns=wideLayout?3:2;while(gridCount%columns!=0){gridRow.addView(new View(this),new LinearLayout.LayoutParams(0,dp(wideLayout?44:54),1));gridCount++;}}gridRow=null;gridCount=0;}
     void setStatic(int property,float value){EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         if(c!=null)switch(property){case Motion.X:c.x=value;break;case Motion.Y:c.y=value;break;case Motion.HEIGHT:c.heightScale=value;break;case Motion.SCALE:c.scale=value;break;case Motion.ROTATION:c.rotation=value;break;case Motion.OPACITY:c.opacity=value;break;case Motion.INTENSITY:c.intensity=value;break;case Motion.VOLUME:c.volume=value;c.unmutedVolume=-1;break;case Motion.SKEW_X:c.skewX=value;break;case Motion.SKEW_Y:c.skewY=value;break;case Motion.ANCHOR_X:c.anchorX=value;break;case Motion.ANCHOR_Y:c.anchorY=value;break;}
-        else if(o!=null)switch(property){case Motion.X:o.x=value;break;case Motion.Y:o.y=value;break;case Motion.HEIGHT:o.heightScale=value;break;case Motion.SCALE:o.scale=value;break;case Motion.ROTATION:o.rotation=value;break;case Motion.OPACITY:o.opacity=value;break;case Motion.SKEW_X:o.skewX=value;break;case Motion.SKEW_Y:o.skewY=value;break;case Motion.ANCHOR_X:o.anchorX=value;break;case Motion.ANCHOR_Y:o.anchorY=value;break;}
+        else if(o!=null)switch(property){case Motion.X:o.x=value;break;case Motion.Y:o.y=value;break;case Motion.HEIGHT:o.heightScale=value;break;case Motion.SCALE:o.scale=value;break;case Motion.ROTATION:o.rotation=value;break;case Motion.OPACITY:o.opacity=value;break;case Motion.INTENSITY:o.intensity=value;break;case Motion.SKEW_X:o.skewX=value;break;case Motion.SKEW_Y:o.skewY=value;break;case Motion.ANCHOR_X:o.anchorX=value;break;case Motion.ANCHOR_Y:o.anchorY=value;break;}
     }
     void renameSelection(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();if((c==null&&o==null)||!layerEditable())return;
         numberDialog("Layer name",c!=null?c.name:o.label(),name->{if(name.isBlank()||name.length()>60)throw new IllegalArgumentException("Use a name of 1 to 60 characters.");edit("Layer renamed",()->{if(c!=null)c.name=name;else o.name=name;});});}
@@ -1070,11 +1096,12 @@ public final class EditorActivity extends Activity {
     Motion selectedMotion(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();return c!=null?c.motion:o!=null?o.motion:null;}
     void copyKeys(){Motion m=selectedMotion();if(m==null)return;copiedKeys=Keyframes.copy(m,panels.motionTime(),panels.tolerance(),Keyframes.all());tell(copiedKeys.isEmpty()?"No keyframes to copy on this layer.":"Keyframes copied ("+copiedKeys.keys.size()+" properties)");}
     void pasteKeys(){Motion m=selectedMotion();if(m==null)return;if(copiedKeys==null||copiedKeys.isEmpty()){tell("Copy keyframes first.");return;}if(!layerEditable())return;long t=panels.motionTime();edit("Keyframes pasted",()->Keyframes.paste(m,copiedKeys,t));}
-    void jumpKeyframe(boolean next){
+    void jumpKeyframe(boolean next){jumpKeyframe(next,Keyframes.all());}
+    void jumpKeyframe(boolean next,int... properties){
         Motion m=selectedMotion();if(m==null){tell("Select an animated layer to step between keyframes.");return;}
-        long t=Keyframes.adjacent(m,panels.motionTime(),next,Keyframes.all());if(t<0){tell(next?"No later keyframe":"No earlier keyframe");return;}
+        long t=Keyframes.adjacent(m,panels.motionTime(),next,properties);if(t<0){tell(next?"No later keyframe":"No earlier keyframe");return;}
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();long timeline=c!=null?project.placements().get(selected).startMs+Math.round((t-c.inMs)/(double)c.speed):o.startMs+t;
-        seek(timeline);for(int p:Keyframes.all())if(Keyframes.keyAt(m,p,t,panels.tolerance())!=null){easingControls.select(p,t);break;}renderInspector();
+        seek(timeline);for(int p:properties)if(Keyframes.keyAt(m,p,t,panels.tolerance())!=null){easingControls.select(p,t);break;}renderInspector();
     }
     void savePreset(String kind,int categories){
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();if(c==null&&o==null)return;Attributes attributes=c!=null?Attributes.of(c,categories):Attributes.of(o,categories);
@@ -1126,7 +1153,7 @@ public final class EditorActivity extends Activity {
             selected=-1;selectedOverlay=project.overlays.size()-1;tab=1;
             panels.reset();if(mobile!=null)mobile.dismissed=false;
         });
-        if(overlay()==layer){panels.category("Effects");effectCatalog.open();}
+        if(overlay()==layer)panels.category("Effects");
     }
     void addOverlay(int shape,String text,float scale){
         if(shape>0){addShapeAt(shape,QuickInsertion.start(project.playheadMs,3000),project.overlays.size());return;}
@@ -1141,7 +1168,7 @@ public final class EditorActivity extends Activity {
     void loopDialog(){
         if(project.loopInMs>=0){edit("Loop range cleared",()->{project.loopInMs=-1;project.loopOutMs=-1;});return;}
         EditProject.Clip c=clip();long start=c!=null?project.placements().get(selected).startMs:project.playheadMs,end=c!=null?project.placements().get(selected).endMs:Math.min(project.durationMs(),project.playheadMs+2000);
-        LinearLayout f=form();EditText in=field(f,"Loop start (seconds)",seconds(start)),out=field(f,"Loop end (seconds)",seconds(end));f.addView(note("Playback repeats this range in the preview. Export is unaffected."));
+        LinearLayout f=form();EditText in=field(f,"Loop start (seconds)",seconds(start)),out=field(f,"Loop end (seconds)",seconds(end));f.addView(note("Playback repeats this range. To export just this section, choose Selected range in Export."));
         dialog("Loop range",f,()->{long a=parseMs(in.getText().toString().trim()),b=parseMs(out.getText().toString().trim());edit("Loop range set",()->{project.loopInMs=a;project.loopOutMs=b;});},null);
     }
     void openAppSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null)));}catch(ActivityNotFoundException e){tell("Open Android Settings → Apps → BLACK ICE to manage media access.");}}
@@ -1399,6 +1426,10 @@ public final class EditorActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if (request == ReverseTool.LOCATE) {
+            reverseTool.located(result == RESULT_OK && data != null ? data.getData() : null);
+            return;
+        }
         if (request == SpeechProvision.REQUEST) {
             if(result == RESULT_OK && data != null && data.getData() != null) SpeechProvision.install(this, data.getData());
             return;

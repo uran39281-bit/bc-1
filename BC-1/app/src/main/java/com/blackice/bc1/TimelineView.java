@@ -358,7 +358,7 @@ final class TimelineView extends View {
         float stroke=Math.max(1,a.dp(selected?2:1));
         float half=stroke/2f;
         // Snap both sides to the same pixel grid. Keep the 16 dp trim hit zones invisible.
-        float left=Math.round(l)+half, right=Math.max(left,Math.round(r)-half);
+        float left=Math.round(l)+half, right=Math.max(left+1f,Math.round(r)-half);
         float top=Math.round(y)+half, bottom=Math.round(y+bar)-half;
         paint.setColor(selected?EditorActivity.CYAN:edge);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);
@@ -378,7 +378,7 @@ final class TimelineView extends View {
         if(r<left||l>right)return;
         float radius=a.dp(6);int base=o.imageUri!=null?0xFF4B3591:o.shape>0?0xFF1F5A63:0xFF503079,edge=o.imageUri!=null?0xFF9A7BFF:o.shape>0?0xFF4FC3CF:0xFFB38CFF;
         paint.setColor(base);canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);
-        canvas.save();canvas.clipRect(l+a.dp(6),y,r-a.dp(6),y+bar);paint.setColor(EditorActivity.TEXT);paint.setTextSize(a.dp(11));canvas.drawText((o.shape>0?"":o.imageUri!=null?"▣  ":"T  ")+o.label(),Math.max(l,left+headerWidth())+a.dp(9),y+bar/2+a.dp(4),paint);canvas.restore();
+        canvas.save();canvas.clipRect(l+a.dp(6),y,r-a.dp(6),y+bar);paint.setColor(EditorActivity.TEXT);paint.setTextSize(a.dp(11));canvas.drawText((o.adjustment?"FX  ":o.shape>0?"":o.imageUri!=null?"▣  ":"T  ")+o.label(),Math.max(l,left+headerWidth())+a.dp(9),y+bar/2+a.dp(4),paint);canvas.restore();
         if(chosen)drawKeys(canvas,o.motion,o.fill,l,r,y,bar,k->x(o.startMs+k),left,right);
         if(o.hidden){paint.setColor(0x99060D13);canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);}
         if(o.locked){paint.setColor(0x33FFFFFF);paint.setStrokeWidth(a.dp(1));canvas.save();canvas.clipRect(l,y,r,y+bar);for(float xx=Math.max(l,left)-bar;xx<Math.min(r,right);xx+=a.dp(10))canvas.drawLine(xx,y+bar,xx+bar,y,paint);canvas.restore();}
@@ -411,7 +411,7 @@ final class TimelineView extends View {
             boolean audio=!overlay&&EditProject.audioTrack(r.index),hidden=overlay?o.hidden:audio?t.muted:t.hidden,locked=overlay?o.locked:t.locked;
             drawReorderHandle(canvas,r,left,a.dp(26));
             drawIcon(canvas,audio?(hidden?"Mute":"Volume"):hidden?"Hidden":"Eye",left+a.dp(30),mid-a.dp(10),hidden?EditorActivity.MUTED:EditorActivity.TEXT,20);
-            drawIcon(canvas,locked?"Lock":overlay?(o.shape>0?"Shapes":o.imageUri!=null?"Media":"Text"):audio?"Audio":"Media",left+a.dp(32),r.top+a.dp(1),locked?EditorActivity.CYAN:EditorActivity.MUTED,10);
+            drawIcon(canvas,locked?"Lock":overlay?(o.adjustment?"Effects":o.shape>0?"Shapes":o.imageUri!=null?"Media":"Text"):audio?"Audio":"Media",left+a.dp(32),r.top+a.dp(1),locked?EditorActivity.CYAN:EditorActivity.MUTED,10);
         }
     }
     private void drawReorderHandle(Canvas canvas,Row row,float left,int width){
@@ -582,20 +582,26 @@ final class TimelineView extends View {
             a.tell(reason!=null?reason:source.kind==1?"Drop on an unlocked text, shape or image layer.":"Drop on an unlocked compatible layer.");
             return;
         }
+        // A closed phone drawer should stay closed even when the edit changes the selected index.
+        boolean hidden=a.mobile!=null&&a.mobile.sheet!=null&&a.mobile.sheet.getVisibility()!=View.VISIBLE;
         if(body){
             // Delay selection until the drop. Opening a phone sheet mid-drag hides lower lanes.
-            boolean hidden=a.mobile!=null&&a.mobile.sheet.getVisibility()!=View.VISIBLE;
             if(clip!=null&&a.clip()!=clip.clip)a.selectClip(clip.index,false);
             else if(clip==null&&a.selectedOverlay!=source.index)a.selectOverlay(source.index);
-            if(hidden)a.mobile.dismiss();
         }
         if(body&&clip!=null)LayerOrderController.moveClip(a,clip.index,target.index);
         else LayerOrderController.reorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index});
+        if(hidden&&a.mobile!=null)a.mobile.dismiss();
     }
     private void updateReorderScroll(){
         ScrollView scroll=(ScrollView)a.timelineScroll.getParent();int[] location=new int[2];scroll.getLocationOnScreen(location);
-        float y=lastRawY-location[1];int edge=a.dp(32);
-        int direction=y<edge?-1:y>scroll.getHeight()-edge?1:0;
+        float y=lastRawY-location[1];int available=scroll.getHeight();
+        if(a.mobile!=null&&a.mobile.sheet!=null&&a.mobile.sheet.getVisibility()==View.VISIBLE){
+            int[] sheet=new int[2];a.mobile.sheet.getLocationOnScreen(sheet);
+            available=Math.max(1,Math.min(available,sheet[1]-location[1]));
+        }
+        int edge=Math.min(a.dp(32),available/3);
+        int direction=y<edge?-1:y>available-edge?1:0;
         if(direction!=reorderDirection){reorderDirection=direction;removeCallbacks(reorderScroll);if(direction!=0)postOnAnimation(reorderScroll);}
     }
     private void reorderScrollStep(){

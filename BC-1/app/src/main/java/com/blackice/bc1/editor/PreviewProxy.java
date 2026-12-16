@@ -7,8 +7,6 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.transformer.*;
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Comparator;
 
@@ -21,6 +19,8 @@ public final class PreviewProxy implements AutoCloseable {
     public interface Listener {
         void onProgress(int percent);
         void onReady(File file);
+        default boolean acceptsSections(){return false;}
+        default void onSections(File[] files){onError("Unsupported preview format.");}
         void onError(String message);
     }
     private static final long BUDGET=512L*1024*1024;
@@ -61,19 +61,43 @@ public final class PreviewProxy implements AutoCloseable {
     };
     /** Whether a render for this project is in flight or already cached (the editor prepares one in the background). */
     public boolean preparing(){return runningKey!=null;}
-    public void prepare(EditProject project,Listener listener) {
+    public void prepare(EditProject project,Listener listener) { prepare(project,listener,listener.acceptsSections()); }
+    private void prepare(EditProject project,Listener listener,boolean split) {
         try {
-            EditProject snapshot=ProjectStore.snapshot(project);snapshot.playheadMs=0;snapshot.landmarks.clear();
-            byte[] digest=MessageDigest.getInstance("SHA-256").digest(ProjectStore.encode(snapshot).getBytes(StandardCharsets.UTF_8));
-            StringBuilder key=new StringBuilder();for(byte b:digest)key.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
-            if(key.toString().equals(runningKey)&&(transformer!=null||coreStop!=null)){current=listener;return;}
+            EditProject snapshot=ProjectStore.snapshot(project);
+            String key=new PreviewIdentity(snapshot).whole();
+            boolean parts=split&&snapshot.durationMs()>=16000&&assetLoaderFactory==null;
+            String identity=(parts?"sections/":"")+key;
+            if(identity.equals(runningKey)&&(transformer!=null||coreStop!=null)){current=listener;return;}
             cancel();final int request=generation;
             directory.mkdirs();
             File completed=new File(directory,key+".mp4");
             if(completed.isFile()&&completed.length()>0){completed.setLastModified(System.currentTimeMillis());listener.onReady(completed);return;}
-            trimCache(null);
+            if(!parts)trimCache(null);
             if(directory.getUsableSpace()<64L*1024*1024)throw new IOException("Free some storage to prepare the preview.");
-            runningKey=key.toString();current=listener;timeoutRecoveries=0;final Listener out=relay;
+            runningKey=identity;current=listener;timeoutRecoveries=0;final Listener out=relay;
+            if(parts){
+                final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();
+                coreStop=stop;
+                new Thread(()->{
+                    try{
+                        File[] files=PreviewSections.build(context,snapshot,directory,stop,
+                            n->main.post(()->{if(request==generation)out.onProgress(n);}));
+                        main.post(()->{
+                            if(request!=generation)return;
+                            Listener next=current;coreStop=null;runningKey=null;current=null;
+                            if(next==null)return;
+                            if(files!=null)next.onSections(files);else prepare(snapshot,next,false);
+                        });
+                    }catch(Exception e){
+                        main.post(()->{if(request==generation&&!stop.get()&&current!=null){
+                            android.util.Log.w("BC1Preview","Falling back to full preview",e);
+                            Listener next=current;cancel();prepare(snapshot,next,false);
+                        }});
+                    }
+                },"bc1-preview-sections").start();
+                return;
+            }
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
@@ -145,7 +169,11 @@ public final class PreviewProxy implements AutoCloseable {
                     throw new IOException("This HDR preview stalled. Lower preview quality and retry; your project is preserved.");
                 new com.blackice.bc1.engine.bc.BcExporter(context,snapshot,
                         com.blackice.bc1.core.ExportPlanner.fixed(snapshot.previewHeight,snapshot.frameRate,com.blackice.bc1.core.VideoCodec.H264,snapshot.ratioName()),
-                        stop,p->main.post(()->{if(request==generation)listener.onProgress(p);})).previewSemantics(true).export(target);
+                        stop,p->{
+                            if(target.length()>BUDGET||directory.getUsableSpace()<16L*1024*1024)
+                                throw new IllegalStateException("Free more space for playback.");
+                            main.post(()->{if(request==generation)listener.onProgress(p);});
+                        }).previewSemantics(true).export(target);
                 main.post(()->{
                     if(request!=generation){target.delete();return;}
                     coreStop=null;

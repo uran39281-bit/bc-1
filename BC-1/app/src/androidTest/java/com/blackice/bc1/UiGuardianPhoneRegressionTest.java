@@ -256,6 +256,8 @@ public final class UiGuardianPhoneRegressionTest {
         Bitmap bitmap=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xff347990);
         try(FileOutputStream output=new FileOutputStream(image)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));}finally{bitmap.recycle();}
         EditProject.Clip clip=new EditProject.Clip();clip.image=true;clip.name="Guardian fixture";clip.uri=Uri.fromFile(image).toString();clip.outMs=clip.sourceDurationMs=4000;
+        // An empty stack now opens the catalog. Exercise the Back action in the stack editor.
+        clip.addEffect(1);
         project.clips.add(clip);new ProjectStore(context).save(project);
         context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","PHONE")
             .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();

@@ -28,12 +28,12 @@ final class VoiceOver {
     void request(long position){
         if(!a.editable()||status!=null)return;
         if(a.project.clips.size()>=100||a.project.library.size()>=EditProject.LIBRARY_LIMIT){
-            a.tell("Free a timeline clip and a Project Media slot before recording.");return;
+            a.tell(a.project.clips.size()>=100?"Free a timeline clip slot before recording.":"Free a Project Media slot before recording.");return;
         }
         projectId=a.project.id;
         at=Math.max(0,position);
         if(findLane(EditProject.MIN_CLIP_MS)<0){
-            a.tell("Unlock an empty audio lane at the playhead before recording.");return;
+            a.tell("Choose a point with room on an unlocked, unmuted audio lane.");return;
         }
         a.pausePlayback();
         if(a.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
@@ -100,7 +100,7 @@ final class VoiceOver {
             if(!folder.isDirectory()&&!folder.mkdirs())throw new IOException("Cannot create media folder.");
             long room=folder.getUsableSpace()-64L*1024*1024;
             if(room<1024*1024)throw new IOException("Free storage before recording.");
-            recording=new File(folder,UUID.randomUUID()+".m4a");
+            recording=new File(folder,UUID.randomUUID()+".source");
             mic=new MediaRecorder();
             mic.setAudioSource(MediaRecorder.AudioSource.MIC);
             mic.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
@@ -112,7 +112,7 @@ final class VoiceOver {
             mic.setMaxFileSize(room);
             mic.setOnInfoListener((r,what,extra)->{
                 if(r==mic&&what==MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED){
-                    keep();a.tell("Recording stopped at the storage limit.");
+                    finishTake(true);a.tell("Recording stopped at the storage limit.");
                 }
             });
             mic.setOnErrorListener((r,what,extra)->{
@@ -142,21 +142,29 @@ final class VoiceOver {
         if(status!=null){status.dismiss();status=null;}
     }
 
-    private void keep(){
+    private void keep(){finishTake(false);}
+
+    private void finishTake(boolean automaticStop){
         if(mic==null||recording==null)return;
         try{mic.stop();}
         catch(RuntimeException failed){
-            discard();a.tell("Could not finish the take. Try a longer recording.");return;
+            // A recorder may already have finalized when it reaches its file limit.
+            if(!automaticStop){
+                discard();a.tell("Could not finish the take. Try a longer recording.");return;
+            }
         }
         closeRecorder();
         File file=recording;
         recording=null;
         a.importing=true;
         a.io.execute(()->{
-            try(MediaMetadataRetriever reader=new MediaMetadataRetriever()){
-                reader.setDataSource(file.getAbsolutePath());
-                long duration=Long.parseLong(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-                if(duration<EditProject.MIN_CLIP_MS)throw new IOException("The take was too short.");
+            try{
+                long duration;
+                try(MediaMetadataRetriever reader=new MediaMetadataRetriever()){
+                    reader.setDataSource(file.getAbsolutePath());
+                    duration=Long.parseLong(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                    if(duration<EditProject.MIN_CLIP_MS)throw new IOException("The take was too short.");
+                }
                 a.main.post(()->insert(file,duration));
             }catch(Exception error){
                 file.delete();

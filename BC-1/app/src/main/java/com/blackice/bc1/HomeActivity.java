@@ -26,7 +26,7 @@ public final class HomeActivity extends Activity {
     static void deferRecovery(){startupRecoveryChecked=true;}
     private ProjectStore store, templates;
     private ThumbnailCache thumbnails;
-    private java.util.List<ProjectStore.BrowserEntry> entries=new ArrayList<>();
+    private java.util.List<ProjectStore.Summary> entries=new ArrayList<>();
     private String query="", destination="Projects", failure;
     private boolean byName, loading=true, busy, searchVisible, wide, listMode, resumed;
     private int generation, scrollY, anchorOffset;
@@ -34,7 +34,8 @@ public final class HomeActivity extends Activity {
     private final Map<String,Integer> scrolls=new HashMap<>();
     private final Map<String,String> anchors=new HashMap<>();
     private final Map<String,Integer> offsets=new HashMap<>();
-    private ScrollView scroll;
+    private ListView feed;
+    private ProjectRows rows;
     private LinearLayout content, list;
     private TextView state,projectCount,resumeProject;
     private EditText search;
@@ -60,9 +61,12 @@ public final class HomeActivity extends Activity {
         out.putString("anchor",anchorId);out.putInt("offset",anchorOffset);super.onSaveInstanceState(out);}
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);captureScroll();build();NewProjectDialog.reflow(this);ReleaseNotes.reflow(this);}
     private void captureScroll(){
-        if(loading||scroll==null||list==null)return;scrollY=scroll.getScrollY();anchorId=null;
-        for(int i=0;i<list.getChildCount();i++){View row=list.getChildAt(i);int top=list.getTop()+row.getTop();
-            if(top+row.getHeight()>scrollY){Object tag=row.getTag();if(tag instanceof String){anchorId=(String)tag;anchorOffset=top-scrollY;}break;}}
+        if(loading||feed==null||feed.getChildCount()==0)return;
+        View first=feed.getChildAt(0);anchorId=null;scrollY=0;
+        if(feed.getFirstVisiblePosition()==0)scrollY=Math.max(0,-first.getTop());
+        else if(first.getTag() instanceof String){
+            anchorId=(String)first.getTag();anchorOffset=first.getTop();
+        }
     }
     private boolean useWide(int width,int height){
         String mode=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("mode","AUTO");
@@ -70,8 +74,9 @@ public final class HomeActivity extends Activity {
         return width>=680 && ("WIDE".equals(mode)||width>height||width>=900);
     }
     private void build(){
+        search=null;
         int width=getResources().getConfiguration().screenWidthDp,height=getResources().getConfiguration().screenHeightDp;
-        wide=useWide(width,height);renderedWidth=width;list=null;
+        wide=useWide(width,height);renderedWidth=width;list=null;feed=null;rows=null;
         LinearLayout root=row();root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff071b31,BG,0xff040c15}));
         root.setFitsSystemWindows(true);
         if(wide){LinearLayout rail=column();rail.setPadding(dp(12),dp(20),dp(12),dp(12));rail.setBackgroundColor(0xaa071321);
@@ -82,29 +87,37 @@ public final class HomeActivity extends Activity {
         LinearLayout page=column();root.addView(page,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(16),dp(8),dp(12),dp(8));
         header.addView(wide?text(destination,28,TEXT,true):branding(false),new LinearLayout.LayoutParams(0,dp(64),1));
-        if(wide){header.addView(searchField(),new LinearLayout.LayoutParams(dp(Math.min(280,width/3)),dp(48)));}
+        if(wide&&destination.equals("Projects")){header.addView(searchField(),new LinearLayout.LayoutParams(dp(Math.min(280,width/3)),dp(48)));}
         header.addView(icon("Help","Help",v->help()),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        if(!wide)header.addView(icon("Search","Search projects",v->{searchVisible=!searchVisible;captureScroll();build();if(searchVisible)search.requestFocus();}),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        if(!wide&&destination.equals("Projects"))header.addView(icon("Search","Search projects",v->{searchVisible=!searchVisible;captureScroll();build();if(searchVisible)search.requestFocus();}),new LinearLayout.LayoutParams(dp(48),dp(48)));
         page.addView(header);
-        if(!wide&&searchVisible){View field=searchField();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.setMargins(dp(16),0,dp(16),dp(8));page.addView(field,lp);}
+        if(!wide&&searchVisible&&destination.equals("Projects")){View field=searchField();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.setMargins(dp(16),0,dp(16),dp(8));page.addView(field,lp);}
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(busy?View.VISIBLE:View.GONE);page.addView(progress,new LinearLayout.LayoutParams(-1,dp(3)));
-        scroll=new ScrollView(this);scroll.setFillViewport(true);content=column();content.setPadding(dp(16),dp(8),dp(16),dp(16));scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(destination.equals("Settings"))buildSettings();else{
+        content=column();content.setPadding(dp(16),dp(8),dp(16),dp(12));
+        if(destination.equals("Settings")){
+            ScrollView settings=new ScrollView(this);settings.setFillViewport(true);
+            settings.addView(content);page.addView(settings,new LinearLayout.LayoutParams(-1,0,1));
+            buildSettings();
+        }else{
+            feed=new ListView(this);feed.setTag("project-list");feed.setItemsCanFocus(true);
+            feed.setDivider(null);feed.setDividerHeight(0);feed.setSelector(android.R.color.transparent);
+            feed.addHeaderView(content,null,true);
+            page.addView(feed,new LinearLayout.LayoutParams(-1,0,1));
             content.addView(hero(),new LinearLayout.LayoutParams(-1,-2));
-            LinearLayout heading=row();heading.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams hLp=new LinearLayout.LayoutParams(-1,dp(48));hLp.topMargin=dp(8);content.addView(heading,hLp);
-            heading.addView(text("Your projects",wide?25:22,TEXT,true),new LinearLayout.LayoutParams(0,-1,1));
+            LinearLayout heading=row();heading.setGravity(Gravity.CENTER_VERTICAL);heading.setMinimumHeight(dp(48));LinearLayout.LayoutParams hLp=new LinearLayout.LayoutParams(-1,-2);hLp.topMargin=dp(8);content.addView(heading,hLp);
+            heading.addView(text("Your projects",wide?25:22,TEXT,true),new LinearLayout.LayoutParams(0,-2,1));
             projectCount=text(entries.size()+" projects",13,MUTED,false);heading.addView(projectCount,new LinearLayout.LayoutParams(-2,dp(48)));
-            TextView sort=action(byName?"Project name  ▾":"Last edited  ▾",v->{PopupMenu menu=new PopupMenu(this,v);menu.getMenu().add("Last edited");menu.getMenu().add("Project name");menu.setOnMenuItemClickListener(item->{byName=item.getTitle().equals("Project name");scrollY=0;anchorId=null;build();return true;});menu.show();});sort.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);LinearLayout options=row();options.setGravity(Gravity.CENTER_VERTICAL);options.addView(sort,new LinearLayout.LayoutParams(0,dp(48),1));
+            TextView sort=action(byName?"Project name  ▾":"Last edited  ▾",v->{PopupMenu menu=new PopupMenu(this,v);menu.getMenu().add("Last edited");menu.getMenu().add("Project name");menu.setOnMenuItemClickListener(item->{byName=item.getTitle().equals("Project name");scrollY=0;anchorId=null;build();return true;});menu.show();});sort.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);LinearLayout options=row();options.setGravity(Gravity.CENTER_VERTICAL);sort.setMinHeight(dp(48));options.addView(sort,new LinearLayout.LayoutParams(0,-2,1));
             TextView templateButton=action("Templates",v->browseTemplates());
-            LinearLayout.LayoutParams templateLp=new LinearLayout.LayoutParams(-2,dp(48));
+            templateButton.setMinHeight(dp(48));LinearLayout.LayoutParams templateLp=new LinearLayout.LayoutParams(-2,-2);
             templateLp.leftMargin=dp(8);
             options.addView(templateButton,templateLp);
             if(wide)for(boolean asList:new boolean[]{false,true}){View toggle=icon(asList?"List":"Grid",asList?"List view":"Grid view",v->{captureScroll();listMode=asList;build();});toggle.setSelected(listMode==asList);toggle.setBackground(BlackIceTheme.controlSurface(getResources().getDisplayMetrics().density,getResources().getConfiguration().fontScale,listMode==asList));options.addView(toggle,new LinearLayout.LayoutParams(dp(48),dp(48)));}content.addView(options);
-            list=column();content.addView(list);renderList();
-            if(wide&&height>=520){TextView footer=text("Create. Edit. Make it yours.",14,MUTED,false);footer.setGravity(Gravity.CENTER);content.addView(footer,new LinearLayout.LayoutParams(-1,dp(64)));}}
+            list=column();content.addView(list);rows=new ProjectRows();feed.setAdapter(rows);renderList();
+        }
         if(!wide){LinearLayout bottom=row();bottom.setPadding(dp(8),dp(4),dp(8),dp(4));bottom.setBackgroundColor(0xff071522);
-            for(String item:new String[]{"Projects","Settings"})bottom.addView(nav(item,false),new LinearLayout.LayoutParams(0,dp(64),1));page.addView(bottom);}
-        TextView version=text("v"+getVersionName(),10,MUTED,false);version.setGravity(Gravity.END);version.setPadding(0,0,dp(12),0);page.addView(version,new LinearLayout.LayoutParams(-1,dp(14)));
+            for(String item:new String[]{"Projects","Settings"})bottom.addView(nav(item,false),new LinearLayout.LayoutParams(0,dp(Math.max(64,36+24*getResources().getConfiguration().fontScale)),1));page.addView(bottom);}
+        TextView version=text("v"+getVersionName(),10,MUTED,false);version.setGravity(Gravity.END);version.setPadding(0,0,dp(12),0);page.addView(version,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int now=Math.round((r-l)/getResources().getDisplayMetrics().density);if(now>0&&Math.abs(now-renderedWidth)>4){renderedWidth=now;main.post(()->{if(!isDestroyed()){captureScroll();build();}});}});
     }
@@ -129,52 +142,126 @@ public final class HomeActivity extends Activity {
     private View nav(String name,boolean sidebar){TextView t=action(name,v->navigate(name));boolean selected=name.equals(destination);BlackIceTheme.styleControl(t,selected);t.setTextSize(16);t.setGravity(Gravity.CENTER);
         Drawable glyph=new V1Icon(name.equals("Projects")?"Folder":name,BlackIceTheme.ICE);glyph.setBounds(0,0,dp(26),dp(26));if(sidebar)t.setCompoundDrawables(glyph,null,null,null);else t.setCompoundDrawables(null,glyph,null,null);t.setCompoundDrawablePadding(dp(5));t.setSelected(selected);return t;}
     private void refresh(){if(busy)return;captureScroll();final int token=++generation;loading=true;failure=null;renderList();io.execute(()->{
-        try{java.util.List<ProjectStore.BrowserEntry> loaded=store.browser();String recoveryId=null;if(!startupRecoveryChecked){RecoveryStore checkpoints=new RecoveryStore(this);for(ProjectStore.BrowserEntry e:loaded)try{RecoveryStore.Candidate c=checkpoints.read(e.id);if(c!=null&&(e.project==null||!c.fingerprint.equals(DocumentIdentity.fingerprint(e.project)))){recoveryId=e.id;break;}}catch(Exception ignored){}}String candidate=recoveryId;
+        try{java.util.List<ProjectStore.Summary> loaded=store.summaries();String recoveryId=null;if(!startupRecoveryChecked){RecoveryStore checkpoints=new RecoveryStore(this);for(ProjectStore.Summary e:loaded)try{RecoveryStore.Candidate c=checkpoints.read(e.id);if(c!=null&&(e.error!=null||!c.fingerprint.equals(DocumentIdentity.fingerprint(store.load(e.id))))){recoveryId=e.id;break;}}catch(Exception ignored){}}String candidate=recoveryId;
             main.post(()->{if(isDestroyed()||token!=generation)return;entries=loaded;loading=false;renderList();if(!startupRecoveryChecked){if(candidate!=null&&!ProjectSession.ACTIVE.containsKey(candidate))ReleaseNotes.whenClosed(this,()->{if(!isDestroyed()&&!isFinishing()&&!startupRecoveryChecked){startupRecoveryChecked=true;launch(candidate,false);}});else startupRecoveryChecked=true;}});}
         catch(Exception e){main.post(()->{if(isDestroyed()||token!=generation)return;loading=false;failure=e.getMessage();renderList();});}});}
-    private void renderList(){if(list==null||destination.equals("Settings"))return;list.removeAllViews();
+    private void renderList(){if(list==null||rows==null||destination.equals("Settings"))return;list.removeAllViews();
         resumeProject.setVisibility(View.GONE);
         if(!loading&&failure==null&&query.isEmpty()){
             String recent=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("last-project",null);
-            for(ProjectStore.BrowserEntry e:entries)if(e.project!=null&&e.id.equals(recent)){
+            for(ProjectStore.Summary e:entries)if(e.error==null&&e.id.equals(recent)){
                 String title="Resume  ·  "+e.name;
                 resumeProject.setText(title);resumeProject.setContentDescription(title);
                 resumeProject.setOnClickListener(v->open(e));resumeProject.setVisibility(View.VISIBLE);break;
             }
         }
         if(projectCount!=null)projectCount.setText(entries.size()+" projects");
-        if(loading){message("Loading projects…",null,null);return;}if(failure!=null){message("Could not load projects. "+failure,"Try again",v->refresh());return;}
-        java.util.List<ProjectStore.BrowserEntry> matches=new ArrayList<>();for(ProjectStore.BrowserEntry e:entries)if(e.name.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))matches.add(e);
-        if(byName)matches.sort((a,b)->a.name.compareToIgnoreCase(b.name));else matches.sort((a,b)->Long.compare(b.edited,a.edited));
-        if(matches.isEmpty()){if(!query.isEmpty())message("No projects match “"+query+"”.","Clear search",v->{query="";if(search!=null)search.setText("");else renderList();});else emptyProjects();return;}
-        int available=getResources().getConfiguration().screenWidthDp-(wide?(getResources().getConfiguration().screenWidthDp<900?164:200):0)-32;
-        int columns=wide&&!listMode?Math.max(1,Math.min(3,(available+12)/252)):1;
-        int count=matches.size();
-        for(int i=0;i<count;i+=columns){LinearLayout row=row();row.setTag(matches.get(i).id);LinearLayout.LayoutParams rowLp=new LinearLayout.LayoutParams(-1,-2);rowLp.bottomMargin=dp(12);list.addView(row,rowLp);
-            for(int c=0;c<columns;c++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(c>0)lp.leftMargin=dp(12);if(i+c<count)row.addView(projectCard(matches.get(i+c),wide&&!listMode),lp);else row.addView(new View(this),lp);}}
-        restoreScroll();
+        if(loading||failure!=null){
+            rows.replace(Collections.emptyList());
+            if(loading)message("Loading projects…",null,null);
+            else message("Could not load projects. "+failure,"Try again",v->refresh());
+            return;
+        }
+        String needle=query.toLowerCase(Locale.ROOT);
+        java.util.List<ProjectStore.Summary> matches=new ArrayList<>();
+        for(ProjectStore.Summary e:entries)if(e.searchName.contains(needle))matches.add(e);
+        if(byName)matches.sort((a,b)->a.name.compareToIgnoreCase(b.name));
+        rows.replace(matches);
+        if(matches.isEmpty()){
+            if(!query.isEmpty())message("No projects match “"+query+"”.","Clear search",v->{
+                query="";if(search!=null)search.setText("");else renderList();
+            });
+            else emptyProjects();
+        }
+        int target=0,offset=-scrollY;
+        if(anchorId!=null)for(int i=0;i<matches.size();i++)if(anchorId.equals(matches.get(i).id)){
+            target=1+i/rows.columns;offset=anchorOffset;break;
+        }
+        feed.setSelectionFromTop(target,offset);
     }
-    private void restoreScroll(){scroll.post(()->{if(isDestroyed())return;int target=scrollY;if(anchorId!=null){for(int i=0;i<list.getChildCount();i++){View row=list.getChildAt(i);boolean matches=anchorId.equals(row.getTag());if(row instanceof android.view.ViewGroup)for(int j=0;j<((android.view.ViewGroup)row).getChildCount();j++)matches|=("project:"+anchorId).equals(((android.view.ViewGroup)row).getChildAt(j).getTag());if(matches){target=list.getTop()+row.getTop()-anchorOffset;break;}}}scroll.scrollTo(0,target);});}
+
+    /** ListView requests only visible rows. A recycled card never accepts a stale thumbnail callback. */
+    private final class ProjectRows extends BaseAdapter {
+        final boolean grid=wide&&!listMode;
+        final int width=getResources().getConfiguration().screenWidthDp;
+        final int available=width-(wide?(width<900?164:200):0)-32;
+        final int columns=grid?Math.max(1,Math.min(3,(available+12)/252)):1;
+        java.util.List<ProjectStore.Summary> data=Collections.emptyList();
+        void replace(java.util.List<ProjectStore.Summary> items){data=items;notifyDataSetChanged();}
+        public int getCount(){return (data.size()+columns-1)/columns;}
+        public ProjectStore.Summary getItem(int position){return data.get(position*columns);}
+        public long getItemId(int position){return position;}
+        public View getView(int position,View recycled,ViewGroup parent){
+            LinearLayout group=(LinearLayout)recycled;
+            if(group==null){
+                group=row();group.setPadding(dp(16),0,dp(16),dp(12));
+                for(int i=0;i<columns;i++){
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+                    if(i>0)lp.leftMargin=dp(12);
+                    group.addView(new ProjectCard(grid,available/columns),lp);
+                }
+            }
+            group.setTag(getItem(position).id);
+            for(int i=0;i<columns;i++){
+                int item=position*columns+i;
+                ((ProjectCard)group.getChildAt(i)).bind(item<data.size()?data.get(item):null);
+            }
+            return group;
+        }
+    }
     private void message(String value,String button,View.OnClickListener listener){LinearLayout box=column();box.setPadding(dp(16),dp(32),dp(16),dp(32));TextView label=text(value,17,MUTED,false);label.setGravity(Gravity.CENTER);box.addView(label);if(button!=null)box.addView(action(button,listener),new LinearLayout.LayoutParams(-1,dp(56)));list.addView(box);}
-    private View projectCard(ProjectStore.BrowserEntry entry,boolean grid){
-        EditProject p=entry.project;LinearLayout card=grid?column():row();card.setPadding(dp(8),dp(8),dp(8),dp(8));card.setGravity(Gravity.CENTER_VERTICAL);card.setBackground(panelSurface());
-        clickable(card,"Open "+entry.name,v->open(entry));card.setTag("project:"+entry.id);
-        FrameLayout thumb=new FrameLayout(this);thumb.setBackground(round(0xff071321,12));thumb.setClipToOutline(true);
-        ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageDrawable(new V1Icon("Media",BORDER));thumb.addView(image,new FrameLayout.LayoutParams(-1,-1));
-        if(p!=null){EditProject.Clip first=null;for(EditProject.Clip c:p.clips)if(!c.audioOnly){first=c;break;}if(first==null)for(EditProject.Clip c:p.library)if(!c.audioOnly){first=c;break;}
-            if(first!=null){EditProject.Clip source=first;Bitmap cached=thumbnails.get(source,()->{Bitmap ready=thumbnails.peek(source);if(ready!=null)image.setImageBitmap(ready);});if(cached!=null)image.setImageBitmap(cached);}}
-        TextView badge=text(p==null?"!":clock(p.durationMs()),12,TEXT,true);badge.setPadding(dp(5),dp(2),dp(5),dp(2));badge.setBackground(round(0xdd020810,6));FrameLayout.LayoutParams badgeLp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);badgeLp.setMargins(0,0,dp(5),dp(5));thumb.addView(badge,badgeLp);
-        int available=getResources().getConfiguration().screenWidthDp-(wide?(getResources().getConfiguration().screenWidthDp<900?164:200):0)-32;
-        int cols=wide?Math.max(1,Math.min(3,(available+12)/252)):1;
-        card.addView(thumb,new LinearLayout.LayoutParams(grid?-1:dp(126),dp(grid?Math.min(160,(available/cols-16)*9/16):88)));
-        LinearLayout details=column();details.setPadding(dp(grid?4:12),dp(grid?8:0),0,0);card.addView(details,new LinearLayout.LayoutParams(grid?-1:0,-2,grid?0:1));
-        LinearLayout title=row();title.setGravity(Gravity.CENTER_VERTICAL);TextView name=text(entry.name,18,TEXT,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);title.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        title.addView(icon("More","Actions for "+entry.name,v->projectActions(entry,v)),new LinearLayout.LayoutParams(dp(48),dp(48)));details.addView(title);
-        if(p!=null){TextView metadata=text(p.ratioName()+"  •  "+p.frameRate+" fps",12,MUTED,false);details.addView(metadata);
-            details.addView(text("Edited "+android.text.format.DateUtils.getRelativeTimeSpanString(entry.edited,System.currentTimeMillis(),60000),12,MUTED,false));}
-        else details.addView(text(entry.error,12,0xffffbd8a,false));return card;
+    private final class ProjectCard extends LinearLayout {
+        final ImageView image;
+        final TextView badge,name,metadata,date;
+        final View more;
+        ProjectStore.Summary bound;
+        ProjectCard(boolean grid,int width){
+            super(HomeActivity.this);
+            setOrientation(grid?VERTICAL:HORIZONTAL);setPadding(dp(8),dp(8),dp(8),dp(8));
+            setGravity(Gravity.CENTER_VERTICAL);setBackground(panelSurface());
+            clickable(this,"",v->{if(bound!=null)open(bound);});
+            FrameLayout thumb=new FrameLayout(HomeActivity.this);
+            thumb.setBackground(round(0xff071321,12));thumb.setClipToOutline(true);
+            image=new ImageView(HomeActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.addView(image,new FrameLayout.LayoutParams(-1,-1));
+            badge=text("",12,TEXT,true);badge.setPadding(dp(5),dp(2),dp(5),dp(2));badge.setBackground(round(0xdd020810,6));
+            FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END);
+            corner.setMargins(0,0,dp(5),dp(5));thumb.addView(badge,corner);
+            addView(thumb,new LinearLayout.LayoutParams(grid?-1:dp(126),dp(grid?Math.min(160,(width-16)*9/16):88)));
+            LinearLayout details=column();details.setPadding(dp(grid?4:12),dp(grid?8:0),0,0);
+            addView(details,new LinearLayout.LayoutParams(grid?-1:0,-2,grid?0:1));
+            LinearLayout title=row();title.setGravity(Gravity.CENTER_VERTICAL);
+            name=text("",18,TEXT,true);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);
+            title.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            more=icon("More","",v->{if(bound!=null)projectActions(bound,v);});
+            title.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));details.addView(title);
+            metadata=text("",12,MUTED,false);details.addView(metadata);
+            date=text("",12,MUTED,false);details.addView(date);
+        }
+        void bind(ProjectStore.Summary entry){
+            if(entry==bound&&entry!=null)return;
+            bound=entry;setVisibility(entry==null?INVISIBLE:VISIBLE);
+            setTag(entry==null?null:"project:"+entry.id);
+            image.setImageDrawable(new V1Icon("Media",BORDER));
+            if(entry==null){name.setText("");setContentDescription(null);more.setContentDescription(null);return;}
+            setContentDescription("Open "+entry.name);name.setText(entry.name);
+            more.setContentDescription("Actions for "+entry.name);
+            badge.setText(entry.error==null?clock(entry.duration):"!");
+            metadata.setTextColor(entry.error==null?MUTED:0xffffbd8a);
+            metadata.setText(entry.error==null?entry.ratio+"  •  "+entry.fps+" fps":entry.error);
+            date.setVisibility(entry.error==null?VISIBLE:GONE);
+            if(entry.error==null)date.setText("Edited "+android.text.format.DateUtils.getRelativeTimeSpanString(entry.edited,System.currentTimeMillis(),60000));
+            EditProject.Clip source=entry.thumbnail();
+            if(source!=null){
+                Bitmap cached=thumbnails.get(source,()->{
+                    if(bound!=entry||HomeActivity.this.isDestroyed())return;
+                    Bitmap ready=thumbnails.peek(source);if(ready!=null)image.setImageBitmap(ready);
+                });
+                if(cached!=null)image.setImageBitmap(cached);
+            }
+        }
     }
-    private void projectActions(ProjectStore.BrowserEntry e,View anchor){PopupMenu menu=new PopupMenu(this,anchor);for(String a:new String[]{"Open","Rename","Duplicate","Duplicate as Shorts (9:16)","Save as template","Delete"}){android.view.MenuItem item=menu.getMenu().add(a);if(e.project==null&&!a.equals("Delete")&&!a.equals("Open"))item.setEnabled(false);}
+    private void projectActions(ProjectStore.Summary e,View anchor){PopupMenu menu=new PopupMenu(this,anchor);for(String a:new String[]{"Open","Rename","Duplicate","Duplicate as Shorts (9:16)","Save as template","Delete"}){android.view.MenuItem item=menu.getMenu().add(a);if(e.error!=null&&!a.equals("Delete")&&!a.equals("Open"))item.setEnabled(false);}
         menu.setOnMenuItemClickListener(item->{if(busy)return true;switch(item.getTitle().toString()){
             case "Open":open(e);break;case "Rename":rename(e);break;case "Duplicate":work("Duplicating project…",()->{store.duplicate(e.id);return null;},false);break;
             case "Save as template":
@@ -184,7 +271,7 @@ public final class HomeActivity extends Activity {
                 },false),null);
                 break;
             case "Duplicate as Shorts (9:16)":
-                ProjectCopyDialog.framing(this,e.project,mode->work("Creating Shorts copy…",()->{
+                ProjectCopyDialog.framing(this,e.canFrame,mode->work("Creating Shorts copy…",()->{
                     EditProject copy=ProjectCopies.shorts(store.load(e.id),mode,
                             (uri,image)->MediaImporter.measure(this,uri,image));
                     store.save(copy);
@@ -238,7 +325,7 @@ public final class HomeActivity extends Activity {
                     return copy;
                 },true),remove);
     }
-    private void rename(ProjectStore.BrowserEntry e){EditText input=field(e.name);AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Rename project").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Rename",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String name=input.getText().toString().trim();if(!validName(input,name))return;dialog.dismiss();work("Renaming project…",()->{store.rename(e.id,name);return null;},false);}));dialog.show();}
+    private void rename(ProjectStore.Summary e){EditText input=field(e.name);AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Rename project").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Rename",null).create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{String name=input.getText().toString().trim();if(!validName(input,name))return;dialog.dismiss();work("Renaming project…",()->{store.rename(e.id,name);return null;},false);}));dialog.show();}
     private String getVersionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException e){return "unknown";}}
     private void newProject(){if(busy)return;NewProjectDialog.show(this,project->work("Creating project…",()->{store.save(project);return project;},true));}
     private boolean validName(EditText input,String name){if(name.isBlank()||name.length()>120){input.setError("Use 1–120 characters");return false;}return true;}
@@ -265,7 +352,7 @@ public final class HomeActivity extends Activity {
     }
     private interface Operation{EditProject run()throws Exception;}
     private void work(String label,Operation operation,boolean open){if(busy)return;busy=true;++generation;progress.setVisibility(View.VISIBLE);Toast.makeText(this,label,Toast.LENGTH_SHORT).show();io.execute(()->{try{EditProject result=operation.run();main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);refresh();if(open&&result!=null)launch(result.id,false);});}catch(Exception e){main.post(()->{if(isDestroyed())return;busy=false;progress.setVisibility(View.GONE);error(e.getMessage()==null?"The project operation could not be completed.":e.getMessage());refresh();});}});}
-    private void open(ProjectStore.BrowserEntry entry){if(busy)return;if(entry.project==null){launch(entry.id,false);return;}
+    private void open(ProjectStore.Summary entry){if(busy)return;if(entry.error!=null){launch(entry.id,false);return;}
         work("Checking project media…",()->{EditProject p=store.load(entry.id);java.util.Set<String> sources=new HashSet<>();for(EditProject.Clip c:p.library)sources.add(c.uri);for(EditProject.Clip c:p.clips)sources.add(c.uri);for(EditProject.Overlay o:p.overlays)if(o.imageUri!=null)sources.add(o.imageUri);if(p.music!=null)sources.add(p.music.uri);
             int missing=0;for(String source:sources)try(android.content.res.AssetFileDescriptor descriptor=getContentResolver().openAssetFileDescriptor(Uri.parse(source),"r")){if(descriptor==null)missing++;}catch(Exception ex){missing++;}
             final int count=missing;main.post(()->{if(isDestroyed())return;if(count>0)new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Media unavailable").setMessage(count+" source file(s) could not be accessed. Your edits are preserved. You can open the project and replace missing media in the editor.").setNegativeButton("Cancel",null).setPositiveButton("Open anyway",(d,w)->launch(p.id,false)).show();else launch(p.id,false);});return null;},false);}
@@ -277,7 +364,7 @@ public final class HomeActivity extends Activity {
         content.addView(action("Keyboard shortcuts",v->Shortcuts.show(this)),new LinearLayout.LayoutParams(-1,dp(56)));
         content.addView(action("Patch notes",v->ReleaseNotes.show(this,false)),new LinearLayout.LayoutParams(-1,dp(56)));
         content.addView(action("Diagnostics and crash logs",v->CrashLogs.show(this)),new LinearLayout.LayoutParams(-1,dp(56)));
-        content.addView(action("Open existing settings",v->{String id=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("last-project",null);if(id==null&&!entries.isEmpty())for(ProjectStore.BrowserEntry e:entries)if(e.project!=null){id=e.id;break;}
+        content.addView(action("Open existing settings",v->{String id=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("last-project",null);if(id==null&&!entries.isEmpty())for(ProjectStore.Summary e:entries)if(e.error==null){id=e.id;break;}
             if(id==null){error("Create or open a project to access the editor’s project-dependent settings.");return;}launch(id,true);}),new LinearLayout.LayoutParams(-1,dp(56)));
         content.addView(action("Workspace layout",v->{String mode=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("mode","AUTO");int index=mode.equals("PHONE")?1:mode.equals("WIDE")?2:0;
             new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Workspace layout").setSingleChoiceItems(new String[]{"Automatic","Portrait interface","Wide interface"},index,(d,i)->{getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).edit().putString("mode",new String[]{"AUTO","PHONE","WIDE"}[i]).apply();d.dismiss();build();}).setNegativeButton("Cancel",null).show();}),new LinearLayout.LayoutParams(-1,dp(56)));}

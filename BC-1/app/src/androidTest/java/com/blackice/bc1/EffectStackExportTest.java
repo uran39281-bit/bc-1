@@ -27,6 +27,31 @@ public class EffectStackExportTest {
         return Color.rgb((int)Math.round(c[0]*255),(int)Math.round(c[1]*255),(int)Math.round(c[2]*255));
     }
     private static void pixel(int expected,int actual,int tolerance){assertEquals("red",Color.red(expected),Color.red(actual),tolerance);assertEquals("green",Color.green(expected),Color.green(actual),tolerance);assertEquals("blue",Color.blue(expected),Color.blue(actual),tolerance);}
+    @Test public void shapeKeepsTransparencyAndTimedAdjustmentInvertsOnlyItsRange()throws Exception{
+        Context context=h.inst.getTargetContext();
+        EditProject p=new EditProject();
+        EditProject.Overlay box=ShapeCatalog.create(1,0);
+        box.color=Color.RED;box.endMs=1200;box.addEffect(25);box.intensity=1;
+        p.overlays.add(box);
+        EditProject.Overlay adjustment=EditProject.Overlay.adjustment(400,900);
+        adjustment.addEffect(25);adjustment.intensity=1;p.overlays.add(adjustment);
+        Bitmap capture=LayerCapture.render(context,ProjectStore.snapshot(p),box.id,600,180);
+        pixel(Color.CYAN,capture.getPixel(capture.getWidth()/2,capture.getHeight()/2),4);
+        assertEquals(0,Color.alpha(capture.getPixel(0,0)));capture.recycle();
+        File output=new File(context.getCacheDir(),"overlay-effects.mp4");output.delete();
+        try{
+            new BcExporter(context,p,180,new AtomicBoolean(),n->{}).export(output);
+            try(MediaMetadataRetriever reader=new MediaMetadataRetriever()){
+                reader.setDataSource(output.getPath());
+                for(long time:new long[]{200,600,1050}){
+                    Bitmap frame=reader.getFrameAtTime(time*1000,MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull(frame);
+                    pixel(time==600?Color.RED:Color.CYAN,frame.getPixel(frame.getWidth()/2,frame.getHeight()/2),15);
+                    frame.recycle();
+                }
+            }
+        }finally{output.delete();}
+    }
     @Test public void threeAnimatedEffectsComposeInOrderInPreviewAndBothPortraitExports()throws Exception{
         Context context=h.inst.getTargetContext();File source=new File(context.getFilesDir(),"v154-effect-stack.png");Bitmap image=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);image.eraseColor(Color.rgb(51,102,178));try(OutputStream out=new FileOutputStream(source)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
         EditProject p=new EditProject();p.setCanvasRatio("9:16");EditProject.Clip clip=new MediaImporter(context).importClip(Uri.fromFile(source),false);clip.sourceDurationMs=clip.outMs=1200;p.clips.add(clip);

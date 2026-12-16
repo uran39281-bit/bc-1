@@ -35,6 +35,15 @@ public class MusicDuckingTest {
         assertEquals(1f,MusicDucking.of(p,false).at(750),0);
     }
 
+    @Test public void sessionSaveAndReloadPreserveTheMix()throws Exception{
+        EditProject p=narration();
+        p.clips.get(0).audio.preservePitch=true;
+        EditProject saved=com.blackice.bc1.editor.ProjectStore.decode(com.blackice.bc1.editor.ProjectStore.encode(p));
+        assertTrue(saved.clips.get(0).audio.preservePitch);
+        assertEquals(.25118,MusicDucking.of(saved,false).at(600),.0001);
+        assertEquals(.62559,MusicDucking.of(saved,true).at(1175),.0001);
+    }
+
     @Test public void settingsRoundTripWithOldDefaultsAndIndependentCopies()throws Exception{
         AudioSettings original=narration().clips.get(0).audio;
         original.preservePitch=true;

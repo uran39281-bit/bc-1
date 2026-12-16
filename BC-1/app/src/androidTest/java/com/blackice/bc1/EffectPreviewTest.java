@@ -120,6 +120,46 @@ public class EffectPreviewTest {
         }finally {prefs.edit().putString("last-project",last).putBoolean("reduced-motion",reduced).commit();}
     }
 
+    @Test public void catalogTargetsSelectedOverlayAndNewAdjustmentOnly()throws Exception {
+        Context context=h.inst.getTargetContext();
+        EditProject project=fixture(context);
+        project.overlays.add(com.blackice.bc1.editor.ShapeCatalog.create(1,0));
+        project.overlays.add(new EditProject.Overlay());
+        new ProjectStore(context).save(project);
+        SharedPreferences prefs=context.getSharedPreferences(EditorActivity.PREFS,0);
+        String last=prefs.getString("last-project",null);
+        prefs.edit().putString("last-project",project.id).commit();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                a.deselect();a.panels.openEffectsTab();assertTrue(a.effectCatalog.showing);
+                assertNull(a.effectCatalog.target());a.effectCatalog.close();
+                a.selectOverlay(0);a.panels.category("Effects");assertTrue(a.effectCatalog.showing);
+                applyInvert(a);
+                assertEquals(25,a.project.overlays.get(0).effect);
+                assertTrue(a.project.clips.get(0).effects().isEmpty());
+                assertTrue(a.project.overlays.get(1).effects().isEmpty());
+                a.selectOverlay(1);applyInvert(a);
+                assertEquals(25,a.overlay().effect);
+                a.effectCatalog.close();
+                a.addAdjustmentLayer();
+                assertTrue(a.overlay().adjustment);
+                assertEquals(a.project.durationMs(),a.overlay().endMs);
+                applyInvert(a);
+                assertEquals(25,a.overlay().effect);
+                a.undo(false);
+                assertTrue(a.project.overlays.get(2).effects().isEmpty());
+                assertEquals(25,a.project.overlays.get(1).effect);
+            });
+        }finally{prefs.edit().putString("last-project",last).commit();}
+    }
+    private static void applyInvert(EditorActivity a){
+        View root=a.getWindow().getDecorView();
+        ((EditText)WorkspaceV2Test.described(root,"Search effects...")).setText("Invert");
+        View apply=WorkspaceV2Test.described(root,"Invert. Apply effect.");
+        assertNotNull(apply);assertTrue(apply.isEnabled());assertTrue(apply.performClick());
+    }
+
     private void waitForAnimation(ActivityScenario<EditorActivity> scene)throws Exception {
         for(int attempt=0;attempt<60;attempt++) {
             boolean[] playing={false};scene.onActivity(a->playing[0]=a.effectCatalog.previews!=null&&a.effectCatalog.previews.activeCount()>0);

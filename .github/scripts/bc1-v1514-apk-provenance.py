@@ -33,9 +33,9 @@ def record():
     assert re.search(r"versionName\s+'1\.5\.14'", gradle)
     result = {
         "schema_version": 2, "version": "1.5.14", "version_code": 58,
-        "package": "com.blackice.bc1.preview",
+        "package": "com.blackice.bc1.preview58",
         "foundation_commit": BASE, "source_commit": source_sha(),
-        "visual_manifest_sha256": sha256(Path(".github/scripts/bc1-v1513-visual-manifest.json")),
+        "visual_manifest_sha256": sha256(Path(".github/scripts/bc1-v1514-visual-manifest.json")),
         "files": {key: {"sha256": sha256(path), "size_bytes": path.stat().st_size}
                   for key, path in APKS.items()},
     }
@@ -50,9 +50,9 @@ def verify(path):
     assert result["schema_version"] == 2
     assert result["source_commit"] == source_sha(), "APK source differs from tested commit"
     assert result["foundation_commit"] == BASE
-    assert result["visual_manifest_sha256"] == sha256(Path(".github/scripts/bc1-v1513-visual-manifest.json"))
+    assert result["visual_manifest_sha256"] == sha256(Path(".github/scripts/bc1-v1514-visual-manifest.json"))
     assert (result["version"], result["version_code"], result["package"]) == (
-        "1.5.14", 58, "com.blackice.bc1.preview")
+        "1.5.14", 58, "com.blackice.bc1.preview58")
     for key, apk in APKS.items():
         assert sha256(apk) == result["files"][key]["sha256"], f"Wrong {key} APK bytes"
         assert apk.stat().st_size == result["files"][key]["size_bytes"]
@@ -63,8 +63,8 @@ def verify(path):
 
 
 def installed():
-    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview")
-    assert package in ["com.blackice.bc1.preview", "com.blackice.bc1.candidate"]
+    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview58")
+    assert package in ["com.blackice.bc1.preview58", "com.blackice.bc1.candidate"]
     output = ROOT / "reports/androidTests/installed-apk-check.json"
     output.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as folder:

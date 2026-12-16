@@ -108,7 +108,7 @@ public final class AccessibilityPolishTest {
                     unchanged(a,document[0],history);a.panels.back();a.mobile.openAdd(0);
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"));
-                scene.onActivity(a->{counts[1]=auditWrappers(a,true,minimum)-1;assertEquals("All six real media filters remain present",6,counts[1]);});
+                scene.onActivity(a->{counts[1]=auditWrappers(a,true,minimum)-1;assertEquals("Five media filters and Text remain present",6,counts[1]);});
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"),InputDevice.SOURCE_TOUCHSCREEN);
                 scene.onActivity(a->{assertEquals(MediaFilter.Kind.IMAGE,a.mediaKind);unchanged(a,document[0],history);});
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Audio"),InputDevice.SOURCE_MOUSE);
@@ -123,6 +123,12 @@ public final class AccessibilityPolishTest {
                         "keyboard_activated",true,"mouse_activated",true,"document_unchanged",true,"undo_unchanged",true,"redo_unchanged",true));
                 });
                 if(font==1f||font==1.3f)captures.put(capture(scene,font==1f?"v1513-accessibility-phone-actions":"v1513-accessibility-phone-actions-large-font",a->a.inspector));
+                activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Text settings"));
+                awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"New layer text"));
+                scene.onActivity(a->{
+                    assertEquals("Text settings",a.panels.title());
+                    unchanged(a,document[0],history);
+                });
             }
         }
         writeReceipt("v1513-accessibility-phone-actions.json",json("profiles",profiles,"captures",captures));
@@ -190,7 +196,7 @@ public final class AccessibilityPolishTest {
         for(PhoneActionView action:actions){
             assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
             String label=String.valueOf(action.getContentDescription());
-            int painted=filters?label.startsWith("Filter ")?36:34:label.startsWith("Media Settings:")||label.equals("More footage tools")?32:40;
+            int painted=filters?(label.startsWith("Filter ")||label.equals("Text settings"))?36:34:label.startsWith("Media Settings:")||label.equals("More footage tools")?32:40;
             int oldTarget=a.dp(Math.max(44,44*font));
             assertEquals("Compact artwork keeps its established height: "+label,Math.min(oldTarget-a.dp(4),a.dp(painted*font)),action.text.getHeight());
             assertTrue("Painted frame remains inside the full target",bounds(action).contains(bounds(action.text)));

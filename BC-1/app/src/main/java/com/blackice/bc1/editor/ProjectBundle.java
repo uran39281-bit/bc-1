@@ -137,7 +137,11 @@ public final class ProjectBundle {
                     c.nestedSource=ProjectStore.encode(child);
                 }
                 c.uri = asset(names, c.uri);
-                if (c.reversed) c.forwardUri = asset(names, c.forwardUri);
+                if (c.reversed) {
+                    if (c.forwardUri == null || c.forwardUri.isEmpty() || (c.forwardUri.startsWith("file:") && !new File(Uri.parse(c.forwardUri).getPath()).isFile()))
+                        throw new IOException("Use Locate original in Layer Tools → Reverse before sharing " + c.name + ".");
+                    c.forwardUri = asset(names, c.forwardUri);
+                }
             }
             for (EditProject.Clip a : p.library) a.uri = asset(names, a.uri);
             for (EditProject.Overlay o : p.overlays) if (o.imageUri != null) o.imageUri = asset(names, o.imageUri);
@@ -154,12 +158,10 @@ public final class ProjectBundle {
                 }
                 c.uri = resolve(dir, c.uri, names);
                 if (c.reversed) {
-                    if (legacy && !assetName(c.forwardUri)) {
+                    if (legacy && (!assetName(c.forwardUri) || !names.contains(c.forwardUri))) {
                         // Legacy ZIPs may carry an absolute path from another installation. Never follow it.
-                        c.reversed = false;
-                        c.forwardUri = null;
-                        c.forwardName = null;
-                        c.forwardSourceDurationMs = c.reverseBaseMs = c.reverseSpanMs = 0;
+                        // Retain the direction and source trim so the owner can relink a private copy.
+                        c.forwardUri = "";
                     } else c.forwardUri = resolve(dir, c.forwardUri, names);
                 }
             }

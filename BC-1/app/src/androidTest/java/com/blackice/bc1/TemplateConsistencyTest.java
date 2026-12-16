@@ -173,7 +173,15 @@ public final class TemplateConsistencyTest {
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
             h.waitLoaded(scene);scene.onActivity(a->{assertTrue(a.wideLayout);a.selectOverlay(0);a.panels.reset();a.renderInspector();});
             Snapshot baseline=snapshot(scene);capture(scene,"dex-layer-menu",a->a.inspector);
-            scene.onActivity(a->{a.transformPanel.tab=0;a.panels.category("Move & Transform");});noSlider(scene,false);
+            scene.onActivity(a->{
+                a.selectOverlay(1);a.panels.reset();a.renderInspector();
+                assertNull(WorkspaceV2Test.described(a.inspector,"Media Settings: Audio"));
+                clickDescription(a.inspector,"Media Settings: Text & Style");
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Edit Text"));
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Font"));
+                a.selectOverlay(0);a.panels.reset();
+                a.transformPanel.tab=0;a.panels.category("Move & Transform");
+            });noSlider(scene,false);
             capture(scene,"dex-position",a->a.inspector);
             scene.onActivity(EditorActivity::openMediaBrowser);capture(scene,"dex-media",a->a.mediaImportWindow.content);
             scene.onActivity(a->{a.mediaImportWindow.close();a.settingsPanel();});capture(scene,"dex-settings",a->a.settingsDialog.getWindow().getDecorView());

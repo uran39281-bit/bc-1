@@ -128,8 +128,10 @@ final class AudioCueTools {
                 });
             }
         });
-        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
-            progress.dismiss();work.cancel(true);
+        a.audioAnalysis=progress;
+        progress.setOnDismissListener(ignored->{
+            work.cancel(true);
+            if(a.audioAnalysis==progress)a.audioAnalysis=null;
         });
     }
 

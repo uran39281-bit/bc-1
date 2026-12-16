@@ -14,7 +14,7 @@ import static org.junit.Assert.*;
 public class LayerToolsTest {
     final WorkspaceV2Test h=new WorkspaceV2Test();
 
-    @Test public void layerToolsHasFiveSeparateTabsAndBackKeepsTheSelection()throws Exception{
+    @Test public void stillLayerToolsShowOnlyApplicableTabsAndBackKeepsTheSelection()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         try{new Workspace144Test().fixture();
             h.shell("wm size 1920x900");h.shell("wm density 160");

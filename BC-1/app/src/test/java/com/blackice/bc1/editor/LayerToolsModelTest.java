@@ -3,7 +3,7 @@ package com.blackice.bc1.editor;
 import static org.junit.Assert.*;
 import org.junit.Test;
 
-/** The model rules behind Layer Tools → Speed and Copy All. */
+/** The model rules behind Layer Tools → Speed and Copy style. */
 public class LayerToolsModelTest {
     private static EditProject.Clip clip() {
         EditProject.Clip c = new EditProject.Clip();
@@ -32,7 +32,32 @@ public class LayerToolsModelTest {
         }
     }
 
-    @Test public void copyAllCarriesTransformsAndEffectsButNoMediaTimingOrSpeed() throws Exception {
+    @Test public void pasteStyleIncludesFillAndRespectsTheAnimationChoice() {
+        EditProject.Overlay source = new EditProject.Overlay();
+        source.fill = new FillStyle(0xff0088ff);
+        source.fill.gradient = true;
+        source.fill.angle.toggle(0);
+        source.fill.angle.set(0, 30);
+        source.fill.angle.set(1000, 90);
+        int both = Attributes.STYLE | Attributes.ANIMATION;
+        Attributes clipboard = Attributes.decode(Attributes.of(source, both).encode());
+        source.fill.angle.set(0, 45);
+        EditProject.Overlay target = new EditProject.Overlay();
+        target.text = "Keep this text";
+        clipboard.applyTo(target, Attributes.STYLE);
+        assertTrue(target.fill.gradient);
+        assertFalse(target.fill.animated());
+        assertEquals(30, target.fill.angle.at(0), 0);
+        clipboard.applyTo(target, both);
+        assertEquals(2, target.fill.angle.keys.size());
+        assertEquals(90, target.fill.angle.at(1000), 0);
+        assertEquals("Keep this text", target.text);
+        source.fill = null;
+        Attributes.of(source, Attributes.STYLE).applyTo(target, Attributes.STYLE);
+        assertNull(target.fill);
+    }
+
+    @Test public void copyStyleCarriesTransformsAndEffectsButNoMediaTimingOrSpeed() throws Exception {
         EditProject.Clip source = clip(); source.speed = 2f; source.x = .25f; source.rotation = 30; source.scale = 1.5f; source.opacity = .6f;
         source.motion.put(Motion.ROTATION, new Motion.Key(1000, 0)); source.motion.put(Motion.ROTATION, new Motion.Key(3000, 90));
         Attributes snapshot = Attributes.of(source, Attributes.TRANSFORM | Attributes.EFFECTS | Attributes.ANIMATION);

@@ -36,6 +36,13 @@ public class IceProjectTest {
         other.name = "Extra";
         other.uri = Uri.fromFile(c).toString();
         project.library.add(other);
+        byte[] childMedia = {12,13,14};
+        File childFile = asset(context, childMedia);
+        EditProject child = new EditProject();
+        EditProject.Clip nested = clip.copy();
+        nested.uri = Uri.fromFile(childFile).toString();
+        child.clips.add(nested);
+        clip.nestedSource = ProjectStore.encode(child);
         ReverseOps.reverse(clip, Uri.fromFile(b).toString(), 1000);
         EditProject.Overlay words = new EditProject.Overlay();
         words.text = "Still editable";
@@ -44,7 +51,7 @@ public class IceProjectTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         char[] secret = "shared-test-project".toCharArray();
         try { ProjectBundle.writeIce(context, project, output, secret); }
-        finally { a.delete(); b.delete(); c.delete(); }
+        finally { a.delete(); b.delete(); c.delete(); childFile.delete(); }
         byte[] bytes = output.toByteArray();
         int before = store.browser().size();
         try {
@@ -64,6 +71,10 @@ public class IceProjectTest {
             assertArrayEquals(unused, Files.readAllBytes(new File(Uri.parse(loaded.library.get(0).uri).getPath()).toPath()));
             EditProject.Clip reversed = loaded.clips.get(0);
             assertArrayEquals(reverse, Files.readAllBytes(new File(Uri.parse(reversed.uri).getPath()).toPath()));
+            EditProject restoredChild = ProjectStore.decode(reversed.nestedSource);
+            assertNotEquals(child.id, restoredChild.id);
+            String childUri = restoredChild.clips.get(0).uri;
+            assertArrayEquals(childMedia, Files.readAllBytes(new File(Uri.parse(childUri).getPath()).toPath()));
             ReverseOps.restore(reversed);
             assertArrayEquals(original, Files.readAllBytes(new File(Uri.parse(reversed.uri).getPath()).toPath()));
         } finally {
@@ -75,6 +86,61 @@ public class IceProjectTest {
             assets.delete();
             assets.getParentFile().delete();
             Arrays.fill(secret, (char) 0);
+        }
+    }
+
+    @Test public void legacyReverseNeverFollowsOldPathAndCanRelink() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(context);
+        EditProject project = new EditProject();
+        EditProject.Clip clip = new EditProject.Clip();
+        clip.uri = "file:///untrusted/path.mp4";
+        clip.name = "Original";
+        clip.inMs = 250;
+        clip.outMs = 1250;
+        clip.sourceDurationMs = 2000;
+        clip.width = 1920;
+        clip.height = 1080;
+        ReverseOps.reverse(clip, "assets/0000.media", 1000);
+        project.clips.add(clip);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("project.json"));
+            zip.write(ProjectStore.encode(project).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.putNextEntry(new java.util.zip.ZipEntry(clip.uri));
+            zip.write(new byte[]{3, 2, 1});
+        }
+        EditProject restored = ProjectBundle.read(context, new ByteArrayInputStream(out.toByteArray()));
+        try {
+            EditProject.Clip linked = store.load(restored.id).clips.get(0);
+            assertTrue(linked.reversed);
+            assertEquals("", linked.forwardUri);
+            try { ReverseOps.restore(linked); fail(); } catch (IllegalArgumentException expected) {}
+            try { ProjectBundle.write(context, restored, new ByteArrayOutputStream()); fail(); }
+            catch (IOException expected) { assertTrue(expected.getMessage().contains("Locate original")); }
+            EditProject.Clip candidate = new EditProject.Clip();
+            candidate.width = 1920;
+            candidate.height = 1080;
+            candidate.sourceDurationMs = 1900;
+            assertFalse(ReverseOps.matchesOriginal(linked, candidate));
+            candidate.sourceDurationMs = 2000;
+            candidate.height = 720;
+            assertFalse(ReverseOps.matchesOriginal(linked, candidate));
+            candidate.height = 1080;
+            assertTrue(ReverseOps.matchesOriginal(linked, candidate));
+            linked.forwardUri = "file:///private/copy.mp4";
+            ReverseOps.restore(linked);
+            assertEquals(250L, linked.inMs);
+            assertEquals(1250L, linked.outMs);
+            assertEquals("file:///private/copy.mp4", linked.uri);
+        } finally {
+            store.delete(restored.id);
+            File reversed = new File(Uri.parse(restored.clips.get(0).uri).getPath());
+            File assets = reversed.getParentFile();
+            reversed.delete();
+            new File(assets.getParentFile(),"project.json").delete();
+            assets.delete();
+            assets.getParentFile().delete();
         }
     }
 }

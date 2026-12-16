@@ -136,8 +136,28 @@ public class ReleaseNotesTest {
             AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                for (String section : new String[]{"Clearer controls", "A header that fits",
-                        "More usable phone actions", "Accessible import updates", "Your existing workspace"})
+                for (String section : new String[]{"Effects on every visual layer",
+                        "Adjustment layers",
+                        "A more compact catalog",
+                        "Drag to reorder",
+                        "Text and Cinema",
+                        "Keyframes and style",
+                        "Frame accuracy",
+                        "Speed ramps",
+                        "A simpler workspace",
+                        "Phone and DeX",
+                        "Import Media",
+                        "Voice-over and ducking",
+                        "Beats, silence and dialogue",
+                        "Captions",
+                        "Shorts and templates",
+                        "Nested timelines",
+                        "Selected range export",
+                        "Output checks",
+                        "Share an editable .ice project",
+                        "Restore and protect originals",
+                        "Preview and storage",
+                        "Moving from build 57"})
                     assertNotNull("Current patch notes include " + section,
                             WorkspaceV2Test.text(dialog.getWindow().getDecorView(), section));
                 assertNotNull(WorkspaceV2Test.described(dialog.getWindow().getDecorView(), "BLACK ICE BI logo"));

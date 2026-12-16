@@ -119,14 +119,15 @@ final class MediaImportWindow {
         body=a.column();scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         deviceFiles=sourceButton("Open Device Files","import-device-files",v->openDeviceFiles());
-        body.addView(deviceFiles,spaced(-1,-2,8));
+        deviceFiles.setText("Files");deviceFiles.setTooltipText("Open Device Files");
+        deviceFiles.setCompoundDrawables(a.icon("Folder",EditorActivity.TEXT),null,null,null);
+        deviceFiles.setCompoundDrawablePadding(a.dp(4));
         append=new CheckBox(a);append.setText("Append to timeline in selection order");
         append.setTextSize(13);append.setTextColor(EditorActivity.TEXT);append.setMinHeight(a.dp(48));
         append.setChecked(appendToTimeline);append.setContentDescription("Append to timeline in selection order");
         append.setOnCheckedChangeListener((view,on)->{appendToTimeline=on;updateStatus();});
-        body.addView(append,spaced(-1,-2,8));
         selectedFiles=a.column();selectedFiles.setContentDescription("Selected media for import");
-        body.addView(selectedFiles,spaced(-1,-2,8));
+        body.addView(selectedFiles,new LinearLayout.LayoutParams(-1,-2));
         browser=a.column();body.addView(browser,new LinearLayout.LayoutParams(-1,-2));
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(14);search.setBackground(a.buttonBackground(false));
         search.setPadding(a.dp(8),0,a.dp(8),0);search.setTextColor(EditorActivity.TEXT);search.setHintTextColor(EditorActivity.MUTED);
@@ -137,7 +138,9 @@ final class MediaImportWindow {
         clearSearch.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,22);
         clearSearch.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);
         LinearLayout.LayoutParams clearLp=new LinearLayout.LayoutParams(a.dp(48),a.dp(48));clearLp.leftMargin=a.dp(8);
-        searchRow.addView(clearSearch,clearLp);browser.addView(searchRow,spaced(-1,-2,8));
+        searchRow.addView(clearSearch,clearLp);
+        LinearLayout.LayoutParams filesLp=new LinearLayout.LayoutParams(-2,-2);filesLp.leftMargin=a.dp(8);
+        searchRow.addView(deviceFiles,filesLp);browser.addView(searchRow,spaced(-1,-2,8));
         filters=a.row();browser.addView(filters,new LinearLayout.LayoutParams(-1,-2));
         String[] names={"All","Video","Audio","Image"};
         for(int i=0;i<names.length;i++){
@@ -366,6 +369,7 @@ final class MediaImportWindow {
         boolean anchored=oldY>=browser.getTop()&&browser.getTop()>0;
         selectedFiles.removeAllViews();
         if(selection.size()>0){
+            selectedFiles.addView(append,spaced(-1,-2,4));
             selectedFiles.addView(a.label("Selected files",13,EditorActivity.CYAN,true));
             for(ImportSelection.Item item:selection.items()){
                 LinearLayout row=a.row();row.setGravity(Gravity.CENTER_VERTICAL);
@@ -417,7 +421,7 @@ final class MediaImportWindow {
         boolean requestVisual=filter!=2&&gallery.access(false).equals("none");
         boolean requestAudio=(filter==0||filter==2)&&gallery.access(true).equals("none");
         if(requestVisual||requestAudio){
-            grid.addView(a.note("Open Device Files works without gallery access. Allow access to browse thumbnails here."));
+            grid.addView(a.note("Use Files without gallery access, or allow access to browse thumbnails here."));
             if(requestVisual)grid.addView(a.button("Allow photos and videos",v->a.requestPermissions(DeviceMedia.visualPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
             if(requestAudio)grid.addView(a.button("Allow audio",v->a.requestPermissions(DeviceMedia.audioPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
         }
@@ -425,7 +429,7 @@ final class MediaImportWindow {
             v->a.requestPermissions(DeviceMedia.visualPermissions(),EditorActivity.MEDIA_ACCESS)),spaced(-1,-2,6));
         List<DeviceMedia.Item> shown=new ArrayList<>();
         if(items!=null)for(DeviceMedia.Item item:items)if(matches(item)&&(album.equals("All albums")||album.equals(item.album)))shown.add(item);
-        if(shown.isEmpty()&&!requestVisual&&!requestAudio)grid.addView(a.note(query.isBlank()?"No device media to show. Open Device Files to choose local or cloud files.":"No matching files. Clear the search to see all media."));
+        if(shown.isEmpty()&&!requestVisual&&!requestAudio)grid.addView(a.note(query.isBlank()?"No device media to show. Use Files to choose local or cloud files.":"No matching files. Clear the search to see all media."));
         MediaImportGrid tiles=new MediaImportGrid(a,filter==2);tiles.setTag("import-media-grid");
         for(int i=0;i<Math.min(shown.size(),90);i++){
             DeviceMedia.Item item=shown.get(i);MediaCard card=new MediaCard(item,token,filter==2);
