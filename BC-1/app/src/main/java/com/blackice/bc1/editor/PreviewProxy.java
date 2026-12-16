@@ -49,7 +49,7 @@ public final class PreviewProxy implements AutoCloseable {
     }
     public static boolean withoutVisualClips(EditProject project){for(EditProject.Clip c:project.clips)if(c.track<EditProject.AUDIO_FIRST)return false;return true;}
     public static boolean required(EditProject project) {
-        return withoutVisualClips(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
+        return withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
     }
     /** The render in flight, by project key; a second request for the same project joins it instead of restarting. */
     private String runningKey;
@@ -150,7 +150,7 @@ public final class PreviewProxy implements AutoCloseable {
     }
     /** More simultaneous video layers than Media3 can open: ICE Lite renders the preview (in passes if needed). */
     static boolean needsIceLite(EditProject project){
-        if(withoutVisualClips(project))return true;
+        if(withoutVisualClips(project)||com.blackice.bc1.core.RenderPlan.usesIceAudio(project))return true;
         if(project.clips.isEmpty()&&!project.overlays.isEmpty())return true;
         if(com.blackice.bc1.core.RenderPlan.usesBlend(project)||com.blackice.bc1.core.RenderPlan.usesOverlayEffects(project))return true;
         int decoders=0;

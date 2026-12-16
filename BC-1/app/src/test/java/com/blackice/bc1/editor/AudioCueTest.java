@@ -32,6 +32,13 @@ public class AudioCueTest {
         assertEquals(Arrays.asList(0L,550L,800L,1050L,1300L),result.times);
     }
 
+    @Test public void auditionPlaysTrimmedSourceAcrossRepeatedCues(){
+        assertEquals(2100,Beats.auditionTime(550,500,2000,3000,2));
+        assertEquals(2100,Beats.auditionTime(1050,500,2000,3000,2));
+        assertEquals(2600,Beats.auditionTime(1300,500,2000,3000,2));
+        assertEquals(2999,Beats.auditionTime(2499,500,2000,3000,.5f));
+    }
+
     @Test public void silenceAndNarrationAreMeasuredInSourceTime(){
         float[] peaks=new float[200];
         Arrays.fill(peaks,0,18,.8f);

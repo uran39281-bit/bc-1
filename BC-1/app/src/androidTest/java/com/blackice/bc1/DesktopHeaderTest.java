@@ -131,7 +131,7 @@ public final class DesktopHeaderTest {
         EditProject.Overlay shape=ShapeCatalog.create(14,0);shape.endMs=8000;shape.color=0xFF40BFFF;shape.scale=.5f;project.overlays.add(shape);
         new ProjectStore(context).save(project);
         context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
-        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","WIDE")
+        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putBoolean("show-work-clock",true).putString("last-project",project.id).putString("mode","WIDE")
             .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).commit();
         return project;
     }

@@ -55,6 +55,13 @@ public final class Beats {
         return output;
     }
 
+    /** Map an audition cue back to the same trimmed source passage, including loop repeats. */
+    public static long auditionTime(long cue,long start,long in,long out,float speed){
+        long period=Math.max(1,Math.round((out-in)/(double)speed));
+        long local=Math.max(0,cue-start)%period;
+        return Math.min(out-1,in+Math.round(local*(double)speed));
+    }
+
     /** Only append new cues. Never displace a user edit when capacity is reached. */
     public static final class Merge {
         public final List<Long> times;

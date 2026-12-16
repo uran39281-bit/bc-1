@@ -85,9 +85,9 @@ public class HomeBrowserTest {
             });
             scenario.onActivity(a->{View search=described(a.getWindow().getDecorView(),"Search projects");assertNotNull(search);search.performClick();});
             scenario.onActivity(a->{EditText search=findEdit(a.getWindow().getDecorView());assertNotNull(search);search.setText("no such project xyz");});
-            scenario.onActivity(a->assertNotNull(text(a.getWindow().getDecorView(),"No projects match")));
+            await(scenario,"No projects match");
             scenario.recreate();scenario.onActivity(a->{EditText search=findEdit(a.getWindow().getDecorView());assertEquals("no such project xyz",search.getText().toString());search.setText("Coastal");});
-            shell("wm size 1920x1080");shell("wm density 240");Thread.sleep(1200);
+            shell("wm size 1920x1080");shell("wm density 240");await(scenario,"Coastal film");
             scenario.onActivity(a->{assertNotNull(text(a.getWindow().getDecorView(),"Coastal film"));assertNull(text(a.getWindow().getDecorView(),"Portrait story"));EditText search=findEdit(a.getWindow().getDecorView());search.setText("");});
             scenario.onActivity(a->{findEdit(a.getWindow().getDecorView()).setText("Coastal");described(a.getWindow().getDecorView(),"List view").performClick();});
             await(scenario,"Coastal film");

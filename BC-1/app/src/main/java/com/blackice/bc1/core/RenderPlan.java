@@ -138,6 +138,13 @@ public final class RenderPlan {
         return false;
     }
 
+    /** Both sides of a ducking or pitch comparison must use the same mixer. */
+    public static boolean usesIceAudio(EditProject project) {
+        for (EditProject.Clip c : project.clips)
+            if(!c.image && (c.audio.duckDb>0 || c.audio.preservePitch || Math.abs(c.speed-1f)>.001f))return true;
+        return false;
+    }
+
     /** True when any clip uses a non-normal blend mode (Media3 cannot render these). */
     public static boolean usesBlend(EditProject project) {
         for (EditProject.Clip c : project.clips) if (c.blend != 0 && !EditProject.audioTrack(c.track)) return true;

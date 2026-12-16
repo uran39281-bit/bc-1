@@ -11,17 +11,17 @@ public final class AudioSettings {
     public int noise;
     public float normalizationDb;
     public float preampDb;
-    public boolean preservePitch;
+    public boolean preservePitch, duckBypassed;
     public int duckDb, duckReleaseMs=350;
     public long[] voiceWindows=new long[0];
 
-    public void clearDucking(){duckDb=0;voiceWindows=new long[0];}
+    public void clearDucking(){duckBypassed=false;duckDb=0;voiceWindows=new long[0];}
 
 
     public AudioSettings copy() {
         AudioSettings s = new AudioSettings();
         s.preservePitch=preservePitch;
-        s.duckDb=duckDb;s.duckReleaseMs=duckReleaseMs;s.voiceWindows=voiceWindows.clone();
+        s.duckBypassed=duckBypassed;s.duckDb=duckDb;s.duckReleaseMs=duckReleaseMs;s.voiceWindows=voiceWindows.clone();
         s.noise = this.noise;
         s.preampDb = this.preampDb;
         s.normalizationDb = this.normalizationDb;
@@ -75,6 +75,7 @@ public final class AudioSettings {
         JSONObject result=new JSONObject().put("noise", this.noise).put("preamp", this.preampDb).put("normalization", this.normalizationDb).put("eq", a);
         if(preservePitch)result.put("preservePitch",true);
         if(duckDb>0){
+            if(duckBypassed)result.put("duckBypassed",true);
             JSONArray spans=new JSONArray();
             for(long t:voiceWindows)spans.put(t);
             result.put("duckDb",duckDb).put("duckReleaseMs",duckReleaseMs).put("voiceWindows",spans);
@@ -88,6 +89,7 @@ public final class AudioSettings {
             s.preservePitch=j.optBoolean("preservePitch",false);
             s.duckDb=j.optInt("duckDb",0);
             if(s.duckDb>0){
+                s.duckBypassed=j.optBoolean("duckBypassed",false);
                 s.duckReleaseMs=j.optInt("duckReleaseMs",350);
                 JSONArray spans=j.getJSONArray("voiceWindows");
                 if(spans.length()>8192)throw new JSONException("Too many narration intervals.");

@@ -30,7 +30,7 @@ Frame buttons, keys and mapped actions follow the same frame grid. Turn on Frame
 
 ## Speed ramps
 
-Choose the start and end speeds, easing and segment count. A ramp creates 2–16 editable constant-speed pieces. Undo removes the whole ramp in one step. Pitch preservation is optional for supported speed changes.
+Choose the start and end speeds and easing. The editor divides the ramp into 2–16 editable constant-speed pieces. Undo removes the whole ramp in one step. Pitch preservation is optional for supported speed changes.
 
 ## A simpler workspace
 
@@ -38,7 +38,7 @@ Projects brings Resume, New and Import together. Set the frame rate when creatin
 
 ## Phone and DeX
 
-The Add button has its own space. Preview quality stays clear of trim actions. Narrow layouts can reclaim space from an idle inspector. Tooltips help identify compact controls. Settings lets you hide the work clock.
+The Add button has its own space. Preview quality stays clear of trim actions. Narrow layouts can reclaim space from an idle inspector. Tooltips help identify compact controls. Landscape uses one header row when space permits. You can hide the work clock and view total editing time in Project Settings.
 
 ## Import Media
 
@@ -46,11 +46,11 @@ Grant access to open the built-in browser directly. Use Files for the system pic
 
 ## Voice-over and ducking
 
-Record from the playhead after a three-second countdown. Playback stays paused during recording. Choose the narration clip to lower the Music track under speech, adjust attenuation and release, or switch ducking off.
+Record from the playhead after a three-second countdown. Playback stays paused during recording. Choose the narration clip to lower the Music track under speech, adjust attenuation and release, or bypass and restore ducking to compare.
 
 ## Beats, silence and dialogue
 
-Analyze short audio windows to find beats. Review proposed cues before adding them. Existing cues keep their places when the list fills up. Find silence marks quiet passages for review. Stereo conversion includes center dialogue from supported multichannel layouts.
+Analyze short audio windows to find beats. Listen to proposed cues and review additions before accepting them. Existing cues keep their places when the list fills up. Find silence marks quiet passages for review. Stereo conversion includes center dialogue from supported multichannel layouts.
 
 ## Captions
 
@@ -70,7 +70,7 @@ Use the timeline loop range or press I and O to mark a highlight. Choose Selecte
 
 ## Output checks
 
-Review resolution, negotiated frame rate, estimated storage and HDR warnings before rendering. Export rechecks storage when the job starts. Updated still-image timing addresses missing frames in short compositions.
+Review resolution, negotiated frame rate, estimated storage and HDR warnings before rendering. Choose a preferred engine under Advanced. Export rechecks storage when the job starts. Updated still-image timing addresses missing frames in short compositions.
 
 ## Share an editable .ice project
 

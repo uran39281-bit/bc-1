@@ -108,6 +108,20 @@ final class ExportWorkspace {
   formChoice(a,settings,"Codec",VideoCodec.Choice.labels(),()->VideoCodec.Choice.parse(prefs.getString(VideoCodec.Choice.PREF_KEY,null)).ordinal(),i->prefs.edit().putString(VideoCodec.Choice.PREF_KEY,VideoCodec.Choice.values()[i].name()).apply(),refresh[0],fields);
   add(a,settings,a.label("Video bitrate",14,EditorActivity.TEXT,true),12);LinearLayout rate=a.row();rate.addView(bitrate,new LinearLayout.LayoutParams(0,a.dp(48),1));TextView suffix=a.note("  Mb/s");rate.addView(suffix);add(a,settings,rate,8);add(a,settings,error,12);
   bitrate.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){if(rendering[0])return;try{double n=Double.parseDouble(s.toString());if(!Double.isFinite(n)||n<.5||n>150)throw new NumberFormatException();prefs.edit().putInt("export-quality",4).putInt("export-bitrate",(int)Math.round(n*1000000)).apply();refresh[0].run();}catch(NumberFormatException ex){bitrate.setError("Use 0.5–150 Mb/s");}}public void afterTextChanged(android.text.Editable e){}});
+  LinearLayout advanced=a.column();
+  advanced.setVisibility(android.view.View.GONE);
+  TextView more=BlackIceDialog.action(a,"Advanced  ▾",false,()->{});
+  more.setOnClickListener(v->{
+   boolean open=advanced.getVisibility()!=android.view.View.VISIBLE;
+   advanced.setVisibility(open?android.view.View.VISIBLE:android.view.View.GONE);
+   more.setText(open?"Advanced  ▴":"Advanced  ▾");
+  });
+  add(a,settings,more,12);
+  add(a,settings,advanced,0);
+  formChoice(a,advanced,"Engine",ExportEngine.labels(),
+    ()->ExportEngine.resolve(prefs.getString(ExportEngine.PREF_KEY,null),a.getPackageName()).ordinal(),
+    i->prefs.edit().putString(ExportEngine.PREF_KEY,ExportEngine.values()[i].name()).apply(),refresh[0],fields);
+  add(a,advanced,a.note("The output summary shows the engine that can render this project. Compatible full-project HDR exports use Media3 for SDR conversion."),8);
   columns.addView(settings,shell.wide?new LinearLayout.LayoutParams(0,-2,1.35f):new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams summaryLp=shell.wide?new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(-1,-2);if(shell.wide)summaryLp.leftMargin=a.dp(24);else summaryLp.topMargin=a.dp(16);columns.addView(summary,summaryLp);
   shell.footer("Back",false,shell.dialog::dismiss);TextView choose=shell.footer("Choose destination",true,()->{
    if(a.exportPickerPending||a.exporting())return;String name=filename.getText().toString().trim();if(name.isEmpty()||name.contains("/")||name.contains("\\")||name.chars().anyMatch(n->n<32)){filename.setError("Enter a valid filename");return;}

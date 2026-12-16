@@ -92,6 +92,10 @@ public final class AccessibilityPolishTest {
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
                 scene.onActivity(a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),InputDevice.SOURCE_TOUCHSCREEN);
+                scene.onActivity(a->{
+                    assertTrue("A fresh visual layer opens the catalog",a.effectCatalog.showing);
+                    a.effectCatalog.close();
+                });
                 awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
                 scene.onActivity(a->{
                     assertEquals("Effects",a.panels.title());unchanged(a,document[0],history);

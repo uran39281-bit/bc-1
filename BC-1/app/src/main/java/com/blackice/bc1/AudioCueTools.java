@@ -59,11 +59,22 @@ final class AudioCueTools {
         if(!AudioToolsPanel.ready(a))return;
         EditProject.Clip c=a.clip();
         AudioCueTools source=new AudioCueTools(a,c);
-        String[] choices={"Light · −6 dB","Medium · −12 dB","Strong · −18 dB","Off"};
+        String[] choices=c.audio.duckDb==0?new String[]{"Light · −6 dB","Medium · −12 dB","Strong · −18 dB"}:
+            new String[]{"Light · −6 dB","Medium · −12 dB","Strong · −18 dB","Remove ducking",
+                         c.audio.duckBypassed?"Restore ducking and listen":"Bypass and listen"};
         new TraceDialogBuilder(a).setTitle("Lower music under this clip")
             .setItems(choices,(d,i)->{
                 if(!source.current() || !a.layerEditable())return;
                 if(i==3){a.edit("Music ducking off",c.audio::clearDucking);return;}
+                if(i==4){
+                    a.edit(c.audio.duckBypassed?"Music ducking restored":"Music ducking bypassed",
+                        ()->c.audio.duckBypassed=!c.audio.duckBypassed);
+                    long local=Math.max(0,Math.round((c.audio.voiceWindows.length==0?0:
+                        c.audio.voiceWindows[0]-c.inMs)/(double)c.speed));
+                    a.seek(source.start+Math.max(0,Math.min(c.durationMs()-100,local-250)));
+                    a.preparePreview(true);
+                    return;
+                }
                 if(a.project.music==null){
                     new TraceDialogBuilder(a).setTitle("Add a music track first")
                         .setMessage("Choose a background track, then select the narration clip and turn on Music ducking.")
@@ -91,6 +102,7 @@ final class AudioCueTools {
     private void analyze(Mode mode,int attenuation,int release){
         if(!current()||!a.editable())return;
         a.pausePlayback();
+        if(a.previewPending)a.releasePreview();
         String title=mode==Mode.BEAT?"Detecting beats":mode==Mode.SILENCE?"Finding pauses":"Analyzing narration";
         AlertDialog progress=new TraceDialogBuilder(a).setTitle(title).setMessage("Analyzing audio on this device…")
             .setCancelable(false).setNegativeButton("Cancel",null).show();
@@ -104,7 +116,7 @@ final class AudioCueTools {
                     action=()->{
                         if(windows.length==0){a.tell("No narration above −40 dBFS in this range.");return;}
                         if(a.clip()==clip&&a.layerEditable())a.edit("Music ducking enabled",()->{
-                            clip.audio.duckDb=attenuation;clip.audio.duckReleaseMs=release;
+                            clip.audio.duckBypassed=false;clip.audio.duckDb=attenuation;clip.audio.duckReleaseMs=release;
                             clip.audio.voiceWindows=windows;
                         });
                     };
@@ -164,6 +176,18 @@ final class AudioCueTools {
                 a.project.markers.clear();a.project.markers.addAll(result.times);
             });
         });
-        review.show();
+        if(result.added>0){
+            List<Long> proposed=new ArrayList<>(result.times);
+            proposed.removeAll(a.project.markers);
+            CueAudition audio=new CueAudition(a,uri,start,in,out,speed,proposed);
+            review.setView(audio.controls(message));
+            review.setMessage(null);
+            AlertDialog dialog=review.show();
+            a.audioAnalysis=dialog;
+            dialog.setOnDismissListener(v->{
+                audio.stop();
+                if(a.audioAnalysis==dialog)a.audioAnalysis=null;
+            });
+        }else review.show();
     }
 }

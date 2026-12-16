@@ -44,6 +44,26 @@ public class MusicDuckingTest {
         assertEquals(.62559,MusicDucking.of(saved,true).at(1175),.0001);
     }
 
+    @Test public void bypassKeepsTimingAndUsesSameMixer()throws Exception{
+        EditProject p=narration();
+        AudioSettings settings=p.clips.get(0).audio;
+        assertTrue(RenderPlan.usesIceAudio(p));
+        settings.duckBypassed=true;
+        assertTrue(RenderPlan.usesIceAudio(p));
+        assertEquals(1,MusicDucking.of(p,true).at(620),0);
+        AudioSettings saved=AudioSettings.from(settings.json());
+        assertTrue(saved.duckBypassed);
+        assertArrayEquals(settings.voiceWindows,saved.voiceWindows);
+        p.clips.get(0).audio=saved;
+        saved.duckBypassed=false;
+        assertEquals(.25118,MusicDucking.of(p,true).at(620),.0001);
+        saved.clearDucking();
+        p.clips.get(0).speed=1;
+        assertFalse(RenderPlan.usesIceAudio(p));
+        saved.preservePitch=true;
+        assertTrue(RenderPlan.usesIceAudio(p));
+    }
+
     @Test public void settingsRoundTripWithOldDefaultsAndIndependentCopies()throws Exception{
         AudioSettings original=narration().clips.get(0).audio;
         original.preservePitch=true;

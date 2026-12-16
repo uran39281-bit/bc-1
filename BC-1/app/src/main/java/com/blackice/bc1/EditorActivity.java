@@ -774,13 +774,15 @@ public final class EditorActivity extends Activity {
     /** Project settings open on demand from the top bar instead of occupying a permanent tab. */
     void projectSettingsDialog(){
         CrashLogs.operation("Dialog");
-        String[] entries={"Project name: "+project.name,"Canvas: "+project.canvasLabel(),"Frame rate: "+project.frameRate+" fps","Background: Black","Project storage","Save as template","Duplicate as Shorts (9:16)"};
+        long workSeconds=workClock.elapsedMs()/1000;
+        String[] entries={"Project name: "+project.name,"Canvas: "+project.canvasLabel(),"Frame rate: "+project.frameRate+" fps","Background: Black","Project storage","Save as template","Duplicate as Shorts (9:16)",String.format(Locale.US,"Work time   %02d:%02d:%02d",workSeconds/3600,(workSeconds/60)%60,workSeconds%60)};
         new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Project Settings").setItems(entries,(d,i)->{
             if(i==0)numberDialog("Project name",project.name,name->edit("Project renamed",()->{if(name.isBlank()||name.length()>80)throw new IllegalArgumentException("Use 1–80 characters");project.name=name;}));
             else if(i==1)new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Canvas aspect ratio").setSingleChoiceItems(com.blackice.bc1.core.CanvasFormat.SELECTABLE,java.util.Arrays.asList(com.blackice.bc1.core.CanvasFormat.SELECTABLE).indexOf(project.ratioName()),(dialog,index)->{dialog.dismiss();edit("Project canvas updated",()->project.setCanvasRatio(com.blackice.bc1.core.CanvasFormat.SELECTABLE[index]));}).setNegativeButton("Back",null).show();
             else if(i==2){int[] rates=com.blackice.bc1.core.ExportPlanner.FRAME_RATES;String[] labels=new String[rates.length];for(int j=0;j<rates.length;j++)labels[j]=rates[j]+" fps";new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Project frame rate").setItems(labels,(dialog,index)->edit("Frame rate updated",()->project.frameRate=rates[index])).show();}
             else if(i==3)tell("The current engine uses a black project background. Add a full-frame shape for a different background.");
             else if(i==5||i==6)ProjectCopyDialog.fromEditor(this,i==6);
+            else if(i==7)tell("Time spent editing this project in the foreground.");
             else new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Project storage").setMessage("Projects and imported media are saved privately in this app. Use Export → Export project (.ice) for an encrypted copy. Legacy .bc1zip backups are available in Settings.").setPositiveButton("OK",null).show();
         }).setNegativeButton("Back",null).show();
     }

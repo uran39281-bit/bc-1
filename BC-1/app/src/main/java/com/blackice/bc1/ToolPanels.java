@@ -175,7 +175,7 @@ final class ToolPanels {
         a.inspector.addView(a.button("Record voice-over",v->a.voiceOver.request(a.project.playheadMs)));
         a.inspector.addView(a.button("Detect beats",v->a.detectBeats()));
         a.inspector.addView(a.button("Find silence",v->AudioCueTools.silence(a)));
-        a.inspector.addView(a.button(c.audio.duckDb==0?"Music ducking":"Music ducking · −"+c.audio.duckDb+" dB",v->AudioCueTools.duck(a)));
+        a.inspector.addView(a.button(c.audio.duckDb==0?"Music ducking":c.audio.duckBypassed?"Music ducking · Bypassed":"Music ducking · −"+c.audio.duckDb+" dB",v->AudioCueTools.duck(a)));
         a.inspector.addView(a.button("Keep pitch in ICE Lite · "+(c.audio.preservePitch?"On":"Off"),
                 v->{if(a.layerEditable())a.edit("Pitch mode changed",()->c.audio.preservePitch=!c.audio.preservePitch);}));
         if(c.track<EditProject.AUDIO_FIRST)a.inspector.addView(a.button("Extract Audio",v->runTool("Extract Audio")));
@@ -298,7 +298,7 @@ final class ToolPanels {
                     return;
                 }
                 open(name,()->a.transformPanel.menus.mount(a.inspector,com.blackice.bc1.menu.MenuScreenFactory.Menu.EFFECTS));
-                if(!layer.hasEffects()&&!locked()&&!a.uiLocked)a.effectCatalog.open();
+                if(!layer.hasEffects()&&!a.effectCatalog.showing&&!locked()&&!a.uiLocked)a.effectCatalog.open();
                 return;
             }
             case "Presets":open(name,this::presetsPanel);return;

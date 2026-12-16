@@ -651,11 +651,12 @@ def accessibility_presentation(directory):
                 assert profile["layer_action_count"] == 11 and profile["filter_action_count"] == 6
                 assert all(profile[key] is True for key in ["touch_edge_activated", "keyboard_activated", "mouse_activated", "document_unchanged", "undo_unchanged", "redo_unchanged"])
         else:
+            confirm = "Import" if CODE >= 58 else "Done"
             expected_states = [
                 ("empty", 0, "No files selected.", False),
                 ("selected", 2, "2 files ready to add to Project Media.", True),
-                ("cancelled", 2, "Selection kept. Choose more files or tap Done.", True),
-                ("reopened", 2, "Selection kept. Choose more files or tap Done.", True),
+                ("cancelled", 2, f"Selection kept. Choose more files or tap {confirm}.", True),
+                ("reopened", 2, f"Selection kept. Choose more files or tap {confirm}.", True),
                 ("importing", 2, "Importing selected media…", False),
                 ("completed", 0, "No files selected.", False),
             ]
@@ -722,7 +723,12 @@ def header_presentation(directory, report, observation):
         for previous in direct[:index]:
             other = controls_by_name[previous]["bounds"]
             assert bounds[2] <= other[0] or other[2] <= bounds[0] or bounds[3] <= other[1] or other[3] <= bounds[1], ("Header controls overlap", name, key, previous)
-    for key in ["back", "project", "save", "settings", "export"]:
+    if CODE >= 58:
+        assert controls_by_name["project"]["clickable"] is controls_by_name["project"]["focusable"] is False
+    active_buttons = ["back", "save", "settings", "export"]
+    if CODE < 58:
+        active_buttons.append("project")
+    for key in active_buttons:
         assert controls_by_name[key]["clickable"] is controls_by_name[key]["enabled"] is controls_by_name[key]["focusable"] is True
     clock, save = controls_by_name["clock"], controls_by_name["save"]
     assert clock["clickable"] is clock["focusable"] is False

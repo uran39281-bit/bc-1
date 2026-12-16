@@ -73,7 +73,27 @@ final class MobileChrome {
         LinearLayout title=a.row();title.setGravity(Gravity.CENTER_VERTICAL);title.addView(PhoneHeader.backButton(this),new LinearLayout.LayoutParams(PhoneHeader.buttonWidth(a),targetHeight));
         a.projectLabel=a.label(a.project.name+(a.dirty?" •":""),14,EditorActivity.TEXT,true);a.projectLabel.setSingleLine(true);a.projectLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(0,targetHeight,1);titleLp.leftMargin=dp(8);title.addView(a.projectLabel,titleLp);a.header.addView(title,new LinearLayout.LayoutParams(-1,targetHeight));
         LinearLayout actions=a.row();actions.setBaselineAligned(false);actions.setGravity(Gravity.CENTER_VERTICAL);HorizontalScrollView scroll=new HorizontalScrollView(a);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tools=a.row();tools.setBaselineAligned(false);tools.setGravity(Gravity.CENTER_VERTICAL);tools.addView(a.workClockView());tools.addView(PhoneHeader.saveButton(this),new LinearLayout.LayoutParams(PhoneHeader.buttonWidth(a),targetHeight));tools.addView(a.saveStatusView());TextView settings=control("Settings","Settings",v->a.showSettingsWindow());settings.setText("Settings");settings.setTextSize(10);settings.setPadding(0,0,0,0);settings.setCompoundDrawables(null,a.icon("Settings",EditorActivity.TEXT),null,null);tools.addView(settings,new LinearLayout.LayoutParams(dp(48),targetHeight));scroll.addView(tools);actions.addView(scroll,new LinearLayout.LayoutParams(0,actionsHeight,1));
-        a.exportButton=a.button("Export",v->a.exportMenu());a.exportButton.setSingleLine(true);a.exportButton.setTextSize(13);a.exportButton.setPadding(dp(8),0,dp(8),0);a.exportButton.setTextColor(BlackIceTheme.ON_ACCENT);a.exportButton.setBackground(BlackIceTheme.primary(a.getResources().getDisplayMetrics().density));actions.addView(a.exportButton,new LinearLayout.LayoutParams(Math.max(dp(80),(int)Math.ceil(a.exportButton.getPaint().measureText("Export"))+dp(16)),targetHeight));a.header.addView(actions,new LinearLayout.LayoutParams(-1,actionsHeight));sync();
+        a.exportButton=a.button("Export",v->a.exportMenu());a.exportButton.setSingleLine(true);a.exportButton.setTextSize(13);a.exportButton.setPadding(dp(8),0,dp(8),0);a.exportButton.setTextColor(BlackIceTheme.ON_ACCENT);a.exportButton.setBackground(BlackIceTheme.primary(a.getResources().getDisplayMetrics().density));actions.addView(a.exportButton,new LinearLayout.LayoutParams(Math.max(dp(80),(int)Math.ceil(a.exportButton.getPaint().measureText("Export"))+dp(16)),targetHeight));a.header.addView(actions,new LinearLayout.LayoutParams(-1,actionsHeight));
+        a.projectLabel.setTooltipText(a.project.name);
+        int available=dp(a.getResources().getConfiguration().screenWidthDp)-a.header.getPaddingLeft()-a.header.getPaddingRight();
+        int titleMin=PhoneHeader.buttonWidth(a)+dp(112);
+        int exportWidth=a.exportButton.getLayoutParams().width;
+        tools.measure(View.MeasureSpec.UNSPECIFIED,View.MeasureSpec.UNSPECIFIED);
+        int actionsWidth=tools.getMeasuredWidth()+exportWidth+dp(12);
+        // In short landscape windows keep the clock in project details if it would force a second row.
+        if(titleMin+actionsWidth>available&&a.workClock.label.getVisibility()==View.VISIBLE){
+            int withoutClock=actionsWidth-a.workClock.label.getMeasuredWidth();
+            if(titleMin+withoutClock<=available){
+                a.workClock.label.setVisibility(View.GONE);actionsWidth=withoutClock;
+            }
+        }
+        if(titleMin+actionsWidth<=available){
+            a.header.setOrientation(LinearLayout.HORIZONTAL);
+            a.header.getLayoutParams().height=actionsHeight;
+            title.setLayoutParams(new LinearLayout.LayoutParams(0,targetHeight,1));
+            actions.setLayoutParams(new LinearLayout.LayoutParams(actionsWidth,actionsHeight));
+        }
+        sync();
     }
     void back(){if(portrait!=null){portrait.back();return;}if(a.effectCatalog.showing){a.effectCatalog.back();return;}if(a.fullscreenPreview){a.fullscreenPreview=false;a.buildWorkspace();return;}if(a.panels.showing()){a.panels.back();return;}if(a.tab==0||a.tab==4||a.tab==3){dismiss();return;}if(a.clip()!=null||a.overlay()!=null||a.multiCount()>0){a.deselect();return;}if(dismiss())return;saveAndProjects();}
     void saveAndProjects(){a.saveAndProjects();}

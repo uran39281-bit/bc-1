@@ -17,7 +17,7 @@ public final class MusicDucking {
         boolean solo=preview&&LayerOps.anySolo(project);
         for(EditProject.Placement p:project.placements()){
             EditProject.Clip c=p.clip;
-            if(c.image || c.audio.duckDb==0 || c.unmutedVolume>=0
+            if(c.image || c.audio.duckDb==0 || c.audio.duckBypassed || c.unmutedVolume>=0
                 || c.volume<=0 && c.motion.curves.get(Motion.VOLUME).isEmpty())continue;
             if((EditProject.audioTrack(c.track)||solo)&&!LayerOps.renders(project,c,preview))continue;
             Envelope e=new Envelope(p);

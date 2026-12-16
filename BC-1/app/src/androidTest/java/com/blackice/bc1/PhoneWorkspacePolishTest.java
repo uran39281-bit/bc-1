@@ -112,7 +112,7 @@ public final class PhoneWorkspacePolishTest {
         new ProjectStore(context).save(project);
         context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
         Shortcuts.prefs(context).edit().clear().commit();
-        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","PHONE")
+        context.getSharedPreferences(EditorActivity.PREFS,0).edit().putBoolean("show-work-clock",true).putString("last-project",project.id).putString("mode","PHONE")
             .putBoolean("ui-locked",false).putBoolean("reduced-motion",true).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();
     }
 

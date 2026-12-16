@@ -36,9 +36,11 @@ public final class ExportPreflight {
         boolean hdr = HdrCheck.anyHdr(context, project);
         ExportEngine.Route route = ExportEngine.route(preferred, decoders, hdr,
                 RenderPlan.usesBlend(project), RenderPlan.usesOverlayEffects(project));
-        boolean ice = span.selected || route.engine == ExportEngine.BC_CORE
+        boolean audio = RenderPlan.usesIceAudio(project);
+        boolean ice = audio || span.selected || route.engine == ExportEngine.BC_CORE
                 || (PreviewProxy.withoutVisualClips(project) && !project.overlays.isEmpty());
-        String note = span.selected ? "Selected range uses ICE Lite." : route.reason;
+        String note = span.selected ? "Selected range uses ICE Lite." :
+                audio && route.engine != ExportEngine.BC_CORE ? "ICE Lite preserves the timeline audio settings." : route.reason;
         if (hdr && ice) note = "HDR without tone mapping in ICE Lite. Colors may look different.";
         if (hdr && !ice) note = "Media3 converts HDR to SDR.";
         int passes = 1;

@@ -96,7 +96,7 @@ public final class TemplateConsistencyTest {
             scene.onActivity(a->clickText(a.inspector,"Rotation"));capture(scene,"phone-rotation",a->a.inspector);
             scene.onActivity(a->clickText(a.inspector,"Scale"));capture(scene,"phone-scale",a->a.inspector);
             open(scene,"Blending & Opacity");capture(scene,"phone-blending",a->a.inspector);
-            scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");});capture(scene,"phone-effects",a->a.inspector);
+            scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");assertTrue(a.effectCatalog.showing);a.effectCatalog.close();});capture(scene,"phone-effects",a->a.inspector);
             scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.category("Shape & Style");});capture(scene,"phone-shape-style",a->a.inspector);
             open(scene,"Color & Fill");capture(scene,"phone-color-fill",a->a.inspector);
             open(scene,"Border & Shadow");capture(scene,"phone-border-shadow",a->a.inspector);
