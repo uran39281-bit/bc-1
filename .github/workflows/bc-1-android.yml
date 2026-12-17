@@ -127,14 +127,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        phase: [preflight, full]
+        phase: [preflight, catalog, effects, video, workspace]
     env:
       BC1_RUN_PHASE: ${{ matrix.phase }}
     # Keep the complete preflight and native suite on slower hosted emulators.
     timeout-minutes: 90
-    # Write access is used only to publish reduced QA screenshots to a qa-screenshots/<branch> ref.
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -171,8 +168,45 @@ jobs:
         with:
           name: BC-1-GPU-test-reports-${{ matrix.phase }}
           path: BC-1/app/build/reports/androidTests/
+  verify-device-results:
+    needs: gpu-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BC-1-GPU-test-reports-*
+          path: qualification
+      - name: Verify clean installs, all native cases and both visual matrices
+        run: |
+          output=BC-1/app/build/reports/androidTests
+          base=qualification/BC-1-GPU-test-reports
+          mkdir -p "$output/qa"
+          for entry in guardian-focused ui-focused phone-focused inspector-preflight.txt preflight; do
+            cp -R "$base-preflight/$entry" "$output/"
+          done
+          parts=()
+          for shard in catalog effects video workspace; do
+            dir="$base-$shard"
+            cmp "$base-preflight/installed-apk-check.json" "$dir/installed-apk-check.json"
+            python3 .github/scripts/bc1-v1515-shards.py check "$shard" "$dir/instrumentation.txt"
+            cp "$dir/instrumentation.txt" "$output/$shard.txt"
+            parts+=("$shard.txt")
+            cat "$dir/instrumentation.txt" >> "$output/instrumentation.txt"
+            cat "$dir/device-checks.log" >> "$output/device-checks.log"
+            cat "$dir/logcat.txt" >> "$output/logcat.txt"
+            cp -R "$dir/qa/." "$output/qa/"
+          done
+          python3 .github/scripts/bc1-v1515-checks.py native "${parts[@]}"
+          python3 .github/scripts/bc1-v1515-checks.py matrix
+      - name: Decode and verify exported media
+        run: |
+          bash .github/scripts/bc1-install-media-tools.sh
+          bash .github/scripts/bc1-export-checks.sh
       - name: Publish QA screenshots for review
-        if: always() && matrix.phase == 'full'
+        if: always()
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -195,28 +229,6 @@ jobs:
           cd /tmp/shots && git init -q && git checkout -q -b qa && git add . \
             && git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)" \
             && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "qa:refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
-  verify-device-results:
-    needs: gpu-tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: BC-1-GPU-test-reports-preflight
-          path: qualification/preflight
-      - uses: actions/download-artifact@v4
-        with:
-          name: BC-1-GPU-test-reports-full
-          path: BC-1/app/build/reports/androidTests
-      - name: Verify both clean installs, all native cases and both visual matrices
-        run: |
-          output=BC-1/app/build/reports/androidTests
-          cmp qualification/preflight/installed-apk-check.json "$output/installed-apk-check.json"
-          for entry in guardian-focused ui-focused phone-focused inspector-preflight.txt preflight; do
-            cp -R "qualification/preflight/$entry" "$output/"
-          done
-          python3 .github/scripts/bc1-v1515-checks.py native
-          python3 .github/scripts/bc1-v1515-checks.py matrix
   editor-regressions:
     needs: build
     runs-on: ubuntu-latest

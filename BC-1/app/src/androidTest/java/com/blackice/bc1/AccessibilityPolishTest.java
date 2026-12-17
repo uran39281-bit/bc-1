@@ -91,7 +91,15 @@ public final class AccessibilityPolishTest {
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
                 scene.onActivity(a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
+                scene.onActivity(a->{
+                    assertNotNull("The fixture starts with a selected visual layer",a.effectCatalog.target());
+                    assertFalse(a.effectCatalog.target().hasEffects());
+                    assertFalse("The pointer must be what opens the catalog",a.effectCatalog.showing);
+                });
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),InputDevice.SOURCE_TOUCHSCREEN);
+                // A touch in a ScrollView can post its click to the UI queue. Wait for the
+                // mounted surface rather than inferring delivery from an idle input dispatcher.
+                awaitLayout(scene,a->a.mobile.catalogHost.findViewWithTag("effect-catalog-surface"));
                 scene.onActivity(a->{
                     assertTrue("A fresh visual layer opens the catalog",a.effectCatalog.showing);
                     a.effectCatalog.close();
@@ -220,7 +228,31 @@ public final class AccessibilityPolishTest {
     }
     private void activateEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source)throws Exception{
         reveal(scene,find);float[] point=new float[2];
-        scene.onActivity(a->{View target=find.apply(a);assertTrue(target.isEnabled());Rect visible=fullyVisible(target);point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);});
+        // The first cold launch may have a measured drawer while the splash window is
+        // still exiting or the drawer's restored scroll position is being applied. Inject
+        // just one DOWN/UP, one dp from the edge, after that exact hit box is presented.
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        boolean[] settled={false};
+        do{
+            Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
+            scene.onActivity(a->{
+                View target=find.apply(a);observed[0]=target;prior[0]=bounds(target);
+                View root=target.getRootView();
+                root.getViewTreeObserver().registerFrameCommitCallback(
+                        ()->root.postOnAnimation(()->root.postOnAnimation(shown::countDown)));
+                root.invalidate();
+            });
+            assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
+            h.inst.getUiAutomation().waitForIdle(300,5000);
+            scene.onActivity(a->{
+                View target=find.apply(a);
+                if(target==null||target!=observed[0]||!target.hasWindowFocus()||!target.isShown()
+                        ||target.isLayoutRequested()||!prior[0].equals(bounds(target)))return;
+                assertTrue(target.isEnabled());Rect visible=fullyVisible(target);
+                point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
+            });
+        }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
+        assertTrue("Phone action must have stable native hit bounds",settled[0]);
         long down=SystemClock.uptimeMillis();
         for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
             MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;

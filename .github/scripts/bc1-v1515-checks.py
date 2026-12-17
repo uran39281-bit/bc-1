@@ -16,7 +16,10 @@ if __name__ == "__main__":
     if command == "matrix":
         qa.matrix(Path(sys.argv[2]) if len(sys.argv)>2 else qa.FINAL / "qa")
     elif command == "native":
-        print(qa.native_suite(qa.FINAL))
+        parts=sys.argv[2:]
+        full, preflight=qa.native_suite(qa.FINAL, parts)
+        assert full >= 179 and preflight >= 62
+        print(f"{full} Android tests and {preflight} preflight checks passed")
     elif command == "capture-names":
         print(len(qa.screenshot_names()))
     else:

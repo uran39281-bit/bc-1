@@ -25,9 +25,26 @@ public class MobileSheetTest {
     scenario.onActivity(a->assertTrue("Reopened vector must be visibly rendered: "+a.live.debug(),rendered.get()));h.capture("v130-main-workspace");
    }
    // All shape IDs persist, have nonempty vector geometry, and render through the shared painter.
-   EditProject vectors=new EditProject();for(int id=1;id<EditProject.SHAPES.length;id++){EditProject.Overlay o=new EditProject.Overlay();o.shape=id;o.startMs=0;o.endMs=1000;if(id>=19||id<=11)vectors.overlays.add(o);RectF bounds=new RectF();ShapePaths.create(id,50,2).computeBounds(bounds,true);assertTrue(EditProject.SHAPES[id],bounds.width()>0&&bounds.height()>0);}
-   assertEquals(20,ProjectStore.decode(ProjectStore.encode(vectors)).overlays.size());
-   File out=new File(h.inst.getTargetContext().getFilesDir(),"qa/v130-shapes-only.mp4");out.getParentFile().mkdirs();new BcExporter(h.inst.getTargetContext(),vectors,180,new AtomicBoolean(),n->{}).export(out);assertTrue(out.length()>1000);
+   // A single preview supports 20 simultaneous overlays. Keep the full capacity
+   // test and use another real export for the remaining shapes, including Cinema.
+   int tested=0;
+   for(int first=1;first<EditProject.SHAPES.length;first+=20){
+    EditProject vectors=new EditProject();
+    int limit=Math.min(first+20,EditProject.SHAPES.length);
+    for(int id=first;id<limit;id++){
+     EditProject.Overlay o=ShapeCatalog.create(id,0);o.endMs=1000;vectors.overlays.add(o);
+     RectF bounds=new RectF();ShapePaths.create(id,50,2).computeBounds(bounds,true);
+     assertTrue(EditProject.SHAPES[id],bounds.width()>0&&bounds.height()>0);
+    }
+    EditProject loaded=ProjectStore.decode(ProjectStore.encode(vectors));
+    assertEquals(limit-first,loaded.overlays.size());
+    if(first==1)assertEquals(20,loaded.overlays.size());
+    for(int i=0;i<loaded.overlays.size();i++)assertEquals(first+i,loaded.overlays.get(i).shape);
+    File out=new File(h.inst.getTargetContext().getFilesDir(),first==1?"qa/v130-shapes-only.mp4":"qa/v130-shapes-"+first+".mp4");
+    out.getParentFile().mkdirs();new BcExporter(h.inst.getTargetContext(),loaded,180,new AtomicBoolean(),n->{}).export(out);
+    assertTrue(out.length()>1000);tested+=loaded.overlays.size();
+   }
+   assertEquals(EditProject.SHAPES.length-1,tested);
   }finally{h.shell("wm size "+size);h.shell("wm density "+density);h.inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();}
  }
 }

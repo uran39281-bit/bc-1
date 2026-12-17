@@ -244,12 +244,16 @@ def reviewed_files(review, directory=None):
     return {item["filename"]: item["sha256"] for item in items}
 
 
-def native_suite(directory):
+def native_suite(directory, parts=None):
     directory = Path(directory)
     guardian_focused(directory)
     ui_focused(directory)
     phone_focused(directory)
-    full = passed(directory / "instrumentation.txt", MIN_ANDROID_TESTS)
+    if parts:
+        full = sum(passed(directory / part, 1) for part in parts)
+        assert full >= MIN_ANDROID_TESTS
+    else:
+        full = passed(directory / "instrumentation.txt", MIN_ANDROID_TESTS)
     preflight = passed(directory / "inspector-preflight.txt", MIN_PREFLIGHT_TESTS)
     for filename in ["instrumentation.txt", "inspector-preflight.txt"]:
         classes = set(re.findall(r"^INSTRUMENTATION_STATUS: class=(\S+)\s*$", (directory / filename).read_text(), re.M))
