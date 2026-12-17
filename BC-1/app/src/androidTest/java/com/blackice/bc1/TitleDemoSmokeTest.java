@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.EditText;
+import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.EditProject;
@@ -62,7 +63,7 @@ public final class TitleDemoSmokeTest {
                         assertFalse(containsWebView(root));
                         for (String action : new String[]{"Your title", "Fade", "Slide", "Play"})
                             assertFullyVisible(find(activity, action));
-                        assertNotNull(find(activity, "Animation preview"));
+                        assertFullyVisible(find(activity, "Animation preview"));
                         assertNull("The first screen needs no project browser", WorkspaceV2Test.text(root, "Open motion demo"));
                         assertNull("The first screen needs no editing tabs", WorkspaceV2Test.text(root, "More"));
                         assertNull(WorkspaceV2Test.described(root, "Motion property value"));
@@ -77,7 +78,7 @@ public final class TitleDemoSmokeTest {
                         click(activity, "Slide");
                     });
                     settle();
-                    helper.capture(wide ? "title-demo-wide" : "title-demo-phone");
+                    captureVisibleTitle(scene, wide ? "title-demo-wide" : "title-demo-phone");
                     scene.recreate();
                     settle();
                     scene.onActivity(activity -> {
@@ -169,6 +170,70 @@ public final class TitleDemoSmokeTest {
     private void settle() {
         helper.inst.waitForIdleSync();
         SystemClock.sleep(350);
+    }
+
+    /** Checks the actual composed window, including hardware layer limits and theme tinting. */
+    private void captureVisibleTitle(ActivityScenario<TitleDemoActivity> scene, String name) throws Exception {
+        Rect[] bounds = new Rect[2];
+        int[] foreground = new int[1];
+        scene.onActivity(activity -> {
+            View preview = find(activity, "Animation preview"), play = find(activity, "Play");
+            assertFullyVisible(preview); assertFullyVisible(play);
+            bounds[0] = screenBounds(preview); bounds[1] = screenBounds(play);
+            foreground[0] = ((TextView)play).getCurrentTextColor();
+        });
+        Bitmap screenshot = null;
+        int titlePixels = 0;
+        boolean greenPlay = false;
+        long deadline = SystemClock.elapsedRealtime() + 2000;
+        try {
+            do {
+                if (screenshot != null) screenshot.recycle();
+                helper.inst.waitForIdleSync();
+                screenshot = helper.inst.getUiAutomation().takeScreenshot();
+                if (screenshot != null) {
+                    titlePixels = brightTitlePixels(screenshot, bounds[0]);
+                    greenPlay = visibleGreenPlay(screenshot, bounds[1]);
+                    if (titlePixels >= 20 && greenPlay) break;
+                }
+                SystemClock.sleep(100);
+            } while (SystemClock.elapsedRealtime() < deadline);
+            assertNotNull("The composed window screenshot must be available", screenshot);
+            assertTrue("The title must appear in the real preview window; bright pixels=" + titlePixels, titlePixels >= 20);
+            assertTrue("Play must retain its visible green background rather than the theme's blue tint", greenPlay);
+            int color = foreground[0];
+            assertTrue("Play needs dark lettering against its light green fill", ((color>>16)&255)<80 && ((color>>8)&255)<80 && (color&255)<80);
+            File qa = new File(helper.inst.getTargetContext().getFilesDir(), "qa");
+            assertTrue(qa.isDirectory() || qa.mkdirs());
+            save(screenshot, new File(qa, name + ".png"));
+        } finally {
+            if (screenshot != null) screenshot.recycle();
+        }
+    }
+
+    private static Rect screenBounds(View view) {
+        int[] point = new int[2]; view.getLocationOnScreen(point);
+        return new Rect(point[0], point[1], point[0]+view.getWidth(), point[1]+view.getHeight());
+    }
+
+    private static int brightTitlePixels(Bitmap bitmap, Rect bounds) {
+        if (bounds.left<0 || bounds.top<0 || bounds.right>bitmap.getWidth() || bounds.bottom>bitmap.getHeight()) return 0;
+        int count=0;
+        for (int y=bounds.top+2;y<bounds.bottom-2;y+=2) for (int x=bounds.left+2;x<bounds.right-2;x+=2) {
+            int color=bitmap.getPixel(x,y);
+            if (((color>>16)&255)>=210 && ((color>>8)&255)>=210 && (color&255)>=190) count++;
+        }
+        return count;
+    }
+
+    private static boolean visibleGreenPlay(Bitmap bitmap, Rect bounds) {
+        if (bounds.left<0 || bounds.top<0 || bounds.right>bitmap.getWidth() || bounds.bottom>bitmap.getHeight()) return false;
+        for (int part : new int[]{1,5}) {
+            int color=bitmap.getPixel(bounds.left+bounds.width()*part/6,bounds.centerY());
+            int red=(color>>16)&255,green=(color>>8)&255,blue=color&255;
+            if (!(green>=160 && green>red+60 && green>blue+20)) return false;
+        }
+        return true;
     }
 
     private static EditProject.Overlay title(EditProject project) {

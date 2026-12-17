@@ -199,6 +199,7 @@ public final class TitleDemoActivity extends Activity {
     private Button button(String title,Runnable action){
         Button button=new Button(this);button.setText(title);button.setContentDescription(title);
         button.setAllCaps(false);button.setTextSize(16);button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        button.setBackgroundTintList(null);button.setStateListAnimator(null);
         button.setMinHeight(dp(48));button.setPadding(dp(10),0,dp(10),0);
         button.setOnClickListener(view->action.run());return button;
     }
@@ -220,7 +221,7 @@ public final class TitleDemoActivity extends Activity {
         final OverlayPainter painter;
         private final Paint border=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint placeholder=new Paint(Paint.ANTI_ALIAS_FLAG);
-        Preview(Context context){super(context);painter=new OverlayPainter(context);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        Preview(Context context){super(context);painter=new OverlayPainter(context);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int width=MeasureSpec.getSize(widthSpec);
             int height=Math.max(dp(100),Math.min(dp(380),Math.round(width*9f/16f)));
