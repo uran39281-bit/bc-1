@@ -275,8 +275,12 @@ final class EffectCatalogPanel {
         });
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;
-            // A fresh search always starts from its own matching mode, not a prior preview choice.
-            previewModes.clear();
+            // Browsing or reopening a group preserves its preview. An explicit mode or
+            // preset search takes precedence only for the group it names.
+            for(EffectGroups.Entry entry:EffectGroups.all()){
+                if(!entry.name.equalsIgnoreCase(query.trim())&&entry.modeForSearch(query)!=0)
+                    previewModes.remove(entry.defaultId());
+            }
             renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
     }
@@ -363,7 +367,7 @@ final class EffectCatalogPanel {
         String targetId=clip==null?null:clip.id;EffectInstance current=clip==null?null:applied(clip,entry);
         java.util.List<EffectGroups.Mode> modes=entry.choices(current==null?entry.defaultId():current.type);
         boolean inserting=intentValid(clip), replacing=inserting&&replaceId!=null;
-        int match=entry.modeForSearch(query);
+        int match=entry.name.equalsIgnoreCase(query.trim())?0:entry.modeForSearch(query);
         int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):match!=0?match:current==null||inserting?entry.defaultId():current.type;
         EffectGroups.Preset preset=entry.presetForSearch(query);
         boolean allowed=false;for(EffectGroups.Mode mode:modes)allowed|=mode.id==initial;if(!allowed)initial=entry.defaultId();

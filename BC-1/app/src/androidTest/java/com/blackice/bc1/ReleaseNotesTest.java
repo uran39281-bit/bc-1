@@ -206,6 +206,12 @@ public class ReleaseNotesTest {
 
     @Test public void officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon() throws Exception {
         assertEquals("BLACK ICE", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
+        if ("com.blackice.bc1.preview59".equals(context.getPackageName())) {
+            android.content.pm.PackageManager pm=context.getPackageManager();
+            android.content.Intent launcher=pm.getLaunchIntentForPackage(context.getPackageName());
+            assertNotNull(launcher);
+            assertEquals("BLACK ICE 59",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
+        }
         assertTrue(context.getPackageManager().getApplicationIcon(context.getPackageName()) instanceof AdaptiveIconDrawable);
         BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true;
         BitmapFactory.decodeResource(context.getResources(), R.drawable.black_ice_bi, options);

@@ -26,7 +26,7 @@
         android:theme="@style/BlackIceTheme"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="false">
-        <activity android:name=".HomeActivity" android:exported="true" android:theme="@style/BlackIceLaunchTheme"
+        <activity android:name=".HomeActivity" android:label="${launcherLabel}" android:exported="true" android:theme="@style/BlackIceLaunchTheme"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|density|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
