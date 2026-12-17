@@ -16,6 +16,8 @@ public final class PreviewIdentity {
     public PreviewIdentity(EditProject p) throws JSONException {
         project=p;placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
+        // Invalidate old playback files whose opacity was not composited into RGB.
+        base.put("previewPipeline", 2);
         for(String k:new String[]{"library","markers","landmarks","playheadMs","loopInMs","loopOutMs","appliedCaptionJobId","name"})base.remove(k);
         JSONArray tracks=base.getJSONArray("tracks");
         clips=base.getJSONArray("clips"); overlays=base.getJSONArray("overlays");

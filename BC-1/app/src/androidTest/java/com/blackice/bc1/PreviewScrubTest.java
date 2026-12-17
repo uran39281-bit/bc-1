@@ -119,4 +119,42 @@ public class PreviewScrubTest {
         assertTrue("Rendered video must be visible on screen at "+expected+"; pixel="+Integer.toHexString(pixel),displayed);
     }
 
+
+    /** Verify the visible playing SurfaceView, not just the paused renderer or a prepared file. */
+    @Test public void playButtonShowsAnimatedOpacityOnImage()throws Exception{
+        EditProject p=new EditProject();p.name="Opacity playback QA";p.previewHeight=360;p.frameRate=30;
+        File source=new File(inst.getTargetContext().getFilesDir(),"opacity-ui-"+p.id+".png");
+        android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(160,90,android.graphics.Bitmap.Config.ARGB_8888);
+        image.eraseColor(0xFFFFFFFF);
+        try(OutputStream out=new FileOutputStream(source)){image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}finally{image.recycle();}
+        EditProject.Clip c=new EditProject.Clip();c.name="Opacity test";c.image=true;c.uri=Uri.fromFile(source).toString();
+        c.sourceDurationMs=600000;c.outMs=6743;c.track=1;c.opacity=0;
+        c.motion.put(Motion.OPACITY,new Motion.Key(0,0));c.motion.put(Motion.OPACITY,new Motion.Key(3883,1));p.clips.add(c);
+        ProjectStore store=new ProjectStore(inst.getTargetContext());store.save(p);
+        inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",p.id).putString("mode","PHONE").putBoolean("ui-locked",false).commit();
+        try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
+            scenario.onActivity(activeActivity::set);
+            waitFor(scenario,a->!a.loading&&a.project.id.equals(p.id)&&a.live.lastFrameMs()>=0,20000,"opacity project");
+            scenario.onActivity(a->a.seek(1942));
+            waitFor(scenario,a->a.live.lastFrameMs()==1942&&a.live.lastError()==null,20000,"midpoint scrub");
+            scenario.onActivity(a->a.seek(0));
+            inst.runOnMainSync(()->activeActivity.get().togglePlay());
+            waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.liveView.getVisibility()!=android.view.View.VISIBLE,90000,"playing surface");
+            int[] point=new int[2];
+            inst.runOnMainSync(()->{EditorActivity a=activeActivity.get();a.surface.getLocationOnScreen(point);point[0]+=a.surface.getWidth()/3;point[1]+=a.surface.getHeight()/3;});
+            int middle=playingBrightness(scenario,point,1600,2350);
+            int late=playingBrightness(scenario,point,4200,5500);
+            assertTrue("Playing fade midpoint "+middle,middle>65&&middle<185);
+            assertTrue("Playing fade endpoint "+late,late>215);
+            assertTrue(late>middle+40);
+        }finally{inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();source.delete();}
+    }
+    private int playingBrightness(ActivityScenario<EditorActivity> scenario,int[] point,long min,long max)throws Exception{
+        waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.player.getCurrentPosition()>=min,15000,"playback timestamp "+min);
+        java.util.concurrent.atomic.AtomicLong time=new java.util.concurrent.atomic.AtomicLong();
+        inst.runOnMainSync(()->time.set(activeActivity.get().player.getCurrentPosition()));
+        assertTrue("Screenshot within playback window: "+time.get(),time.get()<=max);
+        android.graphics.Bitmap screen=inst.getUiAutomation().takeScreenshot();assertNotNull(screen);
+        try{return android.graphics.Color.red(screen.getPixel(point[0],point[1]));}finally{screen.recycle();}
+    }
 }

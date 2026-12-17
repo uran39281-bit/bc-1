@@ -48,8 +48,14 @@ public final class PreviewProxy implements AutoCloseable {
         directory=new File(context.getCacheDir(),"bc1-preview-v12");
     }
     public static boolean withoutVisualClips(EditProject project){for(EditProject.Clip c:project.clips)if(c.track<EditProject.AUDIO_FIRST)return false;return true;}
+    /** MP4 has no alpha channel; ICE Lite composites transparency onto the project canvas. */
+    public static boolean hasClipOpacity(EditProject project) {
+        for (EditProject.Clip c : project.clips)
+            if (!EditProject.audioTrack(c.track) && (c.opacity < 1f || !c.motion.curves.get(Motion.OPACITY).isEmpty())) return true;
+        return false;
+    }
     public static boolean required(EditProject project) {
-        return withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
+        return hasClipOpacity(project) || withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
     }
     /** The render in flight, by project key; a second request for the same project joins it instead of restarting. */
     private String runningKey;
@@ -101,7 +107,8 @@ public final class PreviewProxy implements AutoCloseable {
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
-            if(needsIceLite(snapshot)){prepareWithIceLite(snapshot,completed,request,out);return;}
+            // Keep HDR tone mapping on Media3 when the only new reason to use ICE Lite is opacity.
+            if(needsIceLite(snapshot)||(hasClipOpacity(snapshot)&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
             transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(muxerTimeoutMs)
                     .setAssetLoaderFactory(assetLoaderFactory!=null?assetLoaderFactory:CompositionFactory.assetLoader(context))

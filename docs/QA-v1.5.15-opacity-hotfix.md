@@ -1,0 +1,5 @@
+# Opacity playback regression (Part 1 hotfix)
+
+A user project reproduced the saved state: a single still on visual track 1, 6.743 seconds, opacity keyframes 0% at 0 ms and 100% at 3883 ms. No user media or passphrase is committed. Scrubbing uses ICE Lite; Play had rendered a Media3 preview whose single-input shader outputs opacity in alpha, which can be lost when encoded into opaque MP4. The hotfix routes SDR clips with opacity to ICE Lite for preview preparation and invalidates old preview cache keys. HDR-only routing remains on Media3 unless another existing condition needs ICE Lite. The default ICE Lite export is already composited; explicit Media3 export parity is not addressed by this change.
+
+Regression fixture is a synthetic white PNG with the same timing. Tests check decoded playback proxy brightness at three timestamps, cache regeneration after edit, and actual Play SurfaceView screen brightness while playback is progressing. Both tests must pass before release. Part 2 remains paused.
