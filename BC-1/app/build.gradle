@@ -31,6 +31,19 @@ android {
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
     }
 
+    // Keep this isolated demo updateable; CI restores or creates this demo-only debug key.
+    // Standard BLACK ICE builds retain their existing signing configuration.
+    signingConfigs {
+        if (project.hasProperty('bc1MotionDemo')) {
+            debug {
+                storeFile rootProject.file('../.motion-demo-signing/simple-demo-debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     if (!litePackage) {
         sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/modelAssets')

@@ -29,8 +29,22 @@ jobs:
       - name: Reuse the isolated Simple Demo signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: black-ice-simple-demo-debug-v1
+          path: ${{ github.workspace }}/.motion-demo-signing/simple-demo-debug.keystore
+          key: black-ice-simple-demo-debug-v2
+      - name: Prepare the isolated Simple Demo signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          demo_key_path="$GITHUB_WORKSPACE/.motion-demo-signing/simple-demo-debug.keystore"
+          mkdir -p "$(dirname "$demo_key_path")"
+          if [ ! -s "$demo_key_path" ]; then
+            keytool -genkeypair -noprompt -keystore "$demo_key_path" -storetype JKS \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore "$demo_key_path" -storepass android -alias androiddebugkey >/dev/null
+          test -s "$demo_key_path"
       - name: Install required Android toolchain
         shell: bash
         run: |
@@ -43,6 +57,8 @@ jobs:
       - name: Build and check the isolated native demo
         working-directory: BC-1
         run: gradle --no-daemon -Pbc1MotionDemo -Pbc1Lite testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Verify the demo signing key is ready for caching
+        run: test -s "$GITHUB_WORKSPACE/.motion-demo-signing/simple-demo-debug.keystore"
       - name: Verify app identity, signatures and source provenance
         run: python3 .github/scripts/bc1-motion-demo-provenance.py record
       - uses: actions/upload-artifact@v4

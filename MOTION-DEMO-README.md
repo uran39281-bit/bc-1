@@ -60,3 +60,18 @@ The demo supports 20 graphic layers; the example uses 18. Its map and **2.4 km**
 This app installs as **BLACK ICE Simple Demo**, using **com.blackice.bc1.motiondemo.simple** and its own project storage. It installs alongside regular BLACK ICE and the earlier BLACK ICE Motion Demo. Their projects stay in those apps; no uninstall is needed.
 
 Earlier browser-demo JSON files use a different format. Start with the Android sample or a blank project here.
+
+## Development build
+
+The `bc1MotionDemo` variant uses the separate debug key at `.motion-demo-signing/simple-demo-debug.keystore` in the repository root. CI restores that key from its dedicated cache and creates it only when absent. Standard BLACK ICE signing is unchanged.
+
+For a local build, create the demo key once from the repository root:
+
+```bash
+mkdir -p .motion-demo-signing
+keytool -genkeypair -noprompt -keystore .motion-demo-signing/simple-demo-debug.keystore \
+  -storetype JKS -storepass android -keypass android -alias androiddebugkey \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+
+Then run `gradle -p BC-1 -Pbc1MotionDemo -Pbc1Lite assembleDebug`. Keep the same demo key for subsequent updates to that installation; do not commit the keystore.
