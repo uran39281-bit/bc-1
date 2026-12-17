@@ -26,8 +26,16 @@
         android:theme="@style/BlackIceTheme"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="false">
-        <activity android:name=".HomeActivity" android:exported="true" android:theme="@style/BlackIceLaunchTheme"
+        <activity android:name=".HomeActivity" android:exported="true" android:enabled="${fullEditorLauncher}" android:theme="@style/BlackIceLaunchTheme"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|density|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".TitleDemoActivity" android:exported="true"
+            android:enabled="${titleDemoEnabled}" android:theme="@style/BlackIceTheme"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -40,3 +48,4 @@
         <service android:name=".editor.ExportService" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing"/>
     </application>
 </manifest>
+

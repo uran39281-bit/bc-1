@@ -15,10 +15,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'motion-demo-artifacts'
 APP_PACKAGE = 'com.blackice.bc1.motiondemo.simple'
-APP_LABEL = 'BLACK ICE Simple Demo'
+APP_LABEL = 'BLACK ICE Title Demo'
 FILES = {
-    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Simple-Demo.apk'),
-    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Simple-Demo-Tests.apk'),
+    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Title-Demo.apk'),
+    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Title-Demo-Tests.apk'),
 }
 
 
@@ -60,10 +60,11 @@ def inspect_apk(path, expected_package, tools):
     require('android:sharedUserId' not in manifest, 'Demo must not share an Android user ID')
     label = re.search(r"^application-label:'([^']*)'", badging, re.MULTILINE)
     if expected_package == APP_PACKAGE:
-        require(package.group(2) == '59' and package.group(3) == '1.5.14-motion-demo.2', 'Expected Simple Demo version 59 / 1.5.14-motion-demo.2')
+        require(certificate.group(1).lower() == '05d9eb3c57e3ba83ac8d98e54fb4493a659655c85d21022eae33a5785941dac8', 'Title Demo must preserve the installed Simple Demo signing certificate')
+        require(package.group(2) == '60' and package.group(3) == '1.5.14-motion-demo.3', 'Expected Title Demo version 60 / 1.5.14-motion-demo.3')
         require(label is not None and label.group(1) == APP_LABEL, 'Launcher label must clearly identify the demo')
         require('arm64-v8a' in abis and 'x86_64' in abis, 'Phone and emulator native libraries must be packaged')
-        require("launchable-activity: name='com.blackice.bc1.HomeActivity'" in badging, 'The native BLACK ICE HomeActivity must remain the launcher')
+        require('TitleDemoActivity' in manifest, 'The native title demo screen must be present')
         require("uses-permission: name='android.permission.INTERNET'" not in badging, 'Motion editing must stay offline')
     return {
         'file': path.name,
@@ -113,7 +114,7 @@ def record():
         run_url = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']
     result = {
         'schema_version': 1,
-        'variant': 'BLACK ICE Simple Demo',
+        'variant': 'BLACK ICE Title Demo',
         'source_commit': source_commit,
         'source_branch': os.environ.get('GITHUB_REF_NAME', ''),
         'run_url': run_url,
