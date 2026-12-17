@@ -14,6 +14,29 @@ final class LayerOrderController {
         return !a.uiLocked && !a.loading && !a.importing && !a.captionApplying && !a.exporting();
     }
 
+    /** Preserve the six idle phone lanes (including Music), then offer an empty
+     * destination as soon as the usual visual or audio lanes fill up. Keep
+     * locked tracks visible so a drag never silently crosses a hidden lock. */
+    static void appendTracks(List<int[]> rows, EditProject project, boolean portrait) {
+        boolean[] used = new boolean[EditProject.TRACK_COUNT];
+        for (EditProject.Clip clip : project.clips) used[clip.track] = true;
+        int freeVisual = -1, freeAudio = -1;
+        for (int i = 1; i < used.length; i++) {
+            if (used[i] || project.tracks[i].locked) continue;
+            if (EditProject.audioTrack(i)) {
+                if (freeAudio < 0) freeAudio = i;
+            } else if (freeVisual < 0) freeVisual = i;
+        }
+        for (int i = EditProject.LAST_LAYER; i >= 0; i--) {
+            if (used[i] || project.tracks[i].locked || i == 0 || i == freeVisual || (portrait && i <= 3))
+                rows.add(new int[]{0, i});
+        }
+        for (int i = EditProject.AUDIO_FIRST; i <= EditProject.AUDIO_LAST; i++) {
+            if (used[i] || project.tracks[i].locked || i == freeAudio)
+                rows.add(new int[]{0, i});
+        }
+    }
+
     private static String reason(EditorActivity a, int[] from, int[] to) {
         if (from == null || to == null || from[0] != to[0] || from[0] == 2)
             return "Move text, shape and image layers within their visual stack; audio stays on audio tracks.";

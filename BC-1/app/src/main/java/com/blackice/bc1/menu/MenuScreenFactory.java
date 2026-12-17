@@ -42,6 +42,15 @@ public final class MenuScreenFactory {
   default String effectName(int index){return effectTitle();}
   default boolean effectSelected(int index){return true;}
   default void selectEffect(String id){}
+  default boolean effectEnabled(int i){return true;}
+  default void toggleEffect(String id){}
+  default void moveEffect(String id,int index){}
+  default void compareEffect(boolean start){}
+  default void duplicateSelectedEffect(){}
+  default void replaceSelectedEffect(){}
+  default void resetSelectedEffect(){}
+  /** The advanced editor can supply its own controls instead of the four legacy parameters. */
+  default boolean advancedEffects(LinearLayout into){return false;}
   default int effectParamCount(){return 0;}
   default String effectParamName(int index){return "";}
   default boolean effectParamIsAngle(int index){return false;}
@@ -211,6 +220,12 @@ public final class MenuScreenFactory {
   android.widget.HorizontalScrollView scroller=new android.widget.HorizontalScrollView(context);scroller.setHorizontalScrollBarEnabled(false);LinearLayout row=row();scroller.addView(row);
   for(int i=0;i<count;i++){final int index=i;boolean on=selected.test(i);Button b=button(label.apply(i),on,()->{commandSafe(()->choose.accept(index));show(current);});b.setEnabled(host.effectParamEditable());b.setContentDescription(title+" "+label.apply(i)+(on?", selected":""));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,controlHeight());if(i>0)lp.leftMargin=dp(6);row.addView(b,lp);}
   add(parent,scroller,4);
+  // Keep the selected mode visible across inspector rebuilds and narrow phone layouts.
+  for(int i=0;i<count;i++)if(selected.test(i)){
+   View selectedButton=row.getChildAt(i);
+   scroller.post(()->scroller.scrollTo(Math.max(0,selectedButton.getLeft()-(scroller.getWidth()-selectedButton.getWidth())/2),0));
+   break;
+  }
  }
  private void effectParamRow(LinearLayout parent,int index){
   String name=host.effectParamName(index);boolean angle=host.effectParamIsAngle(index);
@@ -257,9 +272,133 @@ public final class MenuScreenFactory {
  private void nudgeAngle(double delta){double n=host.value(Property.ROTATION)+delta;if(n<host.minimum(Property.ROTATION)||n>host.maximum(Property.ROTATION)){host.reportInputError("Rotation exceeds the engine's supported range");return;}beginEditSafe("Rotation preset");previewValueSafe(Property.ROTATION,n);finishEditSafe(true);refresh();}
  private void blendModes(){LinearLayout c=card();add(c,text("Blend Mode",17,MenuPalette.TEXT,true),0);Blend[] modes=Blend.values();for(int i=0;i<modes.length;i+=3){LinearLayout r=row();for(int j=i;j<Math.min(i+3,modes.length);j++){Blend m=modes[j];String label=m==Blend.NORMAL?"Normal":m.name().substring(0,1)+m.name().substring(1).toLowerCase(Locale.US);boolean chosen=host.blend()==m;Button b=button(label,chosen,()->{commandSafe(()->host.selectBlend(m));show(current);});if(chosen){b.setText("●  "+label);b.setContentDescription(label+", selected");}weighted(r,b);readers.add(()->b.setEnabled(host.canSelectBlend(m)));}if(i+3>=modes.length&&host.hasMoreBlends()&&r.getChildCount()<3){boolean other=host.moreBlendSelected()>=0;Button more=button(other?"Other ✓":"More…",other,()->moreBlends());weighted(r,more);readers.add(()->more.setEnabled(host.editable(Property.OPACITY)));}for(int j=r.getChildCount();j<3;j++)weighted(r,new Space(context));add(c,r,8);}add(body,c,12);}
  private void moreBlends(){String[] labels=host.moreBlendLabels();if(labels.length==0)return;new com.blackice.bc1.TraceDialogBuilder(context).setTitle("More blend modes").setSingleChoiceItems(labels,host.moreBlendSelected(),(d,which)->{d.dismiss();commandSafe(()->host.selectMoreBlend(which));if(body!=null)show(current);}).setNegativeButton("Cancel",null).show();}
- private void effects(){Button add=button("Add Effects",false,()->commandSafe(host::addEffects));readers.add(()->add.setEnabled(host.canAddEffects()));leftIcon(add,MenuIconDrawable.Kind.ADD,MenuPalette.CYAN);add(body,add,8);if(!host.hasSelectedEffect())return;
-  if(host.effectCount()>1)for(int i=0;i<host.effectCount();i++){final String identity=host.effectId(i);Button choice=button((i+1)+". "+host.effectName(i),host.effectSelected(i),()->{finishEditSafe(false);host.selectEffect(identity);show(current);});choice.setMaxLines(Integer.MAX_VALUE);choice.setSelected(host.effectSelected(i));add(body,choice,8);}
-  LinearLayout heading=card();LinearLayout name=row();ImageView sparkle=new ImageView(context);sparkle.setImageDrawable(new MenuIconDrawable(context,MenuIconDrawable.Kind.SPARKLE,MenuPalette.CYAN));sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);name.addView(sparkle,new LinearLayout.LayoutParams(dp(28),dp(28)));TextView effectName=text(host.effectTitle(),compact?18:21,MenuPalette.TEXT,true);LinearLayout.LayoutParams namePart=new LinearLayout.LayoutParams(0,-2,1);namePart.leftMargin=dp(10);name.addView(effectName,namePart);add(heading,name,0);View rule=new View(context);rule.setBackgroundColor(MenuPalette.BORDER);LinearLayout.LayoutParams ruleLp=new LinearLayout.LayoutParams(-1,dp(1));ruleLp.topMargin=dp(10);heading.addView(rule,ruleLp);LinearLayout controls=numericCard(Property.EFFECT_STRENGTH,"Effect strength","%",true,false,true);body.removeView(controls);controls.setBackground(null);controls.setPadding(0,dp(10),0,0);effectChoiceRow(heading,"Mode",host.effectModeCount(),host::effectModeLabel,host::effectModeSelected,host::selectEffectMode);effectChoiceRow(heading,"Presets",host.effectPresetCount(),host::effectPresetLabel,x->false,host::applyEffectPreset);add(heading,controls,8);for(int i=0;i<host.effectParamCount();i++)effectParamRow(heading,i);keyNav(heading,Property.EFFECT_STRENGTH,false,true);add(body,heading,12);curveCard(body,Property.EFFECT_STRENGTH,false);Button remove=button("Remove Effect",false,()->{commandSafe(host::removeSelectedEffect);show(current);});android.content.res.ColorStateList dangerColors=new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{BlackIceTheme.DISABLED,MenuPalette.DANGER});remove.setTextColor(dangerColors);remove.setCompoundDrawableTintList(dangerColors);leftIcon(remove,MenuIconDrawable.Kind.TRASH,MenuPalette.DANGER);android.graphics.drawable.GradientDrawable danger=MenuPalette.controlSurface(context,false);danger.setStroke(dp(1),MenuPalette.DANGER);remove.setBackground(danger);add(body,remove,12);}
+ private void stackButton(LinearLayout line,View item){
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+  if(line.getChildCount()>0)lp.leftMargin=dp(6);
+  line.addView(item,lp);
+ }
+ private Button stackAction(String label,Runnable action){
+  Button b=button(label,false,()->commandSafe(action));
+  b.setMaxLines(Integer.MAX_VALUE);
+  b.setEnabled(host.effectParamEditable());
+  return b;
+ }
+ private Button compareButton(){
+  final boolean[] comparing={false};
+  Button b=button("Compare",false,()->{
+   comparing[0]=!comparing[0];
+   commandSafe(()->host.compareEffect(comparing[0]));
+  });
+  b.setEnabled(host.effectParamEditable());
+  b.setContentDescription("Hold to compare without selected effect");
+  b.setTooltipText("Hold to see this layer without the selected effect");
+  b.setOnTouchListener((v,e)->{
+   if(!v.isEnabled())return false;
+   int action=e.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){
+    comparing[0]=true;
+    v.setPressed(true);v.getParent().requestDisallowInterceptTouchEvent(true);
+    commandSafe(()->host.compareEffect(true));
+   }else if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL){
+    comparing[0]=false;
+    v.setPressed(false);v.getParent().requestDisallowInterceptTouchEvent(false);
+    commandSafe(()->host.compareEffect(false));
+   }
+   return true;
+  });
+  b.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){}
+   public void onViewDetachedFromWindow(View v){if(comparing[0])host.compareEffect(false);}
+  });
+  return b;
+ }
+ private void stack(){
+  LinearLayout rows=column();
+  int selected=0,count=host.effectCount();
+  for(int i=0;i<count;i++){
+   String identity=host.effectId(i),name=host.effectName(i);
+   boolean isCurrent=host.effectSelected(i),enabled=host.effectEnabled(i);
+   if(isCurrent)selected=i;
+   LinearLayout line=row();
+   Runnable select=()->{finishEditSafe(false);host.selectEffect(identity);show(current);};
+   if(count>1){
+    Button drag=button("≡",false,select);
+    drag.setTextSize(19);drag.setEnabled(host.effectParamEditable());
+    drag.setContentDescription("Drag effect "+(i+1)+" to reorder");
+    drag.setTooltipText("Drag up or down to reorder");
+    drag.setOnTouchListener(new StackDrag(rows,i,destination->commandSafe(()->host.moveEffect(identity,destination))));
+    line.addView(drag,new LinearLayout.LayoutParams(dp(48),-2));
+   }
+   Button item=button((i+1)+". "+name,isCurrent,select);
+   item.setMaxLines(Integer.MAX_VALUE);item.setSelected(isCurrent);
+   stackButton(line,item);
+   Button visible=stackAction(enabled?"On":"Off",()->host.toggleEffect(identity));
+   visible.setSelected(enabled);
+   visible.setTooltipText(enabled?"Disable effect":"Enable effect");
+   visible.setContentDescription((enabled?"Disable":"Enable")+" effect "+(i+1));
+   LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(dp(48),-2);
+   right.leftMargin=dp(6);line.addView(visible,right);
+   add(rows,line,i==0?0:4);
+  }
+  add(body,rows,8);
+  LinearLayout tools=row();
+  if(count>1){
+   String identity=host.effectId(selected);
+   final int index=selected;
+   Button up=stackAction("↑",()->host.moveEffect(identity,index-1));
+   Button down=stackAction("↓",()->host.moveEffect(identity,index+1));
+   up.setContentDescription("Move effect up");down.setContentDescription("Move effect down");
+   up.setTooltipText("Move effect up");down.setTooltipText("Move effect down");
+   up.setEnabled(host.effectParamEditable()&&index>0);down.setEnabled(host.effectParamEditable()&&index<count-1);
+   up.setTextSize(18);down.setTextSize(18);
+   tools.addView(up,new LinearLayout.LayoutParams(dp(48),-2));
+   LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(dp(48),-2);right.leftMargin=dp(6);
+   tools.addView(down,right);
+  }
+  stackButton(tools,compareButton());add(body,tools,6);
+  LinearLayout edit=row();
+  Button duplicate=stackAction("Duplicate",host::duplicateSelectedEffect);
+  duplicate.setEnabled(host.canAddEffects());
+  stackButton(edit,duplicate);
+  stackButton(edit,stackAction("Replace",host::replaceSelectedEffect));
+  add(body,edit,6);
+ }
+ private void effects(){
+  Button add=button("Add Effects",false,()->commandSafe(host::addEffects));
+  readers.add(()->add.setEnabled(host.canAddEffects()));
+  leftIcon(add,MenuIconDrawable.Kind.ADD,MenuPalette.CYAN);add(body,add,8);
+  if(!host.hasSelectedEffect())return;
+  stack();
+  LinearLayout heading=card(),name=row();
+  ImageView sparkle=new ImageView(context);
+  sparkle.setImageDrawable(new MenuIconDrawable(context,MenuIconDrawable.Kind.SPARKLE,MenuPalette.CYAN));
+  sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  name.addView(sparkle,new LinearLayout.LayoutParams(dp(28),dp(28)));
+  TextView effectName=text(host.effectTitle(),compact?18:21,MenuPalette.TEXT,true);
+  LinearLayout.LayoutParams namePart=new LinearLayout.LayoutParams(0,-2,1);
+  namePart.leftMargin=dp(10);name.addView(effectName,namePart);add(heading,name,0);
+  View rule=new View(context);rule.setBackgroundColor(MenuPalette.BORDER);
+  LinearLayout.LayoutParams ruleLp=new LinearLayout.LayoutParams(-1,dp(1));ruleLp.topMargin=dp(10);
+  heading.addView(rule,ruleLp);
+  effectChoiceRow(heading,"Mode",host.effectModeCount(),host::effectModeLabel,host::effectModeSelected,host::selectEffectMode);
+  boolean ownControls=host.advancedEffects(heading);
+  if(!ownControls)effectChoiceRow(heading,"Presets",host.effectPresetCount(),host::effectPresetLabel,x->false,host::applyEffectPreset);
+  LinearLayout controls=numericCard(Property.EFFECT_STRENGTH,"Effect strength","%",true,false,true);
+  body.removeView(controls);controls.setBackground(null);controls.setPadding(0,dp(10),0,0);
+  add(heading,controls,8);
+  keyNav(heading,Property.EFFECT_STRENGTH,false,true);
+  effectParamRow(heading,-1);
+  if(!ownControls)for(int i=0;i<host.effectParamCount();i++)effectParamRow(heading,i);
+  add(body,heading,12);
+  curveCard(body,Property.EFFECT_STRENGTH,false);
+  add(body,stackAction("Reset mode",host::resetSelectedEffect),12);
+  Button remove=stackAction("Remove Effect",host::removeSelectedEffect);
+  android.content.res.ColorStateList dangerColors=new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{BlackIceTheme.DISABLED,MenuPalette.DANGER});
+  remove.setTextColor(dangerColors);remove.setCompoundDrawableTintList(dangerColors);
+  leftIcon(remove,MenuIconDrawable.Kind.TRASH,MenuPalette.DANGER);
+  android.graphics.drawable.GradientDrawable danger=MenuPalette.controlSurface(context,false);
+  danger.setStroke(dp(1),MenuPalette.DANGER);remove.setBackground(danger);add(body,remove,12);
+ }
  private void curveCard(LinearLayout parent,Property property,boolean scaleChannels){
   if(host.keyVisual(property)==KeyVisual.STATIC)return;
   boolean showDimensions=scaleChannels && host.keyVisual(Property.WIDTH)!=KeyVisual.STATIC && host.keyVisual(Property.HEIGHT)!=KeyVisual.STATIC;

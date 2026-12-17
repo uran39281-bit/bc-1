@@ -39,6 +39,7 @@ final class FillPanel {
    LinearLayout dir=a.row();angleLabel=a.note("Direction");dir.addView(angleLabel,new LinearLayout.LayoutParams(0,a.dp(48),1));angleKey=diamond("Gradient direction",()->style().angle);dir.addView(angleKey,new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));dir.addView(button("Set",()->number("Gradient angle (degrees)",style().angle,1,-360000,360000)),new LinearLayout.LayoutParams(a.dp(52),a.dp(48)));into.addView(dir);easing(into,"Gradient direction",()->style().angle);angle=slider(into,"Gradient direction",3600,p->style().angle.set(time(),p/10d));
   }else activeLabel=null;
   LinearLayout heading=a.row();heading.addView(a.label(style().gradient?"Selected stop color":"Fill color",14,EditorActivity.TEXT,true),new LinearLayout.LayoutParams(0,a.dp(48),1));colorKey=diamond("Fill color and alpha",this::color);heading.addView(colorKey,new LinearLayout.LayoutParams(a.dp(48),a.dp(48)));into.addView(heading);easing(into,"Fill color and alpha",this::color);
+  into.addView(button("Universal Color Picker",this::pickColor),new LinearLayout.LayoutParams(-1,-2));
   wheel=new Wheel();into.addView(wheel,new LinearLayout.LayoutParams(-1,a.dp(190)));
   valueLabel=a.note("Brightness");into.addView(valueLabel);value=slider(into,"Fill brightness",1000,p->setHsv(-1,-1,p/1000f));
   alphaLabel=a.note("Fill alpha");into.addView(alphaLabel);alpha=slider(into,"Fill alpha",255,p->color().set(time(),((int)color().at(time())&0xFFFFFF)|(p<<24)));
@@ -46,6 +47,22 @@ final class FillPanel {
   hex=a.field(into,"HEX #RRGGBBAA","");hex.setSingleLine();hex.setContentDescription("Fill HEX RRGGBBAA");into.addView(button("Apply HEX",()->{try{String text=hex.getText().toString().trim().replace("#","");if(!text.matches("[0-9a-fA-F]{6}([0-9a-fA-F]{2})?"))throw new IllegalArgumentException();long n=Long.parseLong(text,16);int c=text.length()==6?(int)n|0xFF000000:(int)((n>>>8)|((n&255)<<24));commit("Fill color updated",()->color().set(time(),c));}catch(IllegalArgumentException ex){hex.setError("Use #RRGGBB or #RRGGBBAA");}}));
   rgba=a.field(into,"RGBA (0–255, comma separated)","");rgba.setSingleLine();rgba.setContentDescription("Fill RGBA values");into.addView(button("Apply RGBA",()->{try{String[] parts=rgba.getText().toString().split(",");if(parts.length!=4)throw new IllegalArgumentException();int[] channels=new int[4];for(int i=0;i<4;i++){channels[i]=Integer.parseInt(parts[i].trim());if(channels[i]<0||channels[i]>255)throw new IllegalArgumentException();}int c=Color.argb(channels[3],channels[0],channels[1],channels[2]);commit("Fill color updated",()->color().set(time(),c));}catch(IllegalArgumentException ex){rgba.setError("Enter R, G, B, A; each 0–255");}}));
   into.addView(a.note("Fill alpha multiplies layer opacity. Each diamond animates its own property. Stop additions and removals hold until their saved time."));refresh();
+ }
+ /** Sample only RGB. Retain the selected stop or solid color's keyed alpha. */
+ void pickColor(){
+  final boolean gradient=style().gradient;
+  final String target=gradient?stopId:null;
+  final long at=time();
+  final int original=(int)color().at(at);
+  UniversalColorPicker.choose(a,original,rgb->{
+   if(!visible()||gradient!=style().gradient||gradient&&!style().ids(at).contains(target)){
+    a.tell("Select the original fill again.");return;
+   }
+   commit("Fill color sampled",()->{
+    FillStyle.Track track=gradient?style().stops.get(target).color:style().solid;
+    track.set(at,(original&0xff000000)|(rgb&0x00ffffff));
+   });
+  });
  }
  interface TrackSource{FillStyle.Track get();}
  TextView diamond(String name,TrackSource source){KeyframeButton button=new KeyframeButton(a,name+" keyframe",()->commit(name+" keyframe",()->{source.get().toggle(time());activeEasing=name;a.easingControls.selectFill(easingScope(name),source.get(),time());}));return button;}

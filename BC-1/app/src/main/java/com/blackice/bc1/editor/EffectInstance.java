@@ -1,33 +1,185 @@
 package com.blackice.bc1.editor;
 
 import com.blackice.bc1.core.EffectCatalog;
-import java.util.UUID;
+import com.blackice.bc1.core.EffectGroups;
+import java.util.*;
 import org.json.*;
 
-/** A supported effect and its own source-time intensity track. Other named controls remain static. */
+/** A stack slot. Mix and bypass apply to the slot. Each mode owns its controls and strength keys. */
 public final class EffectInstance {
     public String id;
     public int type;
-    public float intensity=.6f;
+    public float intensity, mix=1f;
     public float[] params;
     public Motion motion;
     public boolean enabled=true;
-    public EffectInstance(int type){this.type=type;intensity=EffectCatalog.defaultStrength(type);id=UUID.randomUUID().toString();motion=new Motion();}
-    EffectInstance(String id,int type,float intensity,float[] params,Motion motion,boolean enabled){this.id=id;this.type=type;this.intensity=intensity;this.params=params;this.motion=motion;this.enabled=enabled;}
+    public JSONObject settings=new JSONObject();
+    private Map<Integer,EffectInstance> modes=Collections.emptyMap();
+
+    public EffectInstance(int type){
+        this(UUID.randomUUID().toString(),type,EffectCatalog.defaultStrength(type),null,new Motion(),true);
+        if(type>=70 && type<=77)try{settings.put("mixerV2",true);}
+        catch(JSONException impossible){throw new IllegalStateException(impossible);}
+    }
+    EffectInstance(String id,int type,float intensity,float[] params,Motion motion,boolean enabled){
+        this.id=id;this.type=type;this.intensity=intensity;this.params=params;this.motion=motion;this.enabled=enabled;
+    }
     public float[] resolved(){return EffectCatalog.resolve(type,params);}
     public float strength(long sourceMs){return motion.value(Motion.INTENSITY,sourceMs,intensity);}
-    public EffectInstance copy(boolean newIdentity){EffectInstance e=new EffectInstance(type);e.id=newIdentity?UUID.randomUUID().toString():id;e.intensity=intensity;e.params=params==null?null:params.clone();e.motion=motion.copy();e.enabled=enabled;return e;}
+    public boolean hasMode(int mode){return mode==type||modes.containsKey(mode);}
+    public boolean hasOtherModes(){return !modes.isEmpty();}
+    public float[] modeParams(int mode){
+        EffectInstance e=mode==type?this:modes.get(mode);
+        return e==null?null:e.resolved();
+    }
+    public float modeStrength(int mode,long sourceMs){
+        EffectInstance e=mode==type?this:modes.get(mode);
+        return e==null?0:e.strength(sourceMs);
+    }
+    public void setModeParams(int mode,float[] values){
+        requireSibling(mode);
+        EffectInstance e=this;
+        if(mode!=type){
+            if(modes.isEmpty())modes=new TreeMap<>();
+            e=modes.computeIfAbsent(mode,EffectInstance::new);
+        }
+        e.params=values==null?null:values.clone();
+    }
+    private void requireSibling(int mode){
+        if(mode<=0||!EffectCatalog.valid(mode)||EffectGroups.entry(mode)!=EffectGroups.entry(type))
+            throw new IllegalArgumentException("Choose a mode from this effect.");
+    }
+    Collection<EffectInstance> savedModes(){return modes.values();}
+
+    /** First slot mirrors the original clip fields without copying LUTs or keys on every frame. */
+    EffectInstance primaryView(String identity,int mode,float value,float[] controls,Motion layerMotion,boolean active){
+        EffectInstance view=new EffectInstance(identity,mode,value,controls,layerMotion,active);
+        if(mode==type){view.mix=mix;view.settings=settings;view.modes=modes;}
+        return view;
+    }
+
+    static Motion strengthTrack(Motion from){
+        Motion result=new Motion();
+        transferStrength(from,result);
+        return result;
+    }
+    static void transferStrength(Motion from,Motion to){
+        if(from==to)return;
+        List<Motion.Key> keys=to.curves.get(Motion.INTENSITY);
+        keys.clear();
+        for(Motion.Key key:from.curves.get(Motion.INTENSITY))keys.add(key.copy());
+    }
+    /** Clone mutable JSON containers, sharing immutable strings such as a large encoded cube. */
+    private static Object detached(Object value)throws JSONException{
+        if(value instanceof JSONObject){
+            JSONObject obj=(JSONObject)value,copy=new JSONObject();
+            Iterator<String> names=obj.keys();
+            while(names.hasNext()){String k=names.next();copy.put(k,detached(obj.get(k)));}
+            return copy;
+        }
+        if(value instanceof JSONArray){
+            JSONArray a=(JSONArray)value,b=new JSONArray();
+            for(int i=0;i<a.length();i++)b.put(detached(a.get(i)));
+            return b;
+        }
+        return value;
+    }
+    private EffectInstance modeCopy(String identity){
+        EffectInstance out=new EffectInstance(identity,type,intensity,params==null?null:params.clone(),strengthTrack(motion),true);
+        try{if(settings.length()>0)out.settings=(JSONObject)detached(settings);}
+        catch(JSONException bad){throw new IllegalArgumentException("Invalid effect settings",bad);}
+        return out;
+    }
+    public EffectInstance copy(boolean newIdentity){
+        String identity=newIdentity?UUID.randomUUID().toString():id;
+        EffectInstance out=modeCopy(identity);
+        out.mix=mix;out.enabled=enabled;
+        if(!modes.isEmpty()){
+            out.modes=new TreeMap<>();
+            for(EffectInstance saved:modes.values())out.modes.put(saved.type,saved.modeCopy(identity));
+        }
+        return out;
+    }
+    EffectInstance switched(int mode){
+        if(mode==type)return this;
+        requireSibling(mode);
+        Map<Integer,EffectInstance> next=new TreeMap<>(modes);
+        next.put(type,modeCopy(id));
+        EffectInstance chosen=next.remove(mode);
+        if(chosen==null){
+            chosen=new EffectInstance(mode);
+            MixerShader.neutralizeNewMode(chosen);
+        }else chosen=chosen.modeCopy(id);
+        chosen.id=id;chosen.modes=next;chosen.mix=mix;chosen.enabled=enabled;
+        return chosen;
+    }
+    EffectInstance reset(){
+        EffectInstance fresh=new EffectInstance(type);
+        fresh.id=id;fresh.enabled=enabled;
+        if(type!=67 && type!=68)fresh.modes=modes;
+        return fresh;
+    }
+
     public void validate(){
-        if(id==null||id.isEmpty()||id.length()>80||type==0||!EffectCatalog.valid(type)||!Motion.allowed(Motion.INTENSITY,intensity))throw new IllegalArgumentException("Invalid effect instance; original project is preserved.");
-        if(params!=null){if(params.length>EffectCatalog.MAX_PARAMS)throw new IllegalArgumentException("Invalid effect parameters");for(float n:params)if(!Float.isFinite(n)||n<0||n>1)throw new IllegalArgumentException("Invalid effect parameter");}
+        if(id==null||id.isEmpty()||id.length()>80||type==0||!EffectCatalog.valid(type)
+                ||!Motion.allowed(Motion.INTENSITY,intensity)||!Motion.allowed(Motion.INTENSITY,mix))
+            throw new IllegalArgumentException("Invalid effect instance. Original project preserved.");
+        if(params!=null){
+            if(params.length>EffectCatalog.MAX_PARAMS)throw new IllegalArgumentException("Invalid effect parameters");
+            for(float n:params)if(!Float.isFinite(n)||n<0||n>1)throw new IllegalArgumentException("Invalid effect parameter");
+        }
         motion.validate();
+        for(EffectInstance e:modes.values()){requireSibling(e.type);e.validate();}
+    }
+    private JSONObject modeJson()throws JSONException{
+        JSONArray values=new JSONArray();if(params!=null)for(float v:params)values.put(v);
+        return new JSONObject().put("type",type).put("intensity",intensity)
+            .put("params",params==null?null:values).put("motion",ProjectStore.motion(strengthTrack(motion)))
+            .put("settings",settings.length()==0?null:settings);
     }
     JSONObject json()throws JSONException{
-        JSONArray values=new JSONArray();if(params!=null)for(float v:params)values.put(v);
-        return new JSONObject().put("id",id).put("type",type).put("intensity",intensity).put("enabled",enabled).put("params",params==null?null:values).put("motion",ProjectStore.motion(motion));
+        JSONObject item=modeJson().put("id",id).put("enabled",enabled).put("mix",mix);
+        if(!modes.isEmpty()){
+            JSONArray saved=new JSONArray();
+            for(EffectInstance mode:modes.values())saved.put(mode.modeJson());
+            item.put("modes",saved);
+        }
+        return item;
+    }
+    private static EffectInstance readMode(JSONObject j,String id)throws JSONException{
+        int type=j.getInt("type");
+        if(type<=0||!EffectCatalog.valid(type))throw new JSONException("Unknown effect");
+        EffectInstance e=new EffectInstance(id,type,(float)j.getDouble("intensity"),null,
+                strengthTrack(ProjectStore.motion(j.optJSONArray("motion"))),true);
+        JSONArray p=j.optJSONArray("params");
+        if(p!=null){
+            if(p.length()>EffectCatalog.MAX_PARAMS)throw new JSONException("Too many effect parameters");
+            e.params=new float[p.length()];
+            for(int i=0;i<p.length();i++)e.params[i]=(float)p.getDouble(i);
+        }
+        if(j.has("settings")){
+            JSONObject obj=j.getJSONObject("settings");
+            if(obj.toString().length()>262144)throw new JSONException("Effect settings are too large.");
+            e.settings=(JSONObject)detached(obj);
+            if(e.settings.has("grade"))GradeLut.validate(e);
+        }
+        return e;
     }
     static EffectInstance read(JSONObject j)throws JSONException{
-        EffectInstance e=new EffectInstance(j.getInt("type"));e.id=j.getString("id");e.intensity=(float)j.getDouble("intensity");e.enabled=j.optBoolean("enabled",true);e.motion=ProjectStore.motion(j.optJSONArray("motion"));
-        JSONArray p=j.optJSONArray("params");if(p!=null){if(p.length()>EffectCatalog.MAX_PARAMS)throw new JSONException("Too many effect parameters");e.params=new float[p.length()];for(int i=0;i<p.length();i++)e.params[i]=(float)p.getDouble(i);}e.validate();return e;
+        EffectInstance e=readMode(j,j.getString("id"));
+        e.enabled=j.optBoolean("enabled",true);e.mix=(float)j.optDouble("mix",1);
+        if(j.has("modes")){
+            JSONArray saved=j.getJSONArray("modes");
+            if(saved.length()>16)throw new JSONException("Too many effect modes");
+            e.modes=new TreeMap<>();
+            for(int i=0;i<saved.length();i++){
+                JSONObject data=saved.getJSONObject(i);
+                if(data.has("modes"))throw new JSONException("Nested effect modes are unsupported");
+                EffectInstance mode=readMode(data,e.id);
+                if(e.hasMode(mode.type))throw new JSONException("Duplicate effect mode");
+                e.requireSibling(mode.type);e.modes.put(mode.type,mode);
+            }
+        }
+        e.validate();return e;
     }
 }

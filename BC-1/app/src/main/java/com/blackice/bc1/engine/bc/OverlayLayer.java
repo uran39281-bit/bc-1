@@ -32,26 +32,30 @@ final class OverlayLayer {
             EditProject.Overlay layer=active.get(i);
             if(!layer.adjustment)continue;
             if(start<i)drawArtwork(compositor,active.subList(start,i),timeMs,plan);
-            if(layer.hasEffects())compositor.adjust(layer,Math.max(0,timeMs-layer.startMs));
+            if(filtered(layer))compositor.adjust(layer,Math.max(0,timeMs-layer.startMs));
             start=i+1;
         }
         if(start<active.size())drawArtwork(compositor,start==0?active:active.subList(start,active.size()),timeMs,plan);
     }
+    private static boolean filtered(EditProject.Overlay layer) {
+        return layer.hasEffects() && EffectPrograms.anyVisible(layer.effects());
+    }
+
     private void drawArtwork(Compositor compositor,List<EditProject.Overlay> active,long timeMs,
                              com.blackice.bc1.core.RenderPlan plan) throws Exception {
         boolean fx=false,blend=false;
-        for(EditProject.Overlay o:active){fx|=o.hasEffects();blend|=o.blend!=0;}
+        for(EditProject.Overlay o:active){fx|=filtered(o);blend|=o.blend!=0;}
         if(!fx){compositor.drawOverlay(texture(active,timeMs,plan));return;}
         if(blend)compositor.beginOverlayGroup();
         for(int i=0;i<active.size();){
             EditProject.Overlay o=active.get(i);
-            if(o.hasEffects()||o.blend!=0){
+            if(filtered(o)||o.blend!=0){
                 compositor.drawFilteredOverlay(texture(java.util.Collections.singletonList(o),timeMs,plan,true),
                         o,Math.max(0,timeMs-o.startMs));
                 i++;
             }else{
                 int start=i++;
-                while(i<active.size()&&!active.get(i).hasEffects()&&active.get(i).blend==0)i++;
+                while(i<active.size()&&!filtered(active.get(i))&&active.get(i).blend==0)i++;
                 compositor.drawOverlay(texture(active.subList(start,i),timeMs,plan));
             }
         }

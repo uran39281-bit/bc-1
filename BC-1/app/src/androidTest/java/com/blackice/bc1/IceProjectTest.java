@@ -48,6 +48,20 @@ public class IceProjectTest {
         words.text = "Still editable";
         words.endMs = 1000;
         project.overlays.add(words);
+        EditProject.Overlay bars=ShapeCatalog.create(ShapeCatalog.CINEMA,0);
+        bars.endMs=1000;project.overlays.add(bars);
+        // A small green test LUT. The imported grade remains editable after
+        // sending only the encrypted project and removing the original files.
+        String cube="LUT_3D_SIZE 2\n0 1 0\n0 1 0\n0 1 0\n0 1 0\n0 1 0\n0 1 0\n0 1 0\n0 1 0\n";
+        EffectInstance grade=words.effect(words.addEffect(11));
+        grade.settings=GradeLut.settings(grade,"cube",GradeLut.importCube(
+                new ByteArrayInputStream(cube.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        grade.motion.put(Motion.INTENSITY,new Motion.Key(333,.625f));
+        grade.mix=.375f;words.updateEffect(grade);
+        String cloneId=words.duplicateEffect(grade.id);
+        EffectInstance clone=words.effect(cloneId);
+        clone.enabled=false;words.updateEffect(clone);
+        words.moveEffect(cloneId,0);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         char[] secret = "shared-test-project".toCharArray();
         try { ProjectBundle.writeIce(context, project, output, secret); }
@@ -62,12 +76,26 @@ public class IceProjectTest {
             ProjectBundle.read(context, new ByteArrayInputStream(Arrays.copyOf(bytes, bytes.length - 1)), secret);
             fail();
         } catch (IOException expected) {}
+        try {
+            ProjectBundle.read(context,new ByteArrayInputStream(bytes),"wrong-project-passphrase".toCharArray());
+            fail("A different key must not import the project.");
+        } catch (IOException expected) {}
         assertEquals(before, store.browser().size());
         EditProject restored = ProjectBundle.read(context, new ByteArrayInputStream(bytes), secret);
         try {
             assertNotEquals(project.id, restored.id);
             EditProject loaded = store.load(restored.id);
             assertEquals(words.text, loaded.overlays.get(0).text);
+            assertEquals(ShapeCatalog.CINEMA,loaded.overlays.get(1).shape);
+            assertEquals(0xff000000,loaded.overlays.get(1).color);
+            java.util.List<EffectInstance> stack=loaded.overlays.get(0).effects();
+            assertEquals(2,stack.size());assertEquals(cloneId,stack.get(0).id);
+            assertFalse(stack.get(0).enabled);assertTrue(stack.get(1).enabled);
+            assertEquals(grade.id,stack.get(1).id);
+            for(EffectInstance layer:stack){
+                assertEquals(.375f,layer.mix,0);assertEquals(.625f,layer.strength(333),0);
+                assertEquals(2,GradeLut.size(layer));assertEquals(255,GradeLut.rgba(layer)[1]&255);
+            }
             assertArrayEquals(unused, Files.readAllBytes(new File(Uri.parse(loaded.library.get(0).uri).getPath()).toPath()));
             EditProject.Clip reversed = loaded.clips.get(0);
             assertArrayEquals(reverse, Files.readAllBytes(new File(Uri.parse(reversed.uri).getPath()).toPath()));

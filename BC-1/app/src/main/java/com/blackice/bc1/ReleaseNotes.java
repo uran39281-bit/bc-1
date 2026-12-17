@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.14"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.15"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,9 +79,18 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
+        section(shell, "Part 1 · Editing and color", "This build installs separately. Keep your older app and originals. For build 58, export an encrypted .ice project, then use Import project here. Projects saved with the new color controls require build 59 or later.");
+        section(shell, "Tone Copy", "Open Color Looks and choose a reference image from Project Media or your device. Match the whole image or a region. Adjust color and contrast independently, protect skin and highlights, then animate Strength to fade the grade.");
+        section(shell, "Universal Color Picker", "Sample the paused frame or a photo. Remove, keep or recolor a range with up to four samples. Refine edges and spill in the mask preview. Luma Key is available in the same card. Use the eyedropper in fill controls to reuse a color.");
+        section(shell, "Color Mixer and wheels", "Edit eight color ranges independently, with separate shadow, midtone and highlight wheels in Color Balance. Color Essentials brings temperature, tint, saturation and vibrance together.");
+        section(shell, "RGB curves and LUTs", "Use Tone Curve to edit master and RGB points, check clipping and set black and white levels. Color Looks accepts .cube files and stores a portable SDR lookup table with the project.");
+        section(shell, "Effect order and comparison", "Select a stack entry to edit it. Reorder, duplicate or bypass effects and compare their contribution. Mix at zero leaves the input unchanged. Each visual layer can hold three effects.");
+        section(shell, "Saved settings", "Switch modes without losing adjustments or strength keys. Existing edits keep their original effect IDs. Use Blending & Opacity for new opacity changes. Existing animated Opacity effects are preserved.");
+        section(shell, "Timeline and workspace", "Move clips vertically by touch or mouse. On phones the next available lane stays within reach when the drawer is open. Selection borders, timecodes and the Files button have updated spacing.");
+        section(shell, "From the previous update", "The following controls remain available in this version.");
         section(shell, "Effects on every visual layer", "Select a video, photo, title, shape or visual overlay and open Effects. An empty stack opens the catalog. A layer with effects opens its current stack. Audio has its own controls. If nothing is selected, the catalog explains how to choose a layer.");
         section(shell, "Adjustment layers", "Add an adjustment layer above the footage you want to change. Trim its duration, stack effects and change the mix to fade the treatment across the layers below.");
-        section(shell, "A more compact catalog", "All 20 new widescreen photos appear across the animated previews. Cards highlight on hover. Choose Digital, VHS or RGB Split inside Glitch. Posterize includes Threshold. Search still finds the individual modes.");
+        section(shell, "A more compact catalog", "Browse 25 cards with animated previews. Lens Warp includes Swirl, Pixel & Print includes Halftone, and Glitch & CRT includes Scanlines. Search by an older name or preset to find its controls.");
         section(shell, "Drag to reorder", "Drag up or down with a finger or mouse. The timeline scrolls near the edge. Visual tracks, audio tracks and overlays keep their own ordering rules. Selection outlines are even on all sides, and empty tracks stay clear.");
         section(shell, "Text and Cinema", "Text replaces Favorites in Project Media and opens text settings. Edit a selected title or create a new one at the playhead. Shapes now includes Cinema, a pair of black letterbox bars that you can move, trim and style together.");
         section(shell, "Keyframes and style", "Add your first keyframe to reveal Previous, Next and the curve controls for that property. Removing the last key hides them. Copy style and Paste style let you transfer effects, gradients, transforms and optional animation.");

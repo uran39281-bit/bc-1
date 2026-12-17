@@ -7,7 +7,7 @@ import java.util.UUID;
 /** Portable edit decision list. Times are integer milliseconds; media is never modified. */
 public final class EditProject {
     /** Saved-file schema. Since schema 5: eight visual tracks (0 main, 1–7 layers) and audio on tracks 8–11 (was 4–7). */
-    public static final int SCHEMA = 12;
+    public static final int SCHEMA = 13; // Per-mode controls, saved strength tracks and independent effect mix.
     /** Generated caption overlays (group {@link com.blackice.bc1.core.CaptionBuilder#GROUP}); not counted as regular overlays. */
     public static final int MAX_CAPTIONS=2000;
     public String appliedCaptionJobId="";
@@ -86,6 +86,7 @@ public final class EditProject {
             out.fx=fx==null?null:fx.clone();out.fxEffect=fxEffect;
             out.primaryEffectId=effect==0?null:fresh?UUID.randomUUID().toString():primaryEffectId;
             out.primaryEffectEnabled=primaryEffectEnabled;
+            out.firstSlot=firstSlot==null?null:firstSlot.copy(false);
             for(EffectInstance e:additionalEffects)out.additionalEffects.add(e.copy(fresh));
         }
         /** Effect controls (0..1) for the effect id in fxEffect; ignored when the clip's effect has changed since (defaults apply). */
@@ -94,12 +95,18 @@ public final class EditProject {
         public float[] effectParams(){return com.blackice.bc1.core.EffectCatalog.resolve(effect,fxEffect==effect?fx:null);}
         public static final int MAX_EFFECTS=3;
         private String primaryEffectId;
+        private EffectInstance firstSlot;
         private boolean primaryEffectEnabled=true;
         private final List<EffectInstance> additionalEffects=new ArrayList<>();
         /** Legacy fields remain the first instance so older edit commands and source-time keys retain their semantics. */
         public List<EffectInstance> effects(){
             List<EffectInstance> all=new ArrayList<>();
-            if(effect!=0){all.add(new EffectInstance(primaryEffectId==null?"legacy-"+id:primaryEffectId,effect,intensity,fxEffect==effect?fx:null,motion,primaryEffectEnabled));}
+            if(effect!=0){
+                String key=primaryEffectId==null?"legacy-"+id:primaryEffectId;
+                float[] controls=fxEffect==effect?fx:null;
+                all.add(firstSlot==null?new EffectInstance(key,effect,intensity,controls,motion,primaryEffectEnabled)
+                        :firstSlot.primaryView(key,effect,intensity,controls,motion,primaryEffectEnabled));
+            }
             all.addAll(additionalEffects);return java.util.Collections.unmodifiableList(all);
         }
         public EffectInstance effect(String identity){for(EffectInstance e:effects())if(e.id.equals(identity))return e;return null;}
@@ -110,29 +117,79 @@ public final class EditProject {
             if(effects().size()>=MAX_EFFECTS)throw new IllegalArgumentException("Three effects per layer maximum. Remove an effect first.");
             if(effectType(definition)!=null)throw new IllegalArgumentException("This effect is already applied.");
             EffectInstance e=new EffectInstance(definition);
-            if(effect==0){primaryEffectId=e.id;primaryEffectEnabled=true;effect=definition;intensity=e.intensity;fx=null;fxEffect=definition;motion.curves.get(Motion.INTENSITY).clear();}
-            else additionalEffects.add(e);return e.id;
+            if(effect==0)setFirst(e);else additionalEffects.add(e);
+            return e.id;
+        }
+        private void setFirst(EffectInstance e){
+            if(e==null){
+                motion.curves.get(Motion.INTENSITY).clear();
+                firstSlot=null;effect=fxEffect=0;intensity=.6f;fx=null;primaryEffectId=null;primaryEffectEnabled=true;
+                return;
+            }
+            EffectInstance.transferStrength(e.motion,motion);
+            effect=fxEffect=e.type;intensity=e.intensity;fx=e.params==null?null:e.params.clone();
+            primaryEffectEnabled=e.enabled;primaryEffectId=e.id;
+            firstSlot=e.primaryView(e.id,e.type,e.intensity,fx,motion,e.enabled);
         }
         public void updateEffect(EffectInstance value){
-            if(primary(value.id)){effect=value.type;intensity=value.intensity;fx=value.params==null?null:value.params.clone();fxEffect=effect;primaryEffectEnabled=value.enabled;}
-            else for(int i=0;i<additionalEffects.size();i++)if(additionalEffects.get(i).id.equals(value.id)){additionalEffects.set(i,value);return;}
+            if(primary(value.id)){setFirst(value);return;}
+            for(int i=0;i<additionalEffects.size();i++){
+                if(additionalEffects.get(i).id.equals(value.id)){additionalEffects.set(i,value);return;}
+            }
+        }
+        private EffectInstance requireEffect(String identity){
+            EffectInstance e=effect(identity);
+            if(e==null)throw new IllegalArgumentException("Select an effect first.");
+            return e;
+        }
+        public void switchMode(String identity,int mode){
+            EffectInstance e=requireEffect(identity);
+            if(e.type!=mode)updateEffect(e.switched(mode));
+        }
+        public void replaceEffect(String identity,int type){
+            requireEffect(identity);
+            if(type<=0||!com.blackice.bc1.core.EffectCatalog.valid(type))throw new IllegalArgumentException("Unknown effect.");
+            EffectInstance e=new EffectInstance(type);
+            e.id=identity;updateEffect(e);
+        }
+        public void resetEffect(String identity){updateEffect(requireEffect(identity).reset());}
+        public String duplicateEffect(String identity){
+            EffectInstance e=requireEffect(identity);
+            if(effects().size()>=MAX_EFFECTS)throw new IllegalArgumentException("Three effects per layer maximum. Remove an effect first.");
+            EffectInstance duplicate=e.copy(true);
+            int index=0;
+            for(EffectInstance slot:effects()){if(slot.id.equals(identity))break;index++;}
+            additionalEffects.add(index,duplicate);
+            return duplicate.id;
+        }
+        public void moveEffect(String identity,int targetIndex){
+            List<EffectInstance> stack=new ArrayList<>(effects());
+            if(targetIndex<0||targetIndex>=stack.size())throw new IllegalArgumentException("Invalid effect position.");
+            int from=0;
+            while(from<stack.size()&&!stack.get(from).id.equals(identity))from++;
+            if(from==stack.size())throw new IllegalArgumentException("Select an effect first.");
+            if(from==targetIndex)return;
+            // The first slot shares layer motion. Detach its intensity track before promotion.
+            if(from==0||targetIndex==0)stack.set(0,stack.get(0).copy(false));
+            stack.add(targetIndex,stack.remove(from));
+            setFirst(stack.remove(0));additionalEffects.clear();additionalEffects.addAll(stack);
         }
         public void removeEffect(String identity){
-            if(primary(identity)){
-                motion.curves.get(Motion.INTENSITY).clear();fx=null;effect=0;intensity=.6f;primaryEffectId=null;primaryEffectEnabled=true;
-                if(!additionalEffects.isEmpty()){
-                    EffectInstance e=additionalEffects.remove(0);effect=e.type;primaryEffectId=e.id;primaryEffectEnabled=e.enabled;intensity=e.intensity;fx=e.params==null?null:e.params.clone();fxEffect=e.type;
-                    for(Motion.Key k:e.motion.curves.get(Motion.INTENSITY))motion.curves.get(Motion.INTENSITY).add(k.copy());
-                }
-            }else additionalEffects.removeIf(e->e.id.equals(identity));
+            if(primary(identity))setFirst(additionalEffects.isEmpty()?null:additionalEffects.remove(0));
+            else additionalEffects.removeIf(e->e.id.equals(identity));
         }
         public org.json.JSONArray effectsJson()throws org.json.JSONException{org.json.JSONArray all=new org.json.JSONArray();for(EffectInstance e:effects())all.put(e.json());return all;}
         public void readEffects(org.json.JSONArray array,boolean newIdentities)throws org.json.JSONException{
             if(array==null)return;if(array.length()>MAX_EFFECTS)throw new org.json.JSONException("More than three effects on a layer; original file is preserved.");
             List<EffectInstance> values=new ArrayList<>();java.util.Set<String> ids=new java.util.HashSet<>();
             for(int i=0;i<array.length();i++){EffectInstance e=EffectInstance.read(array.getJSONObject(i));if(!ids.add(e.id))throw new org.json.JSONException("Duplicate effect identity");values.add(newIdentities?e.copy(true):e);}
-            additionalEffects.clear();if(values.isEmpty()){effect=0;primaryEffectId=null;primaryEffectEnabled=true;return;}motion.curves.get(Motion.INTENSITY).clear();effect=0;fx=null;primaryEffectId=null;primaryEffectEnabled=true;intensity=.6f;
-            if(!values.isEmpty()){EffectInstance e=values.remove(0);effect=e.type;primaryEffectId=e.id;primaryEffectEnabled=e.enabled;intensity=e.intensity;fx=e.params;fxEffect=e.type;for(Motion.Key k:e.motion.curves.get(Motion.INTENSITY))motion.curves.get(Motion.INTENSITY).add(k.copy());additionalEffects.addAll(values);}
+            additionalEffects.clear();
+            if(values.isEmpty()){
+                if(effect!=0)setFirst(null);
+                else {firstSlot=null;primaryEffectId=null;primaryEffectEnabled=true;}
+                return;
+            }
+            setFirst(values.remove(0));additionalEffects.addAll(values);
         }
         public void validateEffects(){List<EffectInstance> all=effects();if(all.size()>MAX_EFFECTS||effect==0&&!additionalEffects.isEmpty())throw new IllegalArgumentException("Three effects per layer maximum");java.util.Set<String> ids=new java.util.HashSet<>();for(EffectInstance e:all){e.validate();if(!ids.add(e.id))throw new IllegalArgumentException("Duplicate effect identity");}}
     }
@@ -208,7 +265,10 @@ public final class EditProject {
         public void trimKeys(long offset){
             Keyframes.splitAt(motion,offset);
             if(fill!=null)fill.split(offset);
-            for(EffectInstance e:effects())if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
+            for(EffectInstance e:effects()){
+                if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
+                for(EffectInstance saved:e.savedModes())Keyframes.splitAt(saved.motion,offset);
+            }
         }
         public Overlay copy(){return copy(true);}
         private Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}

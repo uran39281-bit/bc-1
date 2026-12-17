@@ -110,6 +110,16 @@ final class PortraitChrome {
         // retain the measured row-three anchor and independent selected-layer height.
         int minimumTop=Math.min(h,timelineTop+dp(30)),minimumSheet=Math.min(dp(180),h-minimumTop);
         top=Math.max(minimumTop,Math.min(top,h-minimumSheet));
+        // The selected-layer drawer floats over the timeline. Tell the scroller
+        // how much is covered so a finger can still reach the bottom audio lanes
+        // without dismissing the drawer or shrinking/replacing the preview.
+        int covered=0;
+        if(visible&&selected&&a.tab==1){
+            top=Math.max(top,Math.min(h,timelineTop+Math.min(timelineHeight,dp(30)+rowHeight)));
+            covered=Math.max(0,timelineTop+timelineHeight-top);
+        }
+        if(a.phoneTimelineArea.getPaddingBottom()!=covered)
+            a.phoneTimelineArea.setPadding(0,0,0,covered);
         FrameLayout.LayoutParams sp=(FrameLayout.LayoutParams)m.sheet.getLayoutParams();sp.height=Math.max(1,h-top);sp.gravity=Gravity.BOTTOM;m.sheet.setLayoutParams(sp);
         m.sheet.setVisibility(visible?View.VISIBLE:View.GONE);m.add.setVisibility(visible?View.GONE:View.VISIBLE);
         boolean catalog=a.effectCatalog.showing;m.catalogHost.setVisibility(catalog?View.VISIBLE:View.GONE);a.phoneDrawer.setVisibility(catalog?View.GONE:View.VISIBLE);

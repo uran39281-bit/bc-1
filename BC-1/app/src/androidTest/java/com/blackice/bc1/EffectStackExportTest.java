@@ -27,6 +27,85 @@ public class EffectStackExportTest {
         return Color.rgb((int)Math.round(c[0]*255),(int)Math.round(c[1]*255),(int)Math.round(c[2]*255));
     }
     private static void pixel(int expected,int actual,int tolerance){assertEquals("red",Color.red(expected),Color.red(actual),tolerance);assertEquals("green",Color.green(expected),Color.green(actual),tolerance);assertEquals("blue",Color.blue(expected),Color.blue(actual),tolerance);}
+    private int captureCenter(EditProject p,String layer) throws Exception {
+        Bitmap b=LayerCapture.render(h.inst.getTargetContext(),ProjectStore.snapshot(p),layer,300,180);
+        try {
+            assertEquals("Outside the shape remains transparent",0,Color.alpha(b.getPixel(0,0)));
+            return b.getPixel(b.getWidth()/2,b.getHeight()/2);
+        } finally { b.recycle(); }
+    }
+
+    @Test public void mixBypassPickerAndGradeSurviveProjectSerialization() throws Exception {
+        EditProject p=new EditProject();
+        EditProject.Overlay box=ShapeCatalog.create(1,0);
+        box.color=Color.RED;
+        p.overlays.add(box);
+        String id=box.addEffect(25);
+        EffectInstance invert=box.effect(id);
+        invert.intensity=1;
+        invert.mix=0;
+        box.updateEffect(invert);
+        pixel(Color.RED,captureCenter(p,box.id),2);
+        invert.mix=.25f;
+        box.updateEffect(invert);
+        pixel(Color.rgb(191,64,64),captureCenter(p,box.id),3);
+
+        box.replaceEffect(id,69);
+        EffectInstance picker=box.effect(id);
+        picker.settings.put("picker",true)
+                .put("samples",new org.json.JSONArray().put(PickerShader.sample(Color.RED)))
+                .put("action",PickerShader.REPLACE).put("destination",Color.GREEN);
+        box.updateEffect(picker);
+        pixel(Color.GREEN,captureCenter(p,box.id),3);
+        picker.settings.put("action",PickerShader.REMOVE);
+        box.updateEffect(picker);
+        assertEquals(0,Color.alpha(captureCenter(p,box.id)));
+
+        // The blue channel of the input becomes red, red becomes green, green becomes blue.
+        box.replaceEffect(id,11);
+        EffectInstance grade=box.effect(id);
+        String cube="LUT_3D_SIZE 2\n0 0 0\n0 1 0\n0 0 1\n0 1 1\n1 0 0\n1 1 0\n1 0 1\n1 1 1\n";
+        grade.settings=GradeLut.settings(grade,"cube",GradeLut.importCube(
+                new ByteArrayInputStream(cube.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        grade.intensity=1;
+        box.updateEffect(grade);
+        box.color=Color.rgb(150,50,100);
+        pixel(Color.rgb(100,150,50),captureCenter(ProjectStore.decode(ProjectStore.encode(p)),box.id),3);
+    }
+
+    @Test public void twoColorBandsStayActiveInOneSlotAndAdjustmentKeyRevealsOriginal() throws Exception {
+        EditProject p=new EditProject();
+        EditProject.Overlay box=ShapeCatalog.create(1,0);
+        p.overlays.add(box);
+        String id=box.addEffect(70);
+        EffectInstance mixer=box.effect(id);
+        mixer.params=new float[]{.5f,.5f,.1f};
+        mixer.setModeParams(75,new float[]{.5f,.5f,.9f});
+        box.updateEffect(mixer);
+        box.color=Color.BLUE;
+        assertTrue("The blue band adds light",Color.red(captureCenter(p,box.id))>50);
+        box.color=Color.RED;
+        assertTrue("The red band still removes light",Color.red(captureCenter(p,box.id))<220);
+        box.color=Color.GREEN;
+        pixel(Color.GREEN,captureCenter(p,box.id),3);
+        box.removeEffect(id);
+
+        EditProject.Overlay adjustment=EditProject.Overlay.adjustment(0,1100);
+        EffectInstance key=adjustment.effect(adjustment.addEffect(69));
+        key.settings.put("picker",true)
+                .put("samples",new org.json.JSONArray().put(PickerShader.sample(Color.GREEN)))
+                .put("action",PickerShader.REMOVE);
+        adjustment.updateEffect(key);
+        String after=adjustment.addEffect(25);
+        p.overlays.add(adjustment);
+        p.playheadMs=300;
+        Bitmap frame=LayerCapture.effectInput(h.inst.getTargetContext(),ProjectStore.snapshot(p),
+                adjustment.id,after,false,180);
+        try {
+            pixel(Color.GREEN,frame.getPixel(frame.getWidth()/2,frame.getHeight()/2),3);
+        } finally { frame.recycle(); }
+    }
+
     @Test public void shapeKeepsTransparencyAndTimedAdjustmentInvertsOnlyItsRange()throws Exception{
         Context context=h.inst.getTargetContext();
         EditProject p=new EditProject();

@@ -11,7 +11,7 @@ import java.util.zip.*;
 /** Portable project plus media. Always restores as a new project. */
 public final class ProjectBundle {
     private static final long MAX_BYTES = 8L * 1024 * 1024 * 1024;
-    private static final int MAX_JSON = 4 * 1024 * 1024;
+    private static final int MAX_JSON = 16 * 1024 * 1024;
     // 100 timeline clips + 100 forward sources + 100 bin assets + 20 overlays + music.
     private static final int MAX_ASSETS = 2048;
 

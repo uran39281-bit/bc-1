@@ -162,6 +162,67 @@ public class LayerOrderUiTest {
         event(a,touch,down,down+80,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,x+a.dp(4),to+half);
     }
 
+    @Test public void selectedPreviewKeepsEqualEdgesAtTheTopAndBottomOfTheFrame(){
+        android.graphics.Bitmap image=android.graphics.Bitmap.createBitmap(160,90,android.graphics.Bitmap.Config.ARGB_8888);
+        try{
+            android.graphics.Paint pen=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            pen.setColor(EditorActivity.CYAN);pen.setStyle(android.graphics.Paint.Style.STROKE);pen.setStrokeWidth(3);
+            PreviewEditor.drawOutline(new android.graphics.Canvas(image),new android.graphics.Path(),
+                    new float[]{16,0,144,0,144,90,16,90},pen);
+            assertEquals(3,pen.getStrokeWidth(),0);
+            for(int i=0;i<5;i++){
+                int expected=i<3?EditorActivity.CYAN:0;
+                assertEquals(expected,image.getPixel(80,i));
+                assertEquals(expected,image.getPixel(80,89-i));
+                assertEquals(expected,image.getPixel(16+i,45));
+                assertEquals(expected,image.getPixel(143-i,45));
+            }
+            assertEquals(0,image.getPixel(15,45));
+        }finally{image.recycle();}
+    }
+
+    @Test public void diagonalFirstSampleAndQuickHandleLiftKeepTimingThroughScrollContainer() throws Exception {
+        String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
+        try{
+            for(boolean phone:new boolean[]{true,false}){
+                h.shell("wm size "+(phone?"1080x1920":"1920x1080"));
+                h.shell("wm density "+(phone?"320":"160"));fixture();
+                try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                    h.waitLoaded(scene);h.inst.waitForIdleSync();
+                    scene.onActivity(a->{
+                        a.seek(700);a.deselect();if(a.mobile!=null)a.mobile.dismiss();
+                        int history=a.undo.size();float half=a.timeline.rowHeight()/2f;
+                        float from=a.timeline.rowTopOfOverlay(2)+half,to=a.timeline.rowTopOfOverlay(1)+half;
+                        float x=a.timeline.x(1000)-a.timelineScroll.getScrollX();
+                        long now=SystemClock.uptimeMillis();
+                        dispatch(a,phone,now,0,MotionEvent.ACTION_DOWN,x,from);
+                        dispatch(a,phone,now,16,MotionEvent.ACTION_MOVE,x+a.dp(7),from+a.dp(6));
+                        dispatch(a,phone,now,32,MotionEvent.ACTION_MOVE,x+a.dp(9),to);
+                        dispatch(a,phone,now,48,MotionEvent.ACTION_UP,x+a.dp(9),to);
+                        assertEquals("Shape 3",a.project.overlays.get(1).name);
+                        assertEquals(0,a.project.overlays.get(1).startMs);
+                        assertEquals(history+1,a.undo.size());assertEquals(700,a.project.playheadMs);
+                        float main=a.timeline.rowTopOfTrack(0)+half,upper=a.timeline.rowTopOfTrack(1)+half;
+                        // Simulate a coalesced pointer move. The release ends on a different row.
+                        float handle=a.dp(phone?22:13);
+                        dispatch(a,phone,now+60,0,MotionEvent.ACTION_DOWN,handle,main);
+                        dispatch(a,phone,now+60,40,MotionEvent.ACTION_UP,handle,upper);
+                        assertEquals(1,a.clip().track);assertEquals(0,a.project.placements().get(a.selected).startMs);
+                        assertEquals(history+2,a.undo.size());assertEquals(700,a.project.playheadMs);
+                        a.undo(false);assertEquals(0,a.clip().track);
+                    });
+                }
+            }
+        }finally{h.shell("wm size "+size);h.shell("wm density "+density);}
+    }
+
+    private static void dispatch(EditorActivity a,boolean phone,long down,int offset,int action,float x,float y){
+        MotionEvent e=MotionEvent.obtain(down,down+offset,action,x,y,0);
+        e.setSource(phone?InputDevice.SOURCE_TOUCHSCREEN:InputDevice.SOURCE_MOUSE);
+        try{assertTrue("Native timeline dispatch",a.timelineScroll.dispatchTouchEvent(e));}
+        finally{e.recycle();}
+    }
+
     @Test public void shortcutSplitHonorsLocksAndSplitsOverlaysAndFitToggles() throws Exception {
         fixture();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){

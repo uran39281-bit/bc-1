@@ -80,7 +80,7 @@ final class ToolPanels {
         View divider=new View(a);divider.setBackgroundColor(BlackIceTheme.BORDER);into.addView(divider,new LinearLayout.LayoutParams(-1,a.dp(1)));
         mediaTiles(into,editable,true);
         // Secondary supported operations remain reachable without returning the removed category tiles.
-        TextView extra=a.button("More footage tools",v->open("More footage tools",()->{for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));a.flushGrid();a.inspector.addView(a.button("Compare before / after",compareView->a.compare(!a.comparing)));}));extra.setContentDescription("Slip, chroma key, audio extraction and animation tools");into.addView(extra,new LinearLayout.LayoutParams(-1,a.dp(48)));
+        TextView extra=a.button("More footage tools",v->open("More footage tools",()->{for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));a.flushGrid();a.inspector.addView(a.button("Compare before / after",compareView->a.compare(!a.comparing)));}));extra.setContentDescription("Slip, Universal Color Picker, audio extraction and animation tools");into.addView(extra,new LinearLayout.LayoutParams(-1,a.dp(48)));
         if(c!=null&&c.track==0)into.addView(a.note("Main sequence: edge dragging uses ripple trim. Trim Start/End at playhead preserve other clip positions."));
     }
     /** Compact portrait-only home. Each short painted card has its own full-height touch wrapper. */
@@ -196,8 +196,8 @@ final class ToolPanels {
     static List<String> tools(EditProject.Clip c,EditProject.Overlay o){
         List<String> t=new ArrayList<>();
         if(c!=null&&c.track>=EditProject.AUDIO_FIRST){Collections.addAll(t,"Split","Trim","Slip","Volume","Noise reduction","Equalizer","Loudness normalization","Duplicate");return t;}
-        if(c!=null&&c.image){Collections.addAll(t,"Duration: "+EditorActivity.seconds(c.durationMs())+" s","Transform","Opacity","Effects","Chroma Key","Animation","Duplicate");return t;}
-        if(c!=null){Collections.addAll(t,"Split","Trim","Slip","Speed: "+trimZero(c.speed)+"×","Extract Audio","Transform","Opacity","Effects","Chroma Key","Volume","Noise reduction","Equalizer","Loudness normalization","Animation","Duplicate");return t;}
+        if(c!=null&&c.image){Collections.addAll(t,"Duration: "+EditorActivity.seconds(c.durationMs())+" s","Transform","Opacity","Effects","Universal Color Picker","Animation","Duplicate");return t;}
+        if(c!=null){Collections.addAll(t,"Split","Trim","Slip","Speed: "+trimZero(c.speed)+"×","Extract Audio","Transform","Opacity","Effects","Universal Color Picker","Volume","Noise reduction","Equalizer","Loudness normalization","Animation","Duplicate");return t;}
         if(o.adjustment){Collections.addAll(t,"Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Duplicate");return t;}
         if(o.imageUri==null&&o.shape==0){Collections.addAll(t,"Edit Text","Font","Size","Color","Alignment","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation");return t;}
         if(o.shape>0){Collections.addAll(t,"Color","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation","Duplicate");return t;}
@@ -257,7 +257,12 @@ final class ToolPanels {
             case "Fade In":open("Fade In",()->fadePanel(true));return;
             case "Fade Out":open("Fade Out",()->fadePanel(false));return;
             case "Extract Audio":open("Extract Audio",this::extractPanel);return;
-            case "Chroma Key":open("Chroma Key",this::chromaPanel);return;
+            case "Chroma Key":
+            case "Universal Color Picker":
+                if(a.clip()!=null&&a.clip().chroma){
+                    open("Universal Color Picker",this::chromaPanel);
+                }else a.effectCatalog.openKeyer();
+                return;
             case "Edit Text":open("Edit Text",this::textPanel);return;
             case "Font":open("Font",this::fontPanel);return;
             case "Size":open("Size",()->{
@@ -433,8 +438,11 @@ final class ToolPanels {
         CheckBox mute=new CheckBox(a);mute.setText("Mute the original video's audio");mute.setTextColor(EditorActivity.TEXT);mute.setChecked(true);mute.setMinHeight(a.dp(48));a.inspector.addView(mute);
         a.inspector.addView(a.button("Extract audio",v->a.extractAudio(mute.isChecked())));
     }
+    /** A saved clip-level key remains editable without consuming an additional slot. */
     private void chromaPanel(){
         EditProject.Clip c=a.clip();if(c==null)return;
+        a.inspector.addView(a.note("Saved clip key. Turn it off before switching to sampled colors if you only want one key."));
+        a.inspector.addView(a.button("Open sampled colors",v->a.effectCatalog.openKeyer()));
         CheckBox on=new CheckBox(a);on.setText("Remove key color");on.setTextColor(EditorActivity.TEXT);on.setChecked(c.chroma);on.setMinHeight(a.dp(48));
         on.setOnCheckedChangeListener((v,checked)->{if(a.layerEditable())a.edit("Chroma key updated",()->c.chroma=checked);});a.inspector.addView(on);
         swatches("Key color",c.keyColor,new int[]{0xFF00FF00,0xFF00B140,0xFF0047BB,0xFF0000FF},value->c.keyColor=value);
@@ -450,6 +458,8 @@ final class ToolPanels {
             chip.setContentDescription(title+" "+String.format(Locale.US,"#%06X",color&0xFFFFFF));chip.setFocusable(true);chip.setOnClickListener(v->{if(a.layerEditable())a.edit(title+" updated",()->setter.set(color));});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,a.dp(44),1);lp.rightMargin=a.dp(4);row.addView(chip,lp);}
         a.inspector.addView(row);
+        a.inspector.addView(a.button("Universal Color Picker",v->UniversalColorPicker.choose(a,current,
+                rgb->a.edit(title+" updated",()->setter.set(rgb)))),new LinearLayout.LayoutParams(-1,-2));
         LinearLayout hex=a.row();EditText field=new EditText(a);field.setText(String.format(Locale.US,"#%06X",current&0xFFFFFF));field.setTextColor(EditorActivity.TEXT);field.setSingleLine(true);field.setContentDescription(title+" hex value");
         hex.addView(field,new LinearLayout.LayoutParams(0,a.dp(48),1));
         hex.addView(a.button("Set",v->{if(!a.layerEditable())return;try{int color=Color.parseColor(field.getText().toString().trim());a.edit(title+" updated",()->setter.set(color|0xFF000000));}catch(IllegalArgumentException e){a.tell("Use a color such as #40BFFF.");}}),new LinearLayout.LayoutParams(-2,a.dp(48)));
@@ -460,11 +470,11 @@ final class ToolPanels {
         EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
         if(o!=null&&o.imageUri==null){a.fillPanel.build(a.inspector);return;}
         if(o!=null){a.inspector.addView(a.note("Image layers keep their own colors. Use Border & Shadow or Blending & Opacity."));return;}
-        a.inspector.addView(a.note("Color adjustments for this "+(c.image?"picture":"video")+". One color effect is active at a time."));
-        int[] ids={0,4,9,10,11};
-        for(int id:ids)a.gridAction((c.effect==id?"● ":"")+com.blackice.bc1.core.EffectCatalog.name(id),()->{if(a.layerEditable())a.edit("Color updated",()->c.effect=id);});
-        a.flushGrid();
-        if(c.effect!=0)percent("Strength",c.intensity,.6f,v->c.intensity=v,c.motion,Motion.INTENSITY);
+        if(c==null||!c.supportsEffects())return;
+        // Keep shortcuts on the same stack as the main inspector. Directly changing
+        // c.effect here used to clobber the first effect, its settings and its keys.
+        a.inspector.addView(a.button("Color effects",v->category("Effects")));
+        a.inspector.addView(a.button("Universal Color Picker",v->runTool("Universal Color Picker")));
     }
     private void borderPanel(){
         EditProject.Overlay o=a.overlay();if(o==null){a.inspector.addView(a.note("Borders and shadows apply to text, shape and image layers."));return;}

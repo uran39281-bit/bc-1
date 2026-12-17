@@ -385,9 +385,12 @@ public final class EditorActivity extends Activity {
         for(EditProject.Clip clip:project.clips)if(clip.track>=EditProject.AUDIO_FIRST)loadWaveform(clip,true);
         if(monitor!=null)monitor.requestLayout();if(emptyPreview!=null)emptyPreview.setVisibility((project.clips.isEmpty()&&project.overlays.isEmpty())?View.VISIBLE:View.GONE);renderInspector();renderMediaBrowser();syncPosition();
     }
-    String positionLabel(){
-        if(!frameCounter)return clock(project.playheadMs)+" / "+clock(project.durationMs());
-        return "F "+Math.round(project.playheadMs*project.frameRate/1000d)+" / "+project.frameRate+" fps";
+    String positionLabel(){return positionLabel(project.playheadMs);}
+    private String positionLabel(long positionMs){
+        // Use the same timecode width during a scrub and after release. Keep the
+        // phone clock compact while matching the wide transport's measured label.
+        if(!frameCounter)return clock(positionMs)+(wideLayout?"  /  ":" / ")+clock(project.durationMs());
+        return "F "+Math.round(positionMs*project.frameRate/1000d)+" / "+project.frameRate+" fps";
     }
     void syncPosition(){String count=project.landmarks.size()+"/5";if(markerCount!=null&&!count.contentEquals(markerCount.getText()))markerCount.setText(count);if(phoneTimelineTools instanceof TextView){String label="⚑ Markers • "+count;if(!label.contentEquals(((TextView)phoneTimelineTools).getText()))((TextView)phoneTimelineTools).setText(label);}if(transformPanel!=null)transformPanel.refresh();if(panels!=null)panels.refresh();if(fillPanel!=null)fillPanel.refresh();updatePlayheadTools();if(mobile!=null)mobile.sync();if(previewControls!=null)previewControls.invalidate();if(time!=null)time.setText(positionLabel());if(timeline!=null)timeline.syncScroll();if(previewScrubber!=null&&!scrubbing)previewScrubber.setProgress((int)(1000*project.playheadMs/Math.max(1,project.durationMs())));}
     long timelineEnd(){long end=project.durationMs();for(EditProject.Landmark m:project.landmarks)end=Math.max(end,m.timeMs);return end;}
@@ -577,7 +580,7 @@ public final class EditorActivity extends Activity {
         if(getResources().getConfiguration().screenHeightDp>=780){
             previewScrubber=new SeekBar(this);previewScrubber.setMax(1000);previewScrubber.setContentDescription("Preview scrubber");
             previewScrubber.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-                public void onProgressChanged(SeekBar slider,int position,boolean user){if(user&&time!=null)time.setText(clock(position*project.durationMs()/1000)+"  /  "+clock(project.durationMs()));}
+                public void onProgressChanged(SeekBar slider,int position,boolean user){if(user&&time!=null)time.setText(positionLabel(position*project.durationMs()/1000));}
                 public void onStartTrackingTouch(SeekBar slider){scrubbing=true;if(player!=null)player.pause();}
                 public void onStopTrackingTouch(SeekBar slider){scrubbing=false;seek(slider.getProgress()*project.durationMs()/1000);}
             });transport.addView(previewScrubber,new LinearLayout.LayoutParams(-1,dp(26)));
@@ -857,16 +860,7 @@ public final class EditorActivity extends Activity {
         java.util.List<int[]> rows=new ArrayList<>();
         java.util.Set<String> shown=new java.util.HashSet<>();
         for(int i=project.overlays.size()-1;i>=0;i--){String g=project.overlays.get(i).group;if(g!=null&&collapsedGroups.contains(g)){if(!shown.add(g))continue;}rows.add(new int[]{1,i});}
-        // Phone exposes six real lanes without changing track capacity or saved track IDs.
-        if(portraitPhone()){
-            for(int t=EditProject.LAST_LAYER;t>=0;t--)if(!trackEmpty(t)||t<=3)rows.add(new int[]{0,t});
-            for(int t=EditProject.AUDIO_FIRST;t<=EditProject.AUDIO_LAST;t++)if(!trackEmpty(t)||t==EditProject.AUDIO_FIRST)rows.add(new int[]{0,t});
-            return rows;
-        }
-        // One empty visual layer and one empty audio layer stay visible as drop targets for new layers.
-        int freeVisual=-1,freeAudio=-1;for(int t=1;t<=EditProject.LAST_LAYER&&freeVisual<0;t++)if(trackEmpty(t))freeVisual=t;for(int t=EditProject.AUDIO_FIRST;t<=EditProject.AUDIO_LAST&&freeAudio<0;t++)if(trackEmpty(t))freeAudio=t;
-        for(int t=EditProject.LAST_LAYER;t>=0;t--){if(t==0||!trackEmpty(t)||t==freeVisual)rows.add(new int[]{0,t});}
-        for(int t=EditProject.AUDIO_FIRST;t<=EditProject.AUDIO_LAST;t++){if(!trackEmpty(t)||t==freeAudio)rows.add(new int[]{0,t});}
+        LayerOrderController.appendTracks(rows,project,portraitPhone());
         return rows;
     }
     boolean trackEmpty(int track){for(EditProject.Clip c:project.clips)if(c.track==track)return false;return true;}
@@ -908,7 +902,14 @@ public final class EditorActivity extends Activity {
     void renameRow(int[] r){if(!editable())return;numberDialog("Layer name",rowName(r),name->{if(name.isBlank()||name.length()>60)throw new IllegalArgumentException("Use a name of 1 to 60 characters.");edit("Layer renamed",()->{if(r[0]==1)project.overlays.get(r[1]).name=name;else project.tracks[r[1]].name=name;});});}
     static final int[] LAYER_COLORS={0xFF40BFFF,0xFF9FEAFF,0xFF6BE675,0xFFFFC145,0xFFFF4D6D,0xFFB388FF,0xFF8CA3B8};
     void layerColor(int[] r){if(!editable())return;String[] names={"Ice blue","Frost","Green","Amber","Red","Violet","Slate"};
-        new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Layer color").setItems(names,(d,i)->edit("Layer color changed",()->{if(r[0]==1){EditProject.Overlay o=project.overlays.get(r[1]);if(o.shape>0||o.imageUri==null)tell("Text and shape layers use their own fill color; row color follows it.");}else project.tracks[r[1]].color=LAYER_COLORS[i];})).show();}
+        com.blackice.bc1.TraceDialogBuilder colors=new com.blackice.bc1.TraceDialogBuilder(this);
+        if(r[0]!=1){
+            EditProject.Track track=project.tracks[r[1]];
+            colors.setNeutralButton("Pick color",(dlg,button)->UniversalColorPicker.choose(this,track.color,color->{
+                if(editable()&&project.tracks[r[1]]==track)edit("Layer color changed",()->track.color=color);
+            }));
+        }
+        colors.setTitle("Layer color").setItems(names,(d,i)->edit("Layer color changed",()->{if(r[0]==1){EditProject.Overlay o=project.overlays.get(r[1]);if(o.shape>0||o.imageUri==null)tell("Text and shape layers use their own fill color; row color follows it.");}else project.tracks[r[1]].color=LAYER_COLORS[i];})).show();}
     /** Reorders rows without touching timing: visual layers swap tracks, overlays change stacking order. */
     void moveRow(int[] r,boolean up){LayerOrderController.moveRow(this,r,up); }
     // ---- Selection, top bar and contextual helpers --------------------------------------------------
@@ -1014,6 +1015,7 @@ public final class EditorActivity extends Activity {
         else{
             if(o!=null){if(!o.adjustment&&o.imageUri==null&&o.shape==0)java.util.Collections.addAll(items,"Edit Text","Font","Size","Color","Alignment");else if(o.shape>0)items.add("Color");items.add("Duration");}
             if(c!=null&&c.image)items.add("Duration");
+            if((c!=null&&c.supportsEffects())||(o!=null&&o.supportsEffects()))items.add("Universal Color Picker");
             items.add("Rename");if(c!=null&&c.track<EditProject.AUDIO_FIRST||o!=null&&o.imageUri!=null)items.add("Replace media…");
             java.util.Collections.addAll(items,"Copy attributes…","Paste attributes…","Copy keyframes at playhead","Paste keyframes at playhead","Save as element","Duplicate Above","Duplicate After");
             if(c!=null&&!c.image){items.add("Playback Speed: "+ToolPanels.trimZero(c.speed)+"×");items.add("Slip");}
@@ -1034,7 +1036,7 @@ public final class EditorActivity extends Activity {
         if(name.startsWith("Playback Speed:")){panels.runTool("Speed");return;}
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         switch(name){
-            case "Slip":case "Animation":case "Edit Text":case "Font":case "Size":case "Color":case "Alignment":case "Duration":panels.runTool(name);break;
+            case "Universal Color Picker":case "Slip":case "Animation":case "Edit Text":case "Font":case "Size":case "Color":case "Alignment":case "Duration":panels.runTool(name);break;
             case "Rename":renameSelection();break;
             case "Replace media…":if(layerEditable())pick(REPLACE,c!=null?(c.image?"image/*":"video/*"):"image/*");break;
             case "Copy attributes…":copyAttributes();break;
@@ -1240,7 +1242,7 @@ public final class EditorActivity extends Activity {
         if(o.imageUri==null){addAction("Edit Text",()->numberDialog("Edit Text",o.text,value->edit("Text updated",()->o.text=value)));
             addAction("Font",()->new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Font").setItems(new String[]{"Sans serif","Serif","Monospace"},(d,i)->edit("Font updated",()->o.font=new String[]{"sans-serif-medium","serif","monospace"}[i])).show());
             addAction("Size",()->numberDialog("Text size (0.1 to 2)",String.valueOf(o.scale),value->edit("Text size updated",()->o.scale=Float.parseFloat(value))));
-            addAction("Color",()->numberDialog("Text color (#RRGGBB)",String.format(Locale.US,"#%06X",o.color&0xFFFFFF),value->edit("Text color updated",()->o.color=Color.parseColor(value))));
+            addAction("Color",()->panels.category("Color & Fill"));
             addAction("Alignment",()->new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Alignment at text anchor").setItems(new String[]{"Left","Center","Right"},(d,i)->edit("Alignment updated",()->o.alignment=i)).show());}
         addAction("Duration: "+seconds(o.endMs-o.startMs)+" s",()->numberDialog("Duration (seconds)",seconds(o.endMs-o.startMs),value->edit("Duration updated",()->{long length=parseMs(value);if(length<100)throw new IllegalArgumentException("Keep at least 0.10 seconds");o.endMs=Math.addExact(o.startMs,length);})));
         addAction("Transform",()->{LinearLayout f=form();EditText x=field(f,"X (−1 to 1)",String.valueOf(o.x)),y=field(f,"Y (−1 to 1)",String.valueOf(o.y)),size=field(f,"Scale factor (0.1 to 100)",String.valueOf(o.scale));dialog("Overlay transform",f,()->edit("Transform updated",()->{o.x=parseFloat(x);o.y=parseFloat(y);o.scale=parseFloat(size);}),null);});
@@ -1426,8 +1428,11 @@ public final class EditorActivity extends Activity {
         if(request==IMPORT){intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"video/*","image/*","audio/*"});intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);}
         try{startActivityForResult(intent,request);}catch(ActivityNotFoundException e){tell("No document picker is installed.");}
     }
+    UniversalColorPicker.Pending pickerRequest;
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==6373){UniversalColorPicker.result(this,result,data);return;}
+        if(GradePanel.onActivityResult(this,request,result,data))return;
         if (request == ReverseTool.LOCATE) {
             reverseTool.located(result == RESULT_OK && data != null ? data.getData() : null);
             return;
@@ -1586,7 +1591,7 @@ public final class EditorActivity extends Activity {
     /** Audio layers show real PCM waveforms; decoding runs once per source on the worker thread. */
     void loadWaveform(EditProject.Clip c,boolean quiet){if(waveforms.containsKey(c.uri)||!waveformsLoading.add(c.uri))return;if(!quiet)tell("Decoding audio waveform…");String uri=c.uri;long duration=c.sourceDurationMs;io.execute(()->{try{float[] peaks=AudioWaveform.read(this,uri,duration);main.post(()->{waveformsLoading.remove(uri);waveforms.put(uri,peaks);if(timeline!=null)timeline.invalidate();if(!quiet)tell("Waveform ready");});}catch(Exception e){main.post(()->{waveformsLoading.remove(uri);if(!quiet)tell("Waveform: "+e.getMessage());});}});}
     void bundle(int request,Uri uri){ IceExchange.transfer(this, request, uri, null); }
-    void chromaDialog(){EditProject.Clip c=clip();if(c==null||!editable())return;LinearLayout f=form();CheckBox enabled=new CheckBox(this);enabled.setText("Enable chroma key");enabled.setTextColor(TEXT);enabled.setChecked(c.chroma);f.addView(enabled);EditText color=field(f,"Key color (#RRGGBB)",String.format(java.util.Locale.ROOT,"#%06X",c.keyColor&0xFFFFFF)),t=field(f,"Tolerance 0–1",String.valueOf(c.keyTolerance)),soft=field(f,"Edge softness 0.001–1",String.valueOf(c.keySoftness)),spill=field(f,"Spill removal 0–1",String.valueOf(c.keySpill));dialog("Chroma key",f,()->{int rgb=Color.parseColor(color.getText().toString());float a=parseFloat(t),b=parseFloat(soft),z=parseFloat(spill);if(a<0||a>1||b<.001f||b>1||z<0||z>1)throw new IllegalArgumentException("Check key limits");remember();c.chroma=enabled.isChecked();c.keyColor=rgb;c.keyTolerance=a;c.keySoftness=b;c.keySpill=z;changed("Chroma key updated");},null);}
+    void chromaDialog(){panels.runTool("Universal Color Picker");}
     void transformDialog(){EditProject.Clip c=clip();if(c==null||!editable())return;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Transform & motion").setItems(new String[]{"Static transform","Keyframes"},(d,i)->{
         if(i==1){motionDialog(c.motion,Math.max(c.inMs,Math.min(c.outMs,Math.round((project.playheadMs-project.placements().get(selected).startMs)*c.speed)+c.inMs)),c.sourceDurationMs,panels.currentValues(),true);return;}
         LinearLayout f=form();EditText x=field(f,"X: −2 to 2",String.valueOf(c.x)),y=field(f,"Y: −2 to 2",String.valueOf(c.y)),scale=field(f,"Scale factor: 0.05 to 100",String.valueOf(c.scale)),rotation=field(f,"Rotation (degrees)",String.valueOf(c.rotation));dialog("Transform",f,()->{float a=parseFloat(x),b=parseFloat(y),z=parseFloat(scale),r=parseFloat(rotation);if(!Motion.allowed(0,a)||!Motion.allowed(1,b)||!Motion.allowed(2,z)||!Motion.allowed(3,r))throw new IllegalArgumentException("Transform out of range");remember();c.x=a;c.y=b;c.scale=z;c.rotation=r;changed("Transform updated");},null);

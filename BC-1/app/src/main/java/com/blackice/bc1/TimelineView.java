@@ -292,7 +292,7 @@ final class TimelineView extends View {
         if(guide>=0){paint.setColor(0xAA9FEAFF);paint.setStrokeWidth(a.dp(1));for(float y=a.dp(RULER_DP);y<height;y+=a.dp(8))canvas.drawLine(x(guide),y,x(guide),y+a.dp(4),paint);}
         if(!a.portraitPhone())drawHeaders(canvas,rows,left);
         else for(Row row:rows)if(row.kind!=2&&row.top+rowHeight()>top&&row.top<bottom
-            &&(row.kind==1||row.index>0&&!a.trackEmpty(row.index)))drawReorderHandle(canvas,row,left,a.dp(44));
+            &&portraitHandle(row))drawReorderHandle(canvas,row,left,a.dp(44));
         if(reorderFrom>=0&&moved&&reorderTo>=0&&reorderTo<rows.size()){
             Row target=rows.get(reorderTo);float line=target.top+(reorderTo>reorderFrom?rowHeight():0);
             if(verticalBody&&original!=null){
@@ -385,7 +385,8 @@ final class TimelineView extends View {
         drawOutline(canvas,l,y,r,bar,radius,chosen,edge);
     }
     private void ghost(Canvas canvas,float l,float y,float r,float bar,String text){
-        paint.setColor(0x5540BFFF);canvas.drawRoundRect(l,y,r,y+bar,a.dp(6),a.dp(6),paint);paint.setColor(EditorActivity.CYAN);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(a.dp(2));canvas.drawRoundRect(l,y,r,y+bar,a.dp(6),a.dp(6),paint);paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x5540BFFF);canvas.drawRoundRect(l,y,r,y+bar,a.dp(6),a.dp(6),paint);
+        drawOutline(canvas,l,y,r,bar,a.dp(6),true,EditorActivity.CYAN);
         canvas.save();canvas.clipRect(l,y,r,y+bar);
         paint.setTextSize(a.dp(11));canvas.drawText(text,Math.max(a.timelineScroll.getScrollX()+headerWidth(),l)+a.dp(6),y+a.dp(15),paint);
         canvas.restore();
@@ -415,14 +416,28 @@ final class TimelineView extends View {
         }
     }
     private void drawReorderHandle(Canvas canvas,Row row,float left,int width){
-        boolean locked=row.kind==1?a.project.overlays.get(row.index).locked:a.project.tracks[row.index].locked||row.index==0;
+        boolean locked=row.kind==1?a.project.overlays.get(row.index).locked:a.project.tracks[row.index].locked
+                ||(row.index==0&&singleMainClip()<0);
         paint.setColor(BlackIceTheme.PRIMARY);canvas.drawRect(left,row.top,left+width,row.top+rowHeight(),paint);
         paint.setColor(locked||a.uiLocked?EditorActivity.MUTED:com.blackice.bc1.menu.MenuPalette.GREEN);
         paint.setStrokeWidth(a.dp(1.5f));float center=left+width/2f,mid=row.top+rowHeight()/2f;
         for(int line=-1;line<=1;line++)canvas.drawLine(center-a.dp(6),mid+a.dp(line*4),center+a.dp(6),mid+a.dp(line*4),paint);
     }
+    /** A lone main clip can be lifted by its handle without moving or
+     * renumbering the main sequence, just as if the clip body was dragged. */
+    private int singleMainClip(){
+        int index=-1;
+        for(int i=0;i<a.project.clips.size();i++)if(a.project.clips.get(i).track==0){
+            if(index>=0)return -1;
+            index=i;
+        }
+        return index;
+    }
+    private boolean portraitHandle(Row row){
+        return row.kind==1||(row.index==0?singleMainClip()>=0:!a.trackEmpty(row.index));
+    }
     private boolean inReorderHandle(float xx,Row row){
-        return row!=null&&row.kind!=2&&(!a.portraitPhone()||row.kind==1||row.index>0&&!a.trackEmpty(row.index))
+        return row!=null&&row.kind!=2&&(!a.portraitPhone()||portraitHandle(row))
                 &&xx>=a.timelineScroll.getScrollX()&&xx<a.timelineScroll.getScrollX()+a.dp(a.portraitPhone()?44:26);
     }
     private void drawIcon(Canvas canvas,String name,float x,float y,int color,int size){V1Icon icon=new V1Icon(name,color);icon.setBounds(Math.round(x),Math.round(y),Math.round(x+a.dp(size)),Math.round(y+a.dp(size)));icon.draw(canvas);}
@@ -464,8 +479,13 @@ final class TimelineView extends View {
         Row handle=rowAt(downY);
         if(downY>=a.dp(RULER_DP)&&inReorderHandle(downX,handle)){
             if(e.isButtonPressed(MotionEvent.BUTTON_SECONDARY)){suppressClick=true;headerTap(handle,2,true);return true;}
-            if(LayerOrderController.canDrag(a,new int[]{handle.kind,handle.index})){reorderFrom=rows.indexOf(handle);reorderTo=reorderFrom;}
-            else headerZone=3;
+            int main=handle.kind==0&&handle.index==0?singleMainClip():-1;
+            if(main>=0&&LayerOrderController.available(a)&&!LayerOps.locked(a.project,main)&&a.multiCount()<=1){
+                original=a.project.placements().get(main);
+                verticalBody=true;reorderFrom=rows.indexOf(handle);reorderTo=-1;
+            }else if(LayerOrderController.canDrag(a,new int[]{handle.kind,handle.index})){
+                reorderFrom=rows.indexOf(handle);reorderTo=reorderFrom;
+            }else headerZone=3;
             return true;
         }
         if(downY>=a.dp(RULER_DP)&&inHeader(downX)){Row r=rowAt(downY);if(r!=null&&r.kind!=2){float local=downX-a.timelineScroll.getScrollX();int w=headerWidth();
@@ -489,11 +509,21 @@ final class TimelineView extends View {
         return true;
     }
     private boolean move(MotionEvent e){
-        float dx=e.getRawX()-lastRawX,dy=e.getRawY()-lastRawY;
-        if(!moved&&Math.hypot(e.getX()-downX,e.getY()-downY)>a.dp(6)){moved=true;vertical=Math.abs(e.getY()-downY)>Math.abs(e.getX()-downX)*1.3f;
+        float dy=e.getRawY()-lastRawY;
+        if(!moved){
+            float xDistance=Math.abs(e.getRawX()-downRawX),yDistance=Math.abs(dy);
+            if(Math.hypot(xDistance,yDistance)<=a.dp(6))return true;
+            // The first touch or DeX mouse event is often diagonal. A single
+            // ambiguous sample must not turn a vertical lift into a scrub or
+            // trim. Wait a few pixels for a clear axis, then decide once.
+            boolean liftable=operation!=0&&operation!=OP_MULTI&&(original!=null||originalOverlay!=null);
+            if(liftable&&e.getActionMasked()==MotionEvent.ACTION_MOVE
+                    &&Math.max(xDistance,yDistance)<a.dp(14)
+                    &&Math.max(xDistance,yDistance)<1.6f*Math.min(xDistance,yDistance))return true;
+            moved=true;vertical=yDistance>xDistance;
             // Resolve direction before the long-press gate. Even a short clip whose edges
             // occupy its entire width can be lifted vertically, without trimming or snapping.
-            if(vertical&&operation!=0&&operation!=OP_MULTI&&(original!=null||originalOverlay!=null)){
+            if(vertical&&liftable){
                 Row source=rowAt(downY);
                 if(source!=null){
                     verticalBody=true;reorderFrom=rows.indexOf(source);reorderTo=-1;
@@ -506,7 +536,6 @@ final class TimelineView extends View {
                 operation=vertical?0:OP_SCRUB;pendingClip=-1;pendingOverlay=-1;
             }
             if(pendingClip>=0){a.selectClip(pendingClip,false);pendingClip=-1;}if(pendingOverlay>=0){a.selectOverlay(pendingOverlay);pendingOverlay=-1;}}
-        if(!moved)return true;
         if(movingMarker!=null){markerTime=QuickInsertion.snapped(Math.max(0,time(e.getX())),a.project.frameRate);invalidate();return true;}
         if(operation==OP_SCRUB){scrub(e);lastRawX=e.getRawX();lastRawY=e.getRawY();return true;}
         if(reorderFrom>=0){lastRawX=e.getRawX();lastRawY=e.getRawY();updateReorderTarget(e.getY());updateReorderScroll();invalidate();return true;}
@@ -612,8 +641,13 @@ final class TimelineView extends View {
     }
     private void stopAutoScroll(){autoDirection=0;reorderDirection=0;removeCallbacks(autoScroll);removeCallbacks(reorderScroll);}
     private boolean up(MotionEvent e){
+        if(suppressClick||pinching){reset();return true;}
+        // A fast drag can end before Android dispatches another MOVE. Resolve
+        // the last row on UP, but never promote a cancelled gesture to an edit.
+        if(!moved&&(reorderFrom>=0||original!=null||originalOverlay!=null)
+                &&Math.abs(e.getRawY()-lastRawY)>Math.max(a.dp(6),Math.abs(e.getRawX()-downRawX)))
+            move(e);
         stopAutoScroll();boolean longPress=e.getEventTime()-downTime>=ViewConfiguration.getLongPressTimeout();
-        if(suppressClick){reset();return true;}
         if(movingMarker!=null){EditProject.Landmark marker=movingMarker;long target=markerTime;boolean changed=moved&&target!=marker.timeMs;reset();if(changed&&a.editable()){for(EditProject.Landmark other:a.project.landmarks)if(other!=marker&&QuickInsertion.frame(other.timeMs,a.project.frameRate)==QuickInsertion.frame(target,a.project.frameRate)){a.tell("A marker already occupies this frame.");return true;}a.edit("Marker moved",()->marker.timeMs=target);}else{a.selectedMarkerId=marker.id;if(longPress)LandmarkControls.edit(a,marker);else a.seek(marker.timeMs);}return true;}
         if(operation==OP_SCRUB){
             if(moved)scrub(e);
@@ -640,7 +674,10 @@ final class TimelineView extends View {
     private void headerTap(Row r,int zone,boolean longPress){
         int[] row={r.kind,r.index};
         if(longPress){String name=a.rowName(row);new com.blackice.bc1.TraceDialogBuilder(a).setTitle(name).setItems(new String[]{"Toggle visibility / mute","Lock / unlock","Select layer","Rename layer","Layer management","Move Layer Up","Move Layer Down"},(d,i)->{if(i<2)a.rowFlag(row,i==0?"hide":"lock");else if(i==3)a.renameRow(row);else if(i==4){a.tab=3;if(a.mobile!=null)a.mobile.dismissed=false;a.renderInspector();}else if(i>=5)LayerOrderController.moveRow(a,row,i==5);else if(r.kind==1)a.selectOverlay(r.index);else for(int n=0;n<a.project.clips.size();n++)if(a.project.clips.get(n).track==r.index){a.selectClip(n,false);break;}}).show();return;}
-        if(zone==3){a.tell("No available move. Unlock adjacent layers to change their order.");return;}
+        if(zone==3){
+            a.tell(r.kind==0&&r.index==0?"Drag an individual clip onto an empty visual lane.":"Unlock adjacent layers to change their order.");
+            return;
+        }
         a.rowFlag(row,"hide");
     }
     private void commit(){

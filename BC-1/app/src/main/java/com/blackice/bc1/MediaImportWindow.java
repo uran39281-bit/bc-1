@@ -132,7 +132,11 @@ final class MediaImportWindow {
         search=new EditText(a);search.setSingleLine(true);search.setTextSize(14);search.setBackground(a.buttonBackground(false));
         search.setPadding(a.dp(8),0,a.dp(8),0);search.setTextColor(EditorActivity.TEXT);search.setHintTextColor(EditorActivity.MUTED);
         search.setHint("Search device media…");search.setContentDescription("Search device media");search.setText(query);
-        LinearLayout searchRow=a.row();
+        // An editable search field and icon buttons have different text baselines.
+        // Align their touch bounds instead. Baseline offsets can push Files past
+        // the parent clip, even after scrolling it fully onto the screen.
+        LinearLayout searchRow=a.row();searchRow.setBaselineAligned(false);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
         searchRow.addView(search,new LinearLayout.LayoutParams(0,a.dp(48),1));
         clearSearch=a.compactButton("×","Clear search",v->search.setText(""));
         clearSearch.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,22);

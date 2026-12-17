@@ -1,34 +1,65 @@
 package com.blackice.bc1.editor;
 
 import android.content.Context;
-import android.opengl.GLES30;
 import androidx.media3.common.VideoFrameProcessingException;
-import androidx.media3.common.util.*;
-import androidx.media3.effect.*;
+import androidx.media3.common.util.Size;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.effect.BaseGlShaderProgram;
+import androidx.media3.effect.GlEffect;
+import androidx.media3.effect.GlShaderProgram;
+import com.blackice.bc1.core.RenderPlan;
+import com.blackice.bc1.engine.bc.EffectPrograms;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
-/** Media3 ping-pongs its pooled output textures between these ordered passes. */
+/** Media3 manages the texture pool. The GL pass is identical to the ICE Lite pass. */
 @androidx.annotation.OptIn(markerClass=UnstableApi.class)
 final class StackEffect implements GlEffect {
-    final EditProject.Placement placement;final EffectInstance effect;
+    private final EditProject.Placement placement;
+    private final EffectInstance effect;
     StackEffect(EditProject.Placement p,EffectInstance e){placement=p;effect=e;}
-    @Override public GlShaderProgram toGlShaderProgram(Context context,boolean hdr)throws VideoFrameProcessingException{return new Program(context,hdr);}
-    private static String read(java.io.InputStream in)throws java.io.IOException{java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}
-    final class Program extends BaseGlShaderProgram {
-        final GlProgram program;
-        Program(Context c,boolean hdr)throws VideoFrameProcessingException{
+
+    @Override public GlShaderProgram toGlShaderProgram(Context context,boolean hdr)
+            throws VideoFrameProcessingException {
+        return new Program(context,hdr);
+    }
+
+    private static String read(Context context,String asset) throws IOException {
+        try(InputStream in=context.getAssets().open(asset)){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buffer=new byte[4096];int n;
+            while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+            return out.toString("UTF-8");
+        }
+    }
+
+    private final class Program extends BaseGlShaderProgram {
+        private final EffectPrograms programs;
+        private int width,height;
+        Program(Context context,boolean hdr) throws VideoFrameProcessingException {
             super(hdr,1);
-            try{
-                String vertex,fragment;
-                try(java.io.InputStream in=c.getAssets().open("shaders/video.vert")){vertex=read(in);}
-                try(java.io.InputStream in=c.getAssets().open("shaders/video.frag")){fragment=read(in);}
-                program=new GlProgram(vertex,com.blackice.bc1.core.LayerShader.effectPass(fragment,effect.type));program.setBufferAttribute("aPosition",GlUtil.getNormalizedCoordinateBounds(),4);
-            }catch(java.io.IOException|GlUtil.GlException e){throw new VideoFrameProcessingException(e);}
+            try {
+                programs=new EffectPrograms(read(context,"shaders/video.vert"),read(context,"shaders/video.frag"));
+            } catch(IOException | RuntimeException e) { throw new VideoFrameProcessingException(e); }
         }
-        @Override public Size configure(int w,int h){if(program.getUniformLocation("uTexel")>=0)program.setFloatsUniform("uTexel",new float[]{1f/w,1f/h});if(program.getUniformLocation("uAspect")>=0)program.setFloatUniform("uAspect",(float)w/h);return new Size(w,h);}
-        @Override public void drawFrame(int texture,long timeUs)throws VideoFrameProcessingException{
-            long source=com.blackice.bc1.core.RenderPlan.sourceTime(placement,timeUs/1000);
-            try{program.use();program.setSamplerTexIdUniform("uInput",texture,0);if(program.getUniformLocation("uEffect")>=0)program.setIntUniform("uEffect",effect.type);if(program.getUniformLocation("uIntensity")>=0)program.setFloatUniform("uIntensity",effect.strength(source));if(program.getUniformLocation("uParams")>=0)program.setFloatsUniform("uParams",effect.resolved());if(program.getUniformLocation("uTime")>=0)program.setFloatUniform("uTime",source/1000f);program.bindAttributesAndUniforms();GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP,0,4);GlUtil.checkGlError();}catch(GlUtil.GlException e){throw new VideoFrameProcessingException(e,timeUs);}
+
+        @Override public Size configure(int w,int h){
+            width=w;
+            height=h;
+            return new Size(w,h);
         }
-        @Override public void release()throws VideoFrameProcessingException{super.release();try{program.delete();}catch(GlUtil.GlException e){throw new VideoFrameProcessingException(e);}}
+
+        @Override public void drawFrame(int texture,long timeUs) throws VideoFrameProcessingException {
+            long sourceMs=RenderPlan.sourceTime(placement,timeUs/1000);
+            try {
+                programs.draw(effect,sourceMs,texture,width,height);
+            } catch(RuntimeException e) { throw new VideoFrameProcessingException(e,timeUs); }
+        }
+
+        @Override public void release() throws VideoFrameProcessingException {
+            try { programs.release(); }
+            finally { super.release(); }
+        }
     }
 }

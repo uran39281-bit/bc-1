@@ -52,6 +52,74 @@ public final class LayerCapture {
         throw new Unavailable("The selected layer is not visible at the playhead.");
     }
 
+    /**
+     * Reads the selected effect's input, or the color selection mask on a private snapshot.
+     * Earlier effects stay in place. Nothing computed here is written to the user's edit.
+     */
+    public static Bitmap effectInput(Context context, EditProject snapshot, String layerId,
+                                     String effectId, boolean mask, int shortEdge) throws Exception {
+        EditProject.EffectLayer layer = null;
+        for (EditProject.Clip c : snapshot.clips) if (layerId.equals(c.id)) layer = c;
+        for (EditProject.Overlay o : snapshot.overlays) if (layerId.equals(o.id)) layer = o;
+        if (layer == null || layer.effect(effectId) == null) throw new Unavailable("Select an effect first.");
+        List<com.blackice.bc1.editor.EffectInstance> stack = layer.effects();
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            com.blackice.bc1.editor.EffectInstance e = stack.get(i);
+            if (effectId.equals(e.id)) {
+                if (mask) {
+                    if (!com.blackice.bc1.editor.PickerShader.active(e)) throw new Unavailable("Pick a color first.");
+                    e.settings.put("_maskReadback",true);
+                    e.enabled = true;
+                    e.mix = 1;
+                    layer.updateEffect(e);
+                } else layer.removeEffect(e.id);
+                break;
+            }
+            layer.removeEffect(e.id);
+        }
+        if (layer instanceof EditProject.Clip) {
+            EditProject.Clip c = (EditProject.Clip)layer;
+            c.chroma = false; // Clip-level keying follows the entire effect stack.
+            c.blend = 0;
+        }
+        if (layer instanceof EditProject.Overlay && ((EditProject.Overlay)layer).adjustment) {
+            EditProject.Overlay adjustment = (EditProject.Overlay)layer;
+            adjustment.opacity = 1;
+            adjustment.motion.curves.get(com.blackice.bc1.editor.Motion.OPACITY).clear();
+            RenderPlan plan = new RenderPlan(snapshot,true);
+            long time = Math.max(0,Math.min(snapshot.playheadMs,snapshot.durationMs()-1));
+            if (!plan.overlaysAt(time).contains(adjustment)) throw new Unavailable("Move inside this adjustment layer.");
+            OutputSpec spec = OutputSpec.of(snapshot,shortEdge);
+            if ((long)spec.width*spec.height > MAX_PIXELS) throw new Unavailable("Frame too large to sample.");
+            return renderGl(context,spec,null,adjustment,time,plan);
+        }
+        return render(context,snapshot,layerId,snapshot.playheadMs,shortEdge);
+    }
+
+    /** Reuse one decoder at a time to keep sampling a many-layer adjustment affordable. */
+    private static void drawThrough(Context context, Compositor compositor, OverlayLayer overlays, RenderPlan plan,
+                                    long time, EditProject.Overlay selected) throws Exception {
+        List<RenderPlan.LayerDraw> layers = plan.layersAt(time);
+        boolean blend = false;
+        for (RenderPlan.LayerDraw d : layers) blend |= d.blend != 0;
+        compositor.setTransparentBackground(false);
+        compositor.beginPreviewFrame(blend);
+        for (RenderPlan.LayerDraw d : layers) {
+            EditProject.Clip c = d.clip;
+            FrameSource source = c.image ? new ImageSource(context,c.uri,compositor) :
+                    new VideoSource(context,c.uri,d.sourceTimeMs,Math.max(c.outMs,d.sourceTimeMs+1),compositor,true);
+            try {
+                source.prepare(d.sourceTimeMs*1000);
+                source.latch();
+                compositor.resumeLayerTarget();
+                source.draw(compositor,d);
+            } finally { source.release(); }
+        }
+        compositor.endLayers();
+        List<EditProject.Overlay> active = plan.overlaysAt(time);
+        overlays.draw(compositor,active.subList(0,active.indexOf(selected)+1),time,plan);
+    }
+
     private static Bitmap renderOverlay(Context context, OutputSpec spec, EditProject.Overlay source, long time, com.blackice.bc1.editor.TransformMath.Transform world) throws Exception {
         EditProject.Overlay layer = source.copy();
         layer.blend = 0; // the blend belongs to compositing with other layers, not to this layer's own pixels
@@ -84,8 +152,11 @@ public final class LayerCapture {
                 compositor.setTransparentBackground(true);
                 if (overlay!=null) {
                     overlays=new OverlayLayer(context,spec.width,spec.height);
-                    compositor.beginPreviewFrame(false);
-                    overlays.draw(compositor,List.of(overlay),time,plan);
+                    if (overlay.adjustment) drawThrough(context,compositor,overlays,plan,time,overlay);
+                    else {
+                        compositor.beginPreviewFrame(false);
+                        overlays.draw(compositor,java.util.Collections.singletonList(overlay),time,plan);
+                    }
                 } else {
                     EditProject.Clip c = draw.clip;
                     long sourceUs = draw.sourceTimeMs * 1000;

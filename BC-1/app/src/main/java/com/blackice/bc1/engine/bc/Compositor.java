@@ -5,6 +5,7 @@ import android.opengl.GLES11Ext;
 import android.opengl.GLES30;
 import com.blackice.bc1.core.RenderPlan;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.EffectInstance;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -74,7 +75,7 @@ final class Compositor {
      * on software GL) instead of a new copy of the whole layer shader. Export keeps the single-pass programs.
      */
     private final boolean effectPasses;
-    private final java.util.Map<Integer, GlKit.Program> effect = new java.util.HashMap<>();
+    private final EffectPrograms programs;
     private GlKit.Target[] effected;
     private GlKit.Target stackedExternal;
     private GlKit.Target previewOutput;
@@ -88,6 +89,7 @@ final class Compositor {
         fit2d = new GlKit.Program(FIT_VERTEX, FIT_2D);
         vertex = asset(context, "shaders/video.vert"); fragment = asset(context, "shaders/video.frag");
         overlay = new GlKit.Program(OVERLAY_VERTEX, FIT_2D);
+        programs = new EffectPrograms(vertex,fragment,quad);
         GlKit.check("compositor programs");
     }
 
@@ -104,15 +106,6 @@ final class Compositor {
     private GlKit.Program layerBlend(int effect) {
         GlKit.Program p = layerBlend.get(effect);
         if (p == null) layerBlend.put(effect, p = new GlKit.Program(vertex, blendVariant(source(effect))));
-        return p;
-    }
-    private GlKit.Program effectPass(int id) {
-        GlKit.Program p = effect.get(id);
-        if (p == null) {
-            long start = System.nanoTime();
-            effect.put(id, p = new GlKit.Program(vertex, com.blackice.bc1.core.LayerShader.effectPass(fragment, id)));
-            android.util.Log.d("BC1Live", "effect " + id + " pass compiled in " + (System.nanoTime() - start) / 1_000_000 + " ms");
-        }
         return p;
     }
     private GlKit.Program layerExternal(int effect) {
@@ -242,6 +235,11 @@ final class Compositor {
         if(previewOutput!=null)previewOutput.bind();
         else { GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,0); GLES30.glViewport(0,0,width,height); }
     }
+    /** Restore the selected target after a source fit or a separate effect pass. */
+    void resumeLayerTarget() {
+        if (accumulating) accum[current].bind();
+        else bindOutput();
+    }
     void presentPreview(int displayWidth,int displayHeight){
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,0);
         GLES30.glViewport(0,0,displayWidth,displayHeight);
@@ -296,7 +294,6 @@ final class Compositor {
     }
 
     /** Selects the plain or blend program; for a blend layer, targets the other composite buffer. */
-    private GlKit.Program begin(RenderPlan.LayerDraw d, boolean external) { return begin(d, external, d.clip.effect); }
     private GlKit.Program begin(RenderPlan.LayerDraw d, boolean external, int e) {
         GlKit.Program blend = accumulating && d.blend != 0 ? (external ? layerExternalBlend(e) : layerBlend(e)) : null;
         if (blend == null) { GlKit.Program plain = external ? layerExternal(e) : layer(e); plain.use(); return plain; }
@@ -321,10 +318,16 @@ final class Compositor {
 
     /** One layer through the shipping shader, alpha-composited over what is already drawn. */
     void drawLayer(RenderPlan.LayerDraw d, int texture) {
-        boolean stacked=d.effects.size()>1||(!d.effects.isEmpty()&&!d.effects.get(0).enabled);
-        boolean pass=stacked||(effectPasses&&com.blackice.bc1.core.LayerShader.separable(d.clip.effect));
+        boolean pass=EffectPrograms.separate(d.effects)
+                || (effectPasses && com.blackice.bc1.core.LayerShader.separable(d.clip.effect));
         int key=pass?0:d.clip.effect;
-        if(pass){int target=0;for(com.blackice.bc1.editor.EffectInstance instance:d.effects)if(instance.enabled){texture=applyEffect(d.sourceTimeMs,instance,texture,target);target=1-target;}}
+        if (pass) {
+            int target=0;
+            for (EffectInstance instance : d.effects) if (EffectPrograms.visible(instance)) {
+                texture=applyEffect(d.sourceTimeMs,instance,texture,target);
+                target=1-target;
+            }
+        }
         GlKit.Program p = begin(d, false, key);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
@@ -335,53 +338,42 @@ final class Compositor {
     }
 
     /** Runs the clip's effect over a frame-sized texture with the layer shader's own uniforms; returns the result. */
-    private int applyEffect(long sourceTimeMs, com.blackice.bc1.editor.EffectInstance instance,int texture,int target) {
+    private int applyEffect(long sourceTimeMs, EffectInstance instance,int texture,int target) {
         if(effected==null)effected=new GlKit.Target[2];
         // A single effect keeps the original one-target cost; a stack allocates the second only when needed.
         if(effected[target]==null)effected[target]=new GlKit.Target(width,height);
-        GlKit.Program p = effectPass(instance.type);
-        effected[target].bind(); clear(0, 0, 0, 0);
-        GLES30.glDisable(GLES30.GL_BLEND);
-        p.use();
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
-        p.set("uInput", 0);
-        p.set("uTexel", 1f / width, 1f / height);
-        p.set("uAspect", (float) width / height);
-        p.set("uEffect", instance.type);
-        p.set("uIntensity", instance.strength(sourceTimeMs));
-        float[] values=instance.resolved();p.set("uParams",values[0],values[1],values[2],values[3]);
-        p.set("uTime", sourceTimeMs / 1000f);
-        quad.draw();
-        GlKit.check("effect pass");
-        // Back to where layers are being composed (begin() binds the other buffer itself for a blend layer).
-        if (accumulating) accum[current].bind();
-        else bindOutput();
+        effected[target].bind();
+        programs.draw(instance,sourceTimeMs,texture,width,height);
+        resumeLayerTarget();
         return effected[target].texture;
     }
 
     /** Same, sampling a decoder's external texture directly through the letterbox and rotation. */
     void drawLayerExternal(RenderPlan.LayerDraw d, int oesTexture, float[] stMatrix, int rotation, double displayAspect) {
-        if(d.effects.size()>1||(!d.effects.isEmpty()&&!d.effects.get(0).enabled)){
+        boolean separate = EffectPrograms.separate(d.effects);
+        if(separate && EffectPrograms.anyVisible(d.effects)){
             if(stackedExternal==null)stackedExternal=new GlKit.Target(width,height);
             fitExternal(oesTexture,stMatrix,rotation,displayAspect,stackedExternal);
-            if(accumulating)accum[current].bind();else bindOutput();drawLayer(d,stackedExternal.texture);return;
+            resumeLayerTarget();
+            drawLayer(d,stackedExternal.texture);
+            return;
         }
-        GlKit.Program p = begin(d, true);
+        // With all slots off, read the decoder directly with the plain layer program.
+        int key = separate ? 0 : d.clip.effect;
+        GlKit.Program p = begin(d, true, key);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexture);
         int[] v = GlKit.fit(width, height, displayAspect);
         p.matrix("uSt", stMatrix);
         p.set("uRotation", rotation);
         p.set("uFit", v[0] / (float) width, v[1] / (float) height, v[2] / (float) width, v[3] / (float) height);
-        boolean blended = p == layerExternalBlend.get(d.clip.effect);
-        drawWith(p, d, blended);
+        boolean blended = p == layerExternalBlend.get(key);
+        drawWith(p, d, blended, key);
         GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
         end(p, blended);
         GlKit.check("external layer");
     }
 
-    private void drawWith(GlKit.Program program, RenderPlan.LayerDraw d, boolean blendMode) { drawWith(program, d, blendMode, d.effect); }
     private void drawWith(GlKit.Program program, RenderPlan.LayerDraw d, boolean blendMode, int effectId) {
         EditProject.Clip c = d.clip;
         if (blendMode) GLES30.glDisable(GLES30.GL_BLEND); // the shader writes the finished pixel
@@ -454,7 +446,7 @@ final class Compositor {
         unpackOverlay.use();GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,texture);unpackOverlay.set("uTex",0);quad.draw();
         int sampled=effected[1].texture,target=0;
-        for(com.blackice.bc1.editor.EffectInstance instance:o.effects())if(instance.enabled){
+        for(EffectInstance instance:o.effects())if(EffectPrograms.visible(instance)){
             sampled=applyEffect(localMs,instance,sampled,target);target=1-target;
         }
         if(o.blend!=0&&accumulating){
@@ -488,13 +480,15 @@ final class Compositor {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,sampled);
         GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D,0,0,0,0,0,width,height);
-        for(com.blackice.bc1.editor.EffectInstance fx:layer.effects())if(fx.enabled){
+        for(EffectInstance fx:layer.effects())if(EffectPrograms.visible(fx)){
             sampled=applyEffect(localMs,fx,sampled,target);target=1-target;
         }
+        // Keyed-out regions reveal the unmodified framebuffer. Weight coverage
+        // once, through the source-alpha blend factor, not in the result RGB.
         if(adjustmentMix==null)adjustmentMix=new GlKit.Program(vertex,
                 "#version 300 es\nprecision highp float; in vec2 vUV;out vec4 fragColor;"+
                 "uniform sampler2D uInput;uniform float uAmount;"+
-                "void main(){vec4 s=texture(uInput,vUV);fragColor=vec4(s.rgb*s.a,uAmount);}");
+                "void main(){vec4 s=texture(uInput,vUV);fragColor=vec4(s.rgb,s.a*uAmount);}");
         bindOutput();
         GLES30.glEnable(GLES30.GL_BLEND);
         GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA,GLES30.GL_ONE_MINUS_SRC_ALPHA,GLES30.GL_ONE,GLES30.GL_ONE_MINUS_SRC_ALPHA);
@@ -521,8 +515,9 @@ final class Compositor {
     }
 
     void release() {
+        programs.release();
         fitExternal.release(); fit2d.release();
-        for (java.util.Map<Integer, GlKit.Program> m : java.util.List.of(layer, layerBlend, layerExternal, layerExternalBlend, effect)) {
+        for (java.util.Map<Integer, GlKit.Program> m : java.util.List.of(layer, layerBlend, layerExternal, layerExternalBlend)) {
             for (GlKit.Program p : m.values()) p.release();
             m.clear();
         }

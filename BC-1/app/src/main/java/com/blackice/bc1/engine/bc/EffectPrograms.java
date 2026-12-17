@@ -1,0 +1,213 @@
+package com.blackice.bc1.engine.bc;
+
+import android.opengl.GLES30;
+import com.blackice.bc1.core.LayerShader;
+import com.blackice.bc1.editor.EffectInstance;
+import com.blackice.bc1.editor.GradeLut;
+import com.blackice.bc1.editor.MixerShader;
+import com.blackice.bc1.editor.PickerShader;
+import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONObject;
+
+/**
+ * The same full-frame effects stage runs in ICE Lite and Media3. The caller owns the
+ * output surface and viewport. Each instance lives for one GL context only.
+ */
+public final class EffectPrograms {
+    private static final int MIXER = -1, PICKER = -2, GRADE = -3;
+    private static final int SCANLINES = 256;
+    private static final int MAX_CUBES = 12;
+    private final String vertex, fragment;
+    private final GlKit.Quad quad;
+    private final boolean ownsQuad;
+    private final Map<Integer, GlKit.Program> programs = new HashMap<>();
+    // RenderPlan holds a private project snapshot. The primary effect wrapper can
+    // change on every frame, while the settings object is stable for that snapshot.
+    private final LinkedHashMap<JSONObject, Cube> textures = new LinkedHashMap<>(16,.75f,true);
+
+    public EffectPrograms(String vertex, String fragment) {
+        this(vertex, fragment, null);
+    }
+    EffectPrograms(String vertex, String fragment, GlKit.Quad shared) {
+        this.vertex = vertex;
+        this.fragment = fragment;
+        ownsQuad = shared == null;
+        quad = ownsQuad ? new GlKit.Quad() : shared;
+    }
+
+    public static boolean visible(EffectInstance e) {
+        // Strength is an effect parameter, not a switch. For instance contrast
+        // at zero is still an edit. Only Mix and visibility skip the whole pass.
+        return e.enabled && e.mix > 0;
+    }
+    static boolean anyVisible(List<EffectInstance> effects) {
+        for (EffectInstance e : effects) if (visible(e)) return true;
+        return false;
+    }
+    private static boolean fadeMirror(EffectInstance e) {
+        return e.type == 35 && e.settings != null && e.settings.optBoolean("mirrorFade");
+    }
+    static int variant(EffectInstance e) {
+        if ((e.type == 11 || e.type == 20) && GradeLut.size(e) > 0) return GRADE;
+        if (PickerShader.active(e)) return PICKER;
+        if (MixerShader.active(e)) return MIXER;
+        if (e.type >= 44 && e.type <= 46 && e.settings != null && e.settings.optBoolean("scanlines"))
+            return SCANLINES + e.type;
+        return e.type;
+    }
+
+    /** True if we must suppress the original single-effect slot in the base program. */
+    public static boolean separate(List<EffectInstance> effects) {
+        if (effects.isEmpty()) return false;
+        EffectInstance e = effects.get(0);
+        return effects.size() > 1 || !visible(e) || e.mix != 1f || fadeMirror(e) || variant(e) != e.type;
+    }
+
+    private static final String GRADE_SOURCE = """
+            uniform highp sampler3D uGrade;
+            uniform float uEdge;
+            vec4 bcGrade(vec4 c,float k){
+                vec3 point=(clamp(c.rgb,0.0,1.0)*(uEdge-1.0)+0.5)/uEdge;
+                return vec4(mix(c.rgb,texture(uGrade,point).rgb,k),c.a);
+            }
+            """;
+    // Interpolate coverage and premultiplied light. Return straight RGBA to the
+    // next stage so a transparent keyed pixel cannot introduce a dark fringe.
+    private static final String MIX_SOURCE = """
+            uniform float uMix;
+            vec4 bcResult(vec4 c){
+                c=clamp(c,0.0,1.0);
+                if(uMix>=1.0)return c;
+                vec4 old=texture(uInput,vUV);
+                float alpha=mix(old.a,c.a,uMix);
+                vec3 light=mix(old.rgb*old.a,c.rgb*c.a,uMix);
+                return alpha>0.0?vec4(light/alpha,alpha):vec4(0.0);
+            }
+            """;
+    private static final String SCAN_SOURCE = """
+            uniform vec2 uScan;
+            void bcScan(inout vec4 color){
+                float line=sin(vUV.y/uTexel.y*BC_PI*.5*exp2((uScan.x-.5)*3.0))*.5+.5;
+                color.rgb=clamp(color.rgb,0.0,1.0)*(1.0-uScan.y*.6*line);
+            }
+            """;
+
+    static String source(String fragment, int key) {
+        if (key < 0) {
+            String base = LayerShader.forEffect(fragment,0);
+            String helper = key == MIXER ? MixerShader.source() : key == PICKER ? PickerShader.source() : GRADE_SOURCE;
+            String function = key == MIXER ? "bcMixer" : key == PICKER ? "bcPicker" : "bcGrade";
+            return base.substring(0,base.indexOf("void main()")) + MIX_SOURCE + helper +
+                    "\nvoid main(){fragColor=bcResult("+function+"(texture(uInput,vUV),uIntensity));}\n";
+        }
+        boolean scan = key >= SCANLINES;
+        String pass = LayerShader.effectPass(fragment, scan ? key-SCANLINES : key);
+        // Reuse the very same mode-specific implementation as the legacy shader.
+        int main = pass.indexOf("void main()");
+        int end = pass.lastIndexOf("fragColor=");
+        if (main < 0 || end <= main) throw new IllegalStateException("Missing stack shader output");
+        return pass.substring(0,main) + MIX_SOURCE + (scan ? SCAN_SOURCE : "") +
+                pass.substring(main,end) + (scan ? "bcScan(a);" : "") +
+                "fragColor=bcResult(vec4(a.rgb,a.a*inside));\n}\n";
+    }
+
+    public void draw(EffectInstance e, long sourceMs, int input, int width, int height) {
+        int key = variant(e);
+        GlKit.Program p = programs.get(key);
+        if (p == null) {
+            p = new GlKit.Program(vertex,source(fragment,key));
+            programs.put(key,p);
+        }
+        GLES30.glDisable(GLES30.GL_BLEND);
+        p.use();
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,input);
+        p.set("uInput",0);
+        p.set("uTexel",1f/width,1f/height);
+        p.set("uAspect",(float)width/height);
+        float strength = e.strength(sourceMs);
+        p.set("uIntensity",strength);
+        p.set("uMix",fadeMirror(e) ? e.mix*strength : e.mix);
+        p.set("uTime",sourceMs/1000f);
+        if (key == GRADE) bindGrade(p,e);
+        else if (key == MIXER) MixerShader.bind(p.id,e,sourceMs);
+        else if (key == PICKER) PickerShader.bind(p.id,e);
+        else {
+            if (p.u("uParams") >= 0) {
+                float[] params = e.resolved();
+                p.set("uParams",params[0],params[1],params[2],params[3]);
+            }
+            if (key >= SCANLINES) {
+                boolean edited = e.hasMode(43);
+                p.set("uScan",edited ? e.modeParams(43)[0] : .5f,edited ? e.modeStrength(43,sourceMs) : .6f);
+            }
+        }
+        quad.draw();
+        if (key == GRADE) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,0);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
+        GlKit.check("effect pass " + key);
+    }
+
+    private void bindGrade(GlKit.Program p, EffectInstance e) {
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
+        try {
+            Cube cube = textures.get(e.settings);
+            if (cube == null || cube.type != e.type) {
+                Cube next = new Cube(e);
+                if (cube != null) cube.release();
+                textures.put(e.settings,next);
+                cube = next;
+                if (textures.size() > MAX_CUBES) {
+                    JSONObject oldest = textures.keySet().iterator().next();
+                    textures.remove(oldest).release();
+                }
+            } else GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,cube.texture);
+            p.set("uGrade",1);
+            p.set("uEdge",(float)cube.edge);
+        } finally {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
+    }
+
+    /** RGB axes are R-fastest, then G, then B. Native 3D filtering is trilinear. */
+    private static final class Cube {
+        final int edge, texture, type;
+        Cube(EffectInstance e) {
+            edge = GradeLut.size(e);
+            type = e.type;
+            if (edge < 2 || edge > 65) throw new IllegalArgumentException("Invalid color table size");
+            byte[] bytes = GradeLut.rgba(e);
+            if (bytes == null || bytes.length != edge*edge*edge*4)
+                throw new IllegalArgumentException("Incomplete color table");
+            ByteBuffer data = ByteBuffer.allocateDirect(bytes.length);
+            data.put(bytes).flip();
+            int[] ids = new int[1];
+            GLES30.glGenTextures(1,ids,0);
+            texture = ids[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,texture);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_MIN_FILTER,GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_MAG_FILTER,GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_S,GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_T,GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_R,GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D,0,GLES30.GL_RGBA8,edge,edge,edge,0,
+                    GLES30.GL_RGBA,GLES30.GL_UNSIGNED_BYTE,data);
+        }
+        void release() { GLES30.glDeleteTextures(1,new int[]{texture},0); }
+    }
+
+    public void release() {
+        for (Cube cube : textures.values()) cube.release();
+        textures.clear();
+        for (GlKit.Program p : programs.values()) p.release();
+        programs.clear();
+        if (ownsQuad) quad.release();
+    }
+}

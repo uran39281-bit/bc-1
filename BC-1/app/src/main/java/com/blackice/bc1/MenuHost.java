@@ -3,6 +3,9 @@ package com.blackice.bc1;
 import android.app.AlertDialog;
 import com.blackice.bc1.core.BlendMode;
 import com.blackice.bc1.core.EffectCatalog;
+import com.blackice.bc1.core.EffectGroups;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import com.blackice.bc1.editor.*;
 import com.blackice.bc1.menu.BlendChoices;
 import com.blackice.bc1.menu.CubicBezier;
@@ -25,6 +28,7 @@ final class MenuHost implements MenuScreenFactory.Host {
     private String tokenProject, tokenLayer, tokenStart, tokenEnd;
     private int tokenTrack = -1;
     private String gestureProject,gestureLayer,gestureEffect;
+    private String beforeEffect, previousBaseline;
 
     MenuHost(EditorActivity activity, MenuPanels panels) { a = activity; owner = panels; }
 
@@ -279,7 +283,14 @@ final class MenuHost implements MenuScreenFactory.Host {
         if (Keyframes.set(a.selectedMotion(), id, time(), value, tolerance())) a.setStatic(id, value);
     }
 
-    private void setEffectValue(float value){EffectInstance e=selectedEffect();if(e==null||!Motion.allowed(Motion.INTENSITY,value))throw new IllegalArgumentException("Invalid effect strength");if(Keyframes.set(e.motion,Motion.INTENSITY,time(),value,tolerance())){e.intensity=value;effectTarget().updateEffect(e);}}
+    private void setEffectValue(float value){
+        EffectInstance e=selectedEffect();
+        if(e==null||!Motion.allowed(Motion.INTENSITY,value))throw new IllegalArgumentException("Invalid effect strength");
+        if(Keyframes.set(e.motion,Motion.INTENSITY,time(),value,tolerance()))e.intensity=value;
+        // Older Mirror instances had on/off strength. Opt in only after editing strength.
+        if(e.type==35)flag(e,"mirrorFade",true);
+        effectTarget().updateEffect(e);
+    }
 
     // ---- Discrete commands -----------------------------------------------------------------------
     @Override public void reset(Property p) {
@@ -292,7 +303,7 @@ final class MenuHost implements MenuScreenFactory.Host {
                 case WIDTH: a.transformPanel.applyInternal(Motion.SCALE, neutral()); break;
                 case HEIGHT: a.transformPanel.applyInternal(Motion.HEIGHT, neutral()); break;
                 case OPACITY: setMotionValue(Motion.OPACITY, 1f); break;
-                default: setEffectValue(.6f);break;
+                default: if(hasSelectedEffect())setEffectValue(EffectCatalog.defaultStrength(selectedEffect().type));break;
             }
         });
     }
@@ -420,47 +431,188 @@ final class MenuHost implements MenuScreenFactory.Host {
 
     // ---- Effects ---------------------------------------------------------------------------------
     @Override public boolean hasSelectedEffect(){return present()&&selectedEffect()!=null;}
-    @Override public String effectTitle(){return hasSelectedEffect()?com.blackice.bc1.core.EffectGroups.title(selectedEffect().type):"";}
+    private static String labelFor(EffectInstance effect){
+        String grade=GradeLut.title(effect);
+        return grade==null?EffectGroups.title(effect.type):grade;
+    }
+    @Override public String effectTitle(){return hasSelectedEffect()?labelFor(selectedEffect()):"";}
     @Override public int effectCount(){return effectTarget()!=null?effectTarget().effects().size():0;}
     @Override public String effectId(int i){return effectTarget().effects().get(i).id;}
-    @Override public String effectName(int i){return com.blackice.bc1.core.EffectGroups.title(effectTarget().effects().get(i).type);}
+    @Override public String effectName(int i){return labelFor(effectTarget().effects().get(i));}
     @Override public boolean effectSelected(int i){return selectedEffect()!=null&&effectId(i).equals(selectedEffect().id);}
     @Override public void selectEffect(String id){if(effectTarget()!=null&&effectTarget().effect(id)!=null)owner.selectedEffectId=id;}
     @Override public boolean canAddEffects(){return unlocked()&&effectTarget()!=null&&effectCount()<EditProject.EffectLayer.MAX_EFFECTS;}
-    @Override public void addEffects(){a.effectCatalog.open();}
-    @Override public int effectParamCount(){return hasSelectedEffect()?EffectCatalog.paramCount(selectedEffect().type):0;}
-    @Override public String effectParamName(int i){return paramAt(i)==null?"":paramAt(i).name;}
+    @Override public void addEffects(){if(canAddEffects())a.effectCatalog.chooseFor(null);}
+    @Override public void replaceSelectedEffect(){if(effectParamEditable())a.effectCatalog.chooseFor(selectedEffect().id);}
+    @Override public void duplicateSelectedEffect(){
+        if(!canAddEffects()||!hasSelectedEffect())return;
+        String identity=selectedEffect().id;
+        a.transformPanel.commit("Effect duplicated",()->owner.selectedEffectId=effectTarget().duplicateEffect(identity));
+    }
+    @Override public void resetSelectedEffect(){
+        if(!effectParamEditable())return;
+        String identity=selectedEffect().id;
+        a.transformPanel.commit("Mode reset",()->effectTarget().resetEffect(identity));
+    }
+    @Override public void moveEffect(String identity,int index){
+        if(!effectParamEditable()||effectTarget().effect(identity)==null||index<0||index>=effectCount())return;
+        a.transformPanel.commit("Effect reordered",()->{
+            effectTarget().moveEffect(identity,index);
+            owner.selectedEffectId=identity;
+        });
+    }
+    @Override public boolean effectEnabled(int i){
+        return i>=0&&i<effectCount()&&effectTarget().effects().get(i).enabled;
+    }
+    @Override public void toggleEffect(String identity){
+        if(!effectParamEditable()||effectTarget().effect(identity)==null)return;
+        a.transformPanel.commit("Effect visibility updated",()->{
+            EffectInstance effect=effectTarget().effect(identity);
+            effect.enabled=!effect.enabled;
+            effectTarget().updateEffect(effect);
+        });
+    }
+    /** A temporary preview of this layer without the selected effect. Never changes the document. */
+    @Override public void compareEffect(boolean start){
+        if(!start){
+            if(beforeEffect!=null && a.compareSnapshot==beforeEffect){
+                a.compare(false);
+                a.compareSnapshot=previousBaseline;
+            }
+            beforeEffect=previousBaseline=null;
+            return;
+        }
+        if(beforeEffect!=null||!hasSelectedEffect()||a.comparing)return;
+        EditProject copy=ProjectStore.snapshot(a.project);
+        EditProject.EffectLayer layer=clip()!=null?copy.clips.get(a.selected):copy.overlays.get(a.selectedOverlay);
+        EffectInstance e=layer.effect(selectedEffect().id);
+        if(e==null)return;
+        e.enabled=false;layer.updateEffect(e);
+        try{beforeEffect=ProjectStore.encode(copy);}
+        catch(org.json.JSONException ex){reportInputError("Could not prepare comparison.");return;}
+        previousBaseline=a.compareSnapshot;a.compareSnapshot=beforeEffect;
+        a.pausePlayback();a.compare(true);
+    }
+    private static void flag(EffectInstance effect,String key,boolean enabled){
+        try{effect.settings.put(key,enabled);}
+        catch(org.json.JSONException bad){throw new IllegalArgumentException("Cannot update effect settings.",bad);}
+    }
+    private static boolean supportsScanlines(EffectInstance e){return e.type>=44&&e.type<=46;}
+    private static boolean withScanlines(EffectInstance e){return supportsScanlines(e)&&e.settings.optBoolean("scanlines");}
+    private static boolean scanDensity(EffectInstance e,int i){return withScanlines(e)&&i==EffectCatalog.paramCount(e.type);}
+    @Override public boolean advancedEffects(LinearLayout into){
+        EffectInstance e=selectedEffect();
+        if(e==null)return false;
+        if(e.type==69)return UniversalColorPicker.build(a,into,e);
+        if(e.type==11||e.type==20){
+            TextView open=a.button(e.type==11?"Tone Copy & LUT":"RGB curves",v->{
+                if(effectParamEditable()&&e.id.equals(selectedEffect().id))GradePanel.show(a,e.id);
+            });
+            open.setEnabled(effectParamEditable());
+            into.addView(open,new LinearLayout.LayoutParams(-1,-2));
+            return GradeLut.size(e)>0;
+        }
+        if(supportsScanlines(e)){
+            boolean on=withScanlines(e);
+            TextView toggle=a.button(on?"Scanlines · On":"Scanlines · Off",v->{
+                if(!effectParamEditable()||!e.id.equals(selectedEffect().id))return;
+                a.transformPanel.commit("Scanlines updated",()->{
+                    EffectInstance current=selectedEffect();
+                    flag(current,"scanlines",!on);effectTarget().updateEffect(current);
+                });
+            });
+            toggle.setEnabled(effectParamEditable());toggle.setSelected(on);
+            into.addView(toggle,new LinearLayout.LayoutParams(-1,-2));
+            return false;
+        }
+        return ColorControls.build(a,into,e);
+    }
+    @Override public int effectParamCount(){
+        EffectInstance e=selectedEffect();
+        if(e==null)return 0;
+        return ColorControls.essentials(e)?4:EffectCatalog.paramCount(e.type)+(withScanlines(e)?1:0);
+    }
+    @Override public String effectParamName(int i){return i==-1?"Mix":paramAt(i)==null?"":paramAt(i).name;}
     @Override public boolean effectParamIsAngle(int i){return paramAt(i)!=null&&paramAt(i).angle;}
-    @Override public double effectParam(int i){return hasSelectedEffect()&&i>=0&&i<EffectCatalog.MAX_PARAMS?selectedEffect().resolved()[i]:0;}
-    @Override public double effectParamDefault(int i){return paramAt(i)==null?0:paramAt(i).def;}
+    @Override public double effectParam(int i){
+        EffectInstance e=selectedEffect();
+        if(e==null)return 0;
+        if(i==-1)return e.mix;
+        if(i<0||i>=EffectCatalog.MAX_PARAMS)return 0;
+        if(ColorControls.essentials(e))return ColorControls.value(e,i);
+        if(scanDensity(e,i)){float[] values=e.modeParams(43);return values==null?EffectCatalog.params(43)[0].def:values[0];}
+        return e.resolved()[i];
+    }
+    @Override public double effectParamDefault(int i){
+        if(i==-1)return 1;
+        if(hasSelectedEffect()&&ColorControls.essentials(selectedEffect()))return ColorControls.resetValue(selectedEffect(),i);
+        return paramAt(i)==null?0:paramAt(i).def;
+    }
     @Override public boolean effectParamEditable(){return hasSelectedEffect()&&editable(Property.EFFECT_STRENGTH);}
-    @Override public void previewEffectParam(int i,double value){verifyGesture();a.liveAdjust(()->{EffectInstance e=selectedEffect();if(e==null||i<0||i>=EffectCatalog.paramCount(e.type))return;e.params=e.resolved().clone();e.params[i]=(float)Math.max(0,Math.min(1,value));effectTarget().updateEffect(e);});}
-    private EffectCatalog.Param paramAt(int i){if(!hasSelectedEffect())return null;EffectCatalog.Param[] all=EffectCatalog.params(selectedEffect().type);return i>=0&&i<all.length?all[i]:null;}
-    // Modes and presets of the selected effect's catalog entry (see EffectGroups). A mode is another effect id.
-    private java.util.List<com.blackice.bc1.core.EffectGroups.Mode> modes(){if(!hasSelectedEffect())return java.util.Collections.emptyList();com.blackice.bc1.core.EffectGroups.Entry e=com.blackice.bc1.core.EffectGroups.entry(selectedEffect().type);return e==null?java.util.Collections.emptyList():e.choices(selectedEffect().type);}
-    private java.util.List<com.blackice.bc1.core.EffectGroups.Preset> presets(){if(!hasSelectedEffect())return java.util.Collections.emptyList();com.blackice.bc1.core.EffectGroups.Entry e=com.blackice.bc1.core.EffectGroups.entry(selectedEffect().type);return e==null?java.util.Collections.emptyList():e.presets(selectedEffect().type);}
+    @Override public void previewEffectParam(int i,double value){
+        verifyGesture();
+        a.liveAdjust(()->{
+            EffectInstance e=selectedEffect();
+            if(e==null||i< -1||i>=effectParamCount())return;
+            float v=(float)Math.max(0,Math.min(1,value));
+            if(i==-1)e.mix=v;
+            else if(ColorControls.essentials(e))ColorControls.set(e,i,v);
+            else if(scanDensity(e,i))e.setModeParams(43,new float[]{v});
+            else{e.params=e.resolved();e.params[i]=v;}
+            effectTarget().updateEffect(e);
+        });
+    }
+    private EffectCatalog.Param paramAt(int i){
+        if(i<0||!hasSelectedEffect())return null;
+        EffectInstance e=selectedEffect();
+        if(ColorControls.essentials(e)&&i<4)return ColorControls.paramDef(e,i);
+        if(scanDensity(e,i))return EffectCatalog.params(43)[0];
+        EffectCatalog.Param[] all=EffectCatalog.params(e.type);
+        return i<all.length?all[i]:null;
+    }
+    private List<EffectGroups.Mode> modes(){
+        EffectInstance e=selectedEffect();
+        if(e==null||ColorControls.essentials(e))return java.util.Collections.emptyList();
+        return EffectGroups.entry(e.type).choices(e.type);
+    }
+    private List<EffectGroups.Preset> presets(){
+        if(!hasSelectedEffect())return java.util.Collections.emptyList();
+        int id=selectedEffect().type;
+        return EffectGroups.entry(id).presets(id==68?67:id);
+    }
     @Override public int effectModeCount(){return modes().size()>1?modes().size():0;}
-    @Override public String effectModeLabel(int i){java.util.List<com.blackice.bc1.core.EffectGroups.Mode> m=modes();return i>=0&&i<m.size()?m.get(i).label+(m.get(i).legacy?" (old)":""):"";}
-    @Override public boolean effectModeSelected(int i){java.util.List<com.blackice.bc1.core.EffectGroups.Mode> m=modes();return i>=0&&i<m.size()&&m.get(i).id==selectedEffect().type;}
-    /** Switches the selected effect to another mode of its entry in one undo step. Strength and its keys carry over
-     *  unless the two modes read strength differently (centred amount vs mix), when strength restarts at the new default. */
+    @Override public String effectModeLabel(int i){List<EffectGroups.Mode> m=modes();return i>=0&&i<m.size()?m.get(i).label+(m.get(i).legacy?" (old)":""):"";}
+    @Override public boolean effectModeSelected(int i){List<EffectGroups.Mode> m=modes();return i>=0&&i<m.size()&&m.get(i).id==selectedEffect().type;}
     @Override public void selectEffectMode(int i){
-        java.util.List<com.blackice.bc1.core.EffectGroups.Mode> m=modes();if(i<0||i>=m.size()||!effectParamEditable())return;
-        int to=m.get(i).id,from=selectedEffect().type;if(to==from)return;
-        if(effectTarget().effectType(to)!=null){reportInputError(m.get(i).label+" is already applied to this layer.");return;}
-        String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();
-        a.transformPanel.commit("Effect: "+com.blackice.bc1.core.EffectGroups.title(to),()->{EffectInstance e=target.effect(identity);if(e==null)throw new IllegalArgumentException("The selected effect changed.");
-            boolean sameStrength=EffectCatalog.centered(from)==EffectCatalog.centered(to)&&EffectCatalog.defaultStrength(from)==EffectCatalog.defaultStrength(to);
-            e.type=to;e.params=null;if(!sameStrength){e.intensity=EffectCatalog.defaultStrength(to);e.motion.curves.get(Motion.INTENSITY).clear();}target.updateEffect(e);});
+        List<EffectGroups.Mode> m=modes();if(i<0||i>=m.size()||!effectParamEditable())return;
+        int to=m.get(i).id;if(to==selectedEffect().type)return;
+        String identity=selectedEffect().id;
+        a.transformPanel.commit("Effect · "+EffectGroups.title(to),()->effectTarget().switchMode(identity,to));
     }
     @Override public int effectPresetCount(){return presets().size();}
-    @Override public String effectPresetLabel(int i){java.util.List<com.blackice.bc1.core.EffectGroups.Preset> p=presets();return i>=0&&i<p.size()?p.get(i).label:"";}
-    @Override public void applyEffectPreset(int i){
-        java.util.List<com.blackice.bc1.core.EffectGroups.Preset> p=presets();if(i<0||i>=p.size()||!effectParamEditable())return;
-        float[] values=p.get(i).params();String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();
-        a.transformPanel.commit("Preset: "+p.get(i).label,()->{EffectInstance e=target.effect(identity);if(e==null)throw new IllegalArgumentException("The selected effect changed.");e.params=values;target.updateEffect(e);});
+    @Override public String effectPresetLabel(int i){List<EffectGroups.Preset> p=presets();return i>=0&&i<p.size()?p.get(i).label:"";}
+    static void setPreset(EditProject.EffectLayer target,String identity,EffectGroups.Preset preset){
+        EffectInstance e=target.effect(identity);
+        if(e==null)throw new IllegalArgumentException("The selected effect changed.");
+        float[] values=preset.params();
+        if(ColorControls.essentials(e)){
+            ColorControls.set(e,0,values[0]);ColorControls.set(e,1,values[1]);
+        }else{
+            e.params=values;
+            if(e.type==69&&e.settings.optBoolean("picker"))flag(e,"picker",false);
+        }
+        target.updateEffect(e);
     }
-    @Override public void removeSelectedEffect(){if(!hasSelectedEffect())return;String identity=selectedEffect().id;EditProject.EffectLayer target=effectTarget();a.transformPanel.commit("Effect removed",()->target.removeEffect(identity));}
+    @Override public void applyEffectPreset(int i){
+        List<EffectGroups.Preset> p=presets();if(i<0||i>=p.size()||!effectParamEditable())return;
+        String identity=selectedEffect().id;
+        a.transformPanel.commit("Preset · "+p.get(i).label,()->setPreset(effectTarget(),identity,p.get(i)));
+    }
+    @Override public void removeSelectedEffect(){
+        if(!effectParamEditable())return;
+        String identity=selectedEffect().id;
+        a.transformPanel.commit("Effect removed",()->effectTarget().removeEffect(identity));
+    }
 
     // ---- Navigation ------------------------------------------------------------------------------
     @Override public void back() { a.panels.back(); }

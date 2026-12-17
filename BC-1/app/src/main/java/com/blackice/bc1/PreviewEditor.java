@@ -12,6 +12,7 @@ import java.util.*;
 final class PreviewEditor extends View {
     private final EditorActivity a;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path outline=new Path();
     private TransformMath.Transform base,live;
     private int gesture;private float downX,downY,span,angle;private long downTime;private boolean moved,multi;
     private float guideX=Float.NaN,guideY=Float.NaN;private int dragKey=-1;private long dragKeyTime;
@@ -50,7 +51,7 @@ final class PreviewEditor extends View {
         if(gesture==NONE&&!Float.isNaN(a.previewMoveX)){t=t.copy();t.x=a.previewMoveX;t.y=a.previewMoveY;}
         drawMotionPath(canvas);
         float[] c=corners(t);paint.setColor(EditorActivity.CYAN);paint.setStrokeWidth(a.dp(1.5f));paint.setStyle(Paint.Style.STROKE);
-        Path box=new Path();box.moveTo(c[0],c[1]);for(int i=1;i<4;i++)box.lineTo(c[i*2],c[i*2+1]);box.close();canvas.drawPath(box,paint);
+        drawOutline(canvas,outline,c,paint);
         float tx=(c[0]+c[2])/2,ty=(c[1]+c[3])/2,cxm=(c[0]+c[2]+c[4]+c[6])/4,cym=(c[1]+c[3]+c[5]+c[7])/4;float[] knob=rotationKnob(c);
         canvas.drawLine(tx,ty,knob[0],knob[1],paint);paint.setStyle(Paint.Style.FILL);
         for(int i=0;i<4;i++)canvas.drawCircle(c[i*2],c[i*2+1],a.dp(7),paint);
@@ -62,6 +63,25 @@ final class PreviewEditor extends View {
             if(!Float.isNaN(guideY))canvas.drawLine(surface().getLeft(),guideY,surface().getRight(),guideY,paint);}
         if(TransformMath.offscreen(t,sw()/(double)sh(),a.layerHalf()[0],a.layerHalf()[1])){paint.setColor(0xFFFFC145);paint.setTextSize(a.dp(11));canvas.drawText("Selected layer is outside the frame • More → Locate",surface().getLeft()+a.dp(8),surface().getBottom()-a.dp(10),paint);}
     }
+    /** Paint an inside stroke. A centered stroke loses half its width where
+     * the selected layer reaches a preview boundary. Keep the true corners
+     * for the handles, hit testing and transformed layers. */
+    static void drawOutline(Canvas canvas,Path outline,float[] corners,Paint paint){
+        outline.rewind();outline.moveTo(corners[0],corners[1]);
+        for(int i=1;i<4;i++)outline.lineTo(corners[2*i],corners[2*i+1]);
+        outline.close();
+        float width=paint.getStrokeWidth();
+        int checkpoint=canvas.save();
+        try{
+            canvas.clipPath(outline);
+            paint.setStrokeWidth(2*width);
+            canvas.drawPath(outline,paint);
+        }finally{
+            paint.setStrokeWidth(width);
+            canvas.restoreToCount(checkpoint);
+        }
+    }
+
     private float[] rotationKnob(float[] c){float tx=(c[0]+c[2])/2,ty=(c[1]+c[3])/2,cx=(c[0]+c[4])/2,cy=(c[1]+c[5])/2;float dx=tx-cx,dy=ty-cy,len=(float)Math.max(1,Math.hypot(dx,dy));return new float[]{tx+dx/len*a.dp(28),ty+dy/len*a.dp(28)};}
     /** Position path through the layer's time span with a dot per X/Y keyframe. */
     private void drawMotionPath(Canvas canvas){

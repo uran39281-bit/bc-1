@@ -35,18 +35,22 @@ final class EffectCatalogPanel {
     private final Runnable minimumWorkspaceUpdate=this::updateMinimumWorkspace;
     private boolean foreground;
     private String selectionToken="";
+    // An explicit Add or Replace is scoped to the selected layer, even while browsing.
+    private String intentProject, intentLayer, replaceId;
     private final Map<Integer,Integer> previewModes=new HashMap<>();
     EffectPreviewPlayer previews;
 
     EffectCatalogPanel(EditorActivity activity){a=activity;}
     void save(Bundle b){
-        capture();b.putBoolean("effect-catalog",showing);b.putInt("effect-category",category);
+        capture();b.putBoolean("effect-catalog",showing);
+        b.putString("effect-intent-project",intentProject);b.putString("effect-intent-layer",intentLayer);b.putString("effect-replace",replaceId);b.putInt("effect-category",category);
         b.putString("effect-query",query);b.putInt("effect-scroll",catalogScroll);b.putInt("browser-scroll",mediaScroll);
         Bundle modes=new Bundle();for(Map.Entry<Integer,Integer> e:previewModes.entrySet())modes.putInt(String.valueOf(e.getKey()),e.getValue());
         b.putBundle("effect-preview-modes",modes);
     }
     void restore(Bundle b){
         if(b==null)return;showing=b.getBoolean("effect-catalog");category=b.getInt("effect-category",-1);
+        intentProject=b.getString("effect-intent-project");intentLayer=b.getString("effect-intent-layer");replaceId=b.getString("effect-replace");
         query=b.getString("effect-query","");catalogScroll=b.getInt("effect-scroll");mediaScroll=b.getInt("browser-scroll");
         Bundle modes=b.getBundle("effect-preview-modes");if(modes!=null)for(String key:modes.keySet())try{previewModes.put(Integer.parseInt(key),modes.getInt(key));}catch(NumberFormatException ignored){}
     }
@@ -193,6 +197,30 @@ final class EffectCatalogPanel {
     }
     void refreshSelection(){if(showing&&results!=null&&!selectionToken.equals(selectionToken())){capture();renderResults();}}
     void prepareLayout(){capture();releaseViews();}
+    private void clearIntent(){intentProject=intentLayer=replaceId=null;}
+    private boolean intentValid(EditProject.EffectLayer layer){
+        return layer!=null && layer.id.equals(intentLayer) && a.project.id.equals(intentProject)
+            && (replaceId==null || layer.effect(replaceId)!=null);
+    }
+    void chooseFor(String effectToReplace){
+        EditProject.EffectLayer layer=target();
+        if(layer==null||!a.layerEditable())return;
+        if(effectToReplace!=null&&layer.effect(effectToReplace)==null)return;
+        intentProject=a.project.id;intentLayer=layer.id;replaceId=effectToReplace;
+        boolean visible=showing;
+        open();
+        if(visible){
+            capture();
+            if(replaceId!=null){category=-1;catalogScroll=0;if(search!=null)search.setText("");}
+            renderResults();
+        }
+    }
+    void openKeyer(){
+        EditProject.EffectLayer layer=target();
+        if(layer==null){a.tell("Select one visual layer.");return;}
+        clearIntent();
+        apply(EffectGroups.entry(69),layer.id,69,null,true);
+    }
     void open(){
         if(showing){
             // Add Effects should reveal the retained catalog without resetting its browser state.
@@ -208,7 +236,7 @@ final class EffectCatalogPanel {
     }
     void back(){if(category>=0){category=-1;catalogScroll=0;query="";if(search!=null)search.setText("");renderResults();}else close();}
     void close(){
-        if(!showing)return;showing=false;releaseViews();a.updateCatalogWidth();
+        clearIntent();if(!showing)return;showing=false;releaseViews();a.updateCatalogWidth();
         if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.GONE);a.mobile.catalogHost.removeAllViews();}
         a.renderMediaBrowser();if(a.mobile!=null)a.mobile.update();
         if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}
@@ -247,9 +275,8 @@ final class EffectCatalogPanel {
         });
         previews=new EffectPreviewPlayer(a);previews.setViewport(scroll);previews.setEnabled(foreground);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();catalogScroll=0;
-            for(EffectGroups.Entry entry:EffectGroups.all()){
-                int id=entry.modeForSearch(query);if(id!=0)previewModes.put(entry.defaultId(),id);
-            }
+            // A fresh search always starts from its own matching mode, not a prior preview choice.
+            previewModes.clear();
             renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
     }
@@ -257,11 +284,15 @@ final class EffectCatalogPanel {
         if(results==null)return;
         minimumResultsWidth=minimumBodyWidth=-1;
         selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
+        if(!intentValid(target()))clearIntent();
+        catalogTitle.setText(replaceId!=null?"Replace effect":"Effect Catalog");
         String hint=null;
         if(target()==null)hint=a.multiCount()>1?"Select just one visual layer.":
                 a.clip()!=null?"Use Audio for this layer.":
                 "Select a visual layer in the timeline to apply effects.";
         else if(a.uiLocked||a.selectionLocked())hint="Unlock editing to apply effects.";
+        else if(replaceId!=null)hint="Replace "+EffectGroups.title(target().effect(replaceId).type)+" · Close to cancel";
+        else if(intentLayer!=null&&target().hasEffects())hint="Choose another effect to add to this layer.";
         if(hint!=null){
             TextView notice=a.note(hint);notice.setTag("effect-target-hint");notice.setTextSize(12);
             results.addView(notice);
@@ -288,8 +319,15 @@ final class EffectCatalogPanel {
         }else{
             if(category>=0)results.addView(categoryLabel(EffectCatalogBrowser.CATEGORIES[category],14));
             java.util.List<EffectGroups.Entry> entries=EffectCatalogBrowser.entries(category,query);
-            if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
             EditProject.EffectLayer clip=target();
+            if(EffectGroups.opensLayerOpacity(query)){
+                TextView opacity=a.button("Blending & Opacity",v->{
+                    if(target()!=clip||clip==null)return;
+                    close();a.panels.category("Blending & Opacity");
+                });
+                opacity.setEnabled(clip!=null&&!a.uiLocked&&!a.selectionLocked());
+                results.addView(opacity);
+            } else if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
             // Keep search results grouped under their original categories as well.
             int previousCategory=-1;EffectCardGrid grid=null;
             for(EffectGroups.Entry entry:entries){
@@ -324,7 +362,10 @@ final class EffectCatalogPanel {
     private View effectCard(EffectGroups.Entry entry,EditProject.EffectLayer clip){
         String targetId=clip==null?null:clip.id;EffectInstance current=clip==null?null:applied(clip,entry);
         java.util.List<EffectGroups.Mode> modes=entry.choices(current==null?entry.defaultId():current.type);
-        int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):current==null?entry.defaultId():current.type;
+        boolean inserting=intentValid(clip), replacing=inserting&&replaceId!=null;
+        int match=entry.modeForSearch(query);
+        int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):match!=0?match:current==null||inserting?entry.defaultId():current.type;
+        EffectGroups.Preset preset=entry.presetForSearch(query);
         boolean allowed=false;for(EffectGroups.Mode mode:modes)allowed|=mode.id==initial;if(!allowed)initial=entry.defaultId();
         final int[] selectedMode={initial};
         final EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
@@ -346,11 +387,15 @@ final class EffectCatalogPanel {
                 super.onMeasure(widthSpec,heightSpec);
             }
         };card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);card.setPadding(a.dp(6),a.dp(6),a.dp(6),a.dp(6));card.setTag("effect-card");
-        card.setBackground(current==null?a.buttonBackground(false):com.blackice.bc1.menu.MenuPalette.surfaceGreen(a));
+        card.setBackground(a.buttonBackground(false));
         card.setFocusable(true);card.setClickable(true);card.setSelected(current!=null);
         card.setForeground(null);
-        card.setOnClickListener(v->apply(entry,targetId,selectedMode[0]));
-        boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(current!=null||clip.effects().size()<EditProject.EffectLayer.MAX_EFFECTS);
+        card.setOnClickListener(v->{
+            if(inserting!=intentValid(target())||replacing!=(replaceId!=null))return;
+            int id=selectedMode[0];
+            apply(entry,targetId,id,preset!=null&&preset.id==id?preset:null,match!=0||previewModes.containsKey(entry.defaultId()));
+        });
+        boolean canApply=clip!=null&&!a.uiLocked&&!a.selectionLocked()&&(replacing||!inserting&&current!=null||clip.effects().size()<EditProject.EffectLayer.MAX_EFFECTS);
         card.setEnabled(canApply);
         if(!canApply)card.setTooltipText(clip==null?"Select one visual layer":a.uiLocked||a.selectionLocked()?"Unlock the layer to edit":"Remove an effect to free a slot");
         card.addView(picture,new LinearLayout.LayoutParams(-1,a.dp(64)));
@@ -359,11 +404,17 @@ final class EffectCatalogPanel {
         action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         card.addView(action,new LinearLayout.LayoutParams(-1,-2));
         Runnable label=()->{
-            boolean remove=current!=null&&current.type==selectedMode[0];
-            action.setText(entry.name);
+            int selected=selectedMode[0];
+            boolean applied=current!=null&&current.type==selected;
+            String title=entry.name;
+            if(preset!=null&&preset.id==selected)title+=" · "+preset.label;
+            if(selected==11&&match==11&&!query.trim().equalsIgnoreCase("Ice Grade"))title+=" · Tone Copy & LUT";
+            if(selected==20&&match==20&&!query.trim().equalsIgnoreCase("Levels"))title+=" · RGB curves";
+            action.setText(title);
             action.setTextColor(!canApply?BlackIceTheme.MUTED:current!=null?BlackIceTheme.ACCENT:BlackIceTheme.TEXT);
-            card.setContentDescription(entry.name+(clip==null?". Select one visual layer to apply.":remove?". Applied. Activate to remove.":current!=null?". Change mode to "+EffectCatalog.name(selectedMode[0])+".":". Apply effect."));
-            if(android.os.Build.VERSION.SDK_INT>=30)card.setStateDescription(remove?"Applied":canApply?"Available":"Unavailable");
+            card.setContentDescription(title+(clip==null?". Select one visual layer to apply.":replacing?". Replace effect.":
+                inserting||current==null?". Apply effect.":applied?". Applied. Open settings.":". Change mode to "+EffectCatalog.name(selected)+"."));
+            if(android.os.Build.VERSION.SDK_INT>=30)card.setStateDescription(!canApply?"Unavailable":applied?"Applied":"Available");
         };label.run();
         if(modes.size()>1){
             Spinner chooser=new Spinner(a,Spinner.MODE_DROPDOWN){
@@ -407,28 +458,53 @@ final class EffectCatalogPanel {
         }
         return card;
     }
-    private static EffectInstance applied(EditProject.EffectLayer clip,EffectGroups.Entry entry){for(EffectInstance e:clip.effects())if(entry.has(e.type))return e;return null;}
-    private void apply(EffectGroups.Entry entry,String expectedLayer,int id){
-        EditProject.EffectLayer c=target();if(c==null||!c.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id))return;
-        EffectInstance existing=applied(c,entry);boolean remove=existing!=null&&existing.type==id;
-        if(existing==null&&c.effects().size()>=EditProject.EffectLayer.MAX_EFFECTS){a.tell("Three effects per layer maximum. Remove an effect first.");return;}
-        if(existing!=null&&!remove&&c.effectType(id)!=null){a.tell(EffectCatalog.name(id)+" is already applied to this layer.");return;}
-        capture();String projectId=a.project.id,layerId=c.id;
-        a.edit(remove?"Effect removed":"Effect: "+EffectGroups.title(id),()->{
-            EditProject.EffectLayer target=target();if(target==null||!target.id.equals(layerId)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");
-            if(remove)target.removeEffect(existing.id);
-            else if(existing==null)a.transformPanel.menus.selectedEffectId=target.addEffect(id);
-            else{
-                EffectInstance effect=target.effect(existing.id);if(effect==null)throw new IllegalArgumentException("The selected effect changed.");
-                boolean sameStrength=EffectCatalog.centered(effect.type)==EffectCatalog.centered(id)&&EffectCatalog.defaultStrength(effect.type)==EffectCatalog.defaultStrength(id);
-                effect.type=id;effect.params=null;
-                if(!sameStrength){effect.intensity=EffectCatalog.defaultStrength(id);effect.motion.curves.get(Motion.INTENSITY).clear();}
-                target.updateEffect(effect);a.transformPanel.menus.selectedEffectId=effect.id;
-            }
-        });
+    private EffectInstance applied(EditProject.EffectLayer layer,EffectGroups.Entry entry){
+        EffectInstance selected=layer.effect(a.transformPanel.menus.selectedEffectId);
+        if(selected!=null&&entry.has(selected.type))return selected;
+        for(EffectInstance e:layer.effects())if(entry.has(e.type))return e;
+        return null;
+    }
+    private void apply(EffectGroups.Entry entry,String expectedLayer,int id,EffectGroups.Preset preset,boolean modeChosen){
+        EditProject.EffectLayer layer=target();
+        if(layer==null||!layer.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id))return;
+        boolean inserting=intentValid(layer);
+        String replace=inserting?replaceId:null;
+        EffectInstance existing=inserting?null:applied(layer,entry);
+        if(existing!=null&&existing.type!=id&&modeChosen&&layer.effectType(id)!=null)existing=layer.effectType(id);
+        if(existing==null&&replace==null&&layer.effects().size()>=EditProject.EffectLayer.MAX_EFFECTS){
+            a.tell("Three effects per layer. Use Replace to change one.");return;
+        }
+        capture();
+        String projectId=a.project.id, existingId=existing==null?null:existing.id;
+        String mode=replace!=null?"Effect replaced":existing!=null?"Effect updated":"Effect added";
+        clearIntent();
+        if(existing!=null&&(!modeChosen||existing.type==id)&&preset==null){
+            // Tapping an applied effect opens its controls. Only Remove Effect deletes it.
+            a.transformPanel.menus.selectedEffectId=existing.id;
+        }else{
+            a.edit(mode+" · "+EffectGroups.title(id),()->{
+                EditProject.EffectLayer target=target();
+                if(target==null||!target.id.equals(expectedLayer)||!a.project.id.equals(projectId))throw new IllegalArgumentException("The selected layer changed.");
+                String identity;
+                if(replace!=null){
+                    identity=replace;
+                    if(target.effect(identity).type!=id)target.replaceEffect(identity,id);
+                }else if(existingId==null){
+                    EffectInstance same=target.effectType(id);
+                    identity=same==null?target.addEffect(id):target.duplicateEffect(same.id);
+                }else{
+                    identity=existingId;
+                    if(target.effect(identity).type!=id)target.switchMode(identity,id);
+                }
+                if(preset!=null)MenuHost.setPreset(target,identity,preset);
+                a.transformPanel.menus.selectedEffectId=identity;
+            });
+        }
         if(!a.panels.showing()||!"Effects".equals(a.panels.title()))a.panels.category("Effects");
         else a.renderInspector();
-        refreshSelection();
+        // Phone sheets have room for one panel. Reveal the newly applied controls immediately.
+        if(a.mobile!=null)close();
+        else if(showing)renderResults();
     }
     /** Native vector category art, decorative only. */
     final class Illustration extends View {

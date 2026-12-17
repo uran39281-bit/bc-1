@@ -7,8 +7,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
-    @Test public void thirtyTwoEntriesInFiveCategoriesCoverEveryEffectOnce() {
-        assertEquals(32, EffectGroups.all().size());
+    @Test public void twentyFiveCardsAndLegacyOpacityCoverEveryEffectOnce() {
+        assertEquals(25, EffectGroups.all().size());
         int[] perCategory = new int[EffectGroups.CATEGORIES.length];
         Set<Integer> ids = new HashSet<>(); Set<String> names = new HashSet<>();
         for (EffectGroups.Entry e : EffectGroups.all()) {
@@ -17,7 +17,14 @@ public class EffectGroupsTest {
             assertFalse(e.name + " offers a mode for new clips", e.allModes().get(0).legacy);
             for (EffectGroups.Mode m : e.allModes()) assertTrue("Effect " + m.id + " is listed once", ids.add(m.id));
         }
-        assertArrayEquals(new int[]{13, 5, 6, 5, 3}, perCategory);
+        assertArrayEquals(new int[]{11, 5, 5, 3, 1}, perCategory);
+        assertTrue("Opacity has moved to layer controls", ids.add(5));
+        assertEquals(80, ids.size());
+        assertTrue(EffectGroups.entry(5).mode(5).legacy);
+        assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
+        assertTrue(EffectGroups.opensLayerOpacity(" transparency "));
+        assertFalse(EffectGroups.opensLayerOpacity("a"));
+        assertTrue(EffectGroups.entries(-1, "Opacity").isEmpty());
         for (int id = 1; id < EffectCatalog.count(); id++) assertNotNull(EffectCatalog.name(id) + " has an entry", EffectGroups.entry(id));
         assertNull(EffectGroups.entry(0));
     }
@@ -25,12 +32,12 @@ public class EffectGroupsTest {
     @Test public void combinedEntriesStartNewClipsOnTheCombinedEffect() {
         assertEquals(66, EffectGroups.entry(9).defaultId());   // Exposure -> Light
         assertEquals(67, EffectGroups.entry(22).defaultId());  // Warm -> White Balance
-        assertEquals(68, EffectGroups.entry(53).defaultId());  // Vibrance -> Color Intensity
+        assertEquals(67, EffectGroups.entry(53).defaultId());  // Vibrance -> Color Essentials
         assertEquals(69, EffectGroups.entry(3).defaultId());   // Green key -> Chroma Key
         assertEquals(7, EffectGroups.entry(16).defaultId());   // Unsharp Mask -> Detail (Sharpen)
         assertEquals(1, EffectGroups.entry(13).defaultId());   // Blur starts on Gaussian
         assertEquals(70, EffectGroups.entry(75).defaultId());  // HSL starts on Reds
-        assertEquals(57, EffectGroups.entry(78).defaultId());  // Color Balance keeps Split Tone first
+        assertEquals(78, EffectGroups.entry(78).defaultId());  // Color Balance begins on wheels
         for (int id : new int[]{66, 67, 68, 69, 70, 77, 78, 80}) {
             assertEquals(1f, EffectCatalog.defaultStrength(id), 0);
             assertEquals(1f, new EffectInstance(id).intensity, 0);
@@ -45,23 +52,23 @@ public class EffectGroupsTest {
         assertEquals("Light", EffectGroups.title(66));
         assertEquals("Light · Exposure", EffectGroups.title(9));
         assertEquals("Blur · Motion", EffectGroups.title(13));
-        assertEquals("Swirl", EffectGroups.title(29));
+        assertEquals("Lens Warp · Swirl", EffectGroups.title(29));
         assertEquals("Detail · Unsharp Mask", EffectGroups.title(16));
         assertEquals(Arrays.asList("Sharpen", "Clarity"), labels(EffectGroups.entry(7).choices(7)));
-        assertEquals("HSL · Greens", EffectGroups.title(73));
+        assertEquals("Color Mixer · Greens", EffectGroups.title(73));
         assertEquals("Color Balance · Shadows", EffectGroups.title(78));
-        assertEquals(Arrays.asList("Split Tone", "Shadows", "Midtones", "Highlights"), labels(EffectGroups.entry(57).choices(57)));
+        assertEquals(Arrays.asList("Shadows", "Midtones", "Highlights", "Split Tone"), labels(EffectGroups.entry(57).choices(57)));
     }
 
     @Test public void groupedModesRemainSearchableAndKeepTheirIds(){
-        assertEquals(Arrays.asList("Glitch"), names(EffectGroups.entries(-1,"RGB Split")));
-        assertEquals(Arrays.asList("Digital","VHS","RGB Split"),labels(EffectGroups.entry(45).choices(45)));
+        assertEquals(Arrays.asList("Glitch & CRT"), names(EffectGroups.entries(-1,"RGB Split")));
+        assertEquals(Arrays.asList("Digital","VHS","RGB Split","Scanlines"),labels(EffectGroups.entry(45).choices(45)));
         assertEquals(Arrays.asList("Posterize","Threshold"),labels(EffectGroups.entry(38).choices(38)));
         assertSame(EffectGroups.entry(38),EffectGroups.entry(24));
         assertEquals(45,EffectGroups.entry(44).modeForSearch(" vHs "));
         assertEquals(38,EffectGroups.entry(24).modeForSearch("Threshold"));
         assertEquals(0,EffectGroups.entry(66).modeForSearch("Exposure"));
-        assertEquals("Glitch · VHS",EffectGroups.title(45));
+        assertEquals("Glitch & CRT · VHS",EffectGroups.title(45));
         assertEquals("Posterize · Threshold",EffectGroups.title(38));
     }
 
@@ -79,24 +86,43 @@ public class EffectGroupsTest {
 
     @Test public void searchFindsEntriesByOldNamesModesAndWords() {
         assertEquals(Arrays.asList("Light"), names(EffectGroups.entries(-1, "exposure")));
-        assertEquals(Arrays.asList("Chroma Key"), names(EffectGroups.entries(-1, "green screen")));
-        assertEquals(Arrays.asList("Chroma Key"), names(EffectGroups.entries(-1, "Chroma Key (Blue)")));
+        assertEquals(Arrays.asList("Universal Color Picker"), names(EffectGroups.entries(-1, "green screen")));
+        assertEquals(Arrays.asList("Universal Color Picker"), names(EffectGroups.entries(-1, "Chroma Key (Blue)")));
         assertEquals(Arrays.asList("Detail"), names(EffectGroups.entries(-1, "unsharp")));
-        assertTrue(names(EffectGroups.entries(-1, "warm")).contains("White Balance"));
+        assertTrue(names(EffectGroups.entries(-1, "warm")).contains("Color Essentials"));
         assertTrue(EffectGroups.entries(4, "blur").isEmpty());
         assertEquals(Arrays.asList("Color Balance"), names(EffectGroups.entries(-1, "color wheels")));
-        assertTrue(names(EffectGroups.entries(-1, "hsl")).contains("HSL"));
-        assertEquals(32, EffectGroups.entries(-1, "  ").size());
+        assertTrue(names(EffectGroups.entries(-1, "hsl")).contains("Color Mixer"));
+        assertEquals(25, EffectGroups.entries(-1, "  ").size());
     }
 
-    /** Switching mode is a type change on the same instance; the project keeps a valid, saved effect. */
-    @Test public void switchingModeKeepsTheInstanceAndDropsOldControls() {
+    @Test public void sixMergesKeepEachModeAndTheIntendedSearchResult() {
+        for(int[] pair:new int[][]{{67,68},{58,74},{30,29},{8,47},{44,43},{41,69}})
+            assertSame(EffectGroups.entry(pair[0]),EffectGroups.entry(pair[1]));
+        EffectGroups.Entry essentials=EffectGroups.entry(67), picker=EffectGroups.entry(69);
+        assertEquals(.3f,essentials.presetForSearch(" CooL ").params()[0],0f);
+        assertEquals(67,essentials.modeForSearch(" CooL "));
+        assertEquals(68,essentials.modeForSearch("Vibrance"));
+        assertEquals(69,picker.modeForSearch("blue screen"));
+        assertEquals(2f/3,picker.presetForSearch("Chroma Key (Blue)").params()[0],1e-6);
+        assertEquals(1f/3,picker.presetForSearch("green screen").params()[0],1e-6);
+        assertNull(picker.presetForSearch("bl"));
+        assertEquals(11,EffectGroups.entry(11).modeForSearch("Tone Copy"));
+        assertEquals(11,EffectGroups.entry(11).modeForSearch(".cube"));
+        assertEquals(20,EffectGroups.entry(17).modeForSearch("RGB curves"));
+        assertEquals(43,EffectGroups.entry(45).modeForSearch("Scanlines"));
+    }
+
+    @Test public void switchingModesRetainsControlsWithoutLeakingThemIntoTheNextMode() {
         EditProject.Clip c = new EditProject.Clip(); c.uri = "file:///a.mp4"; c.name = "a"; c.sourceDurationMs = 4000; c.outMs = 4000;
         String id = c.addEffect(13); EffectInstance e = c.effect(id); e.params = new float[]{.25f, .9f}; e.intensity = .8f; c.updateEffect(e);
-        e = c.effect(id); e.type = 15; e.params = null; c.updateEffect(e);
+        c.switchMode(id,15);
         EffectInstance after = c.effect(id);
-        assertEquals(15, after.type); assertEquals(.8f, after.intensity, 0);
+        assertEquals(15, after.type); assertEquals(.6f, after.intensity, 0);
         assertArrayEquals("Zoom blur starts from its own defaults", new float[]{.5f, .5f, 0f, 0f}, after.resolved(), 0);
+        c.switchMode(id,13);
+        assertEquals(.8f,c.effect(id).intensity,0);
+        assertArrayEquals(new float[]{.25f,.9f,0,0},c.effect(id).resolved(),0);
         c.validateEffects();
     }
 

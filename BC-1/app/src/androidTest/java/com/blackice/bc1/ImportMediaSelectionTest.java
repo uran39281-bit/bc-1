@@ -233,7 +233,11 @@ public class ImportMediaSelectionTest {
     private void assertReachable(EditorActivity a,String name){
         MediaImportWindow window=a.mediaImportWindow;int oldScroll=window.scroll.getScrollY();
         try{
-            for(String label:new String[]{"Resize Import Media","Open Device Files","Search device media"}){
+            View files=WorkspaceV2Test.described(window.content,"Open Device Files");
+            assertNotNull(files);
+            assertTrue(name+": Files has a complete touch target",files.getHeight()>=a.dp(48));
+            assertTrue(name+": Files fits its search row",files.getTop()>=0&&files.getBottom()<=((View)files.getParent()).getHeight());
+            for(String label:new String[]{"Resize Import Media","Open Device Files","Search device media","Clear search"}){
                 View action=WorkspaceV2Test.described(window.content,label);assertNotNull(action);
                 action.requestRectangleOnScreen(new Rect(0,0,action.getWidth(),action.getHeight()),true);
                 assertComplete(action,name+": "+label);assertTrue(action.isEnabled());
