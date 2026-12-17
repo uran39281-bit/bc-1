@@ -199,7 +199,7 @@ public final class TitleDemoActivity extends Activity {
     private Button button(String title,Runnable action){
         Button button=new Button(this);button.setText(title);button.setContentDescription(title);
         button.setAllCaps(false);button.setTextSize(16);button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        button.setMinHeight(dp(48));button.setPadding(dp(10),0,dp(10));
+        button.setMinHeight(dp(48));button.setPadding(dp(10),0,dp(10),0);
         button.setOnClickListener(view->action.run());return button;
     }
     private TextView label(String text,int size,int color,boolean bold){
