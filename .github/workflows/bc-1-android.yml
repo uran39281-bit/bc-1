@@ -79,7 +79,7 @@ jobs:
         run: bash .github/scripts/bc1-media-fixtures.sh
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
-        run: gradle --no-daemon -Pbc1Parallel58 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+        run: gradle --no-daemon -Pbc1Parallel59 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - name: Record JVM and lint qualification
         run: |
           python3 - <<'PY'
@@ -99,10 +99,10 @@ jobs:
           print(json.dumps(counts))
           PY
       - name: Record exact application and test APK hashes
-        run: python3 .github/scripts/bc1-v1514-apk-provenance.py record
+        run: python3 .github/scripts/bc1-v1515-apk-provenance.py record
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.14-test-bundle
+          name: BLACK-ICE-v1.5.15-test-bundle
           path: |
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -110,11 +110,11 @@ jobs:
       - name: Stage the exact installable preview for download
         working-directory: BC-1
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BLACK-ICE-1.5.14-build58.apk
+          cp app/build/outputs/apk/debug/app-debug.apk BLACK-ICE-1.5.15-build59.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.14-parallel
-          path: BC-1/BLACK-ICE-1.5.14-build58.apk
+          name: BLACK-ICE-v1.5.15-parallel
+          path: BC-1/BLACK-ICE-1.5.15-build59.apk
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
@@ -137,14 +137,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.14-test-bundle
+          name: BLACK-ICE-v1.5.15-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1514-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Enable emulator acceleration
@@ -159,7 +159,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview58 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
+          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview59 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -202,14 +202,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.14-test-bundle
+          name: BLACK-ICE-v1.5.15-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1514-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -222,9 +222,9 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash .github/scripts/bc1-v1514-regressions.sh
+          script: bash .github/scripts/bc1-v1515-regressions.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BC-1-v1514-regression-results
+          name: BC-1-v1515-regression-results
           path: BC-1/app/build/reports/androidTests/
