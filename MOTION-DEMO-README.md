@@ -1,68 +1,62 @@
-# BLACK ICE Motion Demo
+# BLACK ICE Simple Demo
 
-A separate Android demo based on the real BLACK ICE 1.5.14 editor. It uses native layers, the real timeline, ICE Lite preview and native video export.
+A separate Android demo based on the real BLACK ICE 1.5.14 editor, with a simpler **Edit → Animate → More** panel. It uses native layers, the real timeline, ICE Lite preview and native video export.
 
-## Install and start
+## Start in four steps
 
-1. Install the supplied **BLACK ICE Motion Demo** APK.
-2. Open **BLACK ICE Motion Demo** in your app drawer. It has a separate application identity and project storage from regular BLACK ICE.
-3. Press **Continue** on the demo introduction, then **Open motion demo**.
-4. The editor opens a fresh twelve-second project at 1.5 seconds. Press **Beginning**, then **Play / pause**, to watch the whole scene.
+1. Install **BLACK-ICE-Simple-Demo.apk** and open **BLACK ICE Simple Demo**. Tap **Open motion demo** and choose **Headline** in the layer selector.
+2. In **Edit**, change the text and tap **Apply text**. Drag the object in the preview to move it.
+3. Open **Animate**, choose a speed, then try **Fade in**, **Slide up** or **Pop in**. Tap **Preview animation** to watch.
+4. Tap **Save project** to keep editing later, or **Export** to make a video.
 
-Each press of **Open motion demo** creates a new project. Existing demo edits remain in **Your projects**.
+The home screen also has a short **Quick tutorial**. Every press of **Open motion demo** creates a fresh project. Your saved edits remain in **Your projects**.
 
-## Make the first change
+## Edit your scene
 
-Select **Headline** in the timeline or through the **Layer** button in Motion Lab. Change **Text shown on canvas** and press **Apply text**. The title on the canvas updates.
+Use the layer selector or the timeline to choose an object. The **Edit** section shows controls for that object:
 
-Use **Color** to change its fill. Drag the object in the preview to move it. The corner handles resize it; the round handle rotates it. **Move & transform** opens exact native controls.
+- **Text:** Change the words and tap **Apply text**.
+- **Color:** Choose a new layer color.
+- **Move & resize:** Open the native transform controls. You can also drag in the preview; corner handles resize and the round handle rotates.
+- **Route:** Tap **Edit route points**, drag existing points or tap to add one, then tap **Save route**.
 
-**Rename layer** only changes its timeline label. Use the text field to change the visible words.
+Use **+ Add** to add text, a shape, an image or a route. **Undo** and **Redo** let you try changes and step back.
 
-## Try the route
+**Rename layer** changes the timeline label. Use **Apply text** to change the words visible in the video.
 
-1. Select **Route**.
-2. Press **Edit route points**.
-3. Drag an existing point or tap to add a point. **Remove point** removes the selected point.
-4. Press **Save route**.
-5. Use **Route style** to change the stroke width, arrow tip or closed-path settings.
-6. Press **Animate route reveal**, then play from the beginning.
+## Add animation
 
-The filled **West district** and **East district** layers also have editable points. Their colors, shape and timing can all change.
+The **Animate** section gives you simple choices:
 
-The sample's **Moving marker** has its own X and Y keyframes. Its original motion matches the original route. After reshaping the route, adjust the marker's position keys if you want it to follow your new shape.
+| Choice | Result |
+| --- | --- |
+| **Fade in** | The object appears gradually. |
+| **Slide up** | The object rises into place. |
+| **Pop in** | The object grows into place. |
+| **Draw route** | A route is revealed over time. |
 
-## Build a movement with two keyframes
+Choose **Fast**, **Normal** or **Slow** for the animation speed, then tap the animation you want. **Preview animation** plays it. Use **Undo** to restore the previous motion.
 
-1. Select a layer, choose **X position**, and enter a starting time in **Time (s)**.
-2. Press **Seek**, enter the starting position, and press **Save key**.
-3. Seek to a later time, enter a different position, and press **Save key** again.
-4. Return to the beginning and play.
+The sample's **Moving marker** has separate position keys. Reshaping the route does not automatically change the marker's movement.
 
-**Two-key motion** lets you enter both times and values together. **Keys & easing** edits the saved points and the motion between them. **Animate entrance** adds a fade and upward slide. **Clear property keys** makes the chosen property static at its current value.
+## Extra controls
 
-Motion Lab's **Save key** always adds or updates a key. In the advanced native property controls, a filled diamond toggles that key off.
+Open **More** when you need exact keyframes, easing, layer timing or layer management. **Backward / Forward** changes visual stacking; **Duplicate / Delete layer** manages objects.
 
-## Build your own scene
+To make custom movement, open **More → Advanced keyframes**. Choose a property, set a time and tap **Seek**, then enter a value and tap **Save key**. Repeat at a later time with another value. **Two-key motion** enters both values together; **Keys & easing** adjusts saved keys. **Save key** adds or updates a key.
 
-Choose **Start blank motion project** on the home screen. It opens a six-second 16:9 project with one editable background. Add text, shapes, pictures or routes with the Motion Lab buttons.
+## Start your own project
 
-Use **Backward / Forward** for visual stacking, **Layer timing** for start and end times, and **Duplicate / Delete layer** to manage objects. The demo supports up to 20 graphic overlays; the sample uses 18.
+**Start blank motion project** creates a six-second 16:9 project with an editable background. Use **+ Add** to build your scene. New objects begin at the playhead, so move it to the beginning first if the object should last the whole scene.
 
-New objects begin at the playhead. Return to the beginning before adding an object that should appear for the whole scene.
+The demo supports 20 graphic layers; the example uses 18. Its map and **2.4 km** value are illustrative sample content.
 
 ## Save and export
 
-- **Save project** keeps your editable layers and animation in this demo installation.
-- **Export** renders a finished video through the native editor.
-- **Export project (.ice)** creates a portable editable project backup. Keep the chosen passphrase with your own records.
+- **Save project** keeps your editable layers and animation in this demo app.
+- **Export** creates a video through the native editor.
+- **Export project (.ice)** makes an editable backup. Keep its chosen passphrase with your own records.
 
-The earlier browser demo's JSON file uses a different project format. Start this Android demo with the built-in sample or a blank project.
+This app installs as **BLACK ICE Simple Demo**, using **com.blackice.bc1.motiondemo.simple** and its own project storage. It installs alongside regular BLACK ICE and the earlier BLACK ICE Motion Demo. Their projects stay in those apps; no uninstall is needed.
 
-## About the sample
-
-The twelve-second scene contains a title entrance, two editable map regions, an animated route, a moving marker, a callout and a growing chart bar. Timeline landmarks identify those stages.
-
-The map and **2.4 km** number are illustrative sample content. Replace them with your own media and verified information for a real story.
-
-This is a demo installation with its own app ID, **com.blackice.bc1.motiondemo**. Regular BLACK ICE remains a separate app with its own data.
+Earlier browser-demo JSON files use a different format. Start with the Android sample or a blank project here.

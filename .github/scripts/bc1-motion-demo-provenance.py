@@ -14,11 +14,11 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / 'motion-demo-artifacts'
-APP_PACKAGE = 'com.blackice.bc1.motiondemo'
-APP_LABEL = 'BLACK ICE Motion Demo'
+APP_PACKAGE = 'com.blackice.bc1.motiondemo.simple'
+APP_LABEL = 'BLACK ICE Simple Demo'
 FILES = {
-    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Motion-Demo.apk'),
-    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Motion-Demo-Tests.apk'),
+    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Simple-Demo.apk'),
+    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Simple-Demo-Tests.apk'),
 }
 
 
@@ -60,6 +60,7 @@ def inspect_apk(path, expected_package, tools):
     require('android:sharedUserId' not in manifest, 'Demo must not share an Android user ID')
     label = re.search(r"^application-label:'([^']*)'", badging, re.MULTILINE)
     if expected_package == APP_PACKAGE:
+        require(package.group(2) == '59' and package.group(3) == '1.5.14-motion-demo.2', 'Expected Simple Demo version 59 / 1.5.14-motion-demo.2')
         require(label is not None and label.group(1) == APP_LABEL, 'Launcher label must clearly identify the demo')
         require('arm64-v8a' in abis and 'x86_64' in abis, 'Phone and emulator native libraries must be packaged')
         require("launchable-activity: name='com.blackice.bc1.HomeActivity'" in badging, 'The native BLACK ICE HomeActivity must remain the launcher')
@@ -112,7 +113,7 @@ def record():
         run_url = 'https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']
     result = {
         'schema_version': 1,
-        'variant': 'BLACK ICE Motion Demo',
+        'variant': 'BLACK ICE Simple Demo',
         'source_commit': source_commit,
         'source_branch': os.environ.get('GITHUB_REF_NAME', ''),
         'run_url': run_url,
@@ -144,3 +145,4 @@ if __name__ == '__main__':
     parser.add_argument('mode', choices=('record', 'verify'))
     arguments = parser.parse_args()
     record() if arguments.mode == 'record' else verify()
+

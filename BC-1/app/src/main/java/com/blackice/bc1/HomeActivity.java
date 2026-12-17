@@ -123,9 +123,9 @@ public final class HomeActivity extends Activity {
     }
     private View searchField(){LinearLayout box=row();box.setGravity(Gravity.CENTER_VERTICAL);box.setBackground(panelSurface());search=new EditText(this);search.setSingleLine();search.setTextColor(TEXT);search.setTextSize(14);search.setHintTextColor(MUTED);search.setHint("Search projects");search.setContentDescription("Search projects by name");search.setBackgroundColor(Color.TRANSPARENT);search.setText(query);box.addView(search,new LinearLayout.LayoutParams(0,dp(48),1));box.addView(icon("Close","Clear search",v->search.setText("")),new LinearLayout.LayoutParams(dp(48),dp(48)));search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){query=s.toString();scrollY=0;anchorId=null;renderList();}public void afterTextChanged(Editable e){}});return box;}
     private View hero(){LinearLayout hero=column();hero.setPadding(dp(wide?22:12),dp(12),dp(wide?22:12),dp(12));hero.setBackground(new HomeHeroDrawable());
-        TextView lab=text("DEMO / MOTION LAB",12,0xffb1f36a,true);lab.setPadding(0,dp(4),0,dp(4));hero.addView(lab);
+        TextView lab=text("BLACK ICE SIMPLE DEMO",12,0xffb1f36a,true);lab.setPadding(0,dp(4),0,dp(4));hero.addView(lab);
         hero.addView(text("Make a moving story",wide?28:24,TEXT,true));
-        TextView intro=text("Edit the title, map, route, colors and timing inside BLACK ICE.",14,MUTED,false);intro.setPadding(0,dp(6),0,dp(14));hero.addView(intro);
+        TextView intro=text("Choose a layer, make a change, then try an animation.",14,MUTED,false);intro.setPadding(0,dp(6),0,dp(14));hero.addView(intro);
         TextView example=BlackIceDialog.action(this,"Open motion demo",true,()->openMotionProject(false));
         example.setContentDescription("Open a new editable motion demo");
         hero.addView(example,new LinearLayout.LayoutParams(-1,-2));
@@ -151,7 +151,7 @@ public final class HomeActivity extends Activity {
         destination=next;scrollY=scrolls.getOrDefault(next,0);anchorId=anchors.get(next);anchorOffset=offsets.getOrDefault(next,0);build();}
     private View branding(boolean stacked){LinearLayout box=stacked?column():row();box.setGravity(Gravity.CENTER_VERTICAL|(stacked?Gravity.CENTER_HORIZONTAL:Gravity.START));
         ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");box.addView(logo,new LinearLayout.LayoutParams(dp(stacked?64:44),dp(stacked?64:52)));
-        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("BLACK ICE",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("M O T I O N  D E M O",stacked?8:9,0xffb1f36a,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
+        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("BLACK ICE",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("S I M P L E  D E M O",stacked?8:9,0xffb1f36a,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
     private View nav(String name,boolean sidebar){TextView t=action(name,v->navigate(name));boolean selected=name.equals(destination);BlackIceTheme.styleControl(t,selected);t.setTextSize(16);t.setGravity(Gravity.CENTER);
         Drawable glyph=new V1Icon(name.equals("Projects")?"Folder":name,BlackIceTheme.ICE);glyph.setBounds(0,0,dp(26),dp(26));if(sidebar)t.setCompoundDrawables(glyph,null,null,null);else t.setCompoundDrawables(null,glyph,null,null);t.setCompoundDrawablePadding(dp(5));t.setSelected(selected);return t;}
     private void refresh(){if(busy)return;captureScroll();final int token=++generation;loading=true;failure=null;renderList();io.execute(()->{
@@ -349,14 +349,12 @@ public final class HomeActivity extends Activity {
         },true,true);
     }
     private void motionTutorial(){
-        BlackIceDialog shell=new BlackIceDialog(this,"Motion Lab tutorial","Help","Try one change, then build your own scene.");
+        BlackIceDialog shell=new BlackIceDialog(this,"Quick tutorial","Help","Edit, animate and save in four steps.");
         String[][] steps={
-            {"1 · Open the demo","Press Open motion demo. The title, map, route, labels and callout are separate layers in the real BLACK ICE timeline."},
-            {"2 · Change the words","Select Headline in the timeline. In Motion Lab, change Text shown on canvas and press Apply text. You can also use Text & Style → Edit Text. Renaming a layer only changes its timeline label."},
-            {"3 · Move and resize","Select an object, then drag it in the preview. Use corner handles to resize and the round handle to rotate. Move & Transform gives exact controls."},
-            {"4 · Change the motion","Choose a property in Motion Lab, enter a time and press Seek. Enter a value and press Save key. Repeat at a later time with another value, then play. Save key adds or updates a key. In the advanced native controls, pressing a filled diamond removes that key."},
-            {"5 · Make it yours","Change a route's points and reveal, add your own text or shapes, or import a picture. Start blank motion project gives you a six-second background to build on."},
-            {"6 · Save and export","Save keeps the editable project in this demo. Export creates a finished video. The sample map and distance are illustrative, so replace them with your own story and data."}
+            {"1 · Choose a layer","Open motion demo, then choose the layer you want to change. Start with Headline."},
+            {"2 · Edit it","In Edit, change the words and tap Apply text. Drag the object in the preview to move it, or use Move & resize."},
+            {"3 · Make it move","Open Animate. Choose a speed and try Fade in, Slide up or Pop in. Routes also have Draw route. Tap Preview animation to watch."},
+            {"4 · Save your work","Save project keeps your editable work. Export makes a video. More holds the extra layer and keyframe controls."}
         };
         for(String[] step:steps){TextView heading=BlackIceDialog.text(this,step[0],16,true);heading.setTextColor(BlackIceTheme.ACCENT);heading.setPadding(0,shell.content.getChildCount()==0?0:dp(16),0,dp(5));shell.content.addView(heading);TextView body=BlackIceDialog.text(this,step[1],14,false);body.setLineSpacing(dp(2),1);shell.content.addView(body);}
         shell.footer("Close",false,shell.dialog::dismiss);
@@ -394,7 +392,7 @@ public final class HomeActivity extends Activity {
             final int count=missing;main.post(()->{if(isDestroyed())return;if(count>0)new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Media unavailable").setMessage(count+" source file(s) could not be accessed. Your edits are preserved. You can open the project and replace missing media in the editor.").setNegativeButton("Cancel",null).setPositiveButton("Open anyway",(d,w)->launch(p.id,false)).show();else launch(p.id,false);});return null;},false);}
     private void launch(String id,boolean settings){launch(id,settings,false);}
     private void launch(String id,boolean settings,boolean motionDemo){Intent intent=new Intent(this,EditorActivity.class);if(id!=null)intent.putExtra("project-id",id);intent.putExtra("show-settings",settings);intent.putExtra("motion-demo",motionDemo);startActivity(intent);}
-    private void buildSettings(){list=null;content.addView(text("Demo settings",24,TEXT,true));content.addView(text("These preferences apply to this Motion Demo installation. Project preview and export controls are available inside the editor.",16,MUTED,false));
+    private void buildSettings(){list=null;content.addView(text("Demo settings",24,TEXT,true));content.addView(text("These preferences apply to this Simple Demo installation. Project preview and export controls are available inside the editor.",16,MUTED,false));
         preferenceToggle("Reduced motion","reduced-motion",false);
         preferenceToggle("Timeline snapping","snapping",true);
         preferenceToggle("Lock editing and layout","ui-locked",false);
@@ -436,3 +434,4 @@ public final class HomeActivity extends Activity {
         @Override public void setAlpha(int a){}@Override public void setColorFilter(ColorFilter f){}@Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
 }
+

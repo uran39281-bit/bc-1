@@ -1,4 +1,4 @@
-name: BLACK ICE Motion Demo
+name: BLACK ICE Simple Demo
 
 on:
   push:
@@ -26,6 +26,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Reuse the isolated Simple Demo signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: black-ice-simple-demo-debug-v1
       - name: Install required Android toolchain
         shell: bash
         run: |
@@ -42,14 +47,14 @@ jobs:
         run: python3 .github/scripts/bc1-motion-demo-provenance.py record
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-Motion-Demo-APK
+          name: BLACK-ICE-Simple-Demo-APK
           path: motion-demo-artifacts/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BLACK-ICE-Motion-Demo-build-results
+          name: BLACK-ICE-Simple-Demo-build-results
           path: |
             BC-1/app/build/reports/tests/
             BC-1/app/build/reports/lint-results-debug.*
@@ -68,7 +73,7 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-Motion-Demo-APK
+          name: BLACK-ICE-Simple-Demo-APK
           path: motion-demo-artifacts
       - name: Check the exact APK pair before device testing
         run: python3 .github/scripts/bc1-motion-demo-provenance.py verify
@@ -88,6 +93,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BLACK-ICE-Motion-Demo-native-results
+          name: BLACK-ICE-Simple-Demo-native-results
           path: motion-demo-results/
           retention-days: 30
+

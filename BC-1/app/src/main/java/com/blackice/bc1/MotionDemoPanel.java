@@ -4,6 +4,8 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.InputFilter;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -15,6 +17,13 @@ import java.util.*;
 final class MotionDemoPanel {
     private final EditorActivity a;
     private int property=Motion.X,easing=3;
+    private int section=0,speed=1;
+    private boolean advanced=false;
+    private final Map<String,TextDraft> drafts=new HashMap<>();
+    private static final class TextDraft {
+        final String original,words;
+        TextDraft(String original,String words){this.original=original;this.words=words;}
+    }
     private EditText clock,value;
     private TextView keyStatus;
     private String renderedLayer;
@@ -22,7 +31,7 @@ final class MotionDemoPanel {
     private static final int[] PROPERTIES={Motion.X,Motion.Y,Motion.SCALE,Motion.ROTATION,Motion.OPACITY,Motion.DRAW_PROGRESS};
     private static final String[] LABELS={"X position (px)","Y position (px)","Width (%)","Rotation (degrees)","Opacity (%)","Draw progress (%)"};
     MotionDemoPanel(EditorActivity activity){a=activity;}
-    static boolean enabled(Context context){return context.getPackageName().equals("com.blackice.bc1.motiondemo");}
+    static boolean enabled(Context context){return context.getPackageName().equals("com.blackice.bc1.motiondemo.simple");}
     static int initialSelection(EditProject project){
         for(int i=0;i<project.overlays.size();i++)if("Headline".equals(project.overlays.get(i).name))return i;
         for(int i=0;i<project.overlays.size();i++){EditProject.Overlay o=project.overlays.get(i);if(o.shape==0&&o.imageUri==null&&!o.adjustment&&!o.hidden&&project.playheadMs>=o.startMs&&project.playheadMs<o.endMs)return i;}
@@ -30,34 +39,128 @@ final class MotionDemoPanel {
     }
     void open(){
         if(!enabled(a))return;
+        section=0;advanced=false;
         a.tab=1;a.panels.reset();a.multiClips.clear();a.multiOverlays.clear();
         if(a.clip()!=null){a.selected=-1;a.selectedOverlay=initialSelection(a.project);}
         a.workspace.revealInspector();if(a.mobile!=null)a.mobile.dismissed=false;a.renderInspector();
     }
     void render(LinearLayout into){
-        renderedInto=into;clock=null;value=null;keyStatus=null;
-        EditProject.Overlay o=a.overlay();renderedLayer=o==null?null:o.id;
+        EditProject.Overlay o=a.overlay();
+        String layer=o==null?null:o.id;
+        if(!Objects.equals(renderedLayer,layer)){section=0;advanced=false;}
+        renderedInto=into;renderedLayer=layer;clock=null;value=null;keyStatus=null;
         LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(a.label("MOTION LAB · DEMO",15,EditorActivity.CYAN,true),new LinearLayout.LayoutParams(0,a.dp(48),1));
-        header.addView(button("Tutorial",this::tutorial),new LinearLayout.LayoutParams(-2,a.dp(48)));into.addView(header);
-        add(into,button(o==null?"Select a layer":"Layer: "+o.label(),this::chooseLayer));
-        pair(into,"+ Text",this::addText,"+ Shape",this::addShape);
-        pair(into,"+ Image",()->{if(a.editable())a.pick(EditorActivity.OVERLAY,"image/*");},"Draw route",()->MotionRouteDialog.open(a,null));
-        if(o==null){into.addView(a.note("Add a layer, select one in the timeline, or choose it above. Every object is editable. Projects save inside this demo app."));pair(into,"Undo",()->a.undo(false),"Redo",()->a.undo(true));return;}
-        if(o.adjustment){into.addView(a.note("Adjustment layer selected. Use Effects to edit it."));add(into,button("Effects",()->a.panels.category("Effects")));return;}
-        if(o.locked){into.addView(a.note("This layer is locked."));add(into,button("Unlock layer",()->a.toggleTrackFlag(null,o,"lock")));return;}
+        header.addView(a.label("MOTION LAB · DEMO",14,EditorActivity.CYAN,true),new LinearLayout.LayoutParams(0,a.dp(48),1));
+        header.addView(button("Help",this::tutorial),new LinearLayout.LayoutParams(-2,a.dp(48)));into.addView(header);
+        LinearLayout selection=a.row();
+        TextView selected=button(o==null?"Choose a layer":"Layer: "+o.label(),this::chooseLayer);
+        selected.setSingleLine(true);selected.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        selection.addView(selected,new LinearLayout.LayoutParams(0,a.dp(48),1));
+        selection.addView(button("+ Add",this::addMenu),new LinearLayout.LayoutParams(a.dp(74),a.dp(48)));into.addView(selection);
+        if(o==null){into.addView(a.note("Choose something in the preview, or tap + Add."));footer(into);return;}
+        if(o.adjustment){into.addView(a.note("Adjustment layer selected."));add(into,button("Edit effects",()->a.panels.category("Effects")));footer(into);return;}
+        if(o.locked){into.addView(a.note("This layer is locked."));add(into,button("Unlock layer",()->a.toggleTrackFlag(null,o,"lock")));footer(into);return;}
+        tabs(into);
+        if(section==0)renderEdit(into,o);
+        else if(section==1)renderAnimate(into,o);
+        else renderMore(into,o);
+        footer(into);
+        if(section==2&&advanced)renderAdvanced(into,o);
+        refresh();
+    }
+    private void tabs(LinearLayout into){
+        LinearLayout row=a.row();String[] labels={"Edit","Animate","More"};
+        for(int i=0;i<labels.length;i++){
+            final int next=i;TextView tab=button(labels[i],()->changeSection(next));
+            BlackIceTheme.styleTab(tab,section==i);tab.setBackground(a.navBackground(section==i));
+            tab.setSelected(section==i);row.addView(tab,new LinearLayout.LayoutParams(0,a.dp(48),1));
+        }
+        add(into,row);
+    }
+    private void changeSection(int next){
+        section=next;advanced=false;a.renderInspector();scrollToTop();
+    }
+    private void scrollToTop(){
+        if(a.inspector!=null&&a.inspector.getParent() instanceof ScrollView){
+            ScrollView scroller=(ScrollView)a.inspector.getParent();scroller.post(()->scroller.scrollTo(0,0));
+        }
+    }
+    private void renderEdit(LinearLayout into,EditProject.Overlay o){
         if(o.shape==0&&o.imageUri==null&&o.visualizerClipId==null){
-            into.addView(a.label("Text shown on canvas",12,EditorActivity.TEXT,true));
-            EditText text=input(o.text,"Motion layer text",false);text.setMinLines(2);text.setMaxLines(5);
-            text.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);text.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
+            TextDraft draft=drafts.get(o.id);
+            if(draft!=null&&!Objects.equals(draft.original,o.text)){drafts.remove(o.id);draft=null;}
+            into.addView(a.label("Your text",12,EditorActivity.TEXT,true));
+            EditText text=input(draft==null?o.text:draft.words,"Motion layer text",false);
+            text.setMinLines(1);text.setMaxLines(3);text.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            text.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
+            final String original=o.text,id=o.id;
+            text.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){
+                    String words=s.toString();if(Objects.equals(words,original))drafts.remove(id);else drafts.put(id,new TextDraft(original,words));
+                }
+                public void afterTextChanged(Editable value){}
+            });
             into.addView(text,new LinearLayout.LayoutParams(-1,-2));
-            add(into,button("Apply text",()->{if(!a.layerEditable())return;String words=text.getText().toString();if(words.trim().isEmpty()){text.setError("Type the words to show");return;}a.edit("Title text updated",()->o.text=words);}));
+            pair(into,"Apply text",()->{
+                if(!a.layerEditable())return;String words=text.getText().toString();
+                if(words.trim().isEmpty()){text.setError("Type the words to show");return;}
+                drafts.remove(o.id);a.edit("Text updated",()->o.text=words);
+            },"Color",()->color(o));
+        }else{
+            add(into,button(o.imageUri!=null?"Replace image":"Color",()->{
+                if(o.imageUri!=null){if(a.layerEditable())a.pick(EditorActivity.REPLACE,"image/*");}else color(o);
+            }));
         }
-        pair(into,o.imageUri!=null?"Replace image":"Color",()->{if(o.imageUri!=null){if(a.layerEditable())a.pick(EditorActivity.REPLACE,"image/*");}else color(o);},o.shape==0&&o.imageUri==null?"Font & style":"Appearance",()->a.panels.category(o.shape>0?"Shape & Style":o.imageUri!=null?"Blending & Opacity":"Text & Style"));
-        pair(into,"Move & transform",()->a.panels.category("Move & Transform"),"Layer timing",()->a.panels.category("Duration"));
-        if(o.shape==MotionPath.SHAPE){
-            pair(into,"Edit route points",()->MotionRouteDialog.open(a,o),"Route style",()->routeStyle(o));
+        if(o.shape==MotionPath.SHAPE)pair(into,"Edit route points",()->MotionRouteDialog.open(a,o),"Move & resize",()->a.panels.category("Move & Transform"));
+        else add(into,button("Move & resize",()->a.panels.category("Move & Transform")));
+        into.addView(a.note("Drag the object in the preview to move it. Use the corner handles to resize."));
+    }
+    private void renderAnimate(LinearLayout into,EditProject.Overlay o){
+        into.addView(a.note("Choose a speed, then tap an animation."));
+        LinearLayout speeds=a.row();String[] names={"Fast","Normal","Slow"};
+        for(int i=0;i<names.length;i++){
+            final int chosen=i;TextView b=button(names[i],()->{speed=chosen;a.renderInspector();});
+            b.setContentDescription("Animation speed "+names[i]);b.setSelected(speed==i);
+            BlackIceTheme.styleTab(b,speed==i);b.setBackground(a.navBackground(speed==i));
+            speeds.addView(b,new LinearLayout.LayoutParams(0,a.dp(48),1));
         }
+        into.addView(speeds);
+        pair(into,"Fade in",()->preset(o,MotionDemoPresets.FADE_IN),"Slide up",()->preset(o,MotionDemoPresets.SLIDE_UP));
+        if(o.shape==MotionPath.SHAPE)pair(into,"Pop in",()->preset(o,MotionDemoPresets.POP_IN),"Draw route",()->preset(o,MotionDemoPresets.DRAW_ROUTE));
+        else add(into,button("Pop in",()->preset(o,MotionDemoPresets.POP_IN)));
+        add(into,button("Preview animation",()->preview(o)));
+        into.addView(a.note("Each animation stays editable. Undo restores the previous motion."));
+    }
+    private void renderMore(LinearLayout into,EditProject.Overlay o){
+        pair(into,"Layer timing",()->a.panels.category("Duration"),o.shape==0&&o.imageUri==null?"Font & style":"Appearance",()->a.panels.category(o.shape>0?"Shape & Style":o.imageUri!=null?"Blending & Opacity":"Text & Style"));
+        if(o.shape==MotionPath.SHAPE)add(into,button("Route style",()->routeStyle(o)));
+        pair(into,"Duplicate",a::duplicateSelected,"Delete layer",a::deleteSelection);
+        pair(into,o.hidden?"Show layer":"Hide layer",()->a.toggleTrackFlag(null,o,"hide"),"Rename layer",a::renameSelection);
+        pair(into,"Backward",()->LayerOrderController.moveSelection(a,false),"Forward",()->LayerOrderController.moveSelection(a,true));
+        add(into,button(advanced?"Hide keyframes":"Advanced keyframes",()->{advanced=!advanced;a.renderInspector();}));
+    }
+    private void footer(LinearLayout into){
+        pair(into,"Undo",()->a.undo(false),"Redo",()->a.undo(true));
+        pair(into,"Save project",a::saveNow,"Export",()->ExportWorkspace.show(a));
+    }
+    private void addMenu(){
+        new TraceDialogBuilder(a).setTitle("Add a layer").setItems(new String[]{"Text","Shape","Image","Route"},(d,i)->{
+            if(i==0)addText();else if(i==1)addShape();else if(i==2){if(a.editable())a.pick(EditorActivity.OVERLAY,"image/*");}else MotionRouteDialog.open(a,null);
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void preset(EditProject.Overlay o,int kind){
+        if(!a.layerEditable())return;
+        long[] times=kind==MotionDemoPresets.DRAW_ROUTE?new long[]{1500,3000,6000}:new long[]{400,800,1600};
+        long duration=times[speed];
+        a.edit("Animation applied",()->MotionDemoPresets.apply(o,kind,duration));
+        // Show the destination pose so the object remains visible while editing.
+        a.seek(o.startMs+Math.min(duration,Math.max(0,o.endMs-o.startMs-1)));
+    }
+    private void preview(EditProject.Overlay o){
+        a.seek(o.startMs);if(a.previewPending)a.previewAutoplay=true;else a.togglePlay();
+    }
+    private void renderAdvanced(LinearLayout into,EditProject.Overlay o){
         into.addView(a.label("ANIMATE A PROPERTY",13,EditorActivity.CYAN,true));
         into.addView(a.note("Choose a time and value. Save key adds or updates a key. Use Move & transform for linked width and height."));
         LinearLayout timer=a.row();timer.setGravity(Gravity.CENTER_VERTICAL);
@@ -76,15 +179,7 @@ final class MotionDemoPanel {
         pair(into,"Apply value",()->applyValue(false),"Save key",()->applyValue(true));
         keyStatus=a.note("");keyStatus.setContentDescription("Motion keyframe status");into.addView(keyStatus);
         pair(into,"Two-key motion",()->twoKeys(o),"Keys & easing",()->keys(o));
-        pair(into,"Animate entrance",()->entrance(o),"Clear property keys",()->clear(o));
-        if(o.shape==MotionPath.SHAPE)add(into,button("Animate route reveal",()->reveal(o)));
-        pair(into,"Backward",()->LayerOrderController.moveSelection(a,false),"Forward",()->LayerOrderController.moveSelection(a,true));
-        pair(into,"Duplicate",a::duplicateSelected,"Delete layer",a::deleteSelection);
-        pair(into,o.hidden?"Show layer":"Hide layer",()->a.toggleTrackFlag(null,o,"hide"),"Rename layer",a::renameSelection);
-        pair(into,"Undo",()->a.undo(false),"Redo",()->a.undo(true));
-        pair(into,"Save project",a::saveNow,"Export",()->ExportWorkspace.show(a));
-        into.addView(a.note("Drag the preview to move the selected object. Corner handles resize; the round handle rotates. Use Layer timing to extend it. This is the separate Motion Demo app."));
-        refresh();
+        add(into,button("Clear property keys",()->clear(o)));
     }
     void refresh(){
         if(clock==null||renderedInto!=a.inspector||a.tab!=1||a.panels.showing())return;
@@ -104,7 +199,7 @@ final class MotionDemoPanel {
         List<Integer> indices=new ArrayList<>();List<String> names=new ArrayList<>();
         for(int i=a.project.overlays.size()-1;i>=0;i--){EditProject.Overlay o=a.project.overlays.get(i);indices.add(i);names.add(o.label()+(o.hidden?" · hidden":"")+(o.locked?" · locked":""));}
         if(names.isEmpty()){a.tell("Add text, a shape, image, or route to start.");return;}
-        new TraceDialogBuilder(a).setTitle("Choose an editable layer").setItems(names.toArray(new String[0]),(d,index)->{a.selected=-1;a.selectedOverlay=indices.get(index);a.multiClips.clear();a.multiOverlays.clear();a.panels.reset();EditProject.Overlay o=a.overlay();if(a.project.playheadMs<o.startMs||a.project.playheadMs>=o.endMs)a.seek(o.startMs);a.renderInspector();a.renderLive();}).setNegativeButton("Close",null).show();
+        new TraceDialogBuilder(a).setTitle("Choose an editable layer").setItems(names.toArray(new String[0]),(d,index)->{a.selected=-1;a.selectedOverlay=indices.get(index);a.multiClips.clear();a.multiOverlays.clear();a.panels.reset();EditProject.Overlay o=a.overlay();if(a.project.playheadMs<o.startMs||a.project.playheadMs>=o.endMs){long visible=Math.min(800,Math.max(0,o.endMs-o.startMs-1));List<Motion.Key> opacity=o.motion.curves.get(Motion.OPACITY);if(!opacity.isEmpty()&&opacity.get(opacity.size()-1).value>0)visible=Math.min(opacity.get(opacity.size()-1).timeMs,Math.max(0,o.endMs-o.startMs-1));a.seek(o.startMs+visible);}a.renderInspector();a.renderLive();}).setNegativeButton("Close",null).show();
     }
     private void addText(){
         if(!canAdd())return;LinearLayout form=a.form();EditText text=input("YOUR TITLE","New motion text",false);text.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});form.addView(text);
@@ -120,6 +215,15 @@ final class MotionDemoPanel {
         a.edit("Motion layer added",()->{a.project.overlays.add(o);a.selected=-1;a.selectedOverlay=a.project.overlays.size()-1;a.multiClips.clear();a.multiOverlays.clear();a.panels.reset();});
     }
     private void color(EditProject.Overlay o){
+        if(!a.layerEditable())return;
+        String[] names={"Cream","Lime","Blue","Amber","Dark teal","Black","Custom color…"};
+        int[] colors={0xFFF3F0E7,0xFFB5EF76,0xFF80C8D1,0xFFE7A85E,0xFF102B30,0xFF000000};
+        new TraceDialogBuilder(a).setTitle("Choose a color").setItems(names,(d,i)->{
+            if(i==colors.length){customColor(o);return;}
+            if(a.layerEditable())a.edit("Layer color updated",()->{o.color=colors[i];o.fill=null;});
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void customColor(EditProject.Overlay o){
         if(!a.layerEditable())return;LinearLayout f=a.form();EditText hex=input(String.format(Locale.US,"#%06X",o.color&0xffffff),"Motion color hex",false);f.addView(a.note("Enter #RRGGBB. This sets a solid layer color."));f.addView(hex);
         LinearLayout palette=a.row();for(int color:new int[]{0xFFF3F0E7,0xFF102B30,0xFFB5EF76,0xFFE7A85E,0xFF80C8D1}){TextView swatch=button("●",()->hex.setText(String.format(Locale.US,"#%06X",color&0xffffff)));swatch.setTextColor(color);swatch.setContentDescription(String.format(Locale.US,"Color #%06X",color&0xffffff));palette.addView(swatch,new LinearLayout.LayoutParams(0,a.dp(48),1));}f.addView(palette);
         a.dialog("Layer color",f,()->{String s=hex.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}"))throw new IllegalArgumentException("Use six hex digits, for example #B5EF76.");int c=Color.parseColor(s);a.edit("Layer color updated",()->{o.color=c;o.fill=null;});},null);
@@ -147,11 +251,6 @@ final class MotionDemoPanel {
         a.dialog("Edit motion key",form,()->{long t=parseTime(time.getText().toString());float n=stored(p,Float.parseFloat(number.getText().toString()));if(t>o.endMs-o.startMs||!Motion.allowed(p,n))throw new IllegalArgumentException("Keep the time inside this layer and check the value.");Motion.Key key=existing.copy();key.timeMs=t;key.value=n;if(curve.getSelectedItemPosition()>0)Keyframes.ease(key,curve.getSelectedItemPosition()-1);a.edit("Motion key updated",()->{o.motion.curves.get(p).remove(existing);o.motion.put(p,key);});a.seek(o.startMs+t);},()->{if(!a.layerEditable())return;a.edit("Motion key removed",()->{float now=o.motion.value(p,local(o),base(o,p));o.motion.curves.get(p).remove(existing);if(o.motion.curves.get(p).isEmpty())setBase(o,p,now);});});
     }
     private void clear(EditProject.Overlay o){if(!a.layerEditable())return;int p=property;long t=local(o);a.edit("Property animation cleared",()->setBase(o,p,Keyframes.disable(o.motion,p,t,base(o,p))));}
-    private void entrance(EditProject.Overlay o){
-        if(!a.layerEditable())return;float y=o.motion.value(Motion.Y,local(o),o.y),alpha=o.motion.value(Motion.OPACITY,local(o),o.opacity);long end=Math.min(800,o.endMs-o.startMs);
-        a.edit("Title entrance created",()->{o.motion.curves.get(Motion.Y).clear();o.motion.curves.get(Motion.OPACITY).clear();put(o,Motion.Y,0,y-.12f,2);put(o,Motion.Y,end,y,2);put(o,Motion.OPACITY,0,0,2);put(o,Motion.OPACITY,end,alpha>0?alpha:1,2);});a.seek(o.startMs);
-    }
-    private void reveal(EditProject.Overlay o){if(!a.layerEditable())return;a.edit("Route reveal created",()->{o.motion.curves.get(Motion.DRAW_PROGRESS).clear();put(o,Motion.DRAW_PROGRESS,0,0,3);put(o,Motion.DRAW_PROGRESS,Math.min(3000,o.endMs-o.startMs),1,3);});property=Motion.DRAW_PROGRESS;a.seek(o.startMs);a.renderInspector();}
     private static void put(EditProject.Overlay o,int p,long t,float value,int ease){Motion.Key k=new Motion.Key(t,value);Keyframes.ease(k,ease);o.motion.put(p,k);}
     private long local(EditProject.Overlay o){return Math.max(0,Math.min(o.endMs-o.startMs,a.project.playheadMs-o.startMs));}
     private float shown(EditProject.Overlay o,int p){return displayed(p,o.motion.value(p,local(o),base(o,p)));}
@@ -171,6 +270,8 @@ final class MotionDemoPanel {
     private void add(LinearLayout into,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=a.dp(4);into.addView(v,p);}
     private void pair(LinearLayout into,String left,Runnable lc,String right,Runnable rc){LinearLayout row=a.row();TextView l=button(left,lc),r=button(right,rc);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(0,a.dp(3),a.dp(3),a.dp(3));row.addView(l,p);LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,-2,1);q.setMargins(a.dp(3),a.dp(3),0,a.dp(3));row.addView(r,q);into.addView(row);}
     void tutorial(){
-        new TraceDialogBuilder(a).setTitle("Motion Lab tutorial").setMessage("1. Choose Layer and select Headline. Change Text shown on canvas, then Apply text. Rename layer only changes its timeline label.\n\n2. Drag the preview to move an object. Corner handles resize; the round handle rotates. Color and Move & transform open native tools.\n\n3. Select a marker, choose X position, set Time to 0 and Seek. Enter a position and Save key. Seek to 4 seconds, enter another position and Save key again. Play from the beginning.\n\n4. Two-key motion sets the two times and values together. Keys & easing edits each saved key. Apply value updates a key when that property is already animated.\n\n5. Draw route opens a native drawing canvas. Tap to add points, drag a point to reshape, then Save route. Animate route reveal draws it over time.\n\n6. Save keeps editable layers in this demo app. Export creates an MP4. Export project (.ice) saves a separate editable backup.\n\nThis demo has its own app identity and storage. Your regular BLACK ICE installation is separate.").setPositiveButton("Start editing",null).show();
+        new TraceDialogBuilder(a).setTitle("Make your first motion graphic")
+            .setMessage("1. Choose a layer in the preview or with Layer.\n\n2. Edit: change its text, color, size, or route. Tap Apply text after typing.\n\n3. Animate: tap Fade in, Slide up, Pop in, or Draw route. Tap Preview animation to play it.\n\n4. Save project keeps it editable. Export makes a video.\n\n+ Add creates your own layers. More contains timing, layer tools, and advanced keyframes.")
+            .setPositiveButton("Start editing",null).show();
     }
 }

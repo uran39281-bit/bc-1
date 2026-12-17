@@ -37,7 +37,7 @@ public final class MotionDemoSmokeTest {
 
     @Before public void preserveDemoState() throws Exception {
         Context context = helper.inst.getTargetContext();
-        assertEquals("The smoke suite must never install or change the regular app", "com.blackice.bc1.motiondemo", context.getPackageName());
+        assertEquals("The smoke suite must never install or change the regular app", "com.blackice.bc1.motiondemo.simple", context.getPackageName());
         fixtures = new ProjectFixtureScope(context, EditorActivity.PREFS, ReleaseNotes.PREFS);
         context.getSharedPreferences(ReleaseNotes.PREFS, 0).edit()
                 .putLong(ReleaseNotes.ACK, ReleaseNotes.versionCode(context)).commit();
@@ -49,7 +49,7 @@ public final class MotionDemoSmokeTest {
 
     @Test public void separateInstallOpensNativeBlackIceHome() throws Exception {
         Context context = helper.inst.getTargetContext();
-        assertEquals("BLACK ICE Motion Demo", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
+        assertEquals("BLACK ICE Simple Demo", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
         Intent launcher = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         assertNotNull(launcher);
         assertEquals("com.blackice.bc1.HomeActivity", launcher.getComponent().getClassName());
@@ -88,7 +88,8 @@ public final class MotionDemoSmokeTest {
                         assertEquals(!wide, activity.portraitPhone());
                         activity.selectOverlay(index(activity.project, "Headline"));
                         activity.motionDemo.open();
-                        assertNotNull(WorkspaceV2Test.text(activity.inspector, "MOTION LAB · DEMO"));
+                        assertNotNull(WorkspaceV2Test.described(activity.inspector, "Edit"));
+                        assertNull("Simple editing should not begin with numeric keyframe controls", WorkspaceV2Test.field(activity.inspector, "Motion property value"));
                         assertFalse(containsWebView(activity.getWindow().getDecorView()));
                         EditText words = field(activity, "Motion layer text");
                         assertTrue("Text is an editable native field", words.isShown());
@@ -103,6 +104,8 @@ public final class MotionDemoSmokeTest {
                         activity.motionDemo.open();
 
                         // Save key adds or replaces a key; two presses never toggle it off.
+                        click(activity, "More");
+                        click(activity, "Advanced keyframes");
                         seekThroughPanel(activity, "0");
                         field(activity, "Motion property value").setText("200");
                         click(activity, "Save key");
@@ -117,14 +120,17 @@ public final class MotionDemoSmokeTest {
                         activity.selectOverlay(index(activity.project, "Route"));
                         activity.motionDemo.open();
                         assertEquals(MotionPath.SHAPE, activity.overlay().shape);
-                        click(activity, "Animate route reveal");
+                        click(activity, "Animate");
+                        click(activity, "Draw route");
                         assertEquals(2, activity.overlay().motion.curves.get(Motion.DRAW_PROGRESS).size());
                         assertEquals(0f, activity.overlay().motion.value(Motion.DRAW_PROGRESS, 0, 1), 0f);
-                        assertEquals(1f, activity.overlay().motion.value(Motion.DRAW_PROGRESS, 3000, 0), 0f);
+                        assertEquals(1f, activity.overlay().motion.value(Motion.DRAW_PROGRESS, activity.overlay().endMs - activity.overlay().startMs, 0), 0f);
+                        click(activity, "Edit");
                         assertNotNull(WorkspaceV2Test.described(activity.inspector, "Edit route points"));
                         activity.seek(4500);
                         activity.selectOverlay(index(activity.project, "Headline"));
                         activity.motionDemo.open();
+                        click(activity, "Edit");
                         activity.saveNow();
                     });
                     ProjectSession.WRITER.submit(() -> {}).get(15, TimeUnit.SECONDS);
@@ -144,6 +150,7 @@ public final class MotionDemoSmokeTest {
                         assertEquals(2, reopened.motion.curves.get(Motion.X).size());
                         activity.selectOverlay(index(activity.project, "Headline"));
                         activity.motionDemo.open();
+                        click(activity, "Edit");
                         assertEquals("MY EDITABLE STORY", field(activity, "Motion layer text").getText().toString());
                     });
                 }
@@ -151,6 +158,77 @@ public final class MotionDemoSmokeTest {
         } finally {
             helper.shell("wm size " + previousSize);
             helper.shell("wm density " + previousDensity);
+        }
+    }
+
+    @Test public void simpleTabsAndOneTapAnimationsKeepLayersEditable() throws Exception {
+        Context context = helper.inst.getTargetContext();
+        EditProject project = fixtures.track(MotionDemoProjects.blank());
+        EditProject.Overlay title = new EditProject.Overlay();
+        title.name = "Headline";
+        title.text = "MY SIMPLE STORY";
+        title.y = .25f;
+        title.scale = 1.1f;
+        title.heightScale = .8f;
+        title.startMs = 0;
+        title.endMs = 6000;
+        project.overlays.add(title);
+        project.validate();
+        new ProjectStore(context).save(project);
+        context.getSharedPreferences(EditorActivity.PREFS, 0).edit()
+                .putString("last-project", project.id).putString("mode", "AUTO")
+                .putBoolean("ui-locked", false).putInt("workspace-focus", 0).commit();
+        Intent intent = new Intent(context, EditorActivity.class)
+                .putExtra("project-id", project.id).putExtra("motion-demo", true);
+        try (ActivityScenario<EditorActivity> scene = ActivityScenario.launch(intent)) {
+            helper.waitLoaded(scene);
+            scene.onActivity(activity -> {
+                activity.selectOverlay(index(activity.project, "Headline"));
+                activity.motionDemo.open();
+                assertEquals("MY SIMPLE STORY", field(activity, "Motion layer text").getText().toString());
+                assertNull("Edit begins without numeric keyframe fields", WorkspaceV2Test.field(activity.inspector, "Motion playhead seconds"));
+                assertNull(WorkspaceV2Test.field(activity.inspector, "Motion property value"));
+                click(activity, "Animate");
+                assertNull("Animate only shows quick controls", WorkspaceV2Test.field(activity.inspector, "Motion property value"));
+                click(activity, "Fade in");
+                assertEquals(2, activity.overlay().motion.curves.get(Motion.OPACITY).size());
+                assertEquals(0f, activity.overlay().motion.value(Motion.OPACITY, 0, 1), 0f);
+                assertEquals(1f, activity.overlay().motion.value(Motion.OPACITY, 800, 0), 1e-5f);
+                click(activity, "Undo");
+                assertTrue("A quick animation is a single undoable edit", activity.overlay().motion.curves.get(Motion.OPACITY).isEmpty());
+                click(activity, "Redo");
+                assertEquals(2, activity.overlay().motion.curves.get(Motion.OPACITY).size());
+
+                click(activity, "Slide up");
+                assertEquals(2, activity.overlay().motion.curves.get(Motion.Y).size());
+                assertTrue(activity.overlay().motion.value(Motion.Y, 0, title.y) < title.y);
+                assertEquals(title.y, activity.overlay().motion.value(Motion.Y, 800, 0), 1e-5f);
+                click(activity, "Pop in");
+                assertEquals(3, activity.overlay().motion.curves.get(Motion.SCALE).size());
+                assertEquals(3, activity.overlay().motion.curves.get(Motion.HEIGHT).size());
+                assertEquals(title.scale, activity.overlay().motion.value(Motion.SCALE, 800, 0), 1e-5f);
+                assertEquals(title.heightScale, activity.overlay().motion.value(Motion.HEIGHT, 800, 0), 1e-5f);
+                assertEquals("MY SIMPLE STORY", activity.overlay().text);
+                assertNotNull(WorkspaceV2Test.described(activity.inspector, "Preview animation"));
+
+                click(activity, "More");
+                assertNull("More keeps numeric controls tucked away until requested", WorkspaceV2Test.field(activity.inspector, "Motion property value"));
+                click(activity, "Advanced keyframes");
+                assertNotNull("Detailed editing stays available", field(activity, "Motion property value"));
+                click(activity, "Edit");
+                assertNull("Returning to Edit hides advanced controls again", WorkspaceV2Test.field(activity.inspector, "Motion property value"));
+                field(activity, "Motion layer text").setText("STILL FULLY EDITABLE");
+                click(activity, "Animate");
+                click(activity, "Edit");
+                assertEquals("Draft text survives changing tabs before Apply", "STILL FULLY EDITABLE", field(activity, "Motion layer text").getText().toString());
+                assertEquals("Draft text must not mutate the project before Apply", "MY SIMPLE STORY", activity.overlay().text);
+                click(activity, "Apply text");
+                assertEquals("STILL FULLY EDITABLE", activity.overlay().text);
+                assertEquals(3, activity.overlay().motion.curves.get(Motion.SCALE).size());
+                click(activity, "Animate");
+                activity.seek(1800);
+            });
+            helper.capture("motion-demo-simple-animate");
         }
     }
 
@@ -257,3 +335,4 @@ public final class MotionDemoSmokeTest {
         }
     }
 }
+
