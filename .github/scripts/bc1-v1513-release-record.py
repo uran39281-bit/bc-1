@@ -543,7 +543,8 @@ def control_appearance(directory):
         "selection-restored": ["selected", "idle"],
     }
     events = {
-        "disabled": "Native mouse hover over the unavailable Effects action",
+        "disabled": ("Native mouse hover over the locked layer’s Effects action" if CODE >= 58
+                     else "Native mouse hover over the unavailable Effects action"),
         "idle": "Native touch mode before pointer or keyboard interaction",
         "focused": "Native Tab key moves focus from Project Settings to Preview resolution",
         "hovered": "Injected native mouse hover enters Project Settings",

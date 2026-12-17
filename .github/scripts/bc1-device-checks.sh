@@ -43,6 +43,11 @@ stop_logcat() {
 }
 start_logcat
 trap stop_logcat EXIT
+# A split run uses independent clean emulators with the same signed APK. The
+# verification job combines their evidence and applies the full native checks.
+phase=${BC1_RUN_PHASE:-all}
+case "$phase" in all|preflight|full) ;; *) echo "Unknown device phase" >&2; exit 1 ;; esac
+if [ "$phase" != full ]; then
 # Reproduce the two reported phone Guardian warnings on actual native controls first.
 # This scoped check supplements every existing qualification phase below.
 mkdir -p BC-1/app/build/reports/androidTests/guardian-focused
@@ -117,9 +122,14 @@ python3 "$bc1_record" matrix BC-1/app/build/reports/androidTests/preflight/qa | 
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/preflight/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/preflight/reset.txt)" = Success
+if [ "$phase" = preflight ]; then
+  trap - EXIT
+  exit 0
+fi
 # QA collection can restart adbd, so start a fresh log reader after collection and reset.
 adb logcat -c
 start_logcat
+fi
 adb shell am instrument -w -r "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
 stop_logcat
 trap - EXIT
@@ -286,5 +296,5 @@ PYV154
 done
 
 # Validate the complete retained catalog/workspace and new phone/import evidence.
-python3 "$bc1_record" native
+if [ "$phase" = all ]; then python3 "$bc1_record" native; fi
 python3 "$bc1_record" matrix

@@ -1501,13 +1501,8 @@ public final class EditorActivity extends Activity {
     }
     void dropMedia(EditProject.Clip asset,int track,long start){
         if(!editable())return;if(project.clips.size()>=100){tell("The 100-clip project limit was reached.");return;}
-        edit("Added "+asset.name+" to "+project.tracks[track].name,()->{
-            EditProject.Clip c=asset.copy();c.track=0;c.startMs=0;int target=track;
-            if(c.audioOnly&&target<EditProject.AUDIO_FIRST||!c.audioOnly&&target>=EditProject.AUDIO_FIRST)target=c.audioOnly?EditProject.AUDIO_FIRST:0;
-            long end=start+c.durationMs();
-            if(project.tracks[target].locked||target>0&&!LayerOps.free(project,target,start,end,-1)){int first=target>=EditProject.AUDIO_FIRST?EditProject.AUDIO_FIRST:1,last=target>=EditProject.AUDIO_FIRST?EditProject.AUDIO_LAST:EditProject.LAST_LAYER,found=-1;for(int t=first;t<=last&&found<0;t++)if(!project.tracks[t].locked&&LayerOps.free(project,t,start,end,-1))found=t;if(found<0)throw new IllegalArgumentException("No free "+(target>=EditProject.AUDIO_FIRST?"audio":"video")+" layer at "+seconds(start)+" s.");target=found;}
-            if(target>=EditProject.AUDIO_FIRST){c.track=target;c.startMs=start;project.clips.add(c);selected=project.clips.size()-1;}
-            else{if(c.audioOnly)throw new IllegalArgumentException("Audio belongs on an audio layer.");c.track=0;project.clips.add(project.lastBase()+1,c);selected=TimelineEdits.place(project,project.lastBase(),target,start);}
+        edit("Added "+asset.name+" to the timeline",()->{
+            selected=TimelineEdits.insertMedia(project,asset,track,start);
             selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tab=1;
         });
         if(project.clips.size()>0&&clip()!=null&&clip().track>=EditProject.AUDIO_FIRST)loadWaveform(clip(),true);

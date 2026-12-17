@@ -3,6 +3,36 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 public class TimelineEditsTest {
     private EditProject project(boolean image){EditProject p=new EditProject();EditProject.Clip c=new EditProject.Clip();c.uri="file:///media";c.name="test";c.image=image;c.sourceDurationMs=5000;c.inMs=500;c.outMs=3500;p.clips.add(c);return p;}
+    @Test public void mediaDropsNeverStageThroughLockedTracks(){
+        EditProject p=project(true);EditProject.Clip asset=p.clips.get(0);
+        asset.gapMs=2000;p.tracks[0].locked=true;
+        int at=TimelineEdits.insertMedia(p,asset,0,650);
+        assertEquals(1,p.clips.get(at).track);assertEquals(650,p.clips.get(at).startMs);
+        assertEquals(0,p.clips.get(at).gapMs);assertNotEquals(asset.id,p.clips.get(at).id);
+        assertSame(asset,p.clips.get(0));assertEquals(2000,p.placements().get(0).startMs);
+        assertTrue(p.tracks[0].locked);p.tracks[2].locked=true;
+        int next=TimelineEdits.insertMedia(p,asset,1,1000);
+        assertEquals(3,p.clips.get(next).track);
+        try{TimelineEdits.place(p,0,1,7000);fail("Moving an existing locked clip must fail");}
+        catch(IllegalArgumentException expected){}
+        assertEquals(2000,p.placements().get(0).startMs);
+    }
+    @Test public void lockedVisualTracksRejectWithoutMutationAndAudioStaysSeparate() throws Exception {
+        EditProject p=project(false);EditProject.Clip asset=p.clips.get(0);
+        for(int t=0;t<=EditProject.LAST_LAYER;t++)p.tracks[t].locked=true;
+        String before=ProjectStore.encode(p);
+        try{TimelineEdits.insertMedia(p,asset,0,100);fail("All visual tracks are locked");}
+        catch(IllegalArgumentException expected){}
+        assertEquals(before,ProjectStore.encode(p));
+        EditProject.Clip audio=asset.copy();audio.audioOnly=true;p.tracks[EditProject.AUDIO_FIRST].locked=true;
+        int pos=TimelineEdits.insertMedia(p,audio,0,550);
+        assertEquals(EditProject.AUDIO_FIRST+1,p.clips.get(pos).track);assertEquals(550,p.clips.get(pos).startMs);
+    }
+    @Test public void mainDropRetainsItsGapWhenNoFallbackIsNeeded(){
+        EditProject p=project(true);
+        int i=TimelineEdits.insertMedia(p,p.clips.get(0),0,8000);
+        assertEquals(0,p.clips.get(i).track);assertEquals(8000,p.placements().get(i).startMs);
+    }
     @Test public void imagesExtendPastSyntheticSourceLimit(){EditProject p=project(true);TimelineEdits.duration(p,0,900_000);assertEquals(900_000,p.durationMs());assertEquals(900_500,p.clips.get(0).sourceDurationMs);p.validate();}
     @Test public void videoExtensionAndNegativeDurationFailWithoutMutation(){EditProject p=project(false);for(long duration:new long[]{0,-500,5000}){try{TimelineEdits.duration(p,0,duration);fail();}catch(IllegalArgumentException expected){}assertEquals(500,p.clips.get(0).inMs);assertEquals(3500,p.clips.get(0).outMs);}}
     @Test public void slipPreservesPlacementDurationAndFades(){EditProject p=project(false);EditProject.Clip c=p.clips.get(0);c.track=1;c.startMs=1000;c.fadeInMs=400;TimelineEdits.slip(p,0,1200);assertEquals(3000,c.durationMs());assertEquals(1000,p.placements().get(0).startMs);assertEquals(4200,c.outMs);assertEquals(400,c.fadeInMs);}

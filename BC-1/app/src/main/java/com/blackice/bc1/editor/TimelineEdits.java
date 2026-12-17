@@ -49,6 +49,34 @@ public final class TimelineEdits {
         float before=c.speed;long fadeIn=c.fadeInMs,fadeOut=c.fadeOutMs;c.speed=speed;c.fadeInMs=Math.min(fadeIn,c.durationMs());c.fadeOutMs=Math.min(fadeOut,c.durationMs());
         try{p.validate();}catch(RuntimeException e){c.speed=before;c.fadeInMs=fadeIn;c.fadeOutMs=fadeOut;throw e;}
     }
+    /** New media has no source track. Never stage an independent clip on a locked
+     * main sequence. Like place(), the editor wraps this in an undo transaction. */
+    public static int insertMedia(EditProject p,EditProject.Clip asset,int track,long start) {
+        if(track<0||track>=EditProject.TRACK_COUNT)throw new IllegalArgumentException("No such layer.");
+        start=Math.max(0,start);
+        int first=asset.audioOnly?EditProject.AUDIO_FIRST:1;
+        int last=asset.audioOnly?EditProject.AUDIO_LAST:EditProject.LAST_LAYER;
+        if(EditProject.audioTrack(track)!=asset.audioOnly)track=asset.audioOnly?first:0;
+        long end=Math.addExact(start,asset.durationMs());
+        if(p.tracks[track].locked||(track>0&&!LayerOps.free(p,track,start,end,-1))){
+            track=first;
+            while(track<=last&&(p.tracks[track].locked||!LayerOps.free(p,track,start,end,-1)))track++;
+            if(track>last)throw new IllegalArgumentException(String.format(java.util.Locale.US,
+                    "No free %s layer at %.2f s.",asset.audioOnly?"audio":"video",start/1000d));
+        }
+        EditProject.Clip c=asset.copy();
+        c.track=track;c.gapMs=0;c.startMs=track==0?0:start;
+        if(track==0){
+            int at=p.lastBase()+1;
+            p.clips.add(at,c);
+            return place(p,at,0,start);
+        }
+        c.transition=-1;
+        p.clips.add(c);
+        try{p.validate();}catch(RuntimeException e){p.clips.remove(p.clips.size()-1);throw e;}
+        return p.clips.size()-1;
+    }
+
     /** Moves a clip to a track and timeline start, returning its new index. Layers 1–7 keep the exact start.
      * The main sequence (0) stays ordered: the clip is inserted by time with the empty space before it kept
      * as a gap; later main clips shift right only when it would otherwise overlap them. Every other
