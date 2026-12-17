@@ -62,6 +62,8 @@ public final class MotionDemoSmokeTest {
                 assertNotNull(WorkspaceV2Test.text(root, "Quick tutorial"));
                 assertFalse("The native demo must not be a browser wrapper", containsWebView(root));
             });
+            helper.inst.waitForIdleSync();
+            android.os.SystemClock.sleep(300);
             helper.capture("motion-demo-home");
         }
     }
@@ -89,6 +91,8 @@ public final class MotionDemoSmokeTest {
                         activity.selectOverlay(index(activity.project, "Headline"));
                         activity.motionDemo.open();
                         assertNotNull(WorkspaceV2Test.described(activity.inspector, "Edit"));
+                        assertNotNull(WorkspaceV2Test.described(activity.inspector, "Animate"));
+                        assertNotNull(WorkspaceV2Test.described(activity.inspector, "More"));
                         assertNull("Simple editing should not begin with numeric keyframe controls", WorkspaceV2Test.field(activity.inspector, "Motion property value"));
                         assertFalse(containsWebView(activity.getWindow().getDecorView()));
                         EditText words = field(activity, "Motion layer text");
@@ -228,6 +232,8 @@ public final class MotionDemoSmokeTest {
                 click(activity, "Animate");
                 activity.seek(1800);
             });
+            helper.inst.waitForIdleSync();
+            android.os.SystemClock.sleep(300);
             helper.capture("motion-demo-simple-animate");
         }
     }

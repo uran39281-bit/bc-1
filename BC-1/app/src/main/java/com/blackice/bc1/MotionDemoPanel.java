@@ -49,9 +49,11 @@ final class MotionDemoPanel {
         String layer=o==null?null:o.id;
         if(!Objects.equals(renderedLayer,layer)){section=0;advanced=false;}
         renderedInto=into;renderedLayer=layer;clock=null;value=null;keyStatus=null;
-        LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(a.label("MOTION LAB · DEMO",14,EditorActivity.CYAN,true),new LinearLayout.LayoutParams(0,a.dp(48),1));
-        header.addView(button("Help",this::tutorial),new LinearLayout.LayoutParams(-2,a.dp(48)));into.addView(header);
+        if(!a.portraitPhone()){
+            LinearLayout header=a.row();header.setGravity(Gravity.CENTER_VERTICAL);
+            header.addView(a.label("MOTION LAB · DEMO",14,EditorActivity.CYAN,true),new LinearLayout.LayoutParams(0,a.dp(48),1));
+            header.addView(button("Help",this::tutorial),new LinearLayout.LayoutParams(-2,a.dp(48)));into.addView(header);
+        }
         LinearLayout selection=a.row();
         TextView selected=button(o==null?"Choose a layer":"Layer: "+o.label(),this::chooseLayer);
         selected.setSingleLine(true);selected.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -117,20 +119,16 @@ final class MotionDemoPanel {
         into.addView(a.note("Drag the object in the preview to move it. Use the corner handles to resize."));
     }
     private void renderAnimate(LinearLayout into,EditProject.Overlay o){
-        into.addView(a.note("Choose a speed, then tap an animation."));
-        LinearLayout speeds=a.row();String[] names={"Fast","Normal","Slow"};
-        for(int i=0;i<names.length;i++){
-            final int chosen=i;TextView b=button(names[i],()->{speed=chosen;a.renderInspector();});
-            b.setContentDescription("Animation speed "+names[i]);b.setSelected(speed==i);
-            BlackIceTheme.styleTab(b,speed==i);b.setBackground(a.navBackground(speed==i));
-            speeds.addView(b,new LinearLayout.LayoutParams(0,a.dp(48),1));
-        }
-        into.addView(speeds);
         pair(into,"Fade in",()->preset(o,MotionDemoPresets.FADE_IN),"Slide up",()->preset(o,MotionDemoPresets.SLIDE_UP));
         if(o.shape==MotionPath.SHAPE)pair(into,"Pop in",()->preset(o,MotionDemoPresets.POP_IN),"Draw route",()->preset(o,MotionDemoPresets.DRAW_ROUTE));
         else add(into,button("Pop in",()->preset(o,MotionDemoPresets.POP_IN)));
-        add(into,button("Preview animation",()->preview(o)));
-        into.addView(a.note("Each animation stays editable. Undo restores the previous motion."));
+        pair(into,"Preview animation",()->preview(o),"Speed: "+new String[]{"Fast","Normal","Slow"}[speed],this::chooseSpeed);
+        into.addView(a.note("Tap an animation, then Preview. Set Speed before applying an animation to change its pace."));
+    }
+    private void chooseSpeed(){
+        new TraceDialogBuilder(a).setTitle("Animation speed").setSingleChoiceItems(new String[]{"Fast","Normal","Slow"},speed,(d,i)->{
+            speed=i;d.dismiss();a.renderInspector();
+        }).setNegativeButton("Cancel",null).show();
     }
     private void renderMore(LinearLayout into,EditProject.Overlay o){
         pair(into,"Layer timing",()->a.panels.category("Duration"),o.shape==0&&o.imageUri==null?"Font & style":"Appearance",()->a.panels.category(o.shape>0?"Shape & Style":o.imageUri!=null?"Blending & Opacity":"Text & Style"));
@@ -139,6 +137,7 @@ final class MotionDemoPanel {
         pair(into,o.hidden?"Show layer":"Hide layer",()->a.toggleTrackFlag(null,o,"hide"),"Rename layer",a::renameSelection);
         pair(into,"Backward",()->LayerOrderController.moveSelection(a,false),"Forward",()->LayerOrderController.moveSelection(a,true));
         add(into,button(advanced?"Hide keyframes":"Advanced keyframes",()->{advanced=!advanced;a.renderInspector();}));
+        if(a.portraitPhone())add(into,button("Help",this::tutorial));
     }
     private void footer(LinearLayout into){
         pair(into,"Undo",()->a.undo(false),"Redo",()->a.undo(true));
