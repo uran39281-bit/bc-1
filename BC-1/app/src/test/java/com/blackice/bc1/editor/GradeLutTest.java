@@ -58,6 +58,15 @@ public class GradeLutTest {
         assertEquals(0,inverted[inverted.length-2]&255);
     }
 
+    @Test public void brightTablesStayUnderProjectModeLimit()throws Exception{
+        EffectInstance e=new EffectInstance(11);
+        e.settings=GradeLut.settings(e,"cube",cube("LUT_1D_SIZE 2\n1 1 1\n1 1 1"));
+        assertFalse(e.settings.toString().contains("/"));
+        assertTrue(e.settings.toString().length()<262144);
+        EffectInstance loaded=EffectInstance.read(new JSONObject(e.json().toString()));
+        assertEquals(255,GradeLut.rgba(loaded)[0]&255);
+    }
+
     @Test public void rejectsIncompleteOversizedAndNonFiniteTables()throws Exception{
         for(String bad: new String[]{"", "LUT_3D_SIZE 1", "LUT_3D_SIZE 66","LUT_3D_SIZE 2\n1 1 1",
                 IDENTITY+"1 1 1", IDENTITY.replace("0 1 0","0 NaN 0"),"DOMAIN_MAX 1 0 1\n"+IDENTITY,
@@ -87,6 +96,13 @@ public class GradeLutTest {
         assertEquals(0xffd05020,warm.preview(0xff808080,1));
         try{GradeLut.Stats.measure(p,3,1,1,2,2);fail("Transparent sample accepted");}catch(IllegalArgumentException expected){}
         assertEquals(0xff40b0ff,GradeLut.Tone.read(tone.json()).preview(0xff808080,1));
+    }
+
+    @Test public void blackArtworkSurvivesTransparentLetterbox(){
+        GradeLut.Stats black=GradeLut.Stats.measure(new int[]{0,0xff000000,0},1,0,0,1,3);
+        GradeLut.Tone tone=new GradeLut.Tone(black,flat(0xff808080));
+        tone.light=100;
+        assertEquals(0xff808080,tone.preview(0xff000000,1));
     }
 
     @Test public void toneControlsAndSkinProtectionAreIndependent(){

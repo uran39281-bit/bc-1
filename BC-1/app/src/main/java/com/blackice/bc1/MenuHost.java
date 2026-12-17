@@ -452,13 +452,35 @@ final class MenuHost implements MenuScreenFactory.Host {
     @Override public void resetSelectedEffect(){
         if(!effectParamEditable())return;
         String identity=selectedEffect().id;
-        a.transformPanel.commit("Mode reset",()->effectTarget().resetEffect(identity));
+        a.transformPanel.commit("Mode reset",()->{
+            EditProject.EffectLayer layer=effectTarget();layer.resetEffect(identity);
+            EffectInstance e=layer.effect(identity);
+            if(ColorControls.essentials(e)&&e.hasOtherModes()){
+                for(int i=0;i<4;i++)ColorControls.set(e,i,ColorControls.resetValue(e,i));
+                layer.updateEffect(e);
+            }
+        });
     }
     @Override public void moveEffect(String identity,int index){
         if(!effectParamEditable()||effectTarget().effect(identity)==null||index<0||index>=effectCount())return;
         a.transformPanel.commit("Effect reordered",()->{
             effectTarget().moveEffect(identity,index);
             owner.selectedEffectId=identity;
+        });
+    }
+    @Override public void enterMix(){
+        if(!effectParamEditable())return;
+        String identity=selectedEffect().id;
+        String layer=effectTarget().id,project=a.project.id;
+        a.numberDialog("Mix (%)",String.format(java.util.Locale.US,"%.1f",selectedEffect().mix*100),value->{
+            if(!effectParamEditable()||!project.equals(a.project.id)||!layer.equals(effectTarget().id)
+                    ||!identity.equals(selectedEffect().id))throw new IllegalArgumentException("Select this effect again.");
+            float n;
+            try{n=Float.parseFloat(value);}catch(NumberFormatException bad){throw new IllegalArgumentException("Enter a percentage from 0 to 100.");}
+            if(!Float.isFinite(n)||n<0||n>100)throw new IllegalArgumentException("Enter a percentage from 0 to 100.");
+            a.transformPanel.commit("Mix updated",()->{
+                EffectInstance e=selectedEffect();e.mix=n/100f;effectTarget().updateEffect(e);
+            });
         });
     }
     @Override public boolean effectEnabled(int i){
@@ -475,9 +497,9 @@ final class MenuHost implements MenuScreenFactory.Host {
     /** A temporary preview of this layer without the selected effect. Never changes the document. */
     @Override public void compareEffect(boolean start){
         if(!start){
-            if(beforeEffect!=null && a.compareSnapshot==beforeEffect){
+            if(beforeEffect!=null){
                 a.compare(false);
-                a.compareSnapshot=previousBaseline;
+                if(a.compareSnapshot==beforeEffect)a.compareSnapshot=previousBaseline;
             }
             beforeEffect=previousBaseline=null;
             return;

@@ -78,7 +78,8 @@ public final class GradeLut {
         String raw = c == null ? "" : c.optString("data");
         if (n < 2 || n > EDGE || raw.length() != 4*n*n*n)
             throw new IllegalArgumentException("Invalid .cube dimensions.");
-        byte[] data = Base64.getDecoder().decode(raw);
+        // Avoid escaped slashes in Android JSON for large areas of clipped highlights.
+        byte[] data = Base64.getUrlDecoder().decode(raw);
         if (data.length != 3*n*n*n) throw new IllegalArgumentException("Invalid .cube colors.");
         return data;
     }
@@ -139,8 +140,12 @@ public final class GradeLut {
             if (stride<1 || left<0 || top<0 || right<=left || bottom<=top || right>stride || bottom>argb.length/stride)
                 throw new IllegalArgumentException("Choose a region inside the image.");
             // Ignore letterbox bars at the boundaries. Retain dark content within the frame.
-            while (top+1<bottom && blackRow(argb,stride,left,right,top)) top++;
-            while (top+1<bottom && blackRow(argb,stride,left,right,bottom-1)) bottom--;
+            int first=top;
+            while (first<bottom && blackRow(argb,stride,left,right,first)) first++;
+            if (first<bottom) {
+                top=first;
+                while (top+1<bottom && blackRow(argb,stride,left,right,bottom-1)) bottom--;
+            }
             double sumY=0, sumU=0, sumV=0, sqY=0, sqU=0, sqV=0, weight=0;
             for(int y=top;y<bottom;y++) for(int x=left;x<right;x++) {
                 int p=argb[y*stride+x];

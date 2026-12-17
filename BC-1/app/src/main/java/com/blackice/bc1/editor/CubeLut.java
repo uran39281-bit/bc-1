@@ -16,6 +16,7 @@ import org.json.JSONObject;
  */
 final class CubeLut {
     private CubeLut() {}
+    private static final java.util.regex.Pattern SPACE = java.util.regex.Pattern.compile("\\s+");
     private static final int MAX_CHARS = 32 * 1024 * 1024;
     private static final int MAX_LINE = 4096;
 
@@ -40,7 +41,7 @@ final class CubeLut {
             if (comment >= 0) line.setLength(comment);
             String s = line.toString().trim();
             if (s.isEmpty()) continue;
-            String[] row = s.split("\\s+", 4);
+            String[] row = SPACE.split(s, 4);
             switch (row[0]) {
                 case "TITLE": break;
                 case "LUT_1D_SIZE":
@@ -89,7 +90,7 @@ final class CubeLut {
             }
         }
         return new JSONObject().put("size",edge).put("source",one ? "1D" : "3D")
-                .put("sourceSize",n).put("data",Base64.getEncoder().encodeToString(rgb));
+                .put("sourceSize",n).put("data",Base64.getUrlEncoder().encodeToString(rgb));
     }
 
     private static float number(String value) throws IOException {

@@ -49,10 +49,14 @@ final class ColorControls {
         if (effect == null) return false;
         int t = effect.type;
         if (t == 21 || t == 58 || t >= 70 && t <= 77) {
-            into.addView(a.note("All color bands work together. Strength affects the selected range. Mix fades the whole grade."));
+            String hint = t == 21 ? "Strength rotates every hue. 50% is a half turn."
+                    : t == 58 ? "Pick a hue. Strength widens the range of nearby colors."
+                    : "Bands work together. Strength affects this band. Mix fades the whole grade.";
+            into.addView(a.note(hint));
             if (t == 58) sample(a, into, effect, 0, "Pick target hue");
             if (t >= 70) neutralButton(a, into, effect, "Neutralize this band");
         } else if (t == 57) {
+            into.addView(a.note("Raise Strength to blend split tones with your wheels."));
             sample(a, into, effect, 0, "Pick shadow hue");
             sample(a, into, effect, 1, "Pick highlight hue");
         } else if (t >= 78 && t <= 80) {
@@ -233,6 +237,11 @@ final class ColorControls {
             float step = key.isShiftPressed() ? 10f : 1f;
             update(p[0] + h * step / 360f, p[1] + s * step / 100f);
             end(true);
+            // Committing rebuilds the inspector. Preserve keyboard focus for consecutive nudges.
+            if (a.inspector != null) {
+                View next = a.inspector.findViewWithTag("balance-wheel");
+                if (next != null) next.requestFocus();
+            }
             return true;
         }
     }

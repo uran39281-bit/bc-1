@@ -96,6 +96,21 @@ public class MixerShaderTest {
         assertArrayEquals(saved, data(title.effect(id),0),0f);
     }
 
+    @Test public void resettingEssentialsAlsoResetsItsOtherPairOfControls() {
+        for (int type : new int[]{67, 68}) {
+            EditProject.Clip c = new EditProject.Clip();
+            String id = c.addEffect(type);
+            EffectInstance e = c.effect(id);
+            e.setModeParams(type, new float[]{.2f,.4f});
+            e.setModeParams(type == 67 ? 68 : 67, new float[]{.8f,.5f});
+            c.updateEffect(e);
+            assertTrue(MixerShader.active(c.effect(id)));
+            c.resetEffect(id);
+            assertFalse(MixerShader.active(c.effect(id)));
+            assertArrayEquals(new EffectInstance(type).resolved(), c.effect(id).resolved(), 0f);
+        }
+    }
+
     @Test public void cleanBufferOnDifferentCardsAndTimePositions() {
         EffectInstance first = new EffectInstance(75);
         first.setModeParams(58, new float[]{.3f,.4f,.5f,.6f});

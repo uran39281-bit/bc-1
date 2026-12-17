@@ -6,12 +6,12 @@ import android.view.ViewConfiguration;
 import android.widget.LinearLayout;
 import java.util.function.IntConsumer;
 
-/** The stack is at most three items wide in time. Drag handles leave normal row scrolling intact. */
+/** Dedicated drag handles leave ordinary scrolling available on the rest of the stack. */
 final class StackDrag implements View.OnTouchListener {
     private final LinearLayout rows;
     private final int from;
     private final IntConsumer move;
-    private boolean dragging;
+    private boolean active, dragging;
     private float start;
     private int target;
 
@@ -36,10 +36,11 @@ final class StackDrag implements View.OnTouchListener {
 
     @Override public boolean onTouch(View handle, MotionEvent event){
         if(!handle.isEnabled())return false;
+        if(!active&&event.getActionMasked()!=MotionEvent.ACTION_DOWN)return false;
         switch(event.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
                 rows.requestDisallowInterceptTouchEvent(true);
-                start=event.getRawY();target=from;dragging=false;
+                start=event.getRawY();target=from;dragging=false;active=true;
                 handle.setPressed(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -62,6 +63,7 @@ final class StackDrag implements View.OnTouchListener {
             case MotionEvent.ACTION_POINTER_DOWN:
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
+                active=false;
                 handle.setPressed(false);
                 rows.requestDisallowInterceptTouchEvent(false);
                 for(int i=0;i<rows.getChildCount();i++){

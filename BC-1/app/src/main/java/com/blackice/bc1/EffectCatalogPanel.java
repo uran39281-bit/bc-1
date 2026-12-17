@@ -322,7 +322,7 @@ final class EffectCatalogPanel {
             EditProject.EffectLayer clip=target();
             if(EffectGroups.opensLayerOpacity(query)){
                 TextView opacity=a.button("Blending & Opacity",v->{
-                    if(target()!=clip||clip==null)return;
+                    if(target()==null||clip==null||!target().id.equals(clip.id))return;
                     close();a.panels.category("Blending & Opacity");
                 });
                 opacity.setEnabled(clip!=null&&!a.uiLocked&&!a.selectionLocked());
@@ -408,8 +408,8 @@ final class EffectCatalogPanel {
             boolean applied=current!=null&&current.type==selected;
             String title=entry.name;
             if(preset!=null&&preset.id==selected)title+=" · "+preset.label;
-            if(selected==11&&match==11&&!query.trim().equalsIgnoreCase("Ice Grade"))title+=" · Tone Copy & LUT";
-            if(selected==20&&match==20&&!query.trim().equalsIgnoreCase("Levels"))title+=" · RGB curves";
+            if(selected==11&&match==11&&!query.trim().equalsIgnoreCase("Ice Grade")&&!query.trim().equalsIgnoreCase(entry.name))title+=" · Tone Copy & LUT";
+            if(selected==20&&match==20&&!query.trim().equalsIgnoreCase("Levels")&&!query.trim().equalsIgnoreCase(entry.name))title+=" · RGB curves";
             action.setText(title);
             action.setTextColor(!canApply?BlackIceTheme.MUTED:current!=null?BlackIceTheme.ACCENT:BlackIceTheme.TEXT);
             card.setContentDescription(title+(clip==null?". Select one visual layer to apply.":replacing?". Replace effect.":
@@ -470,7 +470,8 @@ final class EffectCatalogPanel {
         boolean inserting=intentValid(layer);
         String replace=inserting?replaceId:null;
         EffectInstance existing=inserting?null:applied(layer,entry);
-        if(existing!=null&&existing.type!=id&&modeChosen&&layer.effectType(id)!=null)existing=layer.effectType(id);
+        boolean unified=ColorControls.essentials(existing)&&(id==67||id==68);
+        if(existing!=null&&!unified&&existing.type!=id&&modeChosen&&layer.effectType(id)!=null)existing=layer.effectType(id);
         if(existing==null&&replace==null&&layer.effects().size()>=EditProject.EffectLayer.MAX_EFFECTS){
             a.tell("Three effects per layer. Use Replace to change one.");return;
         }
@@ -478,7 +479,7 @@ final class EffectCatalogPanel {
         String projectId=a.project.id, existingId=existing==null?null:existing.id;
         String mode=replace!=null?"Effect replaced":existing!=null?"Effect updated":"Effect added";
         clearIntent();
-        if(existing!=null&&(!modeChosen||existing.type==id)&&preset==null){
+        if(existing!=null&&(unified||!modeChosen||existing.type==id)&&preset==null){
             // Tapping an applied effect opens its controls. Only Remove Effect deletes it.
             a.transformPanel.menus.selectedEffectId=existing.id;
         }else{
@@ -494,7 +495,7 @@ final class EffectCatalogPanel {
                     identity=same==null?target.addEffect(id):target.duplicateEffect(same.id);
                 }else{
                     identity=existingId;
-                    if(target.effect(identity).type!=id)target.switchMode(identity,id);
+                    if(!unified&&target.effect(identity).type!=id)target.switchMode(identity,id);
                 }
                 if(preset!=null)MenuHost.setPreset(target,identity,preset);
                 a.transformPanel.menus.selectedEffectId=identity;

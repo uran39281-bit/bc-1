@@ -20,6 +20,24 @@ public final class PickerShader {
                 && e.settings.optJSONArray("samples") != null && e.settings.optJSONArray("samples").length() > 0;
     }
 
+    /** Check imported/old .ice payloads before they reach the inspector. */
+    public static void validate(JSONObject state) throws JSONException {
+        state.remove("_maskReadback");
+        if (!state.has("samples") && !state.optBoolean("picker")) return;
+        JSONArray samples = state.getJSONArray("samples");
+        if (samples.length() < 1 || samples.length() > MAX)
+            throw new JSONException("A color key requires one to four samples.");
+        for (int i=0; i<samples.length(); i++) {
+            JSONObject item=samples.getJSONObject(i);
+            item.getInt("color");
+            for(String k : new String[]{"range","feather","light","spill"}) if (item.has(k)) {
+                double value=item.getDouble(k);
+                if (!Double.isFinite(value) || value<0 || value>1)
+                    throw new JSONException("Invalid color sample setting.");
+            }
+        }
+    }
+
     public static float unit(JSONObject state, String name, float fallback) {
         double value = state == null ? fallback : state.optDouble(name, fallback);
         return Double.isFinite(value) ? (float)Math.max(0, Math.min(1, value)) : fallback;

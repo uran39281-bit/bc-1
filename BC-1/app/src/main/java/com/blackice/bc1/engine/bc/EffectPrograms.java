@@ -18,16 +18,16 @@ import org.json.JSONObject;
  * output surface and viewport. Each instance lives for one GL context only.
  */
 public final class EffectPrograms {
-    private static final int MIXER = -1, PICKER = -2, GRADE = -3;
+    private static final int MIXER = -1, PICKER = -2, GRADE = -3, CURVE = -4;
     private static final int SCANLINES = 256;
-    private static final int MAX_CUBES = 12;
+    private static final int MAX_TABLES = 12;
     private final String vertex, fragment;
     private final GlKit.Quad quad;
     private final boolean ownsQuad;
     private final Map<Integer, GlKit.Program> programs = new HashMap<>();
     // RenderPlan holds a private project snapshot. The primary effect wrapper can
     // change on every frame, while the settings object is stable for that snapshot.
-    private final LinkedHashMap<JSONObject, Cube> textures = new LinkedHashMap<>(16,.75f,true);
+    private final LinkedHashMap<JSONObject, Table> textures = new LinkedHashMap<>(16,.75f,true);
 
     public EffectPrograms(String vertex, String fragment) {
         this(vertex, fragment, null);
@@ -52,7 +52,7 @@ public final class EffectPrograms {
         return e.type == 35 && e.settings != null && e.settings.optBoolean("mirrorFade");
     }
     static int variant(EffectInstance e) {
-        if ((e.type == 11 || e.type == 20) && GradeLut.size(e) > 0) return GRADE;
+        if ((e.type == 11 || e.type == 20) && GradeLut.size(e) > 0) return e.type == 20 ? CURVE : GRADE;
         if (PickerShader.active(e)) return PICKER;
         if (MixerShader.active(e)) return MIXER;
         if (e.type >= 44 && e.type <= 46 && e.settings != null && e.settings.optBoolean("scanlines"))
@@ -67,6 +67,18 @@ public final class EffectPrograms {
         return effects.size() > 1 || !visible(e) || e.mix != 1f || fadeMirror(e) || variant(e) != e.type;
     }
 
+    // Each channel is independent after evaluating the master curve. Sampling
+    // all 256 codes retains even adjacent black and white point positions.
+    private static final String CURVE_SOURCE = """
+            uniform highp sampler2D uGrade;
+            vec4 bcGrade(vec4 c,float k){
+                ivec3 t=ivec3(clamp(c.rgb,0.0,1.0)*255.0+0.5);
+                vec3 result=vec3(texelFetch(uGrade,ivec2(t.r,0),0).r,
+                                 texelFetch(uGrade,ivec2(t.g,0),0).g,
+                                 texelFetch(uGrade,ivec2(t.b,0),0).b);
+                return vec4(mix(c.rgb,result,k),c.a);
+            }
+            """;
     private static final String GRADE_SOURCE = """
             uniform highp sampler3D uGrade;
             uniform float uEdge;
@@ -99,7 +111,8 @@ public final class EffectPrograms {
     static String source(String fragment, int key) {
         if (key < 0) {
             String base = LayerShader.forEffect(fragment,0);
-            String helper = key == MIXER ? MixerShader.source() : key == PICKER ? PickerShader.source() : GRADE_SOURCE;
+            String helper = key == MIXER ? MixerShader.source() : key == PICKER ? PickerShader.source() :
+                    key == CURVE ? CURVE_SOURCE : GRADE_SOURCE;
             String function = key == MIXER ? "bcMixer" : key == PICKER ? "bcPicker" : "bcGrade";
             return base.substring(0,base.indexOf("void main()")) + MIX_SOURCE + helper +
                     "\nvoid main(){fragColor=bcResult("+function+"(texture(uInput,vUV),uIntensity));}\n";
@@ -133,7 +146,7 @@ public final class EffectPrograms {
         p.set("uIntensity",strength);
         p.set("uMix",fadeMirror(e) ? e.mix*strength : e.mix);
         p.set("uTime",sourceMs/1000f);
-        if (key == GRADE) bindGrade(p,e);
+        if (key == GRADE || key == CURVE) bindGrade(p,e);
         else if (key == MIXER) MixerShader.bind(p.id,e,sourceMs);
         else if (key == PICKER) PickerShader.bind(p.id,e);
         else {
@@ -147,64 +160,90 @@ public final class EffectPrograms {
             }
         }
         quad.draw();
-        if (key == GRADE) {
+        if (key == GRADE || key == CURVE) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,0);
+            GLES30.glBindTexture(key == GRADE ? GLES30.GL_TEXTURE_3D : GLES30.GL_TEXTURE_2D,0);
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         }
-        GlKit.check("effect pass " + key);
+        GlKit.check("effect pass");
     }
 
     private void bindGrade(GlKit.Program p, EffectInstance e) {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
         try {
-            Cube cube = textures.get(e.settings);
-            if (cube == null || cube.type != e.type) {
-                Cube next = new Cube(e);
-                if (cube != null) cube.release();
+            Table table = textures.get(e.settings);
+            if (table == null || table.type != e.type) {
+                Table next = new Table(e);
+                if (table != null) table.release();
                 textures.put(e.settings,next);
-                cube = next;
-                if (textures.size() > MAX_CUBES) {
+                table = next;
+                if (textures.size() > MAX_TABLES) {
                     JSONObject oldest = textures.keySet().iterator().next();
                     textures.remove(oldest).release();
                 }
-            } else GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,cube.texture);
+            } else GLES30.glBindTexture(table.target,table.texture);
             p.set("uGrade",1);
-            p.set("uEdge",(float)cube.edge);
+            p.set("uEdge",(float)table.edge);
         } finally {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         }
     }
 
-    /** RGB axes are R-fastest, then G, then B. Native 3D filtering is trilinear. */
-    private static final class Cube {
-        final int edge, texture, type;
-        Cube(EffectInstance e) {
-            edge = GradeLut.size(e);
+    static byte[] channelTable(GradeLut.Curves curves) {
+        byte[] bytes = new byte[256*4];
+        for (int i=0;i<256;i++) {
+            float value=i/255f;
+            int rgb=curves.rgb(value,value,value);
+            bytes[4*i]=(byte)(rgb>>16);
+            bytes[4*i+1]=(byte)(rgb>>8);
+            bytes[4*i+2]=(byte)rgb;
+            bytes[4*i+3]=(byte)255;
+        }
+        return bytes;
+    }
+
+    /** Channel curves occupy 1 KiB. Tone and .cube use a native trilinear 3D texture. */
+    private static final class Table {
+        final int edge, texture, type, target;
+        Table(EffectInstance e) {
             type = e.type;
-            if (edge < 2 || edge > 65) throw new IllegalArgumentException("Invalid color table size");
-            byte[] bytes = GradeLut.rgba(e);
-            if (bytes == null || bytes.length != edge*edge*edge*4)
-                throw new IllegalArgumentException("Incomplete color table");
+            byte[] bytes;
+            if (type == 20) {
+                target = GLES30.GL_TEXTURE_2D;
+                edge = 256;
+                bytes = channelTable(GradeLut.Curves.read(GradeLut.grade(e).optJSONObject("curves")));
+            } else {
+                target = GLES30.GL_TEXTURE_3D;
+                edge = GradeLut.size(e);
+                if (edge < 2 || edge > 65) throw new IllegalArgumentException("Invalid color table size");
+                bytes = GradeLut.rgba(e);
+                if (bytes == null || bytes.length != edge*edge*edge*4)
+                    throw new IllegalArgumentException("Incomplete color table");
+            }
             ByteBuffer data = ByteBuffer.allocateDirect(bytes.length);
             data.put(bytes).flip();
             int[] ids = new int[1];
             GLES30.glGenTextures(1,ids,0);
             texture = ids[0];
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D,texture);
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_MIN_FILTER,GLES30.GL_LINEAR);
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_MAG_FILTER,GLES30.GL_LINEAR);
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_S,GLES30.GL_CLAMP_TO_EDGE);
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_T,GLES30.GL_CLAMP_TO_EDGE);
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D,GLES30.GL_TEXTURE_WRAP_R,GLES30.GL_CLAMP_TO_EDGE);
-            GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D,0,GLES30.GL_RGBA8,edge,edge,edge,0,
-                    GLES30.GL_RGBA,GLES30.GL_UNSIGNED_BYTE,data);
+            GLES30.glBindTexture(target,texture);
+            GLES30.glTexParameteri(target,GLES30.GL_TEXTURE_MIN_FILTER,GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(target,GLES30.GL_TEXTURE_MAG_FILTER,GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(target,GLES30.GL_TEXTURE_WRAP_S,GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(target,GLES30.GL_TEXTURE_WRAP_T,GLES30.GL_CLAMP_TO_EDGE);
+            if (target == GLES30.GL_TEXTURE_2D) {
+                GLES30.glTexImage2D(target,0,GLES30.GL_RGBA8,edge,1,0,
+                        GLES30.GL_RGBA,GLES30.GL_UNSIGNED_BYTE,data);
+            } else {
+                GLES30.glTexParameteri(target,GLES30.GL_TEXTURE_WRAP_R,GLES30.GL_CLAMP_TO_EDGE);
+                GLES30.glTexImage3D(target,0,GLES30.GL_RGBA8,edge,edge,edge,0,
+                        GLES30.GL_RGBA,GLES30.GL_UNSIGNED_BYTE,data);
+            }
         }
         void release() { GLES30.glDeleteTextures(1,new int[]{texture},0); }
     }
 
     public void release() {
-        for (Cube cube : textures.values()) cube.release();
+        for (Table table : textures.values()) table.release();
         textures.clear();
         for (GlKit.Program p : programs.values()) p.release();
         programs.clear();

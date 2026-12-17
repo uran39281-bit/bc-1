@@ -46,6 +46,7 @@ public final class MenuScreenFactory {
   default void toggleEffect(String id){}
   default void moveEffect(String id,int index){}
   default void compareEffect(boolean start){}
+  default void enterMix(){}
   default void duplicateSelectedEffect(){}
   default void replaceSelectedEffect(){}
   default void resetSelectedEffect(){}
@@ -231,10 +232,18 @@ public final class MenuScreenFactory {
   String name=host.effectParamName(index);boolean angle=host.effectParamIsAngle(index);
   TextView label=text(name,14,MenuPalette.TEXT,true);
   TextView value=text("",13,MenuPalette.MUTED,false);value.setGravity(Gravity.END);
+  if(index==-1){
+   value.setContentDescription("Enter exact Mix percentage");
+   value.setTooltipText("Enter exact Mix percentage");
+   value.setTextColor(MenuPalette.ACCENT);
+   value.setMinHeight(controlHeight());value.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+   value.setFocusable(true);value.setOnClickListener(v->commandSafe(host::enterMix));
+   readers.add(()->value.setEnabled(host.effectParamEditable()));
+  }
   Button reset=button("Reset",false,()->{if(!host.effectParamEditable())return;beginEditSafe(name+" reset");previewEffectParamSafe(index,host.effectParamDefault(index));finishEditSafe(true);refresh();});
   reset.setTextSize(12);reset.setMinHeight(dp(36));reset.setMinimumHeight(dp(36));reset.setContentDescription(name+" reset");
   add(parent,new EffectParameterRow(label,value,reset),8);
-  RulerView ruler=new RulerView(context,name+(angle?" degrees":" percent"),0,angle?360:100,angle?1:.5,new RulerView.Binding(){
+  RulerView ruler=new RulerView(context,name+(angle?" degrees":" percent"),0,angle?360:100,index==-1?2:angle?1:.5,new RulerView.Binding(){
    public double value(){return host.effectParam(index)*(angle?360:100);}
    public void begin(){beginEditSafe(name+" updated");}
    public void preview(double n){previewEffectParamSafe(index,n/(angle?360:100));refresh();}
@@ -382,6 +391,8 @@ public final class MenuScreenFactory {
   heading.addView(rule,ruleLp);
   effectChoiceRow(heading,"Mode",host.effectModeCount(),host::effectModeLabel,host::effectModeSelected,host::selectEffectMode);
   boolean ownControls=host.advancedEffects(heading);
+  View wheel=heading.findViewWithTag("balance-wheel");
+  if(wheel!=null)readers.add(wheel::invalidate);
   if(!ownControls)effectChoiceRow(heading,"Presets",host.effectPresetCount(),host::effectPresetLabel,x->false,host::applyEffectPreset);
   LinearLayout controls=numericCard(Property.EFFECT_STRENGTH,"Effect strength","%",true,false,true);
   body.removeView(controls);controls.setBackground(null);controls.setPadding(0,dp(10),0,0);

@@ -30,9 +30,10 @@ final class OverlayLayer {
         int start=0;
         for(int i=0;i<active.size();i++){
             EditProject.Overlay layer=active.get(i);
-            if(!layer.adjustment)continue;
+            // A bypassed adjustment must not split a group of Canvas blend modes.
+            if(!layer.adjustment||!filtered(layer))continue;
             if(start<i)drawArtwork(compositor,active.subList(start,i),timeMs,plan);
-            if(filtered(layer))compositor.adjust(layer,Math.max(0,timeMs-layer.startMs));
+            compositor.adjust(layer,Math.max(0,timeMs-layer.startMs));
             start=i+1;
         }
         if(start<active.size())drawArtwork(compositor,start==0?active:active.subList(start,active.size()),timeMs,plan);

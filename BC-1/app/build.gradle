@@ -20,7 +20,7 @@ android {
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // A separately signed evaluation build never overwrites existing Preview installations.
         if (project.hasProperty('bc1Parallel59')) applicationIdSuffix '.preview59'
-        manifestPlaceholders = [appLabel: litePackage ? 'BLACK ICE Lite' : 'BLACK ICE']
+        manifestPlaceholders = [appLabel: litePackage ? 'BLACK ICE Lite' : (project.hasProperty('bc1Parallel59') ? 'BLACK ICE 59' : 'BLACK ICE')]
         minSdk 26
         targetSdk 35
         versionCode 59

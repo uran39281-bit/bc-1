@@ -50,6 +50,7 @@ public final class EffectGroups {
         public int modeForSearch(String query){
             String q=query==null?"":query.trim();
             if(q.isEmpty())return 0;
+            if(name.equalsIgnoreCase(q))return defaultId();
             Preset preset=presetForSearch(q);
             if(preset!=null)return preset.id;
             switch(q.toLowerCase(Locale.ROOT)){
@@ -58,6 +59,8 @@ public final class EffectGroups {
                 case "saturation":case "vibrance":if(has(68))return 68;break;
                 case "tint":case "temperature":if(has(67))return 67;break;
                 case "hsl":if(has(70))return 70;break;
+                case "brightness key":if(has(41))return 41;break;
+                case "eyedropper":case "replace color":case "keep only":case "remove color":if(has(69))return 69;break;
                 case "hue":case "hue & selective color":if(has(21))return 21;break;
                 case "mosaic":if(has(8))return 8;break;
                 case "twist":case "twirl":if(has(29))return 29;break;
@@ -96,7 +99,7 @@ public final class EffectGroups {
     private static final Entry[] ENTRIES = {
         // Color & Light · 11
         new Entry("Light", 0, modes(m("Adjust", 66), legacy("Exposure", 9), legacy("Brightness", 18), legacy("Highlights", 48), legacy("Shadows", 49)), NONE, NO_WORDS),
-        new Entry("Tone Curve", 0, modes(m("Contrast", 17), m("Gamma", 19), m("Levels", 20), m("S-Curve", 56)), NONE, words("rgb curves","black point","white point")),
+        new Entry("Tone Curve", 0, modes(m("Levels", 20), m("Contrast", 17), m("Gamma", 19), m("S-Curve", 56)), NONE, words("rgb curves","black point","white point")),
         new Entry("Color Essentials", 0, modes(m("White Balance", 67), m("Color Intensity", 68),
                 legacy("Temperature", 51), legacy("Tint", 52), legacy("Warm", 22), legacy("Cool", 23),
                 legacy("Saturation", 10), legacy("Vibrance", 53)),

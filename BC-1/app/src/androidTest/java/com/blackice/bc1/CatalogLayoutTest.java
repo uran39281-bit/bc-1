@@ -137,7 +137,7 @@ public final class CatalogLayoutTest {
                     h.inst.waitForIdleSync();Thread.sleep(200);
                     scene.onActivity(a->{
                         View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
-                        EffectCardGrid grid=grids.get(0);assertEquals(13,grid.getChildCount());auditGrid(grid);
+                        EffectCardGrid grid=grids.get(0);assertEquals(11,grid.getChildCount());auditGrid(grid);
                         assertEquals("Default catalog adapts to accessible font size",config[0].equals("desktop-large-text")?1:2,grid.columnCount());
                         auditFirstRowNames(grid,config[0]);
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));

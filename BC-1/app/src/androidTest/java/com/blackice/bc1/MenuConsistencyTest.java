@@ -47,6 +47,55 @@ public class MenuConsistencyTest {
             assertEquals("Icon blue reflects availability",Color.blue(expected),Color.blue(painted),2);
         }finally{pixels.recycle();}
     }
+    @Test public void eyedropperReadsBitmapAndPickerControlsFollowSelectedEffect()throws Exception {
+        new Workspace144Test().fixture();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                a.selectClip(0,false);
+                a.panels.runTool("Universal Color Picker");
+                assertEquals("Effects",a.panels.title());
+                assertEquals(69,a.clip().effect);
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Pick a color"));
+                Bitmap strip=Bitmap.createBitmap(new int[]{Color.RED,Color.GREEN,Color.BLUE},3,1,Bitmap.Config.ARGB_8888);
+                int[] result={0};
+                AlertDialog dialog=SamplingGlass.open(a,strip,color->result[0]=color);
+                try {
+                    View root=dialog.getWindow().getDecorView();
+                    SamplingGlass glass=find(root,SamplingGlass.class);
+                    assertNotNull(glass);
+                    assertNotNull("Center of source is green",WorkspaceV2Test.text(root,"#00FF00"));
+                    WorkspaceV2Test.text(root,"1 px").performClick();
+                    assertNotNull("Three-pixel average",WorkspaceV2Test.text(root,"#555555"));
+                    WorkspaceV2Test.text(root,"3 × 3").performClick();
+                    WorkspaceV2Test.text(root,"5 × 5").performClick();
+                    assertTrue(glass.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT,
+                            new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT)));
+                    WorkspaceV2Test.text(root,"Use color").performClick();
+                    assertEquals("Arrow movement selects the blue pixel",Color.BLUE,result[0]);
+                }finally{dialog.dismiss();}
+                a.edit("Sampled blue",()->{
+                    EffectInstance e=a.clip().effectType(69);
+                    try{
+                        e.settings.put("picker",true).put("samples",new org.json.JSONArray().put(PickerShader.sample(result[0])));
+                    }catch(org.json.JSONException failure){throw new AssertionError(failure);}
+                    a.clip().updateEffect(e);
+                });
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Preview mask"));
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"+ Add sample"));
+                assertNotNull(WorkspaceV2Test.described(a.inspector,"Tolerance percent"));
+                assertNotNull(WorkspaceV2Test.described(a.inspector,"Spill removal percent"));
+                WorkspaceV2Test.text(a.inspector,"Switch to hue presets").performClick();
+                assertFalse(PickerShader.active(a.clip().effectType(69)));
+                WorkspaceV2Test.text(a.inspector,"Restore sampled colors").performClick();
+                assertTrue(PickerShader.active(a.clip().effectType(69)));
+                a.panels.reset();
+                a.selectOverlay(0);
+                a.panels.category("Color & Fill");
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Universal Color Picker"));
+            });
+        }
+    }
     @Test public void rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         try{for(boolean wide:new boolean[]{true,false}){

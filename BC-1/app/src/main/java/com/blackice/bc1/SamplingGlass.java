@@ -25,7 +25,7 @@ final class SamplingGlass extends View {
     private int x,y,beforeX,beforeY,radius,selected;
     private boolean dragging;
 
-    static void open(EditorActivity a, Bitmap image, IntConsumer accept) {
+    static android.app.AlertDialog open(EditorActivity a, Bitmap image, IntConsumer accept) {
         BlackIceDialog dialog = new BlackIceDialog(a,"Pick a color","Color",null);
         LinearLayout info = a.row();
         View swatch = new View(a);
@@ -54,6 +54,7 @@ final class SamplingGlass extends View {
             accept.accept(color);
         });
         dialog.show();
+        return dialog.dialog;
     }
 
     private SamplingGlass(EditorActivity a,Bitmap image,TextView label,View swatch) {

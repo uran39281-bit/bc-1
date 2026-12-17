@@ -18,7 +18,10 @@ public final class EffectInstance {
 
     public EffectInstance(int type){
         this(UUID.randomUUID().toString(),type,EffectCatalog.defaultStrength(type),null,new Motion(),true);
-        if(type>=70 && type<=77)try{settings.put("mixerV2",true);}
+        try{
+            if(type>=70 && type<=77)settings.put("mixerV2",true);
+            if(type==35)settings.put("mirrorFade",true);
+        }
         catch(JSONException impossible){throw new IllegalStateException(impossible);}
     }
     EffectInstance(String id,int type,float intensity,float[] params,Motion motion,boolean enabled){
@@ -162,6 +165,7 @@ public final class EffectInstance {
             if(obj.toString().length()>262144)throw new JSONException("Effect settings are too large.");
             e.settings=(JSONObject)detached(obj);
             if(e.settings.has("grade"))GradeLut.validate(e);
+            if(e.type==69)PickerShader.validate(e.settings);
         }
         return e;
     }
