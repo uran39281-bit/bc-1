@@ -1,0 +1,16 @@
+# Release-blocking actual playback and export QC
+
+User requirement (2026-12-17): every effect and keyframe must work during actual Play and export before the next APK is sent. Part 2 remains on hold.
+
+**Status: BLOCKED — full device matrix is not implemented or run yet.** The existing opacity regression and native/JVM suites are necessary but insufficient. A build/test APK is not a delivery APK. The release workflow now requires an additional evidence gate after all ordinary checks, and only uploads the qualified APK after that gate.
+
+## Required test implementation
+- Enumerate EffectGroups and EffectCatalog (including legacy saved-project modes) and all supported Motion properties; test settings variants not represented by distinct IDs. The current inventory has 66 current and 14 legacy IDs, and 12 motion properties. Only truly non-selectable inactive effects may be marked not applicable, with a reason.
+- Test image and video for every effect, static behaviour and independently animated strength. Include applicable shape, text, adjustment/overlay and audio layer paths where supported, every supported keyframe track, primary/secondary effect slots, all easing presets and custom curves; trim/split/seek/pause/resume/reopen, stacks, mix, bypass, ordering and both supported export pipelines/SDR-HDR as applicable.
+- Test actual Play (not scrub or an offscreen renderer alone) and actual export; sample at start, intermediate, and end times. Capture the running surface pixels or actual audio output and decode exported frames/audio. Use effect-specific independent expected values and tolerances, negative/no-op controls and temporal assertions. File existence, screenshot presence, and comparing two pipelines that can share the same bug do not suffice.
+- Include the reported 0-to-100% opacity curve (0ms to 3883ms, still-image duration 6743ms), Tone Copy, LUT/RGB curves, universal color picker modes, and audio volume. Use synthetic media, not private project media.
+- Include applicable layer/codec paths and any newly discovered modes in the inventory before removing this block. No skipped/missing/failing tests. Require report, patch notes, exact APK provenance, verified signature and package/version.
+
+## Machine gate
+The initial gate derives the baseline cases from shipped Java catalog/property declarations and checks that each case has a PASS row, actual running-playback and decoded-export measurements at three distinct times, and matching hashes for evidence files. Device tests must produce `full-media-qc.json` reports in their uploaded report directory; there must be a single unique row per required case across reports. Report keys: source_commit, apk_sha256, cases[]; each case has id/status/playback/export. Each phase has method, test_id, metric, samples[] (time_ms, expected, actual, tolerance), evidence[] (relative path, sha256).
+The current baseline is not exhaustive across all applicability combinations and does not itself execute or independently interpret media. Extend it alongside the real tests for those combinations, validate underlying evidence and test logs, and obtain full release QC approval before delivery. Do not treat a fabricated JSON report or just a successful gate as sufficient. Until actual producers exist the gate intentionally fails closed.

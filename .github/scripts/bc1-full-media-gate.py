@@ -1,0 +1,98 @@
+"""Fail-closed release evidence gate. Does not itself execute the device tests."""
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path("BC-1/app/src/main/java/com/blackice/bc1")
+def require(condition, message):
+    if not condition:
+        raise SystemExit("RELEASE BLOCKED: " + message)
+
+def inventory():
+    groups = (ROOT / "core/EffectGroups.java").read_text()
+    catalog = (ROOT / "core/EffectCatalog.java").read_text()
+    motion = (ROOT / "editor/Motion.java").read_text()
+    entries = re.findall(r'\b(m|legacy)\("([^"]+)",\s*(\d+)\)', groups)
+    names = re.search(r'String\[\] NAMES\s*=\s*\{(.*?)\};', catalog, re.S)
+    require(names is not None, "effect catalog cannot be parsed")
+    ids = {int(num) for _, _, num in entries}
+    count = len(re.findall(r'"[^"]+"', names.group(1)))
+    require(ids == set(range(1, count)), "catalog and group ID inventory disagree")
+    props = re.search(r'String\[\] PROPERTIES\s*=\s*\{(.*?)\}', motion, re.S)
+    require(props is not None, "motion properties cannot be parsed")
+    properties = re.findall(r'"([^"]+)"', props.group(1))
+    require(len(properties) == int(re.search(r'COUNT=(\d+)', motion).group(1)), "motion count mismatch")
+    cases = set()
+    for effect in ids:
+        for layer in ("image", "video"):
+            for scenario in ("static", "intensity-keys"):
+                cases.add(f"effect/{effect}/{layer}/{scenario}")
+    for prop in properties:
+        cases.add(f"keyframe/{prop}/linear")
+        cases.add(f"keyframe/{prop}/easing")
+        cases.add(f"keyframe/{prop}/trim-seek-resume")
+    for variant in ("tone-copy", "imported-lut", "rgb-curves", "picker-remove",
+                    "picker-keep", "picker-replace", "picker-brightness-only",
+                    "picker-multiple-samples", "stack-order", "stack-mix-bypass",
+                    "opacity-0-to-100-3883ms", "opacity-hdr-compat", "audio-volume"):
+        cases.add(f"scenario/{variant}")
+    return cases, entries, properties
+
+def verify_sample(sample):
+    require(isinstance(sample, dict), "invalid measurement")
+    values = [sample.get(k) for k in ("time_ms", "expected", "actual", "tolerance")]
+    require(all(type(v) in (int, float) and math.isfinite(v) for v in values),
+            "measurement lacks finite timing/expected/actual/tolerance")
+    time, expected, actual, tolerance = values
+    require(time >= 0 and tolerance >= 0 and abs(actual - expected) <= tolerance,
+            "measurement outside expected tolerance")
+    return time
+
+def main(folder):
+    cases, entries, properties = inventory()
+    print(f"Required baseline: {len(cases)} cases; {len(entries)} effect IDs; {len(properties)} keyframe properties")
+    provenance = json.loads((folder / "build/apk-provenance.json").read_text())
+    reports = sorted(folder.rglob("full-media-qc.json"))
+    require(reports, "no actual playback/export matrix was produced; implementation and execution required")
+    passed = set()
+    for path in reports:
+        report = json.loads(path.read_text())
+        require(report.get("source_commit") == provenance["source_commit"] and
+                report.get("apk_sha256") == provenance["files"]["application"]["sha256"],
+                "QC report is for a different build")
+        for row in report.get("cases", []):
+            case = row.get("id")
+            require(case in cases and case not in passed, f"unknown or duplicate case: {case}")
+            require(row.get("status") == "PASS", f"{case}: skipped, failed, or incomplete")
+            for phase, method in (("playback", "running-surface-or-audio-capture"),
+                                  ("export", "decoded-export")):
+                result = row.get(phase, {})
+                require(result.get("method") == method, f"{case}: wrong {phase} method")
+                require(result.get("test_id") and result.get("metric"), f"{case}: missing test/metric identity")
+                samples = result.get("samples", [])
+                times = [verify_sample(s) for s in samples]
+                require(len(set(times)) >= 3 and times == sorted(times), f"{case}: missing timed samples")
+                evidence = result.get("evidence", [])
+                require(evidence, f"{case}: missing {phase} evidence")
+                for item in evidence:
+                    f = (path.parent / item["path"]).resolve()
+                    require(f.is_relative_to(path.parent.resolve()) and f.is_file() and f.stat().st_size > 0,
+                            f"{case}: missing or invalid evidence file")
+                    require(hashlib.sha256(f.read_bytes()).hexdigest() == item["sha256"],
+                            f"{case}: evidence hash mismatch")
+            passed.add(case)
+    missing = sorted(cases - passed)
+    require(not missing, f"{len(missing)} missing cases: " + ", ".join(missing))
+    (folder / "full-media-qc-summary.json").write_text(json.dumps({
+        "source_commit": provenance["source_commit"],
+        "apk_sha256": provenance["files"]["application"]["sha256"],
+        "required_baseline_cases": len(cases), "passed": len(passed),
+        "effect_inventory": entries, "motion_properties": properties,
+        "status": "BASELINE_EVIDENCE_COMPLETE"
+    }, indent=2) + "\n")
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

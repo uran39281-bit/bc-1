@@ -107,15 +107,6 @@ jobs:
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           retention-days: 30
-      - name: Stage the exact installable preview for download
-        working-directory: BC-1
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BLACK-ICE-1.5.15-build59.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BLACK-ICE-v1.5.15-parallel
-          path: BC-1/BLACK-ICE-1.5.15-build59.apk
-          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -268,3 +259,40 @@ jobs:
         with:
           name: BC-1-v1515-regression-results
           path: BC-1/app/build/reports/androidTests/
+  release-qualification:
+    # The test bundle is for CI only. The delivery artifact must never precede device QC.
+    needs: [build, verify-device-results, editor-regressions]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.15-test-bundle
+          path: BC-1/app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BC-1-GPU-test-reports-*
+          path: qualification/device
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-v1515-regression-results
+          path: qualification/regressions
+      - name: Verify APK and full playback/export coverage
+        run: |
+          python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+          python3 .github/scripts/bc1-full-media-gate.py qualification
+      - name: Stage qualified APK and QC evidence
+        run: |
+          mkdir -p delivery
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-1.5.15-build59.apk
+          cp qualification/build/apk-provenance.json delivery/
+          cp qualification/full-media-qc-summary.json delivery/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.15-qualified
+          path: delivery/
+          retention-days: 30
