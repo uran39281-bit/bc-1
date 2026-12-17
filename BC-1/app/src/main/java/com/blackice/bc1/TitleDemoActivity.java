@@ -11,15 +11,20 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -31,22 +36,27 @@ import android.widget.TextView;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.OverlayPainter;
 import com.blackice.bc1.editor.TitleDemoProject;
+import com.blackice.bc1.editor.TitleDemoHighlight;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 
-/** First motion exercise: write one title, choose its entrance, and play it. */
+/** Small motion exercise: write one title, choose an animation, and play it. */
 public final class TitleDemoActivity extends Activity {
     static final String PREFS="black-ice-title-demo";
     private static final int BG=0xFF071014, TEXT=0xFFF3F0E7, MUTED=0xFFA2B4B9,
             GREEN=0xFF35DEA1, LINE=0xFF395259, FIELD=0xFF101F24;
-    private static final String TEXT_KEY="title", ANIMATION_KEY="animation";
+    private static final String TEXT_KEY="title", ANIMATION_KEY="animation", WORD_KEY="highlight-word";
     EditProject project;
     long previewMs=TitleDemoProject.ENTRANCE_MS;
     boolean playing;
     EditText titleInput;
     Preview preview;
     private SharedPreferences preferences;
-    private Button fade,slide,play;
-    private int animation=TitleDemoProject.FADE;
+    private Button fade,slide,highlight,play;
+    private TextView highlightHint;
+    int animation=TitleDemoProject.FADE;
+    int selectedWord=-1;
     private long startedAt;
     private LinearLayout content;
 
@@ -71,7 +81,8 @@ public final class TitleDemoActivity extends Activity {
         preferences=getSharedPreferences(PREFS,MODE_PRIVATE);
         String words=state==null?preferences.getString(TEXT_KEY,"YOUR STORY"):state.getString(TEXT_KEY,"YOUR STORY");
         animation=state==null?preferences.getInt(ANIMATION_KEY,TitleDemoProject.FADE):state.getInt(ANIMATION_KEY,TitleDemoProject.FADE);
-        if(animation!=TitleDemoProject.SLIDE)animation=TitleDemoProject.FADE;
+        selectedWord=state==null?preferences.getInt(WORD_KEY,-1):state.getInt(WORD_KEY,-1);
+        if(animation!=TitleDemoProject.SLIDE&&animation!=TitleDemoProject.HIGHLIGHT)animation=TitleDemoProject.FADE;
         project=TitleDemoProject.create(words,animation);
         build(words);
     }
@@ -106,6 +117,8 @@ public final class TitleDemoActivity extends Activity {
         preview=new Preview(this);
         preview.setContentDescription("Animation preview");
         content.addView(preview,new LinearLayout.LayoutParams(-1,-2));
+        highlightHint=label("Tap a word above to highlight it.",13,MUTED,false);
+        add(highlightHint,8,0,-2);
 
         add(label("Your title",13,MUTED,true),18,6,-2);
         titleInput=new EditText(this);
@@ -132,9 +145,16 @@ public final class TitleDemoActivity extends Activity {
         LinearLayout choices=new LinearLayout(this);choices.setOrientation(LinearLayout.HORIZONTAL);
         fade=button("Fade",()->choose(TitleDemoProject.FADE));
         slide=button("Slide",()->choose(TitleDemoProject.SLIDE));
-        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,dp(50),1);left.rightMargin=dp(5);
-        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,dp(50),1);right.leftMargin=dp(5);
-        choices.addView(fade,left);choices.addView(slide,right);add(choices,12,0,-2);
+        highlight=button("Highlight",()->choose(TitleDemoProject.HIGHLIGHT));
+        Button[] modes={fade,slide,highlight};
+        for(int i=0;i<modes.length;i++){
+            Button mode=modes[i];mode.setSingleLine(true);mode.setTextSize(15);
+            mode.setPadding(dp(4),0,dp(4),0);
+            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,dp(50),1);
+            if(i>0)layout.leftMargin=dp(4);if(i<modes.length-1)layout.rightMargin=dp(4);
+            choices.addView(mode,layout);
+        }
+        add(choices,12,0,-2);
         play=button("Play",this::togglePlayback);add(play,12,0,dp(54));
 
         setContentView(safe);content.requestFocus();updateButtons();
@@ -145,12 +165,27 @@ public final class TitleDemoActivity extends Activity {
         String words=titleInput.getText().toString();
         project=TitleDemoProject.create(words,animation);
         previewMs=TitleDemoProject.ENTRANCE_MS;
-        preferences.edit().putString(TEXT_KEY,words).putInt(ANIMATION_KEY,animation).apply();
+        preferences.edit().putString(TEXT_KEY,words).putInt(ANIMATION_KEY,animation).putInt(WORD_KEY,selectedWord).apply();
         preview.invalidate();updateButtons();
     }
 
     private void choose(int choice){
         animation=choice;hideKeyboard();content.requestFocus();updateScene();
+    }
+
+    void selectWord(int index){
+        if(animation!=TitleDemoProject.HIGHLIGHT)return;
+        String[] words=TitleDemoProject.words(titleInput.getText().toString());
+        if(index<0||index>=words.length)return;
+        selectedWord=index;hideKeyboard();preview.requestFocus();updateScene();
+    }
+
+    private void stepWord(int direction){
+        String title=titleInput.getText().toString();
+        int count=TitleDemoProject.words(title).length;
+        if(count==0)return;
+        int current=TitleDemoProject.resolveWordIndex(title,selectedWord);
+        selectWord((current+direction+count)%count);
     }
 
     private void togglePlayback(){
@@ -166,10 +201,21 @@ public final class TitleDemoActivity extends Activity {
     }
 
     private void updateButtons(){
-        if(fade==null||slide==null||play==null)return;
+        if(fade==null||slide==null||highlight==null||play==null)return;
         styleChoice(fade,animation==TitleDemoProject.FADE);
         styleChoice(slide,animation==TitleDemoProject.SLIDE);
+        boolean highlighting=animation==TitleDemoProject.HIGHLIGHT;
+        styleChoice(highlight,highlighting);
+        highlightHint.setVisibility(highlighting?View.VISIBLE:View.GONE);
         boolean canPlay=!TitleDemoProject.sanitizeTitle(titleInput.getText().toString()).isEmpty();
+        preview.setClickable(highlighting&&canPlay);
+        preview.setFocusable(highlighting&&canPlay);
+        preview.setFocusableInTouchMode(highlighting&&canPlay);
+        if(Build.VERSION.SDK_INT>=30){
+            String[] words=TitleDemoProject.words(titleInput.getText().toString());
+            int index=TitleDemoProject.resolveWordIndex(titleInput.getText().toString(),selectedWord);
+            preview.setStateDescription(highlighting&&index>=0?"Highlighted word: "+words[index]:null);
+        }
         play.setEnabled(canPlay);
         play.setText(playing?"Stop":"Play");play.setContentDescription(playing?"Stop":"Play");
         play.setTextColor(canPlay?BG:MUTED);
@@ -188,7 +234,7 @@ public final class TitleDemoActivity extends Activity {
 
     @Override protected void onPause(){stopPlayback();super.onPause();}
     @Override protected void onSaveInstanceState(Bundle out){
-        out.putString(TEXT_KEY,titleInput.getText().toString());out.putInt(ANIMATION_KEY,animation);
+        out.putString(TEXT_KEY,titleInput.getText().toString());out.putInt(ANIMATION_KEY,animation);out.putInt(WORD_KEY,selectedWord);
         super.onSaveInstanceState(out);
     }
     @Override protected void onDestroy(){
@@ -221,22 +267,108 @@ public final class TitleDemoActivity extends Activity {
         final OverlayPainter painter;
         private final Paint border=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint placeholder=new Paint(Paint.ANTI_ALIAS_FLAG);
-        Preview(Context context){super(context);painter=new OverlayPainter(context);}
+        private final int touchSlop;
+        private float downX,downY;
+        private int touchWord=-1,clickedWord=-1;
+        private boolean moved;
+        Preview(Context context){super(context);painter=new OverlayPainter(context);touchSlop=ViewConfiguration.get(context).getScaledTouchSlop();}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int width=MeasureSpec.getSize(widthSpec);
             int height=Math.max(dp(100),Math.min(dp(380),Math.round(width*9f/16f)));
             setMeasuredDimension(width,height);
         }
+        RectF frameBounds(){
+            float width=Math.min(getWidth()-2f,getHeight()*16f/9f-2),height=width*9f/16f;
+            return new RectF((getWidth()-width)/2,(getHeight()-height)/2,(getWidth()+width)/2,(getHeight()+height)/2);
+        }
+        List<TitleDemoHighlight.WordBox> wordBounds(){
+            RectF frame=frameBounds();
+            if(frame.width()<=0||frame.height()<=0)return Collections.emptyList();
+            return TitleDemoHighlight.wordBounds(project,titleInput.getText().toString(),Math.round(frame.width()),Math.round(frame.height()));
+        }
+        private int wordAt(float x,float y){
+            RectF frame=frameBounds();
+            if(!frame.contains(x,y))return -1;
+            return TitleDemoHighlight.hitTest(wordBounds(),x-frame.left,y-frame.top);
+        }
+        @Override public boolean onTouchEvent(MotionEvent event){
+            if(animation!=TitleDemoProject.HIGHLIGHT||!isClickable())return super.onTouchEvent(event);
+            switch(event.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:
+                    touchWord=wordAt(event.getX(),event.getY());
+                    if(touchWord<0)return false;
+                    downX=event.getX();downY=event.getY();moved=false;setPressed(true);return true;
+                case MotionEvent.ACTION_MOVE:
+                    if(Math.abs(event.getX()-downX)>touchSlop||Math.abs(event.getY()-downY)>touchSlop){moved=true;setPressed(false);}
+                    return touchWord>=0;
+                case MotionEvent.ACTION_UP:
+                    boolean activate=touchWord>=0&&!moved&&wordAt(event.getX(),event.getY())==touchWord;
+                    clickedWord=activate?touchWord:-1;touchWord=-1;setPressed(false);
+                    if(activate)performClick();
+                    return activate;
+                case MotionEvent.ACTION_CANCEL:
+                    touchWord=-1;clickedWord=-1;setPressed(false);return true;
+                default:return touchWord>=0;
+            }
+        }
+        @Override public boolean performClick(){
+            super.performClick();
+            if(animation!=TitleDemoProject.HIGHLIGHT||!isClickable())return false;
+            int index=clickedWord;clickedWord=-1;
+            if(index>=0)selectWord(index);else stepWord(1);
+            return true;
+        }
+        @Override public boolean onKeyDown(int key,KeyEvent event){
+            if(animation==TitleDemoProject.HIGHLIGHT&&isClickable()){
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT){stepWord(-1);return true;}
+                if(key==KeyEvent.KEYCODE_DPAD_RIGHT){stepWord(1);return true;}
+                if(key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_SPACE){
+                    if(event.getRepeatCount()==0)setPressed(true);return true;
+                }
+            }
+            return super.onKeyDown(key,event);
+        }
+        @Override public boolean onKeyUp(int key,KeyEvent event){
+            if(animation==TitleDemoProject.HIGHLIGHT&&isClickable()
+                    &&(key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER||key==KeyEvent.KEYCODE_SPACE)){
+                boolean activate=isPressed()&&!event.isCanceled();setPressed(false);
+                if(activate)performClick();return true;
+            }
+            return super.onKeyUp(key,event);
+        }
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){
+            super.onInitializeAccessibilityNodeInfo(info);
+            if(animation==TitleDemoProject.HIGHLIGHT&&isClickable()){
+                info.setClassName(Button.class.getName());
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,"Next highlighted word"));
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+                info.setScrollable(true);
+                String[] words=TitleDemoProject.words(titleInput.getText().toString());
+                int index=TitleDemoProject.resolveWordIndex(titleInput.getText().toString(),selectedWord);
+                if(index>=0)info.setText("Highlighted word: "+words[index]);
+            }
+        }
+        @Override public boolean performAccessibilityAction(int action,Bundle arguments){
+            if(animation==TitleDemoProject.HIGHLIGHT&&isClickable()){
+                if(action==AccessibilityNodeInfo.ACTION_SCROLL_FORWARD){stepWord(1);return true;}
+                if(action==AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD){stepWord(-1);return true;}
+            }
+            return super.performAccessibilityAction(action,arguments);
+        }
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
-            float width=Math.min(getWidth()-2f,getHeight()*16f/9f-2),height=width*9f/16f;
-            RectF frame=new RectF((getWidth()-width)/2,(getHeight()-height)/2,(getWidth()+width)/2,(getHeight()+height)/2);
+            RectF frame=frameBounds();float width=frame.width(),height=frame.height();
             Path clip=new Path();clip.addRoundRect(frame,dp(12),dp(12),Path.Direction.CW);
             canvas.save();canvas.clipPath(clip);canvas.drawColor(TitleDemoProject.BACKGROUND_COLOR);
             canvas.translate(frame.left,frame.top);
             long time=Math.max(0,Math.min(TitleDemoProject.DURATION_MS-1,previewMs));
             // The background is fixed; only the title needs the editor's shared text renderer.
-            try{painter.draw(canvas,Math.round(width),Math.round(height),project.overlays.get(1),time);}
+            try{
+                if(animation==TitleDemoProject.HIGHLIGHT)
+                    TitleDemoHighlight.draw(canvas,Math.round(width),Math.round(height),project,time,titleInput.getText().toString(),selectedWord,painter);
+                else painter.draw(canvas,Math.round(width),Math.round(height),project.overlays.get(1),time);
+            }
             catch(IOException exception){throw new IllegalStateException("Cannot draw the demo title",exception);}
             if(TitleDemoProject.sanitizeTitle(titleInput==null?"":titleInput.getText().toString()).isEmpty()){
                 placeholder.setColor(MUTED);placeholder.setTextSize(dp(15));placeholder.setTextAlign(Paint.Align.CENTER);

@@ -17,8 +17,8 @@ OUTPUT = ROOT / 'motion-demo-artifacts'
 APP_PACKAGE = 'com.blackice.bc1.motiondemo.simple'
 APP_LABEL = 'BLACK ICE Title Demo'
 FILES = {
-    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Title-Demo.apk'),
-    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Title-Demo-Tests.apk'),
+    'application': ('BC-1/app/build/outputs/apk/debug/app-debug.apk', 'BLACK-ICE-Title-Demo-Highlight.apk'),
+    'instrumentation': ('BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', 'BLACK-ICE-Title-Demo-Highlight-Tests.apk'),
 }
 
 
@@ -61,7 +61,7 @@ def inspect_apk(path, expected_package, tools):
     label = re.search(r"^application-label:'([^']*)'", badging, re.MULTILINE)
     if expected_package == APP_PACKAGE:
         require(certificate.group(1).lower() == '05d9eb3c57e3ba83ac8d98e54fb4493a659655c85d21022eae33a5785941dac8', 'Title Demo must preserve the installed Simple Demo signing certificate')
-        require(package.group(2) == '60' and package.group(3) == '1.5.14-motion-demo.3', 'Expected Title Demo version 60 / 1.5.14-motion-demo.3')
+        require(package.group(2) == '61' and package.group(3) == '1.5.14-motion-demo.4', 'Expected Title Demo version 61 / 1.5.14-motion-demo.4')
         require(label is not None and label.group(1) == APP_LABEL, 'Launcher label must clearly identify the demo')
         require('arm64-v8a' in abis and 'x86_64' in abis, 'Phone and emulator native libraries must be packaged')
         require('TitleDemoActivity' in manifest, 'The native title demo screen must be present')

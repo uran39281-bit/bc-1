@@ -2,10 +2,11 @@ package com.blackice.bc1.editor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
 
 /** The one-screen demo's complete scene: one title, one background, and one entrance. */
 public final class TitleDemoProject {
-    public static final int FADE = 0, SLIDE = 1;
+    public static final int FADE = 0, SLIDE = 1, HIGHLIGHT = 2;
     public static final int MAX_TITLE_LENGTH = 80;
     public static final long DURATION_MS = 3000, ENTRANCE_MS = 800;
     public static final int BACKGROUND_COLOR = 0xFF0D191D, TITLE_COLOR = 0xFFF3F0E7;
@@ -14,8 +15,8 @@ public final class TitleDemoProject {
 
     /** Fresh native layers ensure changing the animation never retains the previous movement. */
     public static EditProject create(String title, int animation) {
-        if (animation != FADE && animation != SLIDE)
-            throw new IllegalArgumentException("Choose Fade or Slide.");
+        if (animation != FADE && animation != SLIDE && animation != HIGHLIGHT)
+            throw new IllegalArgumentException("Choose Fade, Slide, or Highlight.");
 
         EditProject project = new EditProject();
         project.name = "Title demo";
@@ -34,7 +35,7 @@ public final class TitleDemoProject {
         project.overlays.add(background);
 
         EditProject.Overlay words = layer("Title");
-        words.text = wrap(sanitizeTitle(title));
+        words.text = layout(sanitizeTitle(title)).text;
         words.x = 0;
         // OverlayPainter's origin is a text baseline, so a small downward offset centers the glyphs.
         words.y = -.08f;
@@ -44,8 +45,15 @@ public final class TitleDemoProject {
         words.alignment = 1;
         words.font = "sans-serif-medium";
         words.shadow = .001f;
-        key(words, Motion.OPACITY, 0, 0);
-        key(words, Motion.OPACITY, ENTRANCE_MS, 1);
+        if (animation == HIGHLIGHT) {
+            // The demo renderer interprets this existing channel as the marker's reveal.
+            // Plain text stays visible from the first frame; no shared model schema changes.
+            key(words, Motion.DRAW_PROGRESS, 0, 0);
+            key(words, Motion.DRAW_PROGRESS, ENTRANCE_MS, 1);
+        } else {
+            key(words, Motion.OPACITY, 0, 0);
+            key(words, Motion.OPACITY, ENTRANCE_MS, 1);
+        }
         if (animation == SLIDE) {
             key(words, Motion.Y, 0, words.y - .25f);
             key(words, Motion.Y, ENTRANCE_MS, words.y);
@@ -81,26 +89,64 @@ public final class TitleDemoProject {
         return result.toString();
     }
 
-    private static String wrap(String text) {
-        if (text.isEmpty()) return text;
-        // Wider lines accommodate long words without turning an 80-character title into many rows.
-        for (int width = 22; width <= MAX_TITLE_LENGTH; width++) {
-            List<String> lines = wrapAt(text, width);
-            if (lines.size() <= 4) return String.join("\n", lines);
-        }
-        return text;
+    /** Words are indexed by occurrence, so repeated words can be selected independently. */
+    public static String[] words(String title) {
+        String text = sanitizeTitle(title);
+        return text.isEmpty() ? new String[0] : text.split(" ");
     }
 
-    private static List<String> wrapAt(String text, int width) {
+    /** An unset or stale selection chooses the final word; empty titles have no selection. */
+    public static int resolveWordIndex(String title, int requested) {
+        int count = words(title).length;
+        return count == 0 ? -1 : requested >= 0 && requested < count ? requested : count - 1;
+    }
+
+    /** A UTF-16 range in one rendered line, retaining the original word occurrence. */
+    public static final class WordSpan {
+        public final int wordIndex, line, start, end;
+        private WordSpan(int wordIndex, int line, int start, int end) {
+            this.wordIndex = wordIndex; this.line = line; this.start = start; this.end = end;
+        }
+    }
+
+    /** Long words may have several spans across lines; they keep one wordIndex. */
+    public static List<WordSpan> wordSpans(String title) {
+        return Collections.unmodifiableList(layout(sanitizeTitle(title)).spans);
+    }
+
+    private static final class Layout {
+        final String text;
+        final List<WordSpan> spans;
+        final int lines;
+        Layout(List<String> lines, List<WordSpan> spans) {
+            this.text = String.join("\n", lines); this.spans = spans; this.lines = lines.size();
+        }
+    }
+
+    private static Layout layout(String text) {
+        if (text.isEmpty()) return new Layout(Collections.emptyList(), Collections.emptyList());
+        // Wider lines accommodate long words without turning an 80-character title into many rows.
+        for (int width = 22; width <= MAX_TITLE_LENGTH; width++) {
+            Layout candidate = layoutAt(text, width);
+            if (candidate.lines <= 4) return candidate;
+        }
+        return layoutAt(text, MAX_TITLE_LENGTH);
+    }
+
+    private static Layout layoutAt(String text, int width) {
         List<String> lines = new ArrayList<>();
+        List<WordSpan> spans = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         int count = 0;
-        for (String word : text.split(" ")) {
+        String[] tokens = text.split(" ");
+        for (int wordIndex = 0; wordIndex < tokens.length; wordIndex++) {
+            String word = tokens[wordIndex];
             int size = word.codePointCount(0, word.length());
             if (size > width) {
                 if (count > 0) { lines.add(line.toString()); line.setLength(0); count = 0; }
                 while (size > width) {
                     int end = word.offsetByCodePoints(0, width);
+                    spans.add(new WordSpan(wordIndex, lines.size(), 0, end));
                     lines.add(word.substring(0, end));
                     word = word.substring(end);
                     size -= width;
@@ -110,11 +156,13 @@ public final class TitleDemoProject {
                 lines.add(line.toString()); line.setLength(0); count = 0;
             }
             if (count > 0) { line.append(' '); count++; }
+            int start = line.length();
             line.append(word);
+            spans.add(new WordSpan(wordIndex, lines.size(), start, line.length()));
             count += size;
         }
         if (count > 0) lines.add(line.toString());
-        return lines;
+        return new Layout(lines, spans);
     }
 
     private static EditProject.Overlay layer(String name) {

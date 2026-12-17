@@ -20,13 +20,13 @@ android {
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // A separately signed evaluation build never overwrites existing Preview installations.
         if (project.hasProperty('bc1Parallel58')) applicationIdSuffix '.preview58'
-        if (project.hasProperty('bc1MotionDemo')) { applicationIdSuffix '.motiondemo.simple'; versionNameSuffix '-motion-demo.3' }
+        if (project.hasProperty('bc1MotionDemo')) { applicationIdSuffix '.motiondemo.simple'; versionNameSuffix '-motion-demo.4' }
         manifestPlaceholders = [appLabel: project.hasProperty('bc1MotionDemo') ? 'BLACK ICE Title Demo' : litePackage ? 'BLACK ICE Lite' : 'BLACK ICE',
             fullEditorLauncher: project.hasProperty('bc1MotionDemo') ? 'false' : 'true',
             titleDemoEnabled: project.hasProperty('bc1MotionDemo') ? 'true' : 'false']
         minSdk 26
         targetSdk 35
-        versionCode project.hasProperty('bc1MotionDemo') ? 60 : 58
+        versionCode project.hasProperty('bc1MotionDemo') ? 61 : 58
         versionName '1.5.14'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters.addAll(project.hasProperty('bc1Abis') ? project.property('bc1Abis').toString().split(',').toList() : ['arm64-v8a','x86_64']) }

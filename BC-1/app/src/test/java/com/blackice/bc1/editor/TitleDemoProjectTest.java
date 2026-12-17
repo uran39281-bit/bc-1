@@ -94,6 +94,71 @@ public final class TitleDemoProjectTest {
 
     @Test public void unsupportedAnimationIsRejected() {
         try { TitleDemoProject.create("Title", 7); fail("Unsupported animation must not silently change the choice"); }
-        catch (IllegalArgumentException expected) { assertTrue(expected.getMessage().contains("Fade or Slide")); }
+        catch (IllegalArgumentException expected) { assertTrue(expected.getMessage().contains("Highlight")); }
+    }
+
+    @Test public void highlightKeepsWordsVisibleAndStationaryWhileOnlyTheMarkerReveals() {
+        EditProject project = TitleDemoProject.create("YOUR STORY", TitleDemoProject.HIGHLIGHT);
+        EditProject.Overlay title = project.overlays.get(1);
+        assertEquals(3000, project.durationMs());
+        assertTrue(title.motion.curves.get(Motion.X).isEmpty());
+        assertTrue(title.motion.curves.get(Motion.Y).isEmpty());
+        assertTrue(title.motion.curves.get(Motion.OPACITY).isEmpty());
+        assertEquals(1f, title.motion.value(Motion.OPACITY, 0, title.opacity), 0f);
+        assertEquals(0f, title.motion.value(Motion.DRAW_PROGRESS, 0, 1), 0f);
+        assertTrue(title.motion.value(Motion.DRAW_PROGRESS, 400, 0) > 0);
+        assertTrue(title.motion.value(Motion.DRAW_PROGRESS, 400, 0) < 1);
+        assertEquals(1f, title.motion.value(Motion.DRAW_PROGRESS, 800, 0), 0f);
+        assertEquals(1f, title.motion.value(Motion.DRAW_PROGRESS, 2999, 0), 0f);
+        assertNull("Highlight must not repurpose grouping metadata", title.group);
+        EditProject.Overlay fade = TitleDemoProject.create("YOUR STORY", TitleDemoProject.FADE).overlays.get(1);
+        assertTrue("Changing back to Fade removes the marker animation", fade.motion.curves.get(Motion.DRAW_PROGRESS).isEmpty());
+        project.validate();
+    }
+
+    @Test public void wordSelectionUsesOccurrencesAndDefaultsSafelyWhenTextChanges() {
+        assertArrayEquals(new String[]{"GO", "GO", "NOW"}, TitleDemoProject.words(" GO\tGO\n NOW "));
+        assertEquals(2, TitleDemoProject.resolveWordIndex("GO GO NOW", -1));
+        assertEquals(0, TitleDemoProject.resolveWordIndex("GO GO NOW", 0));
+        assertEquals(1, TitleDemoProject.resolveWordIndex("GO GO NOW", 1));
+        assertEquals(0, TitleDemoProject.resolveWordIndex("Changed", 2));
+        assertEquals(-1, TitleDemoProject.resolveWordIndex(" \n ", 0));
+        assertEquals(0, TitleDemoProject.words(null).length);
+    }
+
+    @Test public void wrappedWordSpansRetainEveryOccurrenceAndUnicodeFragment() {
+        String raw = "GO GO " + new String(new int[]{0x1F680}, 0, 1).repeat(48) + " FINISH";
+        EditProject project = TitleDemoProject.create(raw, TitleDemoProject.HIGHLIGHT);
+        String[] lines = project.overlays.get(1).text.split("\n", -1);
+        String[] words = TitleDemoProject.words(raw);
+        StringBuilder[] restored = new StringBuilder[words.length];
+        for (int i = 0; i < restored.length; i++) restored[i] = new StringBuilder();
+        int longFragments = 0;
+        for (TitleDemoProject.WordSpan span : TitleDemoProject.wordSpans(raw)) {
+            assertTrue(span.line >= 0 && span.line < lines.length);
+            String fragment = lines[span.line].substring(span.start, span.end);
+            assertFalse(fragment.isEmpty());
+            assertFalse(Character.isLowSurrogate(fragment.charAt(0)));
+            assertFalse(Character.isHighSurrogate(fragment.charAt(fragment.length() - 1)));
+            restored[span.wordIndex].append(fragment);
+            if (span.wordIndex == 2) longFragments++;
+        }
+        assertTrue("One long word remains selectable across multiple lines", longFragments > 1);
+        for (int i = 0; i < words.length; i++) assertEquals(words[i], restored[i].toString());
+    }
+
+    @Test public void matchingRenderedLinesCanStillRepresentDifferentWordOccurrences() {
+        String word = "abcdefghijklmnopqrstuv";
+        String joined = word + word, separate = word + " " + word;
+        assertEquals(TitleDemoProject.create(joined, TitleDemoProject.HIGHLIGHT).overlays.get(1).text,
+                TitleDemoProject.create(separate, TitleDemoProject.HIGHLIGHT).overlays.get(1).text);
+        java.util.List<TitleDemoProject.WordSpan> one = TitleDemoProject.wordSpans(joined);
+        java.util.List<TitleDemoProject.WordSpan> two = TitleDemoProject.wordSpans(separate);
+        assertEquals(2, one.size());
+        assertEquals(2, two.size());
+        assertEquals(0, one.get(0).wordIndex);
+        assertEquals(0, one.get(1).wordIndex);
+        assertEquals(0, two.get(0).wordIndex);
+        assertEquals(1, two.get(1).wordIndex);
     }
 }
