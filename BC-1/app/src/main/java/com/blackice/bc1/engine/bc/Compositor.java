@@ -138,7 +138,13 @@ final class Compositor {
         String header = "#version 300 es";
         if (!fragment.startsWith(header) || !fragment.contains("uniform sampler2D uInput;"))
             throw new IllegalStateException("Unexpected layer shader layout");
+        // Keep the centre sample transparent outside the layer during motion
+        // and transitions. Neighbouring filter taps instead repeat the canvas
+        // edge, just as a fitted GL_CLAMP_TO_EDGE texture does. Clamp before
+        // uFit so taps into letterbox bars continue to return transparent black.
         String body = fragment.substring(header.length())
+                .replace("texture(uInput,coord)", "sampleSource(coord)")
+                .replace("texture(uInput,", "sampleTap(")
                 .replace("uniform sampler2D uInput;",
                         "uniform samplerExternalOES uInput;\n" +
                         "uniform mat4 uSt;\nuniform int uRotation;\nuniform vec4 uFit;\n" +
@@ -150,10 +156,10 @@ final class Compositor {
                         "  else if (uRotation == 180) c = vec2(1.0 - d.x, 1.0 - d.y);\n" +
                         "  else if (uRotation == 270) c = vec2(d.y, 1.0 - d.x);\n" +
                         "  return texture(uInput, (uSt * vec4(c, 0.0, 1.0)).xy);\n" +
-                        "}")
-                .replace("texture(uInput,", "sampleSource(");
-        // The helper's own texture() call must keep the sampler.
-        body = body.replace("return sampleSource( (uSt", "return texture(uInput, (uSt");
+                        "}\n" +
+                        "vec4 sampleTap(vec2 uv) {\n" +
+                        "  return sampleSource(clamp(uv, vec2(0.0), vec2(1.0)));\n" +
+                        "}");
         return header + "\n#extension GL_OES_EGL_image_external_essl3 : require" + body;
     }
 

@@ -231,12 +231,18 @@ final class VisualMediaCase {
         } finally { frame.recycle(); }
     }
 
-    // Compare spatial RGB signatures in two-pixel blocks, ignoring the outside canvas border.
-    // Block averaging reduces codec and chroma-subsampling noise without discarding layout.
+    // Compare two-pixel RGB blocks. Keep the perimeter separate so the large
+    // interior cannot hide an incorrect black strip along a video edge.
     static double distance(int[] a, int[] b) {
+        return distance(a, b, false);
+    }
+
+    static double distance(int[] a, int[] b, boolean border) {
         double sum = 0;
         int count = 0;
-        for (int y = 2; y < H - 2; y += 2) for (int x = 2; x < W - 2; x += 2) {
+        for (int y = 0; y < H; y += 2) for (int x = 0; x < W; x += 2) {
+            boolean edge = x == 0 || y == 0 || x == W - 2 || y == H - 2;
+            if (edge != border) continue;
             int i = y * W + x;
             for (int k = 0; k < 24; k += 8) {
                 int delta = 0;
@@ -356,19 +362,21 @@ final class VisualMediaCase {
     private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,
                               boolean play) throws Exception {
         double error = distance(observed, expected[i]);
+        double borderError = distance(observed, expected[i], true);
         double bypassError = distance(observed, negative);
         double signal = distance(expected[i], negative);
         // The middle of a fast transform can shift during capture. Endpoints are held still.
         double limit = (play ? 14 : 10) + (i == 1 && play ? Math.min(22, .22 * signal) : 0);
         String where = id + (play ? " Play " : " export ") + times[i];
         assertTrue(where + " reference error " + error + " > " + limit, error <= limit);
+        assertTrue(where + " border error " + borderError + " > " + limit, borderError <= limit);
         if (i == 2 || id.endsWith("/static") || signal > 12) {
             assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
                     error < bypassError && bypassError - error > .015 * signal);
         }
         JSONObject result = new JSONObject().put("time_ms", play ? times[i] : frameTimeUs[i] / 1000)
                 .put("frame_index", frameIndex[i]).put("frame_time_us", frameTimeUs[i])
-                .put("expected", 0).put("actual", error)
+                .put("expected", 0).put("actual", error).put("border_error", borderError)
                 .put("tolerance", limit).put("bypass_error", bypassError).put("reference_signal", signal);
         if (play) result.put("capture", "PixelCopy.SurfaceView")
                 .put("reference_transfer", "unchanged")

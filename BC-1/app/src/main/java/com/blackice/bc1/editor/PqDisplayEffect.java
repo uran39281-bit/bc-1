@@ -21,7 +21,7 @@ final class PqDisplayEffect implements GlEffect {
     // Limit the workaround to the decoder family that rejects Android's
     // color-transfer-request. Never apply it to HLG, SDR or a mixed project.
     static boolean supportedInput(Context context, EditProject project) {
-        if (project.clips.size() != 1) return false;
+        if (android.os.Build.VERSION.SDK_INT < 31 || project.clips.size() != 1) return false;
         EditProject.Clip clip = project.clips.get(0);
         if (clip.audioOnly || clip.image || EditProject.audioTrack(clip.track)) return false;
         MediaExtractor reader = new MediaExtractor();

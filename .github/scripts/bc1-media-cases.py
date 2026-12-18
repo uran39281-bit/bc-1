@@ -122,6 +122,9 @@ def verify_row(folder, row, case):
                 signal = s['reference_signal']
                 limit = 10 if phase == 'export' else 14 + (min(22, .22 * signal) if n == 1 else 0)
                 check(0 <= signal <= 255 and s['tolerance'] <= limit + 1e-6, 'Invalid comparison')
+                border = s.get('border_error')
+                check(type(border) in (int, float) and 0 <= border <= s['tolerance'],
+                      'Missing or out-of-tolerance border comparison')
                 if n == 2 or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
             check(samples[-1]['reference_signal'] > 1, 'No effect in reference')

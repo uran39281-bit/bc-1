@@ -84,11 +84,21 @@ class CoverageTests(unittest.TestCase):
                                           frame_index=frame, frame_time_us=frame*1_000_000//30,
                                           frame_source='ExoPlayer.metadata', presentation_us=frame*1_000_000//30,
                                           capture='PixelCopy.SurfaceView', reference_transfer='unchanged', expected=0, actual=1,
-                                          tolerance=9, reference_signal=20, bypass_error=18)
+                                          tolerance=9, border_error=2, reference_signal=20, bypass_error=18)
                                      for t, frame in [(450, 14), (1510, 45), (3151, 95)]])
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            for phase_key in ('playback', 'export'):
+                for bad in [None, '1', -1, 10, float('nan'), float('inf')]:
+                    row = copy.deepcopy(original)
+                    row[phase_key]['samples'][0]['border_error'] = bad
+                    with self.assertRaisesRegex(ValueError, 'border comparison'):
+                        media['verify_row'](folder, row, case)
+            row = copy.deepcopy(original)
+            del row['export']['samples'][1]['border_error']
+            with self.assertRaisesRegex(ValueError, 'border comparison'):
+                media['verify_row'](folder, row, case)
             # An actual queued frame may lead the Play clock by a frame. Both
             # the reference and the exported frame must follow that timestamp.
             shifted = copy.deepcopy(original)
