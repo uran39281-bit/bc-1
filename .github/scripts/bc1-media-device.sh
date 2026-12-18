@@ -26,7 +26,10 @@ for ((batch=0; batch<batches; batch++)); do
   adb shell svc power stayon true
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard
-  adb shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=' >"$out/window-before-$batch.txt" || true
+  if ! bash .github/scripts/bc1-recover-launcher.sh "$out/window-before-$batch.txt"; then
+    echo "Window preparation failed; still execute and retain every planned case" >&2
+    failed=1
+  fi
   if ! timeout 850s adb shell am instrument -w -r -e class com.blackice.bc1.FullMediaTest \
       -e mediaShard "$MEDIA_SHARD" -e mediaBatch "$batch" \
       "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/batch-$batch.txt"; then
