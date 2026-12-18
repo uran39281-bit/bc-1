@@ -147,7 +147,7 @@ final class VisualMediaCase {
                 copied.countDown();
             };
             if (android.os.Build.VERSION.SDK_INT >= 34) {
-                PixelCopy.Request request = PixelCopy.Request.ofSurface(editor.surface)
+                PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(editor.surface)
                         .setDestinationBitmap(buffer).build();
                 PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
             } else {
