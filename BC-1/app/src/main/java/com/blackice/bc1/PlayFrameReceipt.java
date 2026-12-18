@@ -44,6 +44,12 @@ final class PlayFrameReceipt {
         return true;
     }
 
+    /** Select and validate the receipt atomically at the native request site. */
+    synchronized long captureReadyPts(long clockMs, long startMs, long limitMs, long nowNs) {
+        long pts = releasedAt(nowNs);
+        return inWindow(pts, clockMs, startMs, limitMs) && copyStartReady(pts, nowNs) ? pts : -1;
+    }
+
     /** Only accept a copy whose complete request-to-completion interval belongs to one release. */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;

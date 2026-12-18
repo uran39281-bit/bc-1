@@ -68,6 +68,26 @@ public final class PlayFrameReceiptTest {
         assertTrue(PlayFrameReceipt.inWindow(333333, 353, 300, 880));
     }
 
+    @Test public void atomicCaptureReadinessRetainsOriginalWindowAndReleaseBudget() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        assertEquals(-1L, q.captureReadyPts(300,300,880,104_000_000));
+        q.record(300000,100_000_000,98_000_000);
+        q.record(333333,133_333_333,101_000_000);
+        assertEquals(300000L, q.captureReadyPts(304,300,880,104_000_000));
+        // Reproduce the missed opportunity after a second main-thread dispatch.
+        assertEquals(-1L, q.captureReadyPts(322,300,880,122_000_000));
+        assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));
+        assertTrue(q.sameFrameDuring(333333,134_000_000,143_000_000));
+        assertFalse(q.sameFrameDuring(300000,104_000_000,134_000_000));
+        assertEquals(-1L, q.captureReadyPts(299,300,880,104_000_000));
+        assertEquals(-1L, q.captureReadyPts(881,300,880,134_000_000));
+        assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
+        q.record(366666,141_000_000,134_000_000);
+        assertEquals(-1L, q.captureReadyPts(334,300,880,134_000_000));
+        assertEquals(366666L, q.captureReadyPts(342,300,880,142_000_000));
+        assertFalse(q.sameFrameDuring(333333,134_000_000,142_000_000));
+    }
+
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {
         assertTrue(PlayFrameReceipt.sameFrame(333333, 333333));
         assertFalse(PlayFrameReceipt.sameFrame(333333, 366666));

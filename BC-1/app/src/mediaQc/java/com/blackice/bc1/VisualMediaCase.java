@@ -53,25 +53,17 @@ final class VisualMediaCase {
     // Measure a prepared player's submitted frame independently of all image
     // comparisons. Each player gets its own counter so a released player cannot
     // publish an old timestamp after a seek and resume.
-    private boolean readyToCapture(EditorActivity a, int index) {
-        if (a.player instanceof ExoPlayer) {
-            ExoPlayer player = (ExoPlayer)a.player;
-            if (observedPlayer != player) {
-                PlayFrameReceipt current = new PlayFrameReceipt();
-                player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) ->
-                        current.record(pts, releaseNs, System.nanoTime()));
-                queued = current;
-                observedPlayer = player;
-            }
-            long clock = player.getCurrentPosition();
-            // Leave the wait promptly on a missed window; capture must fail, not skip.
-            if (clock > LIMIT[index]) return true;
-            long nowNs = System.nanoTime();
-            long pts = queued.releasedAt(nowNs);
-            if (!PlayFrameReceipt.inWindow(pts, clock, START[index], LIMIT[index])
-                    || !queued.copyStartReady(pts, nowNs)) return false;
+    private PlayFrameReceipt observePlayer(androidx.media3.common.Player active) {
+        if (!(active instanceof ExoPlayer)) return null;
+        ExoPlayer player = (ExoPlayer)active;
+        if (observedPlayer != player) {
+            PlayFrameReceipt current = new PlayFrameReceipt();
+            player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) ->
+                    current.record(pts, releaseNs, System.nanoTime()));
+            queued = current;
+            observedPlayer = player;
         }
-        return playing(a) && a.player.getCurrentPosition() >= START[index];
+        return queued;
     }
 
     VisualMediaCase(Instrumentation inst) {
@@ -104,10 +96,8 @@ final class VisualMediaCase {
 
     private void capture(int index) throws Exception {
         for (int attempt = 0; attempt < 32; attempt++) {
-            // Wait for the next safe release before allocating and issuing another native copy.
-            // Only timing determines retry eligibility; pixel comparison is never consulted.
-            await(a -> readyToCapture(a, index), index == 0 && attempt == 0 ? 90000 : 20000,
-                    "Missing playback window " + index, 4);
+            // Allocate first, then check the receipt and submit the copy in one
+            // main-thread dispatch. A second dispatch can consume the release budget.
             if (captureOnce(index, attempt)) return;
             Thread.sleep(4);
         }
@@ -127,25 +117,27 @@ final class VisualMediaCase {
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
-        inst.runOnMainSync(() -> {
-            if (!playing(editor)) { copied.countDown(); return; }
-            editor.surface.getLocationOnScreen(point);
-            crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
-            androidx.media3.common.Player activePlayer = editor.player;
-            copyPlayer[0] = activePlayer;
-            // A replacement between the wait and request must receive its own listener.
-            readyToCapture(editor, index);
-            before[index] = activePlayer.getCurrentPosition();
-            PlayFrameReceipt receipt = activePlayer == observedPlayer ? queued : null;
-            long requestNs = System.nanoTime();
-            presentationUs[index] = receipt != null ? receipt.releasedAt(requestNs) : -1;
-            if (receipt != null && (!PlayFrameReceipt.inWindow(presentationUs[index], before[index],
-                    START[index], LIMIT[index]) || !receipt.copyStartReady(presentationUs[index], requestNs))) {
+        await(a -> {
+            if (!playing(a)) return false;
+            androidx.media3.common.Player activePlayer = a.player;
+            PlayFrameReceipt receipt = observePlayer(activePlayer);
+            // Do not consume the timed window with a second main-thread round trip.
+            a.surface.getLocationOnScreen(point);
+            crop.set(point[0], point[1], point[0] + a.surface.getWidth(), point[1] + a.surface.getHeight());
+            long clock = activePlayer.getCurrentPosition();
+            if (clock < START[index]) return false;
+            if (clock > LIMIT[index]) {
+                before[index] = after[index] = clock;
                 timingRejected.set(true);
-                after[index] = before[index];
                 copied.countDown();
-                return;
+                return true;
             }
+            long requestNs = System.nanoTime();
+            long pts = receipt != null ? receipt.captureReadyPts(clock, START[index], LIMIT[index], requestNs) : -1;
+            if (receipt != null && pts < 0) return false;
+            before[index] = clock;
+            presentationUs[index] = pts;
+            copyPlayer[0] = activePlayer;
             IntConsumer complete = result -> {
                 // API 34+ invokes this directly at copy completion, not after
                 // unrelated main-looper work. Still reject any intervening release.
@@ -174,7 +166,8 @@ final class VisualMediaCase {
                         playedProxy = candidate;
                 }
             }
-        });
+            return true;
+        }, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
         if (status.get() != -1) {
             // Media3's player clock must be read on its application thread.

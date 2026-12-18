@@ -128,7 +128,7 @@ final class HdrCase {
                     Bitmap frame = reader.getFrameAtTime(time * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
                     assertNotNull("Missing decoded HDR export frame at " + time, frame);
                     try {
-                        export.getJSONArray("samples").put(sample(frame, frame.getWidth()/3, frame.getHeight()/3, time));
+                        export.getJSONArray("samples").put(sample("export", frame, frame.getWidth()/3, frame.getHeight()/3, time));
                     } finally { frame.recycle(); }
                 }
             }
@@ -237,7 +237,7 @@ final class HdrCase {
                     try (OutputStream out = new FileOutputStream(png)) {
                         assertTrue(screen.compress(Bitmap.CompressFormat.PNG, 100, out));
                     }
-                    result.getJSONArray("samples").put(sample(screen, point[0], point[1], (ts[0] + ts[1])/2)
+                    result.getJSONArray("samples").put(sample("Play", screen, point[0], point[1], (ts[0] + ts[1])/2)
                             .put("before_ms", ts[0]).put("after_ms", ts[1]).put("file", png.getName()));
                     result.getJSONArray("evidence").put(evidence(png));
                 } finally { screen.recycle(); }
@@ -266,17 +266,31 @@ final class HdrCase {
         throw new AssertionError("HDR playback timeout. " + state.get());
     }
 
-    private static JSONObject sample(Bitmap frame, int x, int y, long time) throws Exception {
+    private static JSONObject sample(String phase, Bitmap frame, int x, int y, long time) throws Exception {
         int rgb = frame.getPixel(x, y);
         int r = Color.red(rgb), g = Color.green(rgb), b = Color.blue(rgb);
-        assertTrue("Expected neutral HDR fixture", Math.max(r, Math.max(g,b)) - Math.min(r, Math.min(g,b)) <= 15);
-        return new JSONObject().put("time_ms", time).put("x", x).put("y", y).put("actual", (r+g+b)/3.0);
+        int spread = Math.max(r, Math.max(g,b)) - Math.min(r, Math.min(g,b));
+        android.util.Log.i("MediaQC", "HDR " + phase + " " + time + "ms RGB="
+                + r + "," + g + "," + b + " spread=" + spread + " patch=" + x + "," + y
+                + " bitmap=" + frame.getWidth() + "x" + frame.getHeight()
+                + " colorSpace=" + frame.getColorSpace());
+        return new JSONObject().put("time_ms", time).put("x", x).put("y", y)
+                .put("red", r).put("green", g).put("blue", b).put("spread", spread)
+                .put("actual", (r+g+b)/3.0);
     }
 
     // Tone mapping may change white point. Require a bright neutral endpoint independently
     // on both paths, and compare the ramp to each path's measured full-strength white.
     private static double verify(JSONObject phase) throws Exception {
         JSONArray samples = phase.getJSONArray("samples");
+        // Check neutrality on every captured sample, only after both Play and
+        // decoded export evidence have been collected. The original limit is unchanged.
+        for (int i=0; i<samples.length(); i++) {
+            JSONObject s = samples.getJSONObject(i);
+            assertTrue("Expected neutral HDR fixture: " + phase.getString("method")
+                    + " " + s.getLong("time_ms") + "ms RGB=" + s.getInt("red") + ","
+                    + s.getInt("green") + "," + s.getInt("blue"), s.getInt("spread") <= 15);
+        }
         double white = samples.getJSONObject(2).getDouble("actual");
         double previous = -1;
         for (int i=0; i<3; i++) {
