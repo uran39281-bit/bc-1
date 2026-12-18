@@ -217,9 +217,22 @@ jobs:
             done
           fi
           ls /tmp/shots/* >/dev/null 2>&1 || exit 0
-          cd /tmp/shots && git init -q && git checkout -q -b qa && git add . \
-            && git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)" \
-            && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "qa:refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
+          cd /tmp/shots
+          git init -q
+          git checkout -q -b qa
+          git add .
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          target="refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
+          # Preserve the previous QA history; a concurrent push must not be overwritten.
+          if git ls-remote --exit-code "$remote" "$target" >/dev/null; then
+            git fetch -q "$remote" "$target"
+            git reset --soft FETCH_HEAD
+          else
+            status=$?
+            [ "$status" -eq 2 ] || exit "$status"
+          fi
+          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit --allow-empty -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          git push -q "$remote" "HEAD:$target"
   editor-regressions:
     needs: build
     runs-on: ubuntu-latest
@@ -284,6 +297,8 @@ jobs:
       - name: Verify APK and full playback/export coverage
         run: |
           python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+          bash .github/scripts/bc1-install-media-tools.sh
+          python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-full-media-gate.py qualification
       - name: Stage qualified APK and QC evidence
         run: |

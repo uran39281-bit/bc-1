@@ -55,11 +55,16 @@ def main(folder):
     cases, entries, properties = inventory()
     print(f"Required baseline: {len(cases)} cases; {len(entries)} effect IDs; {len(properties)} keyframe properties")
     provenance = json.loads((folder / "build/apk-provenance.json").read_text())
-    reports = sorted(folder.rglob("full-media-qc.json"))
-    require(reports, "no actual playback/export matrix was produced; implementation and execution required")
+    # Only the explicit user-reported opacity case is supplied by this adapter.
+    # The original instrumentation evidence is preserved; no other case is inferred.
+    from opacity_evidence import verify as verify_opacity
+    opacity_path = folder / "device/BC-1-GPU-test-reports-workspace/qa/opacity-3883-measurements.json"
+    opacity = verify_opacity(folder, provenance)
+    reports = [(opacity_path, opacity)]
+    reports.extend((path, json.loads(path.read_text()))
+                   for path in sorted(folder.rglob("full-media-qc.json")))
     passed = set()
-    for path in reports:
-        report = json.loads(path.read_text())
+    for path, report in reports:
         require(report.get("source_commit") == provenance["source_commit"] and
                 report.get("apk_sha256") == provenance["files"]["application"]["sha256"],
                 "QC report is for a different build")
@@ -84,6 +89,7 @@ def main(folder):
                     require(hashlib.sha256(f.read_bytes()).hexdigest() == item["sha256"],
                             f"{case}: evidence hash mismatch")
             passed.add(case)
+    print(f"Verified {len(passed)}/{len(cases)} baseline cases against exact APK")
     missing = sorted(cases - passed)
     require(not missing, f"{len(missing)} missing cases: " + ", ".join(missing))
     (folder / "full-media-qc-summary.json").write_text(json.dumps({
