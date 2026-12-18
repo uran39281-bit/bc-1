@@ -19,5 +19,7 @@ ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=black:s=320x180:r=30
 
 # Identical still and video charts isolate authored motion from source motion.
 python3 .github/scripts/bc1-chart.py
+python3 .github/scripts/frame_id_fixture.py BC-1/app/src/androidTest/assets/qc-frame-id.mp4
+python3 .github/scripts/test_frame_neighbor_evidence.py
 bash .github/scripts/bc1-hdr-fixture.sh
 python3 .github/scripts/bc1-media-cases.py plan

@@ -37,6 +37,16 @@ for ((batch=0; batch<batches; batch++)); do
     adb shell am force-stop "$BC1_TEST_PACKAGE"
   fi
 done
+# Extra independent identity probe; no baseline case is replaced or omitted.
+if [ "$MEDIA_SHARD" = 0 ]; then
+  if ! timeout 180s adb shell am instrument -w -r -e class com.blackice.bc1.FrameIdPlaybackTest \
+      "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/frame-identity.txt"; then
+    failed=1
+  fi
+  if ! grep -q 'OK (1 test)' "$out/frame-identity.txt"; then
+    failed=1
+  fi
+fi
 kill "$logger_pid" 2>/dev/null || true
 wait "$logger_pid" || true
 trap - EXIT

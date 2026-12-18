@@ -512,6 +512,76 @@ final class VisualMediaCase {
         }
     }
 
+    /** Supplemental test: read encoded IDs instead of inferring identity from effect similarity. */
+    void probeFrameIdentity(File source, File dir) throws Exception {
+        EditProject p=new EditProject();
+        p.name="Synthetic frame identity";
+        p.frameRate=30; p.previewHeight=360; p.setCanvasRatio("16:9");
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context)
+                .importClip(android.net.Uri.fromFile(source),false);
+        assertFalse(clip.image);
+        assertEquals(320,clip.width); assertEquals(180,clip.height);
+        assertTrue(clip.sourceDurationMs>=4000);
+        clip.outMs=4000; clip.volume=0;
+        // Nonconstant opacity forces the same prepared playback route as the baseline.
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(0,.90f));
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(3000,1f));
+        p.clips.add(clip); p.validate(); new ProjectStore(context).save(p);
+        JSONArray rows=new JSONArray(), files=new JSONArray();
+        JSONObject report=new JSONObject().put("samples",rows).put("evidence",files);
+        try {
+            play(p,true);
+            File proxy=preserveProxy(dir);
+            assertNotNull("Expected prepared playback proxy",proxy);
+            files.put(evidence(proxy));
+            for(int i=0;i<3;i++){
+                save(played[i],new File(dir,"play-"+i+".png"),files);
+                save(displayed[i],new File(dir,"screen-"+i+".png"),files);
+            }
+            File export=new File(dir,"export.mp4");
+            new BcExporter(context,ProjectStore.snapshot(p),360,new AtomicBoolean(),n->{}).export(export);
+            files.put(evidence(export));
+            boolean matches=true;
+            try(MediaMetadataRetriever cached=new MediaMetadataRetriever();
+                MediaMetadataRetriever encoded=new MediaMetadataRetriever()){
+                cached.setDataSource(proxy.getPath());
+                encoded.setDataSource(export.getPath());
+                for(int i=0;i<3;i++){
+                    assertTrue("Prepared playback timestamp required",presentationUs[i]>=0);
+                    int expected=(int)((presentationUs[i]*30+500000)/1000000);
+                    JSONObject row=new JSONObject().put("sample",i).put("receipt_us",presentationUs[i])
+                            .put("receipt_index",expected).put("before_ms",before[i]).put("after_ms",after[i]);
+                    rows.put(row);
+                    int actual=FrameIdentity.decode(pixels(played[i]),W,H);
+                    row.put("play_index",actual);
+                    // The compositor screenshot is taken after PixelCopy: record its independent
+                    // identity but do not pretend these two capture instants are identical.
+                    row.put("screen_index",FrameIdentity.decode(pixels(displayed[i]),W,H));
+                    Bitmap a=cached.getFrameAtIndex(expected), b=encoded.getFrameAtIndex(expected);
+                    try{
+                        assertNotNull("Missing proxy frame",a); assertNotNull("Missing export frame",b);
+                        int proxyId=FrameIdentity.decode(pixels(a),W,H);
+                        int exportId=FrameIdentity.decode(pixels(b),W,H);
+                        row.put("proxy_index",proxyId).put("export_index",exportId);
+                        save(a,new File(dir,"proxy-"+i+".png"),files);
+                        save(b,new File(dir,"export-"+i+".png"),files);
+                        matches &= actual==expected && proxyId==expected && exportId==expected;
+                    } finally {if(a!=null)a.recycle();if(b!=null)b.recycle();}
+                }
+            }
+            assertTrue("Encoded frame ID does not match the independently recorded presentation receipt",matches);
+            report.put("status","PASS");
+        } catch(Exception | AssertionError failure){
+            report.put("status","FAIL").put("error",failure.toString());
+            preserveProxy(dir); preservePartialCaptures(dir);
+            throw failure;
+        } finally {
+            Files.write(new File(dir,"frame-identity.json").toPath(),report.toString(2).getBytes(StandardCharsets.UTF_8));
+            for(Bitmap b:played)if(b!=null)b.recycle();
+            for(Bitmap b:displayed)if(b!=null)b.recycle();
+        }
+    }
+
     private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,
                               boolean play) throws Exception {
         double error = distance(observed, expected[i]);
