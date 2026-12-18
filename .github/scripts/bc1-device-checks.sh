@@ -27,11 +27,17 @@ collect_qa() {
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 python3 "$bc1_provenance" installed
-adb logcat -c
+# Hosted emulators can display an unrelated Pixel Launcher ANR over the editor
+# during a display-size change (run 50177070276, v142-wide-shapes.png).
+# This is a disposable CI device, not an application setting. Keep real touch
+# assertions and fail on any application ANR/crash even without a system dialog.
+adb shell settings put global hide_error_dialogs 1
+test "$(adb shell settings get global hide_error_dialogs | tr -d '\r')" = 1
+adb logcat -b main -b system -b crash -b events -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
 bc1_logcat_pid=
 start_logcat() {
-  adb logcat -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
+  adb logcat -b main -b system -b crash -b events -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
   bc1_logcat_pid=$!
 }
 stop_logcat() {
@@ -39,6 +45,14 @@ stop_logcat() {
     kill "$bc1_logcat_pid" 2>/dev/null || true
     wait "$bc1_logcat_pid" 2>/dev/null || true
     bc1_logcat_pid=
+  fi
+}
+# Event records are independent of whether a crash/ANR dialog was displayed.
+assert_no_app_process_failure() {
+  local log="$1"
+  if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$log" | grep -F "$BC1_TEST_PACKAGE"; then
+    echo "BLACK ICE application crash/ANR recorded; qualification failed." >&2
+    return 1
   fi
 }
 start_logcat
@@ -58,6 +72,7 @@ if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/rep
 python3 "$bc1_record" guardian-focused || bc1_guardian_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
 if [ "$bc1_guardian_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guardian-focused/qa || true
   exit 1
@@ -66,7 +81,7 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guard
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/guardian-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/guardian-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Exercise the two release blockers before longer phone, preflight and export phases.
 # Keep their disposable data and evidence separate from every qualification phase.
@@ -76,6 +91,7 @@ adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rule
 python3 "$bc1_record" ui-focused || bc1_ui_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
 if [ "$bc1_ui_focus_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-focused/qa || true
   exit 1
@@ -84,7 +100,7 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-fo
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/ui-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/ui-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Stop before the longer preflight/export phases if the current phone input/geometry
 # regression fails. Its evidence and project store cannot satisfy a later phase.
@@ -94,6 +110,7 @@ adb shell am instrument -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest
 python3 "$bc1_record" phone-focused || bc1_phone_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
 if [ "$bc1_phone_focus_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone-focused/qa || true
   exit 1
@@ -102,7 +119,7 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/phone-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/phone-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Check startup, diagnostics, input and inspector flows before the full export suite.
 # Repeat the two corrected visual regressions here so they fail before the long export suite.
@@ -118,6 +135,7 @@ rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/inspector-preflig
 stop_logcat
 mkdir -p BC-1/app/build/reports/androidTests/preflight
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/preflight/logcat.txt
 bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
 python3 "$bc1_record" matrix BC-1/app/build/reports/androidTests/preflight/qa | tee BC-1/app/build/reports/androidTests/preflight/presentation-validation.txt
 adb shell am force-stop "$BC1_TEST_PACKAGE"
@@ -128,7 +146,7 @@ if [ "$phase" = preflight ]; then
   exit 0
 fi
 # QA collection can restart adbd, so start a fresh log reader after collection and reset.
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 fi
 filters=()
@@ -151,6 +169,7 @@ collect_qa
 sed -n '/^There w\(as\|ere\) [0-9]* failure/,/^FAILURES!!!/p' BC-1/app/build/reports/androidTests/instrumentation.txt | head -120 || true
 if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt; then exit 1; fi
 rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then
   python3 .github/scripts/bc1-v1515-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt
