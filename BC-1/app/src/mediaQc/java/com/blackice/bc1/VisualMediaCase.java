@@ -1,0 +1,257 @@
+package com.blackice.bc1;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.media.MediaMetadataRetriever;
+import android.os.SystemClock;
+import android.view.View;
+import androidx.test.core.app.ActivityScenario;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.ProjectStore;
+import com.blackice.bc1.engine.bc.BcExporter;
+import com.blackice.bc1.engine.bc.LayerCapture;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import static org.junit.Assert.*;
+
+/** Time-bracket a visible Play surface, then independently encode and decode the saved project. */
+final class VisualMediaCase {
+    private final Instrumentation inst;
+    private final Context context;
+    private EditorActivity editor;
+    private static final int W = 160, H = 90;
+    private static final int[] START = {300, 1500, 3120}, LIMIT = {880, 2060, 3820};
+    private final long[] times = new long[3], before = new long[3], after = new long[3];
+    private final Bitmap[] played = new Bitmap[3];
+
+    VisualMediaCase(Instrumentation inst) {
+        this.inst = inst;
+        context = inst.getTargetContext();
+    }
+
+    private void await(Predicate<EditorActivity> ready, long timeout, String message) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + timeout;
+        AtomicBoolean ok = new AtomicBoolean();
+        do {
+            inst.runOnMainSync(() -> ok.set(ready.test(editor)));
+            if (ok.get()) return;
+            Thread.sleep(20);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        String[] error = new String[1];
+        inst.runOnMainSync(() -> error[0] = editor.previewDebug());
+        fail(message + " " + error[0]);
+    }
+
+    private boolean playing(EditorActivity a) {
+        return a.player != null && a.player.isPlaying() && a.surface.isShown()
+                && a.surface.getHolder().getSurface().isValid() && a.hasWindowFocus()
+                && !a.liveView.isShown() && !a.emptyPreview.isShown();
+    }
+
+    private void capture(int index) throws Exception {
+        await(a -> playing(a) && a.player.getCurrentPosition() >= START[index],
+                index == 0 ? 90000 : 20000, "Missing playback window " + index);
+        int[] point = new int[2];
+        Rect crop = new Rect();
+        before[index] = after[index] = -1;
+        inst.runOnMainSync(() -> {
+            if (!playing(editor)) return;
+            editor.surface.getLocationOnScreen(point);
+            crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
+            before[index] = editor.player.getCurrentPosition();
+        });
+        Bitmap screen = inst.getUiAutomation().takeScreenshot();
+        assertNotNull("No compositor capture", screen);
+        try {
+            inst.runOnMainSync(() -> { if (playing(editor)) after[index] = editor.player.getCurrentPosition(); });
+            assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
+                    before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);
+            assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
+                    new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
+            times[index] = (before[index] + after[index]) / 2;
+            played[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
+            if (played[index] == screen) played[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
+        } finally { screen.recycle(); }
+    }
+
+    private void play(EditProject p, boolean seek) throws Exception {
+        assertTrue(context.getSharedPreferences(EditorActivity.PREFS, 0).edit().putString("last-project", p.id)
+                .putString("mode", "PHONE").putBoolean("ui-locked", false).commit());
+        try (ActivityScenario<EditorActivity> scenario = ActivityScenario.launch(EditorActivity.class)) {
+            scenario.onActivity(a -> editor = a);
+            await(a -> !a.loading && a.project.id.equals(p.id) && a.live != null &&
+                    a.live.lastFrameMs() >= 0 && a.live.lastError() == null, 30000, "Cannot open fixture");
+            // Deselect to keep selection handles out of the displayed canvas.
+            inst.runOnMainSync(() -> {
+                editor.selected = -1;
+                editor.previewControls.invalidate();
+                editor.seek(0);
+                editor.togglePlay();
+            });
+            capture(0);
+            if (seek) {
+                inst.runOnMainSync(() -> { editor.pausePlayback(); editor.seek(1150); });
+                await(a -> a.player == null && a.live.lastFrameMs() == 1150 && a.live.lastError() == null,
+                        20000, "Paused seek did not settle");
+                inst.runOnMainSync(() -> editor.togglePlay());
+            }
+            capture(1);
+            capture(2);
+            inst.runOnMainSync(() -> editor.pausePlayback());
+        } finally {
+            context.getSharedPreferences(EditorActivity.PREFS, 0).edit().putString("mode", "AUTO").commit();
+        }
+    }
+
+    private static JSONObject evidence(File f) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath()));
+        StringBuilder hash = new StringBuilder();
+        for (byte b : digest) hash.append(Integer.toHexString((b & 255) + 256).substring(1));
+        return new JSONObject().put("path", f.getName()).put("sha256", hash.toString());
+    }
+
+    private static void save(Bitmap frame, File file, JSONArray evidence) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            assertTrue(frame.compress(Bitmap.CompressFormat.PNG, 100, out));
+        }
+        evidence.put(evidence(file));
+    }
+
+    private static int[] pixels(Bitmap source) {
+        Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        try {
+            out.eraseColor(Color.BLACK);
+            Canvas canvas = new Canvas(out);
+            canvas.drawBitmap(source, null, new Rect(0, 0, W, H), new Paint(Paint.FILTER_BITMAP_FLAG));
+            int[] data = new int[W * H];
+            out.getPixels(data, 0, W, 0, 0, W, H);
+            return data;
+        } finally { out.recycle(); }
+    }
+
+    private int[] reference(EditProject fixed, long ms, File path, JSONArray files) throws Exception {
+        Bitmap frame = LayerCapture.render(context, fixed, fixed.clips.get(0).id, ms, 360);
+        try {
+            save(frame, path, files);
+            return pixels(frame);
+        } finally { frame.recycle(); }
+    }
+
+    // Compare spatial RGB signatures in two-pixel blocks, ignoring the outside canvas border.
+    // Block averaging reduces codec and chroma-subsampling noise without discarding layout.
+    static double distance(int[] a, int[] b) {
+        double sum = 0;
+        int count = 0;
+        for (int y = 2; y < H - 2; y += 2) for (int x = 2; x < W - 2; x += 2) {
+            int i = y * W + x;
+            for (int k = 0; k < 24; k += 8) {
+                int delta = 0;
+                for (int p = 0; p < 4; p++) {
+                    int offset = i + (p / 2) * W + p % 2;
+                    delta += ((a[offset] >>> k) & 255) - ((b[offset] >>> k) & 255);
+                }
+                sum += delta * delta / 16.0;
+                count++;
+            }
+        }
+        return Math.sqrt(sum / count);
+    }
+
+    private static JSONObject phase(String method, JSONArray samples, JSONArray evidence) throws Exception {
+        return new JSONObject().put("method", method)
+                .put("test_id", "com.blackice.bc1.FullMediaTest#actualPlaybackAndExport")
+                .put("metric", "RGB block RMS error against fixed-parameter reference")
+                .put("samples", samples).put("evidence", evidence);
+    }
+
+    void run(String id, File image, File video, File dir) throws Exception {
+        boolean motion = id.startsWith("keyframe/");
+        EditProject p = motion ? MotionFixtures.create(context, id, image, video)
+                : MediaFixtures.create(context, id, image, video);
+        assertEquals(4000, p.durationMs());
+        new ProjectStore(context).save(p);
+        try {
+            play(p, id.endsWith("/trim-seek-resume"));
+            JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
+            for (int i = 0; i < 3; i++) save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
+            File mp4 = new File(dir, "export.mp4");
+            new BcExporter(context, ProjectStore.snapshot(p), 360, new AtomicBoolean(), n -> {}).export(mp4);
+            assertTrue("No fresh encode", mp4.length() > 1000);
+            exportFiles.put(evidence(mp4));
+            JSONArray live = new JSONArray(), encoded = new JSONArray();
+            try (MediaMetadataRetriever retriever = new MediaMetadataRetriever()) {
+                retriever.setDataSource(mp4.getPath());
+                long duration = Long.parseLong(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                assertEquals("Wrong export length", 4000, duration, 145);
+                // The fixture has constant source pixels. Only authored effects and motion can change them.
+                int[] control = reference(motion ? MotionFixtures.bypass(p) : MediaFixtures.bypass(p),
+                        0, new File(dir, "bypass.png"), playFiles);
+                exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
+                for (int i = 0; i < 3; i++) {
+                    long ms = times[i];
+                    EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
+                    expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
+                    exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                    actual[i] = pixels(played[i]);
+                    Bitmap frame = retriever.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull("Missing decoded frame " + ms, frame);
+                    try { decoded[i] = pixels(frame); } finally { frame.recycle(); }
+                }
+                for (int i = 0; i < 3; i++) {
+                    live.put(sample(id, i, actual[i], expected, control, true));
+                    encoded.put(sample(id, i, decoded[i], expected, control, false));
+                }
+                double response = distance(expected[2], control);
+                assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
+                if (!id.endsWith("/static")) {
+                    double change = distance(expected[0], expected[2]);
+                    assertTrue("Reference ramp has no signal " + change, change > 1);
+                    for (int[][] frames : new int[][][]{actual, decoded}) {
+                        double observed = distance(frames[0], frames[2]);
+                        assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
+                                observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
+                                distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
+                    }
+                }
+            }
+            JSONObject row = new JSONObject().put("id", id).put("status", "PASS")
+                    .put("playback", phase("running-surface-or-audio-capture", live, playFiles))
+                    .put("export", phase("decoded-export", encoded, exportFiles));
+            Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
+        } finally {
+            for (Bitmap b : played) if (b != null) b.recycle();
+        }
+    }
+
+    private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,
+                              boolean play) throws Exception {
+        double error = distance(observed, expected[i]);
+        double bypassError = distance(observed, negative);
+        double signal = distance(expected[i], negative);
+        // The middle of a fast transform can shift during capture. Endpoints are held still.
+        double limit = (play ? 14 : 10) + (i == 1 && play ? Math.min(22, .22 * signal) : 0);
+        String where = id + (play ? " Play " : " export ") + times[i];
+        assertTrue(where + " reference error " + error + " > " + limit, error <= limit);
+        if (i == 2 || id.endsWith("/static") || signal > 12) {
+            assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
+                    error < bypassError && bypassError - error > .015 * signal);
+        }
+        JSONObject result = new JSONObject().put("time_ms", times[i]).put("expected", 0).put("actual", error)
+                .put("tolerance", limit).put("bypass_error", bypassError).put("reference_signal", signal);
+        if (play) result.put("before_ms", before[i]).put("after_ms", after[i]);
+        return result;
+    }
+}

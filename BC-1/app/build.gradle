@@ -35,6 +35,8 @@ android {
     if (!litePackage) {
         sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/modelAssets')
     }
+    // Android instrumentation only. A separate CI matrix drives these longer cases.
+    sourceSets.androidTest.java.srcDir 'src/mediaQc/java'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

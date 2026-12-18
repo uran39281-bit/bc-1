@@ -351,4 +351,9 @@ void main() {
         } else if(uTop==1) {float m=mask(vUV,p); a.a*=uRole==2?1.0-m:m;}
     }
     fragColor=vec4(clamp(a.rgb,0.0,1.0),a.a*uOpacity);
+#ifdef BC_SINGLE_VIDEO_OUTPUT
+    // Single-input Media3 goes directly to an opaque surface, without the
+    // layer compositor that normally blends straight alpha over black.
+    fragColor=vec4(fragColor.rgb*fragColor.a,1.0);
+#endif
 }

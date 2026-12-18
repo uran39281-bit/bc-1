@@ -72,6 +72,8 @@ public final class CompositionFactory {
         List<EditProject.Placement> even=new ArrayList<>(),odd=new ArrayList<>();int baseIndex=0;
         for(EditProject.Placement p:placements)if(p.clip.track==0){(baseIndex++%2==0?even:odd).add(p);}
         if(!even.isEmpty())groups.add(even);if(!odd.isEmpty())groups.add(odd);
+        // Count video streams before appending the audio-only sequences.
+        boolean singleVideoOutput = groups.size() == 1;
         for(int layer=EditProject.AUDIO_FIRST;layer<=EditProject.AUDIO_LAST;layer++){List<EditProject.Placement> list=new ArrayList<>();for(EditProject.Placement p:placements)if(p.clip.track==layer)list.add(p);if(!list.isEmpty())groups.add(list);}
         // Media3 1.11 creates the shared audio output from the first sequence that carries audio. A later
         // sequence that also declares audio but starts with a picture asks for synthetic silence and races
@@ -97,7 +99,7 @@ public final class CompositionFactory {
                     boolean separate = EffectPrograms.separate(stack);
                     if (separate && renders) for (EffectInstance instance : stack)
                         if (EffectPrograms.visible(instance)) effects.add(new StackEffect(p,instance));
-                    effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(separate));
+                    effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(separate).opaqueOutput(singleVideoOutput));
                     if(convertRate && !c.image)effects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
                 }
                 // Audio tracks honour mute; a hidden picture keeps its own sound (mute it with volume).

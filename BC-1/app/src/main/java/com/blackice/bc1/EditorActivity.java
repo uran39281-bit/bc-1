@@ -62,6 +62,13 @@ public final class EditorActivity extends Activity {
     ProjectStore store;
     EditProject project=new EditProject();
     Player player;
+    // Activity-local instrumentation hook for measuring decoded PCM during normal proxy playback.
+    androidx.media3.exoplayer.RenderersFactory proxyRenderersForTest;
+    private ExoPlayer createProxyPlayer() {
+        ExoPlayer.Builder builder = new ExoPlayer.Builder(this);
+        if (proxyRenderersForTest != null) builder.setRenderersFactory(proxyRenderersForTest);
+        return builder.build();
+    }
     /** Scrubbing sends a seek per touch event. The preview player gets one seek at a time: while it is still
      * buffering a seek, newer positions only update the target, which is sent once it reports ready (and at
      * most one per SEEK_INTERVAL_MS). Overlapping seeks made Media3 flush frames still in flight, failing with
@@ -330,7 +337,7 @@ public final class EditorActivity extends Activity {
                                 long span=i==files.length-1?project.durationMs()-i*PreviewIdentity.PART_MS:PreviewIdentity.PART_MS;
                                 queue.add(MediaItem.fromUri(Uri.fromFile(files[i])),span);
                             }
-                            ExoPlayer prepared=new ExoPlayer.Builder(EditorActivity.this).build();
+                            ExoPlayer prepared=createProxyPlayer();
                             attachPreview(prepared);previewPending=false;
                             prepared.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
                             prepared.setMediaSource(queue.build(),Math.min(project.playheadMs,Math.max(0,project.durationMs()-1)));
@@ -339,7 +346,7 @@ public final class EditorActivity extends Activity {
                     }
                     @Override public void onReady(File file){
                         if(!active||!previewPending)return;previewPending=false;
-                        ExoPlayer prepared=new ExoPlayer.Builder(EditorActivity.this).build();attachPreview(prepared);
+                        ExoPlayer prepared=createProxyPlayer();attachPreview(prepared);
                         prepared.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
                         prepared.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)),Math.min(project.playheadMs,Math.max(0,project.durationMs()-1)));
                         prepared.prepare();prepared.setPlayWhenReady(previewAutoplay);previewAutoplay=false;

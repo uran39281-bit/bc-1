@@ -1,0 +1,101 @@
+"""Host-side planner and negative tests. No simulated cases are published as device evidence."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import copy
+import hashlib
+import json
+import runpy
+import unittest
+
+media = runpy.run_path(str(Path(__file__).with_name('bc1-media-cases.py')))
+
+
+class CoverageTests(unittest.TestCase):
+    def test_exact_partition(self):
+        plan = media['plan']()
+        self.assertEqual(len(plan), 8)
+        rows = [case for shard in plan for batch in shard for case in batch] + [media['OPACITY']]
+        self.assertEqual(len(set(rows)), len(rows))
+        self.assertSetEqual(set(rows), media['GATE']['inventory']()[0])
+        self.assertGreaterEqual(len(rows), 369)
+        self.assertTrue(all(0 < len(batch) <= 6 for shard in plan for batch in shard))
+        for shard in plan:
+            self.assertLess(sum(map(len, shard)), 99)
+
+    def test_instrumentation(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'instrumentation.txt'
+            block = ('INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
+                     'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
+                     'INSTRUMENTATION_STATUS_CODE: ')
+            success = block + '1\n' + block + '0\nOK (1 test)\n'
+            path.write_text(success)
+            media['check_batch'](path)
+            for invalid in [success * 2, success.replace('CODE: 0', 'CODE: -3'),
+                            success + 'Process crashed\n', success.replace('FullMediaTest', 'OtherTest')]:
+                path.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    media['check_batch'](path)
+
+    def test_recheck_existing_aggregate(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        # Test only the report lifecycle. No synthetic results enter device reports.
+        case = 'effect/25/image/static'
+        provenance = dict(source_commit='unit', package='test', files=dict(application=dict(sha256='abc')))
+        with TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), patch.dict(
+                media['collect'].__globals__, {'plan': lambda: [[[case]]], 'SHARDS': 1,
+                'check_batch': lambda path: None, 'verify_row': lambda *args: None}):
+            base = Path(tmp)
+            output = base / 'media/BC-1-media-0'
+            evidence = output / 'qa/media/0-0-0'
+            evidence.mkdir(parents=True)
+            (output / 'installed-apk-provenance.json').write_text(json.dumps(provenance))
+            (output / 'installed-apk-check.json').write_text(json.dumps(dict(result='PASS', package='test',
+                input_apk_sha256='abc', installed_apk_sha256='abc')))
+            row = dict(id=case, playback=dict(evidence=[]), export=dict(evidence=[]))
+            (evidence / 'case.json').write_text(json.dumps(row))
+            report = evidence.parent / 'full-media-qc.json'
+            aggregate = media['collect'](output, provenance, 0)
+            report.write_text(json.dumps(aggregate))
+            self.assertEqual(list(media['reports'](base, provenance)), [(report, aggregate)])
+            report.write_text('{}')
+            with self.assertRaises(ValueError):
+                list(media['reports'](base, provenance))
+            report.write_text(json.dumps(aggregate))
+            (evidence.parent / 'unexpected').mkdir()
+            with self.assertRaises(ValueError):
+                list(media['reports'](base, provenance))
+
+    def test_visual_evidence_integrity(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            def record(name):
+                payload = ('test-only-' + name).encode()
+                (folder / name).write_bytes(payload)
+                return dict(path=name, sha256=hashlib.sha256(payload).hexdigest())
+            def phase(play):
+                files = ['play-0.png', 'play-1.png', 'play-2.png'] if play else ['export.mp4']
+                files.extend(['reference-0.png', 'reference-1.png', 'reference-2.png', 'bypass.png'])
+                return dict(method='running-surface-or-audio-capture' if play else 'decoded-export',
+                            metric='test', test_id='test', evidence=list(map(record, files)),
+                            samples=[dict(time_ms=t, before_ms=t-10, after_ms=t+10, expected=0, actual=1,
+                                          tolerance=9, reference_signal=20, bypass_error=18)
+                                     for t in (450, 1650, 3300)])
+            case = 'effect/25/image/intensity-keys'
+            original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
+            media['verify_row'](folder, original, case)
+            for attr, val in [('time_ms', 400), ('before_ms', 0), ('tolerance', 999), ('bypass_error', 0),
+                              ('expected', 1), ('actual', float('nan'))]:
+                row = copy.deepcopy(original)
+                row['playback']['samples'][1][attr] = val
+                with self.assertRaises((ValueError, SystemExit)):
+                    media['verify_row'](folder, row, case)
+            (folder / 'export.mp4').write_bytes(b'tampered')
+            with self.assertRaises(ValueError):
+                media['verify_row'](folder, original, case)
+
+
+if __name__ == '__main__':
+    unittest.main()

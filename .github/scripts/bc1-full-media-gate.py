@@ -61,8 +61,11 @@ def main(folder):
     opacity_path = folder / "device/BC-1-GPU-test-reports-workspace/qa/opacity-3883-measurements.json"
     opacity = verify_opacity(folder, provenance)
     reports = [(opacity_path, opacity)]
-    reports.extend((path, json.loads(path.read_text()))
-                   for path in sorted(folder.rglob("full-media-qc.json")))
+    import runpy
+    media = runpy.run_path(str(Path(__file__).with_name("bc1-media-cases.py")))
+    reports.extend(media["reports"](folder, provenance))
+    require(set(folder.rglob("full-media-qc.json")) == {p for p, _ in reports[1:]},
+            "unexpected media report outside the assigned shards")
     passed = set()
     for path, report in reports:
         require(report.get("source_commit") == provenance["source_commit"] and
@@ -92,6 +95,9 @@ def main(folder):
     print(f"Verified {len(passed)}/{len(cases)} baseline cases against exact APK")
     missing = sorted(cases - passed)
     require(not missing, f"{len(missing)} missing cases: " + ", ".join(missing))
+    (folder / "full-media-qc-cases.json").write_text(json.dumps([
+        {"report": str(path.relative_to(folder)), "results": report} for path, report in reports
+    ], indent=2, allow_nan=False) + "\n")
     (folder / "full-media-qc-summary.json").write_text(json.dumps({
         "source_commit": provenance["source_commit"],
         "apk_sha256": provenance["files"]["application"]["sha256"],

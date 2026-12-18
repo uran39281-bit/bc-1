@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export BC1_TEST_PACKAGE=com.blackice.bc1.preview59
+out=BC-1/app/build/reports/androidTests
+mkdir -p "$out"
+adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
+adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+python3 .github/scripts/bc1-v1515-apk-provenance.py installed
+adb logcat -b main -b system -b crash -b events -c
+adb logcat -b main -b system -b crash -b events -v threadtime 'MediaQC:I' 'am_anr:I' 'am_crash:I' 'AndroidRuntime:E' '*:W' >"$out/media-log.txt" 2>&1 &
+logger_pid=$!
+trap 'kill "$logger_pid" 2>/dev/null || true' EXIT
+batches=$(python3 .github/scripts/bc1-media-cases.py batches "$MEDIA_SHARD")
+failed=0
+for ((batch=0; batch<batches; batch++)); do
+  echo "Running media shard $MEDIA_SHARD batch $batch"
+  if ! timeout 850s adb shell am instrument -w -r -e class com.blackice.bc1.FullMediaTest \
+      -e mediaShard "$MEDIA_SHARD" -e mediaBatch "$batch" \
+      "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/batch-$batch.txt"; then
+    failed=1
+    adb shell am force-stop "$BC1_TEST_PACKAGE"
+  fi
+done
+kill "$logger_pid" 2>/dev/null || true
+wait "$logger_pid" || true
+trap - EXIT
+grep -F MediaQC "$out/media-log.txt" || true
+if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$out/media-log.txt" | grep -F "$BC1_TEST_PACKAGE"; then
+  failed=1
+fi
+bash .github/scripts/bc1-collect-qa.sh "$out/qa"
+python3 .github/scripts/bc1-media-cases.py collect "$MEDIA_SHARD"
+exit "$failed"
