@@ -132,6 +132,14 @@ public class PreviewScrubTest {
         c.motion.put(Motion.OPACITY,new Motion.Key(0,0));c.motion.put(Motion.OPACITY,new Motion.Key(3883,1));p.clips.add(c);
         ProjectStore store=new ProjectStore(inst.getTargetContext());store.save(p);
         inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",p.id).putString("mode","PHONE").putBoolean("ui-locked",false).commit();
+        File qa=new File(inst.getTargetContext().getFilesDir(),"qa");assertTrue(qa.isDirectory()||qa.mkdirs());
+        File export=new File(qa,"opacity-3883-ice-export.mp4");
+        File receipt=new File(qa,"opacity-3883-measurements.json");
+        // Never let a stale receipt or video from a prior invocation count as new evidence.
+        for(File f:new File[]{export,receipt,new File(qa,"opacity-3883-play-early.png"),new File(qa,"opacity-3883-play-middle.png"),new File(qa,"opacity-3883-play-late.png")})
+            if(f.exists())assertTrue("Remove stale opacity evidence",f.delete());
+        org.json.JSONArray playback=new org.json.JSONArray(),decoded=new org.json.JSONArray();
+        try {
         try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
             scenario.onActivity(activeActivity::set);
             waitFor(scenario,a->!a.loading&&a.project.id.equals(p.id)&&a.live.lastFrameMs()>=0,20000,"opacity project");
@@ -142,19 +150,58 @@ public class PreviewScrubTest {
             waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.liveView.getVisibility()!=android.view.View.VISIBLE,90000,"playing surface");
             int[] point=new int[2];
             inst.runOnMainSync(()->{EditorActivity a=activeActivity.get();a.surface.getLocationOnScreen(point);point[0]+=a.surface.getWidth()/3;point[1]+=a.surface.getHeight()/3;});
-            int middle=playingBrightness(scenario,point,1600,2350);
-            int late=playingBrightness(scenario,point,4200,5500);
+            int early=playingBrightness(scenario,point,100,700,new File(qa,"opacity-3883-play-early.png"),playback);
+            int middle=playingBrightness(scenario,point,1600,2350,new File(qa,"opacity-3883-play-middle.png"),playback);
+            int late=playingBrightness(scenario,point,4200,5500,new File(qa,"opacity-3883-play-late.png"),playback);
+            assertTrue("Playing fade start "+early,early<65);
             assertTrue("Playing fade midpoint "+middle,middle>65&&middle<185);
             assertTrue("Playing fade endpoint "+late,late>215);
-            assertTrue(late>middle+40);
+            assertTrue(early<middle&&late>middle+40);
+            inst.runOnMainSync(()->activeActivity.get().pausePlayback());
+        }
+        // Encode a new deliverable MP4 using the production ICE Lite exporter (not
+        // previewSemantics or the cached playback proxy), then decode real frames.
+        new com.blackice.bc1.engine.bc.BcExporter(inst.getTargetContext(),ProjectStore.snapshot(p),
+                360,new AtomicBoolean(),progress->{}).export(export);
+        assertTrue("Fresh export is nonempty",export.length()>1000);
+        try(android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever()){
+            retriever.setDataSource(export.getAbsolutePath());
+            long duration=Long.parseLong(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+            assertTrue("Export duration "+duration,Math.abs(duration-6743)<150);
+            int previous=-1;
+            for(long ms:new long[]{200,1942,4500}){
+                android.graphics.Bitmap frame=retriever.getFrameAtTime(ms*1000,android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                assertNotNull("Decoded export frame "+ms,frame);
+                int value;
+                try{value=android.graphics.Color.red(frame.getPixel(frame.getWidth()/2,frame.getHeight()/2));}finally{frame.recycle();}
+                double expected=255*Math.min(1,ms/3883.0);
+                assertEquals("Export opacity at "+ms,expected,value,22);
+                assertTrue("Decoded opacity must increase",value>previous);previous=value;
+                decoded.put(new org.json.JSONObject().put("time_ms",ms).put("expected",expected).put("actual",value).put("tolerance",22));
+            }
+        }
+        org.json.JSONObject measurements=new org.json.JSONObject().put("scenario","opacity-0-to-100-3883ms")
+                .put("playback",playback).put("export",decoded).put("export_file",export.getName())
+                .put("export_backend","ICE Lite production exporter");
+        try(OutputStream out=new FileOutputStream(receipt)){out.write(measurements.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));}
         }finally{inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();source.delete();}
     }
-    private int playingBrightness(ActivityScenario<EditorActivity> scenario,int[] point,long min,long max)throws Exception{
+    private int playingBrightness(ActivityScenario<EditorActivity> scenario,int[] point,long min,long max,File evidence,org.json.JSONArray samples)throws Exception{
         waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.player.getCurrentPosition()>=min,15000,"playback timestamp "+min);
-        java.util.concurrent.atomic.AtomicLong time=new java.util.concurrent.atomic.AtomicLong();
-        inst.runOnMainSync(()->time.set(activeActivity.get().player.getCurrentPosition()));
-        assertTrue("Screenshot within playback window: "+time.get(),time.get()<=max);
+        java.util.concurrent.atomic.AtomicLong before=new java.util.concurrent.atomic.AtomicLong(),after=new java.util.concurrent.atomic.AtomicLong();
+        inst.runOnMainSync(()->{assertTrue(activeActivity.get().player.isPlaying());before.set(activeActivity.get().player.getCurrentPosition());});
         android.graphics.Bitmap screen=inst.getUiAutomation().takeScreenshot();assertNotNull(screen);
-        try{return android.graphics.Color.red(screen.getPixel(point[0],point[1]));}finally{screen.recycle();}
+        try{
+            inst.runOnMainSync(()->{assertTrue(activeActivity.get().player.isPlaying());after.set(activeActivity.get().player.getCurrentPosition());});
+            assertTrue("Screenshot within playback window: "+before+".."+after,before.get()>=min&&after.get()<=max&&after.get()>=before.get());
+            long time=(before.get()+after.get())/2;
+            int value=android.graphics.Color.red(screen.getPixel(point[0],point[1]));
+            double expected=255*Math.min(1,time/3883.0);
+            assertEquals("Displayed opacity at "+time,expected,value,38);
+            try(OutputStream out=new FileOutputStream(evidence)){assertTrue(screen.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));}
+            samples.put(new org.json.JSONObject().put("time_ms",time).put("before_ms",before.get()).put("after_ms",after.get())
+                    .put("expected",expected).put("actual",value).put("tolerance",38).put("x",point[0]).put("y",point[1]).put("file",evidence.getName()));
+            return value;
+        }finally{screen.recycle();}
     }
 }
