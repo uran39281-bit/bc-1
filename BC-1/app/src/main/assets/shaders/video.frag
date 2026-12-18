@@ -20,7 +20,7 @@ uniform vec4 uParams;
 float rnd(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
  // Grain must not completely re-randomize because of a millisecond of clock jitter.
  // Hash integer cell/tick keys and interpolate adjacent temporal fields.
-#if !defined(BC_EFFECT) || BC_EFFECT == 42
+#if !defined(BC_EFFECT) || (BC_EFFECT == 42)
 float bcGrain(highp uvec2 cell,highp uint tick){
     highp uint h=cell.x*0x9e3779b9u ^ cell.y*0x85ebca6bu ^ tick*0xc2b2ae35u;
     h=(h^(h>>16u))*0x7feb352du;
