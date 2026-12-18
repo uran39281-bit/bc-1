@@ -18,15 +18,25 @@ final class PlayFrameReceipt {
         while (frames.size() > HISTORY) frames.removeFirst();
     }
 
-    synchronized long releasedAt(long nowNs) {
-        long pts = -1, release = Long.MIN_VALUE;
+    private Frame frameAt(long nowNs) {
+        Frame selected = null;
         for (Frame f : frames) {
-            if (f.releaseNs <= nowNs && f.releaseNs >= release) {
-                pts = f.pts;
-                release = f.releaseNs;
-            }
+            if (f.releaseNs <= nowNs && (selected == null || f.releaseNs >= selected.releaseNs))
+                selected = f;
         }
-        return pts;
+        return selected;
+    }
+
+    synchronized long releasedAt(long nowNs) {
+        Frame frame = frameAt(nowNs);
+        return frame == null ? -1 : frame.pts;
+    }
+
+    /** Only accept a copy whose complete request-to-completion interval belongs to one release. */
+    synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
+        if (pts < 0 || endNs < beginNs) return false;
+        Frame first = frameAt(beginNs);
+        return first != null && first.pts == pts && first == frameAt(endNs);
     }
 
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {

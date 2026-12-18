@@ -16,6 +16,7 @@ import android.os.Looper;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntConsumer;
 import androidx.test.core.app.ActivityScenario;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.ProjectStore;
@@ -97,9 +98,9 @@ final class VisualMediaCase {
 
     private void capture(int index) throws Exception {
         await(a -> readyToCapture(a, index), index == 0 ? 90000 : 20000, "Missing playback window " + index);
-        for (int attempt = 0; attempt < 12; attempt++) {
+        for (int attempt = 0; attempt < 32; attempt++) {
             if (captureOnce(index, attempt)) return;
-            Thread.sleep(16);
+            Thread.sleep(4);
         }
         fail("No unambiguous running frame within the original sample window " + index);
     }
@@ -115,15 +116,20 @@ final class VisualMediaCase {
         AtomicInteger status = new AtomicInteger(-1);
         AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
+        androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
         inst.runOnMainSync(() -> {
             if (!playing(editor)) { copied.countDown(); return; }
             editor.surface.getLocationOnScreen(point);
             crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
             androidx.media3.common.Player activePlayer = editor.player;
+            copyPlayer[0] = activePlayer;
+            // A replacement between the wait and request must receive its own listener.
+            readyToCapture(editor, index);
             before[index] = activePlayer.getCurrentPosition();
             PlayFrameReceipt receipt = activePlayer == observedPlayer ? queued : null;
-            presentationUs[index] = receipt != null ? receipt.releasedAt(System.nanoTime()) : -1;
+            long requestNs = System.nanoTime();
+            presentationUs[index] = receipt != null ? receipt.releasedAt(requestNs) : -1;
             if (receipt != null && !PlayFrameReceipt.inWindow(presentationUs[index], before[index],
                     START[index], LIMIT[index])) {
                 timingRejected.set(true);
@@ -131,17 +137,22 @@ final class VisualMediaCase {
                 copied.countDown();
                 return;
             }
-            PixelCopy.request(editor.surface, buffer, result -> {
+            IntConsumer complete = result -> {
+                // API 34+ invokes this directly at copy completion, not after
+                // unrelated main-looper work. Still reject any intervening release.
+                long completedNs = System.nanoTime();
+                if (receipt != null && !receipt.sameFrameDuring(presentationUs[index],
+                        requestNs, completedNs)) timingRejected.set(true);
                 status.set(result);
-                if (editor.player == activePlayer && playing(editor)) {
-                    after[index] = activePlayer.getCurrentPosition();
-                    // PixelCopy does not return a PTS. Do not attribute pixels to
-                    // a decoder release if another frame could have arrived mid-copy.
-                    if (receipt != null && !PlayFrameReceipt.sameFrame(presentationUs[index],
-                            receipt.releasedAt(System.nanoTime()))) timingRejected.set(true);
-                }
                 copied.countDown();
-            }, new Handler(Looper.getMainLooper()));
+            };
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                PixelCopy.Request request = PixelCopy.Request.ofSurface(editor.surface)
+                        .setDestinationBitmap(buffer).build();
+                PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
+            } else {
+                PixelCopy.request(editor.surface, buffer, complete::accept, new Handler(Looper.getMainLooper()));
+            }
             // Preserve the exact synthetic proxy on failures, so we can distinguish
             // a render/encode error from the visible decoder/compositor path.
             androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
@@ -156,11 +167,20 @@ final class VisualMediaCase {
             }
         });
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        if (status.get() != -1) {
+            // Media3's player clock must be read on its application thread.
+            // This remains a conservative enclosing clock window even when
+            // the UI is busy after the native copy has already finished.
+            inst.runOnMainSync(() -> {
+                if (editor.player == copyPlayer[0] && playing(editor))
+                    after[index] = editor.player.getCurrentPosition();
+            });
+        }
         // Retry only a missing buffer or a timing ambiguity, before inspecting
         // any pixels. Never select a sample based on its comparison score.
         boolean retryTiming = timingRejected.get() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
-        if ((retryTiming && attempt < 11 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
-                before[index] >= START[index] && after[index] >= before[index] && after[index] + 16 < LIMIT[index]) {
+        if ((retryTiming && attempt < 31 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
+                before[index] >= START[index] && after[index] >= before[index] && after[index] + 4 < LIMIT[index]) {
             android.util.Log.i("MediaQC", "Retry timing/missing buffer at " + before[index] + ".."
                     + after[index] + ", pts=" + presentationUs[index]);
             buffer.recycle();
@@ -174,7 +194,7 @@ final class VisualMediaCase {
         assertNotNull("No compositor capture", screen);
         try {
             AtomicBoolean visible = new AtomicBoolean();
-            inst.runOnMainSync(() -> visible.set(playing(editor)));
+            inst.runOnMainSync(() -> visible.set(editor.player == copyPlayer[0] && playing(editor)));
             assertTrue("Playback stopped while checking screen", visible.get());
             assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
                     before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);

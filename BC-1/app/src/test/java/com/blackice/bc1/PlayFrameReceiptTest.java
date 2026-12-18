@@ -28,6 +28,26 @@ public final class PlayFrameReceiptTest {
         assertEquals(500000L, q.releasedAt(299));
         assertEquals(600000L, q.releasedAt(300));
     }
+    @Test public void copyCompletionIsIndependentOfDelayedUiObservation() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(333333, 100, 90);
+        q.record(366666, 200, 110);
+        assertTrue(q.sameFrameDuring(333333, 120, 180));
+        assertFalse(q.sameFrameDuring(333333, 120, 230));
+        assertFalse(q.sameFrameDuring(366666, 120, 180));
+        assertFalse(q.sameFrameDuring(333333, 180, 120));
+    }
+    @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(366666, 200, 110);
+        q.record(366666, 300, 280);
+        assertFalse(q.sameFrameDuring(366666, 220, 310));
+        assertTrue(q.sameFrameDuring(366666, 300, 320));
+        assertFalse(q.sameFrameDuring(-1, 300, 320));
+        assertFalse(new PlayFrameReceipt().sameFrameDuring(0, 100, 120));
+        for (int i = 0; i < 20; i++) q.record(500000 + i, 400 + i, 390 + i);
+        assertFalse(q.sameFrameDuring(366666, 220, 240));
+    }
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {
         assertTrue(PlayFrameReceipt.sameFrame(333333, 333333));
         assertFalse(PlayFrameReceipt.sameFrame(333333, 366666));
