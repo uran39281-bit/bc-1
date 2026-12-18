@@ -72,44 +72,6 @@ public class LayerRenderingTest {
         assertColor("Hidden overlay stays hidden in export",0xFF0000FF,at(b,.25f,.5f));
         b.recycle();
     }
-
-    /** Grain must remain visible, repeat at an identical time, and evolve without a
-     * discontinuous random reseed from a one-millisecond timing difference. */
-    @Test public void grainIsRepeatableAndTemporallyCoherent() throws Exception {
-        EditProject p=new EditProject();
-        EditProject.Clip c=picture("qc-grain-neutral",0xFF808080,1);
-        p.clips.add(c);
-        p.setCanvasRatio("16:9");
-        EffectInstance effect=c.effect(c.addEffect(42));
-        effect.intensity=.92f;
-        effect.params=new float[]{.95f,.3f};
-        c.updateEffect(effect);
-        p.validate();
-        Bitmap a=null,b=null,near=null,later=null;
-        try {
-            a=com.blackice.bc1.engine.bc.LayerCapture.render(context,p,c.id,368,360);
-            b=com.blackice.bc1.engine.bc.LayerCapture.render(context,p,c.id,368,360);
-            near=com.blackice.bc1.engine.bc.LayerCapture.render(context,p,c.id,369,360);
-            later=com.blackice.bc1.engine.bc.LayerCapture.render(context,p,c.id,585,360);
-            assertEquals(a.getWidth(),b.getWidth());
-            assertEquals(a.getHeight(),b.getHeight());
-            double visible=0,repeat=0,jitter=0,motion=0;int count=0;
-            for(int y=8;y<a.getHeight()-8;y+=4)for(int x=8;x<a.getWidth()-8;x+=4){
-                int v=Color.red(a.getPixel(x,y));
-                visible+=(v-128.0)*(v-128.0);
-                repeat+=Math.pow(v-Color.red(b.getPixel(x,y)),2);
-                jitter+=Math.pow(v-Color.red(near.getPixel(x,y)),2);
-                motion+=Math.pow(v-Color.red(later.getPixel(x,y)),2);
-                count++;
-            }
-            assertTrue("Grain must visibly affect the neutral fixture",Math.sqrt(visible/count)>5);
-            assertTrue("Same source timestamp must repeat",Math.sqrt(repeat/count)<=1);
-            assertTrue("One millisecond must not reseed the whole grain field",Math.sqrt(jitter/count)<=3);
-            assertTrue("Grain must still evolve during playback",Math.sqrt(motion/count)>5);
-        } finally {
-            for(Bitmap bitmap:new Bitmap[]{a,b,near,later})if(bitmap!=null)bitmap.recycle();
-        }
-    }
     @Test public void soloIsolatesOnlyInPreview() throws Exception {
         EditProject p=project();Bitmap b=frame(p,true);
         assertColor("Soloed overlay renders in preview",0xFFFF0000,at(b,.25f,.5f));

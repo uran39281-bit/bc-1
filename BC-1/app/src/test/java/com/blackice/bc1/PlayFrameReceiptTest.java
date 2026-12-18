@@ -48,6 +48,26 @@ public final class PlayFrameReceiptTest {
         for (int i = 0; i < 20; i++) q.record(500000 + i, 400 + i, 390 + i);
         assertFalse(q.sameFrameDuring(366666, 220, 240));
     }
+    @Test public void scheduleCopyEarlyWithoutAcceptingAnAmbiguousFrame() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        assertFalse(q.copyStartReady(300000, 100_000_000));
+        q.record(300000, 100_000_000, 98_000_000);
+        q.record(333333, 133_333_333, 101_000_000);
+        assertTrue(q.copyStartReady(300000, 104_000_000));
+        assertFalse(q.copyStartReady(300000, 120_000_000));
+        assertFalse(q.copyStartReady(333333, 104_000_000));
+        assertTrue(q.copyStartReady(333333, 134_000_000));
+        assertTrue(q.sameFrameDuring(333333, 134_000_000, 143_000_000));
+        assertFalse(q.sameFrameDuring(300000, 111_000_000, 134_000_000));
+        q.record(366666, 141_000_000, 134_000_000);
+        assertFalse(q.copyStartReady(333333, 134_000_000));
+        assertTrue(q.copyStartReady(366666, 142_000_000));
+        assertFalse(q.sameFrameDuring(333333, 134_000_000, 142_000_000));
+        assertFalse(PlayFrameReceipt.inWindow(900000, 870, 300, 880));
+        assertFalse(PlayFrameReceipt.inWindow(500000, 353, 300, 880));
+        assertTrue(PlayFrameReceipt.inWindow(333333, 353, 300, 880));
+    }
+
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {
         assertTrue(PlayFrameReceipt.sameFrame(333333, 333333));
         assertFalse(PlayFrameReceipt.sameFrame(333333, 366666));

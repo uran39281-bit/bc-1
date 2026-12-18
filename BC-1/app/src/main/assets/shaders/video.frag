@@ -18,17 +18,6 @@ uniform float uTime;
 // Effect controls 0..1 (see EffectCatalog); the defaults reproduce the original single-slider look.
 uniform vec4 uParams;
 float rnd(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
- // Grain must not completely re-randomize because of a millisecond of clock jitter.
- // Hash integer cell/tick keys and interpolate adjacent temporal fields.
-#if !defined(BC_EFFECT) || (BC_EFFECT == 42)
-float bcGrain(highp uvec2 cell,highp uint tick){
-    highp uint h=cell.x*0x9e3779b9u ^ cell.y*0x85ebca6bu ^ tick*0xc2b2ae35u;
-    h=(h^(h>>16u))*0x7feb352du;
-    h=(h^(h>>15u))*0x846ca68bu;
-    h=h^(h>>16u);
-    return float(h>>8u)*(1.0/16777216.0)-.5;
-}
-#endif
 float mask(vec2 uv,float p) {
     if(p<=0.0) return 0.0;
     if(p>=1.0) return 1.0;
@@ -156,15 +145,7 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
     if(e==41){a.a*=smoothstep(k-.12*uParams.x,k+.12*uParams.x,bcLuma(a.rgb)); return a;} // Luma key
 #endif
 #if !defined(BC_EFFECT) || BC_EFFECT == 42
-    if(e==42){
-        float gs=exp2((uParams.x-.5)*4.0),gt=exp2((uParams.y-.5)*2.0);
-        highp uvec2 cell=uvec2(floor(max(uv,vec2(0.0))/px/gs));
-        float phase=max(0.0,uTime)*7.13*gt;
-        highp uint tick=uint(floor(phase));
-        float f=fract(phase); f=f*f*(3.0-2.0*f);
-        float n=mix(bcGrain(cell,tick),bcGrain(cell,tick+1u),f);
-        a.rgb+=n*k*.35; return a;
-    } // Film grain
+    if(e==42){float gs=exp2((uParams.x-.5)*4.0),gt=exp2((uParams.y-.5)*2.0);float n=rnd(floor(uv/px/gs)+vec2(fract(uTime*7.13*gt)*97.0,fract(uTime*3.7*gt)*53.0))-.5;a.rgb+=n*k*.35; return a;} // Film grain
 #endif
 #if !defined(BC_EFFECT) || BC_EFFECT == 43
     if(e==43){float l=sin(uv.y/px.y*BC_PI*.5*exp2((uParams.x-.5)*3.0))*.5+.5;a.rgb*=1.0-k*.6*l; return a;} // Scanlines

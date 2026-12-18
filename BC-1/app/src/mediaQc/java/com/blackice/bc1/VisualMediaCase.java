@@ -66,8 +66,10 @@ final class VisualMediaCase {
             long clock = player.getCurrentPosition();
             // Leave the wait promptly on a missed window; capture must fail, not skip.
             if (clock > LIMIT[index]) return true;
-            if (!PlayFrameReceipt.inWindow(queued.releasedAt(System.nanoTime()), clock,
-                    START[index], LIMIT[index])) return false;
+            long nowNs = System.nanoTime();
+            long pts = queued.releasedAt(nowNs);
+            if (!PlayFrameReceipt.inWindow(pts, clock, START[index], LIMIT[index])
+                    || !queued.copyStartReady(pts, nowNs)) return false;
         }
         return playing(a) && a.player.getCurrentPosition() >= START[index];
     }
@@ -78,12 +80,16 @@ final class VisualMediaCase {
     }
 
     private void await(Predicate<EditorActivity> ready, long timeout, String message) throws Exception {
+        await(ready, timeout, message, 20);
+    }
+
+    private void await(Predicate<EditorActivity> ready, long timeout, String message, int pollMs) throws Exception {
         long deadline = SystemClock.elapsedRealtime() + timeout;
         AtomicBoolean ok = new AtomicBoolean();
         do {
             inst.runOnMainSync(() -> ok.set(ready.test(editor)));
             if (ok.get()) return;
-            Thread.sleep(20);
+            Thread.sleep(pollMs);
         } while (SystemClock.elapsedRealtime() < deadline);
         String[] error = new String[1];
         inst.runOnMainSync(() -> error[0] = editor.previewDebug());
@@ -97,8 +103,11 @@ final class VisualMediaCase {
     }
 
     private void capture(int index) throws Exception {
-        await(a -> readyToCapture(a, index), index == 0 ? 90000 : 20000, "Missing playback window " + index);
         for (int attempt = 0; attempt < 32; attempt++) {
+            // Wait for the next safe release before allocating and issuing another native copy.
+            // Only timing determines retry eligibility; pixel comparison is never consulted.
+            await(a -> readyToCapture(a, index), index == 0 && attempt == 0 ? 90000 : 20000,
+                    "Missing playback window " + index, 4);
             if (captureOnce(index, attempt)) return;
             Thread.sleep(4);
         }
@@ -130,8 +139,8 @@ final class VisualMediaCase {
             PlayFrameReceipt receipt = activePlayer == observedPlayer ? queued : null;
             long requestNs = System.nanoTime();
             presentationUs[index] = receipt != null ? receipt.releasedAt(requestNs) : -1;
-            if (receipt != null && !PlayFrameReceipt.inWindow(presentationUs[index], before[index],
-                    START[index], LIMIT[index])) {
+            if (receipt != null && (!PlayFrameReceipt.inWindow(presentationUs[index], before[index],
+                    START[index], LIMIT[index]) || !receipt.copyStartReady(presentationUs[index], requestNs))) {
                 timingRejected.set(true);
                 after[index] = before[index];
                 copied.countDown();

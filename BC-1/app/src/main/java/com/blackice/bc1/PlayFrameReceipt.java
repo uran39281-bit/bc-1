@@ -6,6 +6,8 @@ import java.util.ArrayDeque;
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
+    private static final long COPY_START_AGE_NS = 12_000_000;
+    private static final long COPY_NEXT_SLACK_NS = 15_000_000;
     private static final class Frame {
         final long pts, releaseNs;
         Frame(long pts, long releaseNs) { this.pts = pts; this.releaseNs = releaseNs; }
@@ -30,6 +32,16 @@ final class PlayFrameReceipt {
     synchronized long releasedAt(long nowNs) {
         Frame frame = frameAt(nowNs);
         return frame == null ? -1 : frame.pts;
+    }
+
+    /** Prefer starting a native copy just after a release, never near the next known release. */
+    synchronized boolean copyStartReady(long pts, long nowNs) {
+        Frame first = frameAt(nowNs);
+        if (first == null || first.pts != pts || nowNs - first.releaseNs > COPY_START_AGE_NS) return false;
+        for (Frame f : frames) {
+            if (f.releaseNs > nowNs && f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) return false;
+        }
+        return true;
     }
 
     /** Only accept a copy whose complete request-to-completion interval belongs to one release. */
