@@ -75,6 +75,8 @@ jobs:
           retention-days: 30
       - name: Test bounded authenticated APT update retry
         run: bash .github/scripts/test-bc1-apt-update.sh
+      - name: Test complete QA evidence transfer and bounded retry
+        run: bash .github/scripts/test-bc1-collect-qa.sh
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Generate deterministic video and audio fixtures
