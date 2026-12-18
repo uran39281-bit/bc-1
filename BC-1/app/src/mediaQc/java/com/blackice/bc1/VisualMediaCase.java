@@ -9,7 +9,6 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
 import androidx.media3.exoplayer.ExoPlayer;
-import java.util.concurrent.atomic.AtomicLong;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.os.Handler;
@@ -47,7 +46,7 @@ final class VisualMediaCase {
     private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
     private ExoPlayer observedPlayer;
-    private AtomicLong queued;
+    private PlayFrameReceipt queued;
     private final long[] presentationUs = {-1, -1, -1};
 
     // Measure a prepared player's submitted frame independently of all image
@@ -57,12 +56,17 @@ final class VisualMediaCase {
         if (a.player instanceof ExoPlayer) {
             ExoPlayer player = (ExoPlayer)a.player;
             if (observedPlayer != player) {
-                AtomicLong current = new AtomicLong(-1);
-                player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> current.set(pts));
+                PlayFrameReceipt current = new PlayFrameReceipt();
+                player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) ->
+                        current.record(pts, releaseNs, System.nanoTime()));
                 queued = current;
                 observedPlayer = player;
             }
-            if (queued.get() < START[index] * 1000L) return false;
+            long clock = player.getCurrentPosition();
+            // Leave the wait promptly on a missed window; capture must fail, not skip.
+            if (clock > LIMIT[index]) return true;
+            if (!PlayFrameReceipt.inWindow(queued.releasedAt(System.nanoTime()), clock,
+                    START[index], LIMIT[index])) return false;
         }
         return playing(a) && a.player.getCurrentPosition() >= START[index];
     }
@@ -93,10 +97,11 @@ final class VisualMediaCase {
 
     private void capture(int index) throws Exception {
         await(a -> readyToCapture(a, index), index == 0 ? 90000 : 20000, "Missing playback window " + index);
-        for (int attempt = 0; ; attempt++) {
+        for (int attempt = 0; attempt < 12; attempt++) {
             if (captureOnce(index, attempt)) return;
             Thread.sleep(16);
         }
+        fail("No unambiguous running frame within the original sample window " + index);
     }
 
     private boolean captureOnce(int index, int attempt) throws Exception {
@@ -108,6 +113,7 @@ final class VisualMediaCase {
         Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
         played[index] = buffer;
         AtomicInteger status = new AtomicInteger(-1);
+        AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
         before[index] = after[index] = -1;
         inst.runOnMainSync(() -> {
@@ -116,11 +122,24 @@ final class VisualMediaCase {
             crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
             androidx.media3.common.Player activePlayer = editor.player;
             before[index] = activePlayer.getCurrentPosition();
-            presentationUs[index] = activePlayer == observedPlayer ? queued.get() : -1;
+            PlayFrameReceipt receipt = activePlayer == observedPlayer ? queued : null;
+            presentationUs[index] = receipt != null ? receipt.releasedAt(System.nanoTime()) : -1;
+            if (receipt != null && !PlayFrameReceipt.inWindow(presentationUs[index], before[index],
+                    START[index], LIMIT[index])) {
+                timingRejected.set(true);
+                after[index] = before[index];
+                copied.countDown();
+                return;
+            }
             PixelCopy.request(editor.surface, buffer, result -> {
                 status.set(result);
-                if (editor.player == activePlayer && playing(editor))
+                if (editor.player == activePlayer && playing(editor)) {
                     after[index] = activePlayer.getCurrentPosition();
+                    // PixelCopy does not return a PTS. Do not attribute pixels to
+                    // a decoder release if another frame could have arrived mid-copy.
+                    if (receipt != null && !PlayFrameReceipt.sameFrame(presentationUs[index],
+                            receipt.releasedAt(System.nanoTime()))) timingRejected.set(true);
+                }
                 copied.countDown();
             }, new Handler(Looper.getMainLooper()));
             // Preserve the exact synthetic proxy on failures, so we can distinguish
@@ -137,14 +156,19 @@ final class VisualMediaCase {
             }
         });
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
-        // A newly attached Surface can be valid before its first buffer arrives.
-        // Only retry a missing buffer, within this same running sample window.
-        if (status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2 &&
+        // Retry only a missing buffer or a timing ambiguity, before inspecting
+        // any pixels. Never select a sample based on its comparison score.
+        boolean retryTiming = timingRejected.get() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
+        if ((retryTiming && attempt < 11 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
                 before[index] >= START[index] && after[index] >= before[index] && after[index] + 16 < LIMIT[index]) {
+            android.util.Log.i("MediaQC", "Retry timing/missing buffer at " + before[index] + ".."
+                    + after[index] + ", pts=" + presentationUs[index]);
             buffer.recycle();
             played[index] = null;
             return false;
         }
+        assertFalse("Ambiguous decoder frame at " + before[index] + ".." + after[index]
+                + ", pts=" + presentationUs[index], timingRejected.get());
         assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
         Bitmap screen = inst.getUiAutomation().takeScreenshot();
         assertNotNull("No compositor capture", screen);
