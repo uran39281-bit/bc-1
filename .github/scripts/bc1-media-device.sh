@@ -21,6 +21,12 @@ batches=$(python3 .github/scripts/bc1-media-cases.py batches "$MEDIA_SHARD")
 failed=0
 for ((batch=0; batch<batches; batch++)); do
   echo "Running media shard $MEDIA_SHARD batch $batch"
+  # This is a disposable synthetic emulator. Ensure it is awake and unlocked
+  # before instrumentation starts; preserve the real focus/visibility checks.
+  adb shell svc power stayon true
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  adb shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=' >"$out/window-before-$batch.txt" || true
   if ! timeout 850s adb shell am instrument -w -r -e class com.blackice.bc1.FullMediaTest \
       -e mediaShard "$MEDIA_SHARD" -e mediaBatch "$batch" \
       "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/batch-$batch.txt"; then

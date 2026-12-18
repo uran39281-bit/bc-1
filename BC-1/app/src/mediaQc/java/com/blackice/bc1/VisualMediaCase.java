@@ -84,8 +84,22 @@ final class VisualMediaCase {
             Thread.sleep(pollMs);
         } while (SystemClock.elapsedRealtime() < deadline);
         String[] error = new String[1];
-        inst.runOnMainSync(() -> error[0] = editor.previewDebug());
+        inst.runOnMainSync(() -> error[0] = captureDebug(editor));
         fail(message + " " + error[0]);
+    }
+
+    private static String captureDebug(EditorActivity a) {
+        return a.previewDebug() + " focused=" + a.hasWindowFocus()
+                + " decorShown=" + a.getWindow().getDecorView().isShown()
+                + " surfaceShown=" + a.surface.isShown()
+                + " surfaceValid=" + a.surface.getHolder().getSurface().isValid()
+                + " emptyShown=" + a.emptyPreview.isShown()
+                + (a.player == null ? "" : " suppression=" + a.player.getPlaybackSuppressionReason());
+    }
+
+    private void awaitFocusedWindow() throws Exception {
+        await(a -> a.hasWindowFocus() && a.getWindow().getDecorView().isShown(),
+                10000, "Editor window not focused before Play");
     }
 
     private boolean playing(EditorActivity a) {
@@ -117,21 +131,29 @@ final class VisualMediaCase {
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
+        String[] missedWindow = new String[1];
         await(a -> {
-            if (!playing(a)) return false;
             androidx.media3.common.Player activePlayer = a.player;
-            PlayFrameReceipt receipt = observePlayer(activePlayer);
-            // Do not consume the timed window with a second main-thread round trip.
-            a.surface.getLocationOnScreen(point);
-            crop.set(point[0], point[1], point[0] + a.surface.getWidth(), point[1] + a.surface.getHeight());
+            if (activePlayer == null) return false;
             long clock = activePlayer.getCurrentPosition();
-            if (clock < START[index]) return false;
-            if (clock > LIMIT[index]) {
-                before[index] = after[index] = clock;
-                timingRejected.set(true);
+            PlayCaptureWindow.State window = PlayCaptureWindow.evaluate(
+                    activePlayer.getPlayWhenReady(),
+                    activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_ENDED,
+                    playing(a), clock, START[index], LIMIT[index]);
+            if (window == PlayCaptureWindow.State.MISSED) {
+                missedWindow[0] = "Missed playback window " + index + " at " + clock + "ms " + captureDebug(a);
                 copied.countDown();
                 return true;
             }
+            // Attach the listener before the sample starts, but never accept an
+            // unfocused/hidden surface or a frame outside the original window.
+            PlayFrameReceipt receipt = observePlayer(activePlayer);
+            if (window != PlayCaptureWindow.State.READY) return false;
+            // Do not consume the timed window with a second main-thread round trip.
+            a.surface.getLocationOnScreen(point);
+            crop.set(point[0], point[1], point[0] + a.surface.getWidth(), point[1] + a.surface.getHeight());
+            clock = activePlayer.getCurrentPosition();
+            if (clock < START[index] || clock > LIMIT[index]) return false;
             long requestNs = System.nanoTime();
             long pts = receipt != null ? receipt.captureReadyPts(clock, START[index], LIMIT[index], requestNs) : -1;
             if (receipt != null && pts < 0) return false;
@@ -169,6 +191,7 @@ final class VisualMediaCase {
             return true;
         }, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        assertNull(missedWindow[0], missedWindow[0]);
         if (status.get() != -1) {
             // Media3's player clock must be read on its application thread.
             // This remains a conservative enclosing clock window even when
@@ -221,6 +244,9 @@ final class VisualMediaCase {
             await(a -> a.surface.getWidth() >= W && a.surface.getHeight() >= H ||
                     a.liveView.getWidth() >= W && a.liveView.getHeight() >= H, 5000,
                     "Preview smaller than the comparison grid");
+            // Do not start the four-second clock while the emulator is still
+            // showing a different window. The original focus check during Play remains.
+            awaitFocusedWindow();
             // Deselect to keep selection handles out of the displayed canvas.
             inst.runOnMainSync(() -> {
                 editor.selected = -1;
@@ -233,6 +259,7 @@ final class VisualMediaCase {
                 inst.runOnMainSync(() -> { editor.pausePlayback(); editor.seek(1150); });
                 await(a -> a.player == null && a.live.lastFrameMs() == 1150 && a.live.lastError() == null,
                         20000, "Paused seek did not settle");
+                awaitFocusedWindow();
                 inst.runOnMainSync(() -> editor.togglePlay());
             }
             capture(1);

@@ -132,6 +132,8 @@ final class HdrCase {
                     } finally { frame.recycle(); }
                 }
             }
+            // Diagnose the decoder independently after both actual render paths have been captured.
+            HdrDecoderProbe.record(input, decoder, destination);
             double playedWhite = verify(play);
             double exportedWhite = verify(export);
             assertEquals("Tone-mapped white level differs between playback and export", playedWhite, exportedWhite, 22);
