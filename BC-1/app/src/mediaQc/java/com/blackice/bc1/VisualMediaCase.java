@@ -39,7 +39,7 @@ final class VisualMediaCase {
     private final Instrumentation inst;
     private final Context context;
     private EditorActivity editor;
-    private static final int W = 160, H = 90;
+    private static final int W = VisualFrameMetrics.WIDTH, H = VisualFrameMetrics.HEIGHT;
     private static final int[] START = {300, 1500, 3120}, LIMIT = {880, 2060, 3820};
     private final long[] times = new long[3], before = new long[3], after = new long[3];
     private final Bitmap[] played = new Bitmap[3];
@@ -311,23 +311,100 @@ final class VisualMediaCase {
     }
 
     static double distance(int[] a, int[] b, boolean border) {
-        double sum = 0;
-        int count = 0;
-        for (int y = 0; y < H; y += 2) for (int x = 0; x < W; x += 2) {
-            boolean edge = x == 0 || y == 0 || x == W - 2 || y == H - 2;
-            if (edge != border) continue;
-            int i = y * W + x;
-            for (int k = 0; k < 24; k += 8) {
-                int delta = 0;
-                for (int p = 0; p < 4; p++) {
-                    int offset = i + (p / 2) * W + p % 2;
-                    delta += ((a[offset] >>> k) & 255) - ((b[offset] >>> k) & 255);
-                }
-                sum += delta * delta / 16.0;
-                count++;
-            }
+        return VisualFrameMetrics.distance(a, b, border);
+    }
+
+    // Diagnostic files are deliberately separate from case.json and never
+    // count as a passing case. Preserve the exact synthetic proxy before any
+    // later export or reference rendering can evict it from the preview cache.
+    private File preserveProxy(File dir) {
+        File saved = new File(dir, "diagnostic-playback-proxy.mp4");
+        if (saved.isFile()) return saved;
+        if (playedProxy == null || !playedProxy.isFile()) return null;
+        try {
+            Files.copy(playedProxy.toPath(), saved.toPath());
+            return saved;
+        } catch (Exception e) {
+            android.util.Log.w("MediaQC", "Could not preserve synthetic proxy", e);
+            return null;
         }
-        return Math.sqrt(sum / count);
+    }
+
+    private void preservePartialCaptures(File dir) {
+        try {
+            JSONArray receipts = new JSONArray();
+            JSONArray files = new JSONArray();
+            for (int i = 0; i < 3; i++) {
+                // displayed is set only after the original copy, window,
+                // visibility and bounds checks have succeeded. Never read a
+                // bitmap whose native copy may still be in flight.
+                if (played[i] == null || displayed[i] == null) continue;
+                save(played[i], new File(dir, "diagnostic-partial-play-" + i + ".png"), files);
+                save(displayed[i], new File(dir, "diagnostic-partial-screen-" + i + ".png"), files);
+                receipts.put(new JSONObject().put("index", i).put("before_ms", before[i])
+                        .put("after_ms", after[i]).put("presentation_us", presentationUs[i]));
+            }
+            if (receipts.length() > 0)
+                Files.write(new File(dir, "diagnostic-partial-captures.json").toPath(),
+                        new JSONObject().put("samples", receipts).put("evidence", files)
+                                .toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | AssertionError e) {
+            android.util.Log.w("MediaQC", "Could not preserve partial capture evidence", e);
+        }
+    }
+
+    private static JSONObject compareDiagnostic(int[] observed, int[] reference, int[] bypass)
+            throws Exception {
+        return new JSONObject().put("reference_rms", distance(observed, reference))
+                .put("reference_border_rms", distance(observed, reference, true))
+                .put("bypass_rms", distance(observed, bypass));
+    }
+
+    // A failing Play assertion used to prevent all subsequent export metrics
+    // from being recorded. Measure each already-collected frame independently.
+    // The optional proxy decode is diagnostic, not a substitute for screen pixels.
+    private void diagnosePixelFailure(File dir, int[][] actual, int[][] expected,
+                                      int[][] decoded, int[] bypass) {
+        try {
+            JSONArray samples = new JSONArray();
+            JSONObject report = new JSONObject().put("samples", samples);
+            File proxy = preserveProxy(dir);
+            for (int i = 0; i < 3; i++) {
+                JSONObject row = new JSONObject().put("index", i)
+                        .put("frame_index", frameIndex[i]).put("frame_time_us", frameTimeUs[i])
+                        .put("presentation_us", presentationUs[i]).put("before_ms", before[i])
+                        .put("after_ms", after[i])
+                        .put("play", compareDiagnostic(actual[i], expected[i], bypass))
+                        .put("export", compareDiagnostic(decoded[i], expected[i], bypass))
+                        .put("play_export_rms", distance(actual[i], decoded[i]));
+                samples.put(row);
+            }
+            if (proxy != null && android.os.Build.VERSION.SDK_INT >= 28) {
+                try (MediaMetadataRetriever reader = new MediaMetadataRetriever()) {
+                    reader.setDataSource(proxy.getAbsolutePath());
+                    for (int i = 0; i < 3; i++) {
+                        Bitmap frame = reader.getFrameAtIndex((int)frameIndex[i]);
+                        if (frame == null) throw new IllegalStateException("Missing proxy frame " + frameIndex[i]);
+                        try {
+                            int[] proxyPixels = pixels(frame);
+                            JSONObject row = samples.getJSONObject(i);
+                            row.put("proxy", compareDiagnostic(proxyPixels, expected[i], bypass))
+                                    .put("play_proxy_rms", distance(actual[i], proxyPixels))
+                                    .put("export_proxy_rms", distance(decoded[i], proxyPixels));
+                            save(frame, new File(dir, "diagnostic-proxy-" + i + ".png"), new JSONArray());
+                        } finally { frame.recycle(); }
+                    }
+                    report.put("proxy_method", "MediaMetadataRetriever.getFrameAtIndex; diagnostic only");
+                } catch (Exception | AssertionError e) {
+                    report.put("proxy_error", e.toString());
+                }
+            } else report.put("proxy_error", "No preserved proxy or indexed decoder unavailable");
+            Files.write(new File(dir, "diagnostic-pixel-metrics.json").toPath(),
+                    report.toString(2).getBytes(StandardCharsets.UTF_8));
+            android.util.Log.i("MediaQC", "Independent failure comparisons " + report);
+        } catch (Exception | AssertionError e) {
+            android.util.Log.w("MediaQC", "Could not record pixel failure comparisons", e);
+        }
     }
 
     private static JSONObject phase(String method, JSONArray samples, JSONArray evidence) throws Exception {
@@ -345,6 +422,7 @@ final class VisualMediaCase {
         new ProjectStore(context).save(p);
         try {
             play(p, id.endsWith("/trim-seek-resume"));
+            preserveProxy(dir);
             assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
             for (int i = 0; i < 3; i++) {
                 long pts = presentationUs[i];
@@ -396,6 +474,7 @@ final class VisualMediaCase {
                 // PixelCopy measures the video buffer before the display compositor
                 // applies its transfer curve. Keep the independent controls in the
                 // same space for the player surface and decoded file.
+                try {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
@@ -412,19 +491,20 @@ final class VisualMediaCase {
                                 distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
                     }
                 }
+                } catch (AssertionError mismatch) {
+                    diagnosePixelFailure(dir, actual, expected, decoded, control);
+                    throw mismatch;
+                }
             }
             JSONObject row = new JSONObject().put("id", id).put("status", "PASS")
                     .put("playback", phase("running-surface-or-audio-capture", live, playFiles))
                     .put("export", phase("decoded-export", encoded, exportFiles));
             Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
+            // Successful cases retain their normal qualification evidence only.
+            new File(dir, "diagnostic-playback-proxy.mp4").delete();
         } catch (Exception | AssertionError failure) {
-            if (playedProxy != null && playedProxy.isFile()) {
-                try {
-                    Files.copy(playedProxy.toPath(), new File(dir, "diagnostic-playback-proxy.mp4").toPath());
-                } catch (Exception diagnosticFailure) {
-                    android.util.Log.w("MediaQC", "Could not preserve failed synthetic proxy", diagnosticFailure);
-                }
-            }
+            preserveProxy(dir);
+            preservePartialCaptures(dir);
             throw failure;
         } finally {
             for (Bitmap b : played) if (b != null) b.recycle();
