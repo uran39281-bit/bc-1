@@ -67,6 +67,15 @@ public final class PreviewProxy implements AutoCloseable {
         }
         return false;
     }
+    /** For a single still, use the same SDR compositor for Play and export.
+     * Run 356 observed a color discrepancy on the Media3 still-image proxy path.
+     * Keep mixed-media HDR routing and existing required/needsIceLite rules intact. */
+    static boolean preferIceLiteForSdrVisual(EditProject project) {
+        return hasClipOpacity(project) || needsEffectPrerender(project)
+                || (project.clips.size() == 1 && project.clips.get(0).image
+                    && !project.clips.get(0).audioOnly
+                    && !EditProject.audioTrack(project.clips.get(0).track));
+    }
     public static boolean required(EditProject project) {
         return hasClipOpacity(project) || needsEffectPrerender(project) || withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
     }
@@ -120,8 +129,8 @@ public final class PreviewProxy implements AutoCloseable {
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
-            // Keep HDR tone mapping on Media3 for opacity and expensive video effects.
-            if(needsIceLite(snapshot)||((hasClipOpacity(snapshot)||needsEffectPrerender(snapshot))&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
+            // Keep HDR tone mapping on Media3 for the new SDR parity routes.
+            if(needsIceLite(snapshot)||(preferIceLiteForSdrVisual(snapshot)&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
             transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(muxerTimeoutMs)
                     .setAssetLoaderFactory(assetLoaderFactory!=null?assetLoaderFactory:CompositionFactory.assetLoader(context))

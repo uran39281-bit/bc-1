@@ -27,6 +27,7 @@ import org.json.JSONObject;
 import static org.junit.Assert.*;
 
 /** Time-bracket a visible Play surface, then independently encode and decode the saved project. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 final class VisualMediaCase {
     private final Instrumentation inst;
     private final Context context;
@@ -35,6 +36,7 @@ final class VisualMediaCase {
     private static final int[] START = {300, 1500, 3120}, LIMIT = {880, 2060, 3820};
     private final long[] times = new long[3], before = new long[3], after = new long[3];
     private final Bitmap[] played = new Bitmap[3];
+    private File playedProxy;
 
     VisualMediaCase(Instrumentation inst) {
         this.inst = inst;
@@ -71,6 +73,18 @@ final class VisualMediaCase {
             editor.surface.getLocationOnScreen(point);
             crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
             before[index] = editor.player.getCurrentPosition();
+            // Preserve the exact synthetic proxy on failures, so we can distinguish
+            // a render/encode error from the visible decoder/compositor path.
+            androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
+            if (item != null && item.localConfiguration != null) {
+                android.net.Uri uri = item.localConfiguration.uri;
+                if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+                    File candidate = new File(uri.getPath());
+                    if (candidate.getParentFile() != null
+                            && candidate.getParentFile().equals(new File(context.getCacheDir(), "bc1-preview-v12")))
+                        playedProxy = candidate;
+                }
+            }
         });
         Bitmap screen = inst.getUiAutomation().takeScreenshot();
         assertNotNull("No compositor capture", screen);
@@ -236,6 +250,15 @@ final class VisualMediaCase {
                     .put("playback", phase("running-surface-or-audio-capture", live, playFiles))
                     .put("export", phase("decoded-export", encoded, exportFiles));
             Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | AssertionError failure) {
+            if (playedProxy != null && playedProxy.isFile()) {
+                try {
+                    Files.copy(playedProxy.toPath(), new File(dir, "diagnostic-playback-proxy.mp4").toPath());
+                } catch (Exception diagnosticFailure) {
+                    android.util.Log.w("MediaQC", "Could not preserve failed synthetic proxy", diagnosticFailure);
+                }
+            }
+            throw failure;
         } finally {
             for (Bitmap b : played) if (b != null) b.recycle();
         }
