@@ -16,6 +16,30 @@ import java.util.*;
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class CompositionFactory {
     private CompositionFactory() {}
+    // Media3's GL tone mapper samples an external YUV texture. Some GLES 3
+    // drivers (including SwiftShader) cannot compile that shader. Probe once.
+    private static final class YuvSampling {
+        static final boolean SUPPORTED = androidx.media3.common.util.GlUtil.isYuvTargetExtensionSupported();
+    }
+
+    @Composition.HdrMode
+    static int toneMapMode(int sdk, boolean supportsYuv, boolean hasHdr) {
+        if (hasHdr && sdk >= 31 && !supportsYuv)
+            return Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC;
+        return Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL;
+    }
+
+    @Composition.HdrMode
+    private static int toneMapMode(Context context, EditProject project) {
+        int sdk = android.os.Build.VERSION.SDK_INT;
+        boolean supportsYuv = sdk >= 31 && YuvSampling.SUPPORTED;
+        // Limit MediaCodec tone mapping to HDR on devices without GL sampling.
+        // Media3 verifies the decoder accepted the request or reports an error.
+        boolean hdr = sdk >= 31 && !supportsYuv &&
+                com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context, project);
+        return toneMapMode(sdk, supportsYuv, hdr);
+    }
+
     public static DefaultVideoFrameProcessor.Factory frameProcessor() {
         return new DefaultVideoFrameProcessor.Factory.Builder()
                 .setGlObjectsProvider(new Gles3Provider())
@@ -140,7 +164,7 @@ public final class CompositionFactory {
         finalEffects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
         if(convertRate)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
         Composition.Builder composition=new Composition.Builder(sequences)
-                .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL);
+                .setHdrMode(toneMapMode(context, project));
         // Audio-only sequences do not make a multi-input video graph. Media3's
         // single-input graph rejects custom compositor settings altogether.
         if(videoInputs.size()>1) composition.setVideoCompositorSettings(new VideoCompositorSettings() {

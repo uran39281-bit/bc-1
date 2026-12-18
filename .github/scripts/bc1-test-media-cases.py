@@ -76,22 +76,28 @@ class CoverageTests(unittest.TestCase):
                 (folder / name).write_bytes(payload)
                 return dict(path=name, sha256=hashlib.sha256(payload).hexdigest())
             def phase(play):
-                files = ['play-0.png', 'play-1.png', 'play-2.png'] if play else ['export.mp4']
+                files = [f'{k}-{i}.png' for k in ('play', 'screen') for i in range(3)] if play else ['export.mp4']
                 files.extend(['reference-0.png', 'reference-1.png', 'reference-2.png', 'bypass.png'])
                 return dict(method='running-surface-or-audio-capture' if play else 'decoded-export',
                             metric='test', test_id='test', evidence=list(map(record, files)),
-                            samples=[dict(time_ms=t, before_ms=t-10, after_ms=t+10, expected=0, actual=1,
+                            samples=[dict(time_ms=t if play else frame*1000//30, before_ms=t-10, after_ms=t+10,
+                                          frame_index=frame, frame_time_us=frame*1_000_000//30,
+                                          capture='PixelCopy.SurfaceView', reference_transfer='unchanged', expected=0, actual=1,
                                           tolerance=9, reference_signal=20, bypass_error=18)
-                                     for t in (450, 1650, 3300)])
+                                     for t, frame in [(450, 14), (1510, 45), (3151, 95)]])
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
-            for attr, val in [('time_ms', 400), ('before_ms', 0), ('tolerance', 999), ('bypass_error', 0),
+            for attr, val in [('frame_index', 46), ('frame_time_us', 1508000), ('capture', 'file'), ('reference_transfer', 'invalid'), ('time_ms', 400), ('before_ms', 0), ('tolerance', 999), ('bypass_error', 0),
                               ('expected', 1), ('actual', float('nan'))]:
                 row = copy.deepcopy(original)
                 row['playback']['samples'][1][attr] = val
                 with self.assertRaises((ValueError, SystemExit)):
                     media['verify_row'](folder, row, case)
+            row = copy.deepcopy(original)
+            row['export']['samples'][1]['time_ms'] = 1508
+            with self.assertRaises(ValueError):
+                media['verify_row'](folder, row, case)
             (folder / 'export.mp4').write_bytes(b'tampered')
             with self.assertRaises(ValueError):
                 media['verify_row'](folder, original, case)

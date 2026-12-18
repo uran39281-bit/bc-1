@@ -8,8 +8,15 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.os.SystemClock;
-import android.view.View;
+import android.view.PixelCopy;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import androidx.test.core.app.ActivityScenario;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.ProjectStore;
@@ -36,7 +43,45 @@ final class VisualMediaCase {
     private static final int[] START = {300, 1500, 3120}, LIMIT = {880, 2060, 3820};
     private final long[] times = new long[3], before = new long[3], after = new long[3];
     private final Bitmap[] played = new Bitmap[3];
+    private final long[] frameIndex = new long[3], frameTimeUs = new long[3];
+    private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
+    private boolean proxySdrTransfer;
+
+    private boolean hasSdrTransfer() throws Exception {
+        if (playedProxy == null) return false;
+        MediaExtractor reader = new MediaExtractor();
+        try {
+            reader.setDataSource(playedProxy.getPath());
+            for (int i = 0; i < reader.getTrackCount(); i++) {
+                MediaFormat f = reader.getTrackFormat(i);
+                String mime = f.getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("video/"))
+                    return f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) &&
+                            f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) == MediaFormat.COLOR_TRANSFER_SDR_VIDEO;
+            }
+            throw new AssertionError("No video track in playback proxy");
+        } finally { reader.release(); }
+    }
+
+    // The encoded SDR preview carries the BT.709 transfer curve. The Android
+    // display capture is sRGB. Transform both fixed and bypass references, never
+    // the observed player pixels. Export comparisons stay in encoded space.
+    private static int[] displayReference(int[] source) {
+        int[] lut = new int[256];
+        for (int v = 0; v < 256; v++) {
+            double x = v / 255d;
+            double linear = x < .081 ? x / 4.5 : Math.pow((x + .099) / 1.099, 1 / .45);
+            double srgb = linear < .0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - .055;
+            lut[v] = (int)Math.round(srgb * 255);
+        }
+        int[] result = new int[source.length];
+        for (int i = 0; i < source.length; i++) {
+            int p = source[i];
+            result[i] = Color.rgb(lut[Color.red(p)], lut[Color.green(p)], lut[Color.blue(p)]);
+        }
+        return result;
+    }
 
     VisualMediaCase(Instrumentation inst) {
         this.inst = inst;
@@ -67,12 +112,26 @@ final class VisualMediaCase {
                 index == 0 ? 90000 : 20000, "Missing playback window " + index);
         int[] point = new int[2];
         Rect crop = new Rect();
+        // PixelCopy reads the buffer actually queued on the visible SurfaceView.
+        // Keep a separate compositor screenshot including the overlaid timecode.
+        // Never substitute an offscreen render or the cached video for a Play capture.
+        Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        played[index] = buffer;
+        AtomicInteger status = new AtomicInteger(-1);
+        CountDownLatch copied = new CountDownLatch(1);
         before[index] = after[index] = -1;
         inst.runOnMainSync(() -> {
-            if (!playing(editor)) return;
+            if (!playing(editor)) { copied.countDown(); return; }
             editor.surface.getLocationOnScreen(point);
             crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
-            before[index] = editor.player.getCurrentPosition();
+            androidx.media3.common.Player activePlayer = editor.player;
+            before[index] = activePlayer.getCurrentPosition();
+            PixelCopy.request(editor.surface, buffer, result -> {
+                status.set(result);
+                if (editor.player == activePlayer && playing(editor))
+                    after[index] = activePlayer.getCurrentPosition();
+                copied.countDown();
+            }, new Handler(Looper.getMainLooper()));
             // Preserve the exact synthetic proxy on failures, so we can distinguish
             // a render/encode error from the visible decoder/compositor path.
             androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
@@ -86,18 +145,22 @@ final class VisualMediaCase {
                 }
             }
         });
+        assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
         Bitmap screen = inst.getUiAutomation().takeScreenshot();
         assertNotNull("No compositor capture", screen);
         try {
-            inst.runOnMainSync(() -> { if (playing(editor)) after[index] = editor.player.getCurrentPosition(); });
+            AtomicBoolean visible = new AtomicBoolean();
+            inst.runOnMainSync(() -> visible.set(playing(editor)));
+            assertTrue("Playback stopped while checking screen", visible.get());
             assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
                     before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);
             assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
                     new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
             android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]);
             times[index] = (before[index] + after[index]) / 2;
-            played[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
-            if (played[index] == screen) played[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
+            displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
+            if (displayed[index] == screen) displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
         } finally { screen.recycle(); }
     }
 
@@ -203,8 +266,12 @@ final class VisualMediaCase {
         new ProjectStore(context).save(p);
         try {
             play(p, id.endsWith("/trim-seek-resume"));
+            proxySdrTransfer = hasSdrTransfer();
             JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
-            for (int i = 0; i < 3; i++) save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
+            for (int i = 0; i < 3; i++) {
+                save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
+                save(displayed[i], new File(dir, "screen-" + i + ".png"), playFiles);
+            }
             File mp4 = new File(dir, "export.mp4");
             new BcExporter(context, ProjectStore.snapshot(p), 360, new AtomicBoolean(), n -> {}).export(mp4);
             assertTrue("No fresh encode", mp4.length() > 1000);
@@ -220,29 +287,38 @@ final class VisualMediaCase {
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
                 for (int i = 0; i < 3; i++) {
-                    long ms = times[i];
+                    // Freeze at the actual export frame, never at an in-between time.
+                    // An 8 ms offset can move every dot in an animated halftone grid.
+                    assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
+                    frameIndex[i] = (times[i] * p.frameRate + 500) / 1000;
+                    frameTimeUs[i] = frameIndex[i] * 1_000_000L / p.frameRate;
+                    long ms = frameTimeUs[i] / 1000;
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                     actual[i] = pixels(played[i]);
-                    Bitmap frame = retriever.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
+                    Bitmap frame = retriever.getFrameAtTime(frameTimeUs[i], MediaMetadataRetriever.OPTION_CLOSEST);
                     assertNotNull("Missing decoded frame " + ms, frame);
                     try { decoded[i] = pixels(frame); } finally { frame.recycle(); }
                 }
+                int[][] displayExpected = new int[3][];
+                int[] displayControl = proxySdrTransfer ? displayReference(control) : control;
                 for (int i = 0; i < 3; i++) {
-                    live.put(sample(id, i, actual[i], expected, control, true));
+                    displayExpected[i] = proxySdrTransfer ? displayReference(expected[i]) : expected[i];
+                    live.put(sample(id, i, actual[i], displayExpected, displayControl, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
                 }
                 double response = distance(expected[2], control);
                 assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
                 if (!id.endsWith("/static")) {
-                    double change = distance(expected[0], expected[2]);
-                    assertTrue("Reference ramp has no signal " + change, change > 1);
                     for (int[][] frames : new int[][][]{actual, decoded}) {
+                        int[][] ref = frames == actual ? displayExpected : expected;
+                        double change = distance(ref[0], ref[2]);
+                        assertTrue("Reference ramp has no signal " + change, change > 1);
                         double observed = distance(frames[0], frames[2]);
                         assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
-                                observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
-                                distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
+                                observed > .30 * change && distance(frames[0], ref[0]) < distance(frames[0], ref[2]) &&
+                                distance(frames[2], ref[2]) < distance(frames[2], ref[0]));
                     }
                 }
             }
@@ -261,6 +337,7 @@ final class VisualMediaCase {
             throw failure;
         } finally {
             for (Bitmap b : played) if (b != null) b.recycle();
+            for (Bitmap b : displayed) if (b != null) b.recycle();
         }
     }
 
@@ -277,9 +354,12 @@ final class VisualMediaCase {
             assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
                     error < bypassError && bypassError - error > .015 * signal);
         }
-        JSONObject result = new JSONObject().put("time_ms", times[i]).put("expected", 0).put("actual", error)
+        JSONObject result = new JSONObject().put("time_ms", play ? times[i] : frameTimeUs[i] / 1000)
+                .put("frame_index", frameIndex[i]).put("frame_time_us", frameTimeUs[i])
+                .put("expected", 0).put("actual", error)
                 .put("tolerance", limit).put("bypass_error", bypassError).put("reference_signal", signal);
-        if (play) result.put("before_ms", before[i]).put("after_ms", after[i]);
+        if (play) result.put("capture", "PixelCopy.SurfaceView")
+                .put("reference_transfer", proxySdrTransfer ? "BT709-to-sRGB" : "unchanged").put("before_ms", before[i]).put("after_ms", after[i]);
         return result;
     }
 }

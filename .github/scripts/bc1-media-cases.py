@@ -87,13 +87,24 @@ def verify_row(folder, row, case):
                   samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
         else:
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
-            files = {f'play-{n}.png' for n in range(3)} if phase == 'playback' else {'export.mp4'}
+            files = ({f'{kind}-{n}.png' for kind in ('play', 'screen') for n in range(3)}
+                     if phase == 'playback' else {'export.mp4'})
             check(names == files | controls, f'Missing {phase} media or controls')
             check(len(samples) == 3, 'Need all three sample windows')
             for n, (s, lo, hi) in enumerate(zip(samples, (300,1500,3120), (880,2060,3820))):
                 ms = s['time_ms']
-                check(lo <= ms <= hi and s['expected'] == 0 and s['actual'] >= 0, 'Unexpected visual sample')
+                capture = row['playback']['samples'][n]['time_ms']
+                index = (capture * 30 + 500) // 1000
+                pts = index * 1_000_000 // 30
+                check(type(capture) is int and lo <= capture <= hi and s['expected'] == 0 and
+                      s['actual'] >= 0 and s.get('frame_index') == index and s.get('frame_time_us') == pts,
+                      'Unexpected visual sample or reference frame')
+                if phase == 'export':
+                    check(ms == pts // 1000, 'Decoded video timestamp does not match captured frame')
                 if phase == 'playback':
+                    check(s.get('capture') == 'PixelCopy.SurfaceView' and
+                          s.get('reference_transfer') in ('BT709-to-sRGB', 'unchanged'),
+                          'Missing visible surface capture or color reference')
                     check(lo <= s['before_ms'] <= ms <= s['after_ms'] <= hi and
                           ms == (s['before_ms'] + s['after_ms']) // 2, 'Invalid Play bracket')
                 signal = s['reference_signal']
@@ -108,9 +119,6 @@ def verify_row(folder, row, case):
     elif case == HDR:
         from hdr_evidence import verify
         verify(folder, row)
-    else:
-        check([s['time_ms'] for s in row['playback']['samples']] ==
-              [s['time_ms'] for s in row['export']['samples']], 'Mismatched Play/export timestamps')
 
 
 def collect(output, provenance, index):

@@ -351,7 +351,10 @@ final class Compositor {
     /** Same, sampling a decoder's external texture directly through the letterbox and rotation. */
     void drawLayerExternal(RenderPlan.LayerDraw d, int oesTexture, float[] stMatrix, int rotation, double displayAspect) {
         boolean separate = EffectPrograms.separate(d.effects);
-        if(separate && EffectPrograms.anyVisible(d.effects)){
+        // Pixelate's final partial cell can sample beyond the canvas. Like
+        // LayerCapture and the image path, use the fitted texture's clamp-to-edge
+        // sampling. Direct OES returns transparent black for those coordinates.
+        if ((separate || d.effect == 8) && EffectPrograms.anyVisible(d.effects)) {
             if(stackedExternal==null)stackedExternal=new GlKit.Target(width,height);
             fitExternal(oesTexture,stMatrix,rotation,displayAspect,stackedExternal);
             resumeLayerTarget();

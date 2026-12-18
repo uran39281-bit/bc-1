@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# A newer push to the same branch supersedes the running checks (and their published logs).
+# Finish collecting live Android measurements on the opacity branch before its next build.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-media-v1
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.15-opacity-hotfix' }}
 jobs:
   build:
     runs-on: ubuntu-latest
