@@ -1700,12 +1700,41 @@ public final class EditorActivity extends Activity {
         TextView name=label(EditProject.SHAPES[shape],11,TEXT,false);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.CENTER_VERTICAL);card.addView(name,list?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,portraitPhone()?Math.max(dp(32),name.getLineHeight()*2):dp(32)));
         card.setContentDescription("Insert shape: "+EditProject.SHAPES[shape]);card.setTooltipText("Drag onto the timeline; tap to insert centered at the playhead");
         card.setOnClickListener(v->{long now=android.os.SystemClock.uptimeMillis();if(lastShape==shape&&now-lastShapeTap<ViewConfiguration.getDoubleTapTimeout())return;lastShape=shape;lastShapeTap=now;addShapeAt(shape,QuickInsertion.start(project.playheadMs,3000),project.overlays.size());});
-        Runnable drag=()->{if(!editable())return;card.startDragAndDrop(ClipData.newPlainText("shape",EditProject.SHAPES[shape]),new View.DragShadowBuilder(preview),new ShapeCatalog.Drag(shape,project.id),0);tell("Drop "+EditProject.SHAPES[shape]+" on a visual timeline row");};
-        card.setOnLongClickListener(v->{drag.run();return true;});
-        if(wideLayout)card.setOnTouchListener(new View.OnTouchListener(){float x,y;boolean started;public boolean onTouch(View v,MotionEvent e){
-            if(e.getActionMasked()==MotionEvent.ACTION_DOWN){x=e.getX();y=e.getY();started=false;return false;}
-            if(e.getActionMasked()==MotionEvent.ACTION_MOVE&&!started){float dx=e.getX()-x,dy=e.getY()-y;boolean mouse=e.getToolType(0)==MotionEvent.TOOL_TYPE_MOUSE;if(Math.hypot(dx,dy)>ViewConfiguration.get(EditorActivity.this).getScaledTouchSlop()&&(mouse||Math.abs(dx)>Math.abs(dy))){v.getParent().requestDisallowInterceptTouchEvent(true);drag.run();started=true;return true;}}
-            if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL)v.getParent().requestDisallowInterceptTouchEvent(false);return started;}});
+        ShapeDragSession gesture=new ShapeDragSession();
+        java.util.function.BooleanSupplier drag=()->gesture.start(()->{
+            if(!editable()||!card.isAttachedToWindow())return false;
+            View shadow=preview.getWidth()>0&&preview.getHeight()>0?preview:card;
+            boolean accepted=card.startDragAndDrop(ClipData.newPlainText("shape",EditProject.SHAPES[shape]),new View.DragShadowBuilder(shadow),new ShapeCatalog.Drag(shape,project.id),0);
+            android.util.Log.i("ShapeDrag","native start shape="+shape+" accepted="+accepted);
+            if(accepted)tell("Drop "+EditProject.SHAPES[shape]+" on a visual timeline row");
+            return accepted;
+        });
+        card.setOnLongClickListener(v->drag.getAsBoolean());
+        card.setOnTouchListener(new View.OnTouchListener(){
+            float x,y;
+            public boolean onTouch(View v,MotionEvent e){
+                int action=e.getActionMasked();
+                if(action==MotionEvent.ACTION_DOWN){x=e.getX();y=e.getY();gesture.down();return false;}
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                    boolean consumed=gesture.started();gesture.end();
+                    if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);
+                    return consumed;
+                }
+                if(action==MotionEvent.ACTION_MOVE&&wideLayout&&gesture.active()){
+                    if(gesture.started())return true;
+                    float dx=e.getX()-x,dy=e.getY()-y;
+                    boolean mouse=e.getToolType(0)==MotionEvent.TOOL_TYPE_MOUSE;
+                    if(Math.hypot(dx,dy)>ViewConfiguration.get(EditorActivity.this).getScaledTouchSlop()&&(mouse||Math.abs(dx)>Math.abs(dy))){
+                        v.cancelLongPress();
+                        if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(true);
+                        boolean accepted=drag.getAsBoolean();
+                        if(!accepted&&v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        });
         return card;
     }
     void addShapeAt(int shape,long at,int index){
