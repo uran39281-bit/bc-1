@@ -3,6 +3,13 @@ set -euo pipefail
 export BC1_TEST_PACKAGE=com.blackice.bc1.preview59
 out=BC-1/app/build/reports/androidTests
 mkdir -p "$out"
+# Isolated worker only. The runner default 320x640 screen yields a 149x84
+# player, too small for the unscaled 160x90 minimum sampling grid.
+adb shell wm size 720x1280
+adb shell wm density 320
+adb shell wm size | tee "$out/display.txt"
+adb shell wm density | tee -a "$out/display.txt"
+grep -q '720x1280' "$out/display.txt"
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 python3 .github/scripts/bc1-v1515-apk-provenance.py installed

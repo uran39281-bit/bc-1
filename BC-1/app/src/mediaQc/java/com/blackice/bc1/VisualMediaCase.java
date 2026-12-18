@@ -80,6 +80,7 @@ final class VisualMediaCase {
                     before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);
             assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
                     new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
+            android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]);
             times[index] = (before[index] + after[index]) / 2;
             played[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
             if (played[index] == screen) played[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
@@ -93,6 +94,10 @@ final class VisualMediaCase {
             scenario.onActivity(a -> editor = a);
             await(a -> !a.loading && a.project.id.equals(p.id) && a.live != null &&
                     a.live.lastFrameMs() >= 0 && a.live.lastError() == null, 30000, "Cannot open fixture");
+            // Reject an undersized display before attempting any timed samples.
+            await(a -> a.surface.getWidth() >= W && a.surface.getHeight() >= H ||
+                    a.liveView.getWidth() >= W && a.liveView.getHeight() >= H, 5000,
+                    "Preview smaller than the comparison grid");
             // Deselect to keep selection handles out of the displayed canvas.
             inst.runOnMainSync(() -> {
                 editor.selected = -1;

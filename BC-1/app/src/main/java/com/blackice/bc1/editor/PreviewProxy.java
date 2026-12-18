@@ -54,8 +54,21 @@ public final class PreviewProxy implements AutoCloseable {
             if (!EditProject.audioTrack(c.track) && (c.opacity < 1f || !c.motion.curves.get(Motion.OPACITY).isEmpty())) return true;
         return false;
     }
+    // On a cold direct video pipeline the clock can run for seconds before
+    // the first Color Mixer or Mirror frame. Prepare those edits before Play,
+    // keeping disabled effects and unrelated clips on the low-latency path.
+    static boolean needsEffectPrerender(EditProject project) {
+        for (EditProject.Clip clip : project.clips) {
+            if (clip.image || clip.audioOnly || EditProject.audioTrack(clip.track)) continue;
+            for (EffectInstance effect : clip.effects()) {
+                if (!effect.enabled || effect.mix <= 0f) continue;
+                if (effect.type == 35 || (effect.type >= 70 && effect.type <= 77)) return true;
+            }
+        }
+        return false;
+    }
     public static boolean required(EditProject project) {
-        return hasClipOpacity(project) || withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
+        return hasClipOpacity(project) || needsEffectPrerender(project) || withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
     }
     /** The render in flight, by project key; a second request for the same project joins it instead of restarting. */
     private String runningKey;
@@ -107,8 +120,8 @@ public final class PreviewProxy implements AutoCloseable {
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
-            // Keep HDR tone mapping on Media3 when the only new reason to use ICE Lite is opacity.
-            if(needsIceLite(snapshot)||(hasClipOpacity(snapshot)&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
+            // Keep HDR tone mapping on Media3 for opacity and expensive video effects.
+            if(needsIceLite(snapshot)||((hasClipOpacity(snapshot)||needsEffectPrerender(snapshot))&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
             transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(muxerTimeoutMs)
                     .setAssetLoaderFactory(assetLoaderFactory!=null?assetLoaderFactory:CompositionFactory.assetLoader(context))

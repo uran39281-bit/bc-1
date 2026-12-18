@@ -105,7 +105,10 @@ def verify_row(folder, row, case):
     if audio:
         from audio_evidence import verify
         verify(folder, row)
-    if not audio and case != HDR:
+    elif case == HDR:
+        from hdr_evidence import verify
+        verify(folder, row)
+    else:
         check([s['time_ms'] for s in row['playback']['samples']] ==
               [s['time_ms'] for s in row['export']['samples']], 'Mismatched Play/export timestamps')
 

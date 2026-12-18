@@ -46,7 +46,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import static org.junit.Assert.*;
 
-/** A single HEVC Main10 layer. Adding a second layer would hide single-input alpha loss. */
+/** A single ten-bit PQ layer. Adding a second layer would hide single-input alpha loss. */
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 final class HdrCase {
     private static final long[] TIMES = {250, 1850, 3450};
@@ -58,18 +58,31 @@ final class HdrCase {
         assertTrue("Fresh HDR case directory required", destination.isDirectory()
                 && !new File(destination, "case.json").exists());
         Context context = INST.getTargetContext();
+        // Probe before rendering. A failed HEVC export or Play must never trigger fallback.
+        MediaCodecList codecs = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
+        String hevc = main10(codecs, MediaFormat.MIMETYPE_VIDEO_HEVC,
+                MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10,
+                MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10,
+                MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10Plus);
+        boolean useHevc = hevc != null;
+        String mime = useHevc ? MediaFormat.MIMETYPE_VIDEO_HEVC : MediaFormat.MIMETYPE_VIDEO_AV1;
+        String asset = useHevc ? "hdr-opacity.mp4" : "hdr-opacity-av1.mp4";
+        String decoder = useHevc ? hevc : main10(codecs, mime,
+                MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10,
+                MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10HDR10,
+                MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10HDR10Plus);
+        String hevcStatus = useHevc ? "SELECTED" : "UNSUPPORTED_ON_TARGET";
+        android.util.Log.i("MediaQC", "HDR HEVC Main10=" + hevcStatus + ", source=" + asset + ", decoder=" + decoder);
+        assertNotNull("No Main10 HEVC or AV1 decoder. Run on an HDR-capable Android target.", decoder);
+        // Preserve the evidence filename for this scenario and identify the exact source in case.json.
         File input = new File(destination, "hdr-opacity.mp4");
-        try (InputStream in = INST.getContext().getAssets().open(input.getName())) {
+        try (InputStream in = INST.getContext().getAssets().open(asset)) {
             Files.copy(in, input.toPath());
         }
         MediaFormat src = videoFormat(input);
-        assertEquals(MediaFormat.MIMETYPE_VIDEO_HEVC, src.getString(MediaFormat.KEY_MIME));
+        assertEquals(mime, src.getString(MediaFormat.KEY_MIME));
         assertEquals(MediaFormat.COLOR_STANDARD_BT2020, src.getInteger(MediaFormat.KEY_COLOR_STANDARD));
         assertEquals(MediaFormat.COLOR_TRANSFER_ST2084, src.getInteger(MediaFormat.KEY_COLOR_TRANSFER));
-        MediaFormat required = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, 320, 180);
-        required.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10);
-        String decoder = new MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(required);
-        assertNotNull("No HEVC Main10 decoder. Run on an HDR-capable Android target.", decoder);
 
         EditProject project = new EditProject();
         project.previewHeight = 360;
@@ -123,10 +136,21 @@ final class HdrCase {
             double exportedWhite = verify(export);
             assertEquals("Tone-mapped white level differs between playback and export", playedWhite, exportedWhite, 22);
             JSONObject row = new JSONObject().put("id", id).put("status", "PASS")
+                    .put("hevc_main10", hevcStatus).put("input_asset", asset).put("input_mime", mime)
                     .put("input_format", src.toString()).put("supported_decoder", decoder)
                     .put("output_format", dst.toString()).put("playback", play).put("export", export);
             Files.write(new File(destination, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
         } finally { store.delete(project.id); }
+    }
+
+    private static String main10(MediaCodecList codecs, String mime, int... profiles) {
+        MediaFormat format = MediaFormat.createVideoFormat(mime, 320, 180);
+        for (int profile : profiles) {
+            format.setInteger(MediaFormat.KEY_PROFILE, profile);
+            String decoder = codecs.findDecoderForFormat(format);
+            if (decoder != null) return decoder;
+        }
+        return null;
     }
 
     private static MediaFormat videoFormat(File file) throws Exception {
