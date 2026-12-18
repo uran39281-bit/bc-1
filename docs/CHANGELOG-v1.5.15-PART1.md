@@ -1,9 +1,16 @@
 # BLACK ICE v1.5.15 — Part 1 (build 59)
 
-Automated-qualified **separate evaluation preview**, December 17, 2026. Continues v1.5.14/build 58. Part 2 is excluded: no archived-effect reactivation or Motion Lab integration is included in this release scope.
+**Opacity hotfix in testing.** This is the Part 1 follow-up to v1.5.14, build 58. No Part 2 changes are included. The archived test results at the bottom apply only to the earlier build.
 
-## Install safely
-The exact CI-tested APK is `BLACK-ICE-1.5.15-build59.apk` (72,298,372 bytes), package `com.blackice.bc1.preview59`, launcher BLACK ICE 59. It is Android debug-key signed for parallel installation, **not** a retained-key upgrade. Keep existing installations and use encrypted .ice project export/import to transfer your projects. Never uninstall the original until media and edits are verified.
+## Installation status
+
+The current test target uses package `com.blackice.bc1.preview59` and launcher BLACK ICE 59. A CI debug signature can differ from the one on an installed preview with the same package. Keep your existing app and original projects. An in-place upgrade has not been verified. The current build is awaiting qualification.
+
+## Opacity and playback
+
+- Pressing Play on an SDR project with animated opacity now prepares the preview with ICE Lite so the fade can be seen as it is during scrubbing. Old cached previews are rebuilt automatically.
+- On the Media3 compatibility path, a single video stream is blended over black before it reaches an opaque output. Layers that still need to be composited retain their transparency.
+- The new regression reproduces a still fading from transparent to fully visible at 3.883 seconds and holding through 6.743 seconds. It checks the playing screen and a new export. A separate 368-case suite covers effects, motion, audio and other cases. Results remain pending.
 
 ## Full in-app patch notes
 
@@ -24,6 +31,9 @@ Use Tone Curve to edit master and RGB points, check clipping and set black and w
 
 ### Effect order and comparison
 Select a stack entry to edit it. Reorder, duplicate or bypass effects and compare their contribution. Mix at zero leaves the input unchanged. Each visual layer can hold three effects.
+
+### Opacity during Play
+Opacity fades on SDR clips now use ICE Lite for playback. The editor rebuilds old previews automatically. The Media3 compatibility path blends a single video layer over black so transparency stays visible in the encoded picture.
 
 ### Saved settings
 Switch modes without losing adjustments or strength keys. Existing edits keep their original effect IDs. Use Blending & Opacity for new opacity changes. Existing animated Opacity effects are preserved.
@@ -100,7 +110,10 @@ Renames, locks, markers and unused media can reuse the playback preview. Eligibl
 ### Moving from build 57
 This preview installs separately. Keep your previous app. In each old project, use Settings → Export project + media bundle. In this app, choose Import project and verify the transferred media before removing any originals.
 
-## Qualification evidence
+## Archived qualification for the earlier build
+
+These numbers and hashes predate the opacity fix. They cannot be used to qualify the updated APK.
+
 - Qualified application commit: `71a06b7e6de4daf1b2f257b418eadaba4c7017b8`.
 - [GitHub Actions run 50007342695](https://github.com/uran39281-bit/bc-1/actions/runs/50007342695), successful second attempt; previous attempts had failures. All eight latest build, emulator, regression and aggregation jobs succeeded.
 - 405 JVM tests, zero failures/errors/skips; lint 0 errors, 165 warnings.
@@ -109,5 +122,5 @@ This preview installs separately. Keep your previous app. In each old project, u
 - APK SHA-256: `c6e2d43484240be14ce35586da0a14db075515d69dac8054d67aed514a5da36a`.
 - Certificate SHA-256: `9587e64bcc09e184d30a46fc253984a3dd779f55e67380c3dd79f1a8e71498ef` (Android Debug).
 
-## Limits
-No new physical Samsung/DeX, thermal, battery or sustained performance testing was performed. Automated tests are not a guarantee of zero bugs. No retained-key in-place upgrade was verified; the previous signing key was unavailable for this build. The APK remains the exact existing qualified build; this verification pass did not change application source or rerun the already completed CI suite. New color control projects require build 59 or newer. Part 2 remains on hold.
+## Limits of the earlier verification
+No new physical Samsung/DeX, thermal, battery or sustained performance testing was performed. Automated tests are not a guarantee of zero bugs. The earlier verification did not establish compatibility with the previous signing key. New color control projects require build 59 or newer. Part 2 remains on hold.

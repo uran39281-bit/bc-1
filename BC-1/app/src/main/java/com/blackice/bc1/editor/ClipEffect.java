@@ -41,8 +41,14 @@ public final class ClipEffect implements GlEffect {
                 try(java.io.InputStream in=context.getAssets().open("shaders/video.vert")) { vertex=readShader(in); }
                 try(java.io.InputStream in=context.getAssets().open("shaders/video.frag")) { fragment=readShader(in); }
                 if (opaqueOutput) {
-                    int line = fragment.indexOf('\n') + 1;
-                    fragment = fragment.substring(0, line) + "#define BC_SINGLE_VIDEO_OUTPUT 1\n" + fragment.substring(line);
+                    // Only the Media3 single-video path needs an opaque output. Leave the
+                    // shared effect shader and its preview specializations untouched.
+                    String entry = "void main()";
+                    if (fragment.indexOf(entry) < 0 || fragment.indexOf(entry) != fragment.lastIndexOf(entry))
+                        throw new IOException("Expected one video shader entry point");
+                    try (java.io.InputStream in=context.getAssets().open("shaders/media3-opaque.glsl")) {
+                        fragment = fragment.replace(entry, "void bcRenderLayer()") + "\n" + readShader(in);
+                    }
                 }
                 program=new GlProgram(vertex,com.blackice.bc1.core.LayerShader.forEffect(fragment,baseOnly?0:p.clip.effect));
                 program.setBufferAttribute("aPosition",GlUtil.getNormalizedCoordinateBounds(),4);

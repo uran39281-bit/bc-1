@@ -164,9 +164,11 @@ def run(root):
     for effect in range(81):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
+            fragment = body
             if single:
-                defines += "#define BC_SINGLE_VIDEO_OUTPUT 1\n"
-            program = link(vertex, version + "\n" + defines + body, defines.strip())
+                require(body.count("void main()") == 1, "Expected one video shader entry point")
+                fragment = body.replace("void main()", "void bcRenderLayer()") + "\n" + (root / "media3-opaque.glsl").read_text()
+            program = link(vertex, version + "\n" + defines + fragment, defines.strip())
             linked += 1
             for pixel, strength, matte in cases.get(effect, ()):
                 for opacity in (0, .5, 1):

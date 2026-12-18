@@ -152,7 +152,7 @@ public class ReleaseNotesTest {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
                 for (String section : new String[]{"Part 1 · Editing and color", "Tone Copy", "Universal Color Picker",
                         "Color Mixer and wheels", "RGB curves and LUTs", "Effect order and comparison",
-                        "Saved settings", "Timeline and workspace", "Effects on every visual layer",
+                        "Opacity during Play", "Saved settings", "Timeline and workspace", "Effects on every visual layer",
                         "Adjustment layers",
                         "A more compact catalog",
                         "Drag to reorder",
