@@ -55,5 +55,9 @@ if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$out/media-log.txt" | gr
   failed=1
 fi
 bash .github/scripts/bc1-collect-qa.sh "$out/qa"
+if [ "$MEDIA_SHARD" = 0 ]; then
+  if ! python3 .github/scripts/test-bc1-frame-id-check.py; then failed=1; fi
+  if ! python3 .github/scripts/bc1-frame-id-check.py "$out/qa/diagnostics/frame-identity"; then failed=1; fi
+fi
 python3 .github/scripts/bc1-media-cases.py collect "$MEDIA_SHARD"
 exit "$failed"

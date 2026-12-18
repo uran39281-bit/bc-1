@@ -228,7 +228,12 @@ public final class BcExporter {
                         sources.put(d.placementIndex, source);
                     }
                     frame[i] = source;
-                    source.prepare(d.sourceTimeMs * 1000);
+                    // Keep the animation clock in milliseconds, but select video frames
+                    // at the exact output frame boundary. Flooring to milliseconds
+                    // selects the preceding source frame at 30/60 fps fractional boundaries.
+                    source.prepare(d.clip.image ? d.sourceTimeMs * 1000
+                            : FrameClock.sourceSampleTimeUs(n, spec.frameRate, span.startMs,
+                                    d.startMs, d.clip.inMs, d.clip.outMs, d.clip.speed));
                 }
                 if (baseSource != null) baseSource.prepare(timeUs + 100); // the intermediate holds this exact frame
                 // Phase 2: take the delivered frames.

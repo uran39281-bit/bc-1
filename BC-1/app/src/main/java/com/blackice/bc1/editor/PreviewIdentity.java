@@ -16,8 +16,8 @@ public final class PreviewIdentity {
     public PreviewIdentity(EditProject p) throws JSONException {
         project=p;placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
-        // Invalidate cached previews with incorrect filter edges.
-        base.put("previewPipeline", 7);
+        // Invalidate previews produced with millisecond-rounded video sampling.
+        base.put("previewPipeline", 8);
         for(String k:new String[]{"library","markers","landmarks","playheadMs","loopInMs","loopOutMs","appliedCaptionJobId","name"})base.remove(k);
         JSONArray tracks=base.getJSONArray("tracks");
         clips=base.getJSONArray("clips"); overlays=base.getJSONArray("overlays");
