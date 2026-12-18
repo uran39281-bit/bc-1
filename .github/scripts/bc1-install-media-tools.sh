@@ -123,6 +123,7 @@ chmod 644 "$bc1_temp/ubuntu.sources"
 # Only this installation uses the derived source set. Keep normal TLS, Ubuntu keyring,
 # release-signature and expiry checks; leave the runner's source files untouched.
 bc1_apt_options+=(-o "Dir::Etc::sourcelist=$bc1_temp/ubuntu.sources" -o "Dir::Etc::sourceparts=$bc1_temp/parts")
-sudo timeout --kill-after=10s 180s apt-get "${bc1_apt_options[@]}" -o APT::Update::Error-Mode=any update
-sudo timeout --kill-after=10s 600s apt-get "${bc1_apt_options[@]}" install -y --no-install-recommends "${bc1_packages[@]}"
+source "$(dirname "${BASH_SOURCE[0]}")/bc1-apt-update.sh"
+bc1_apt_update "${bc1_apt_options[@]}"
+sudo timeout --kill-after=10s 900s apt-get "${bc1_apt_options[@]}" install -y --no-install-recommends "${bc1_packages[@]}"
 bc1_verify
