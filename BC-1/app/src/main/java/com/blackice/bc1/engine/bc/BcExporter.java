@@ -105,19 +105,24 @@ public final class BcExporter {
         RenderPlan renderPlan = new RenderPlan(project, preview);
         AudioPlan audioPlan = AudioPlan.of(project, preview).range(span);
         File temp = new File(output.getParentFile(), output.getName() + ".aac.tmp");
-        AudioEncoder.Encoded audio;
-        try (AudioMixer mixer = new AudioMixer(audioPlan, new AudioMixer.Opener() {
-            @Override public AudioMixer.Opened open(AudioPlan.Segment s) throws Exception {
-                return AudioDecoderSource.open(context, s);
+        // A stalled codec has consumed PCM. Recreate the mixer and decoder state at the
+        // original range start before retrying. Video and muxing only begin after success.
+        AudioEncoder.Encoded audio = AacRecovery.run(cancelled::get,
+                p -> listener.onProgress(p * AUDIO_SHARE / 100),
+                stall -> android.util.Log.w("BC1Export", "Restarting AAC pass once", stall), progress -> {
+            try (AudioMixer mixer = new AudioMixer(audioPlan, new AudioMixer.Opener() {
+                @Override public AudioMixer.Opened open(AudioPlan.Segment s) throws Exception {
+                    return AudioDecoderSource.open(context, s);
+                }
+                @Override public AudioMixer.Opened openAt(AudioPlan.Segment s, long localMs) throws Exception {
+                    return AudioDecoderSource.openAt(context, s, localMs);
+                }
+                @Override public boolean seeks() { return true; }
+            }, OutputSpec.AUDIO_RATE)) {
+                mixer.seek(span.startMs);
+                return AudioEncoder.encode(mixer, temp, cancelled::get, progress);
             }
-            @Override public AudioMixer.Opened openAt(AudioPlan.Segment s, long localMs) throws Exception {
-                return AudioDecoderSource.openAt(context, s, localMs);
-            }
-            @Override public boolean seeks() { return true; }
-        }, OutputSpec.AUDIO_RATE)) {
-            mixer.seek(span.startMs);
-            audio = AudioEncoder.encode(mixer, temp, cancelled::get, p -> listener.onProgress(p * AUDIO_SHARE / 100));
-        }
+        });
         int limit = budget > 0 ? budget : DecoderBudget.estimate(context, project, spec).budget;
         try (AudioEncoder.Encoded encodedAudio = audio) {
             while (true) {

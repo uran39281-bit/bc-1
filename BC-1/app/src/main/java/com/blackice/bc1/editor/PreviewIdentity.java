@@ -16,8 +16,8 @@ public final class PreviewIdentity {
     public PreviewIdentity(EditProject p) throws JSONException {
         project=p;placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
-        // Invalidate old opacity, Pixelate edge and HDR previews.
-        base.put("previewPipeline", 5);
+        // Invalidate cached motion, Digital Glitch edge and HDR previews.
+        base.put("previewPipeline", 6);
         for(String k:new String[]{"library","markers","landmarks","playheadMs","loopInMs","loopOutMs","appliedCaptionJobId","name"})base.remove(k);
         JSONArray tracks=base.getJSONArray("tracks");
         clips=base.getJSONArray("clips"); overlays=base.getJSONArray("overlays");

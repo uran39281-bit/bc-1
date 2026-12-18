@@ -54,15 +54,25 @@ public final class PreviewProxy implements AutoCloseable {
             if (!EditProject.audioTrack(c.track) && (c.opacity < 1f || !c.motion.curves.get(Motion.OPACITY).isEmpty())) return true;
         return false;
     }
-    // On a cold direct video pipeline the clock can run for seconds before
-    // the first Color Mixer or Mirror frame. Prepare those edits before Play,
-    // keeping disabled effects and unrelated clips on the low-latency path.
+    // The direct composition clock can outrun a cold video effect or transform.
+    // Prepare moving visuals before starting the clock. Intensity belongs to its
+    // effect slot, even when the first slot shares the clip's motion object.
     static boolean needsEffectPrerender(EditProject project) {
         for (EditProject.Clip clip : project.clips) {
             if (clip.image || clip.audioOnly || EditProject.audioTrack(clip.track)) continue;
+            for (int k = 0; k < Motion.COUNT; k++) {
+                if (k != Motion.VOLUME && k != Motion.INTENSITY && !clip.motion.curves.get(k).isEmpty())
+                    return true;
+            }
             for (EffectInstance effect : clip.effects()) {
                 if (!effect.enabled || effect.mix <= 0f) continue;
-                if (effect.type == 35 || (effect.type >= 70 && effect.type <= 77)) return true;
+                if (!effect.motion.curves.get(Motion.INTENSITY).isEmpty()) return true;
+                // Mirror, Color Mixer, and shaders driven by source time.
+                switch (effect.type) {
+                    case 28: case 32: case 33: case 35: case 37: case 42: case 44: case 45: case 62:
+                    case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77:
+                        return true;
+                }
             }
         }
         return false;

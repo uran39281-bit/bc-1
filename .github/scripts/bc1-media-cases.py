@@ -93,8 +93,20 @@ def verify_row(folder, row, case):
             check(len(samples) == 3, 'Need all three sample windows')
             for n, (s, lo, hi) in enumerate(zip(samples, (300,1500,3120), (880,2060,3820))):
                 ms = s['time_ms']
-                capture = row['playback']['samples'][n]['time_ms']
-                index = (capture * 30 + 500) // 1000
+                live = row['playback']['samples'][n]
+                capture = live['time_ms']
+                source, queued = live.get('frame_source'), live.get('presentation_us')
+                if source == 'ExoPlayer.metadata':
+                    check(type(queued) is int and lo * 1000 <= queued <= hi * 1000
+                          and abs(queued - live['before_ms'] * 1000) <= 100_000,
+                          'Frame timestamp out of sync with Play')
+                    index = (queued * 30 + 500_000) // 1_000_000
+                    check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
+                else:
+                    check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
+                          and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
+                          'Missing queued frame timestamp for prepared playback')
+                    index = (capture * 30 + 500) // 1000
                 pts = index * 1_000_000 // 30
                 check(type(capture) is int and lo <= capture <= hi and s['expected'] == 0 and
                       s['actual'] >= 0 and s.get('frame_index') == index and s.get('frame_time_us') == pts,
@@ -103,7 +115,7 @@ def verify_row(folder, row, case):
                     check(ms == pts // 1000, 'Decoded video timestamp does not match captured frame')
                 if phase == 'playback':
                     check(s.get('capture') == 'PixelCopy.SurfaceView' and
-                          s.get('reference_transfer') in ('BT709-to-sRGB', 'unchanged'),
+                          s.get('reference_transfer') == 'unchanged',
                           'Missing visible surface capture or color reference')
                     check(lo <= s['before_ms'] <= ms <= s['after_ms'] <= hi and
                           ms == (s['before_ms'] + s['after_ms']) // 2, 'Invalid Play bracket')

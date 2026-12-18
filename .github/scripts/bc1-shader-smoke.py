@@ -144,6 +144,29 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
             f"{label} expected {expected}, got {list(out)}")
 
 
+def pq_readbacks(root, vertex):
+    program = link(vertex, (root / "pq-display.frag").read_text(), "PQ to SDR")
+    gl.glUseProgram(program)
+    gl.glDisable(0x0BE2)
+    # Fixed ST 2084 inputs and expected BT.709 outputs. Cover the transfer
+    # curve, neutral chroma, primary conversion, channel ordering and alpha.
+    patches = [(0, 0), (38, 11), (76, 69), (130, 181), (173, 233), (192, 243), (255, 254)]
+    cases = [((x,x,x), (y,y,y)) for x,y in patches]
+    cases += [((130,0,0), (255,0,0)), ((0,130,0), (0,211,0)), ((0,0,130), (0,0,255))]
+    for rgb, expected in cases:
+        gl.glTexImage2D(0x0DE1, 0, 0x1908, 1, 1, 0, 0x1908, 0x1401,
+                        (C.c_ubyte * 4)(*rgb, 255))
+        gl.glDrawArrays(5, 0, 4)
+        out = (C.c_ubyte * 4)()
+        gl.glReadPixels(SIZE // 2, SIZE // 2, 1, 1, 0x1908, 0x1401, out)
+        require(gl.glGetError() == 0 and out[3] == 255 and
+                all(abs(a-b) <= 2 for a,b in zip(out, expected)),
+                f"PQ input {rgb}, expected {expected}, got {list(out)}")
+    gl.glUseProgram(0)
+    gl.glDeleteProgram(program)
+    print(f"PASS: {len(cases)} PQ to SDR readbacks matched")
+
+
 def run(root):
     vertex = compile_stage(0x8B31, (root / "video.vert").read_text(), "vertex")
     src = (root / "video.frag").read_text()
@@ -177,6 +200,7 @@ def run(root):
                         measured += 1
             gl.glUseProgram(0)
             gl.glDeleteProgram(program)
+    pq_readbacks(root, vertex)
     gl.glDeleteShader(vertex)
     print(f"PASS: {linked} shader variants linked, {measured} RGBA readbacks matched")
 

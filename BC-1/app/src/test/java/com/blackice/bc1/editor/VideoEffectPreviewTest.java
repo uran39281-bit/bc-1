@@ -4,6 +4,53 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class VideoEffectPreviewTest {
+    private static EditProject video() {
+        EditProject p = new EditProject();
+        EditProject.Clip c = new EditProject.Clip();
+        c.uri = "file:///test.mp4";
+        c.sourceDurationMs = c.outMs = 4000;
+        p.clips.add(c);
+        return p;
+    }
+
+    @Test public void prepareVisualMotionWithoutReclassifyingVolumeOrAudio() {
+        for (int k = 0; k < Motion.COUNT; k++) {
+            if (k == Motion.INTENSITY) continue;
+            EditProject p = video();
+            EditProject.Clip c = p.clips.get(0);
+            c.motion.put(k, new Motion.Key(0, .3f));
+            c.motion.put(k, new Motion.Key(3000, .9f));
+            assertEquals(Motion.PROPERTIES[k], k != Motion.VOLUME, PreviewProxy.needsEffectPrerender(p));
+            if (k != Motion.VOLUME) {
+                assertTrue(PreviewProxy.required(p));
+                assertTrue(PreviewProxy.preferIceLiteForSdrVisual(p));
+            }
+            c.audioOnly = true;
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+        }
+    }
+
+    @Test public void keyedStrengthOnlyRequiresPreparationOnActiveSlots() {
+        for (boolean primary : new boolean[]{true, false}) {
+            EditProject p = video();
+            EditProject.Clip c = p.clips.get(0);
+            if (!primary) c.addEffect(25);
+            EffectInstance e = c.effect(c.addEffect(8));
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+            e.motion.put(Motion.INTENSITY, new Motion.Key(0, 0));
+            e.motion.put(Motion.INTENSITY, new Motion.Key(3000, 1));
+            assertTrue(PreviewProxy.needsEffectPrerender(p));
+            e.enabled = false;
+            c.updateEffect(e);
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+            e = c.effect(e.id);
+            e.enabled = true;
+            e.mix = 0;
+            c.updateEffect(e);
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+        }
+    }
+
     @Test public void singleStillUsesSdrExportCompositorEvenWithNoOpacityKeys() {
         EditProject p = new EditProject();
         EditProject.Clip c = new EditProject.Clip();
@@ -29,8 +76,8 @@ public final class VideoEffectPreviewTest {
         c.track = EditProject.AUDIO_FIRST;
         assertFalse(PreviewProxy.preferIceLiteForSdrVisual(p));
     }
-    @Test public void prepareActiveMirrorAndColorBandsAcrossSlotsOnly() {
-        for (int type : new int[]{35,70,71,72,73,74,75,76,77}) {
+    @Test public void prepareActiveTemporalMirrorAndColorBandsAcrossSlotsOnly() {
+        for (int type : new int[]{28,32,33,35,37,42,44,45,62,70,71,72,73,74,75,76,77}) {
             EditProject p = new EditProject();
             EditProject.Clip c = new EditProject.Clip();
             c.uri = "file:///test.mp4";

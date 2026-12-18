@@ -13,7 +13,7 @@ import com.blackice.bc1.engine.bc.EffectPrograms;
 import java.util.*;
 
 /** The Android backend for the portable EditProject. Preview and export use the same graph. */
-@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+@androidx.annotation.OptIn(markerClass = {androidx.media3.common.util.UnstableApi.class, androidx.media3.common.util.ExperimentalApi.class})
 public final class CompositionFactory {
     private CompositionFactory() {}
     // Media3's GL tone mapper samples an external YUV texture. Some GLES 3
@@ -88,6 +88,11 @@ public final class CompositionFactory {
         boolean convertRate = frameDrop && project.clips.stream()
                 .anyMatch(c -> !c.image && !EditProject.audioTrack(c.track));
         ParentTransforms links=null;for(EditProject.Clip c:project.clips)if(ParentTransforms.linked(c))links=new ParentTransforms(project);for(EditProject.Overlay o:project.overlays)if(ParentTransforms.linked(o))links=new ParentTransforms(project);
+        @Composition.HdrMode int mode = toneMapMode(context, project);
+        // For transcoding only, carry the original code values to the first shader.
+        // It applies ST 2084, BT.2020 to BT.709 mapping and SDR encoding explicitly.
+        boolean softwarePq = frameDrop && mode == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+                && PqDisplayEffect.supportedInput(context, project);
         List<EditedMediaItemSequence> sequences=new ArrayList<>();
         List<List<EditProject.Placement>> videoInputs=new ArrayList<>();
         // Input zero is topmost. Explicit layers sit above the two alternating base streams.
@@ -118,6 +123,7 @@ public final class CompositionFactory {
                 boolean renders=LayerOps.renders(project,c,preview);
                 List<Effect> effects=new ArrayList<>();
                 if(!audioOnly){
+                    if (softwarePq) effects.add(new PqDisplayEffect());
                     effects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
                     List<EffectInstance> stack = c.effects();
                     boolean separate = EffectPrograms.separate(stack);
@@ -164,7 +170,7 @@ public final class CompositionFactory {
         finalEffects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
         if(convertRate)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
         Composition.Builder composition=new Composition.Builder(sequences)
-                .setHdrMode(toneMapMode(context, project));
+                .setHdrMode(softwarePq ? Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR : mode);
         // Audio-only sequences do not make a multi-input video graph. Media3's
         // single-input graph rejects custom compositor settings altogether.
         if(videoInputs.size()>1) composition.setVideoCompositorSettings(new VideoCompositorSettings() {

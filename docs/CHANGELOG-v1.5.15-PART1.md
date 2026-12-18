@@ -10,9 +10,10 @@ The current test target uses package `com.blackice.bc1.preview59` and launcher B
 
 - Pressing Play on an SDR project with animated opacity now prepares the preview with ICE Lite so the fade can be seen as it is during scrubbing. Old cached previews are rebuilt automatically.
 - On the Media3 compatibility path, a single video stream is blended over black before it reaches an opaque output. Layers that still need to be composited retain their transparency.
-- Color Mixer and Mirror video edits now prepare a preview before playback to avoid losing the opening frames while effects initialize.
-- Pixelate uses the same edge handling for video export and still previews. Partial blocks at the top or right edge can now reuse the outermost image pixels.
-- On Android 12 and later, BLACK ICE requests decoder tone mapping for HDR media when the GPU lacks the YUV sampling extension. Decoder support is still required.
+- Video edits with animated transforms, effect strength keys, time-based effects, Color Mixer or Mirror now prepare a preview before playback. The first Play after an edit can take longer while BLACK ICE prepares the frames.
+- Pixelate and Digital Glitch now reuse the outermost image pixels at the edge of the canvas to prevent dark strips in exported video.
+- On Android 12 and later, BLACK ICE requests decoder tone mapping for HDR media when the GPU lacks the YUV sampling extension. For a single compatible AV1 PQ clip on Android’s software decoder, a new shader handles conversion to SDR.
+- If the AAC encoder stalls during preview preparation or export, BLACK ICE restarts the audio pass once from its original start point. A second failure stops the job.
 - The new regression reproduces a still fading from transparent to fully visible at 3.883 seconds and holding through 6.743 seconds. It checks the playing screen and a new export. A separate 368-case suite covers effects, motion, audio and other cases. Results remain pending.
 
 ## Full in-app patch notes

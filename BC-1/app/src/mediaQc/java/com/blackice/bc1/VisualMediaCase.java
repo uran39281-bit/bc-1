@@ -8,8 +8,8 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
-import android.media.MediaExtractor;
-import android.media.MediaFormat;
+import androidx.media3.exoplayer.ExoPlayer;
+import java.util.concurrent.atomic.AtomicLong;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.os.Handler;
@@ -46,41 +46,25 @@ final class VisualMediaCase {
     private final long[] frameIndex = new long[3], frameTimeUs = new long[3];
     private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
-    private boolean proxySdrTransfer;
+    private ExoPlayer observedPlayer;
+    private AtomicLong queued;
+    private final long[] presentationUs = {-1, -1, -1};
 
-    private boolean hasSdrTransfer() throws Exception {
-        if (playedProxy == null) return false;
-        MediaExtractor reader = new MediaExtractor();
-        try {
-            reader.setDataSource(playedProxy.getPath());
-            for (int i = 0; i < reader.getTrackCount(); i++) {
-                MediaFormat f = reader.getTrackFormat(i);
-                String mime = f.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("video/"))
-                    return f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) &&
-                            f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) == MediaFormat.COLOR_TRANSFER_SDR_VIDEO;
+    // Measure a prepared player's submitted frame independently of all image
+    // comparisons. Each player gets its own counter so a released player cannot
+    // publish an old timestamp after a seek and resume.
+    private boolean readyToCapture(EditorActivity a, int index) {
+        if (a.player instanceof ExoPlayer) {
+            ExoPlayer player = (ExoPlayer)a.player;
+            if (observedPlayer != player) {
+                AtomicLong current = new AtomicLong(-1);
+                player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> current.set(pts));
+                queued = current;
+                observedPlayer = player;
             }
-            throw new AssertionError("No video track in playback proxy");
-        } finally { reader.release(); }
-    }
-
-    // The encoded SDR preview carries the BT.709 transfer curve. The Android
-    // display capture is sRGB. Transform both fixed and bypass references, never
-    // the observed player pixels. Export comparisons stay in encoded space.
-    private static int[] displayReference(int[] source) {
-        int[] lut = new int[256];
-        for (int v = 0; v < 256; v++) {
-            double x = v / 255d;
-            double linear = x < .081 ? x / 4.5 : Math.pow((x + .099) / 1.099, 1 / .45);
-            double srgb = linear < .0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - .055;
-            lut[v] = (int)Math.round(srgb * 255);
+            if (queued.get() < START[index] * 1000L) return false;
         }
-        int[] result = new int[source.length];
-        for (int i = 0; i < source.length; i++) {
-            int p = source[i];
-            result[i] = Color.rgb(lut[Color.red(p)], lut[Color.green(p)], lut[Color.blue(p)]);
-        }
-        return result;
+        return playing(a) && a.player.getCurrentPosition() >= START[index];
     }
 
     VisualMediaCase(Instrumentation inst) {
@@ -108,8 +92,14 @@ final class VisualMediaCase {
     }
 
     private void capture(int index) throws Exception {
-        await(a -> playing(a) && a.player.getCurrentPosition() >= START[index],
-                index == 0 ? 90000 : 20000, "Missing playback window " + index);
+        await(a -> readyToCapture(a, index), index == 0 ? 90000 : 20000, "Missing playback window " + index);
+        for (int attempt = 0; ; attempt++) {
+            if (captureOnce(index, attempt)) return;
+            Thread.sleep(16);
+        }
+    }
+
+    private boolean captureOnce(int index, int attempt) throws Exception {
         int[] point = new int[2];
         Rect crop = new Rect();
         // PixelCopy reads the buffer actually queued on the visible SurfaceView.
@@ -126,6 +116,7 @@ final class VisualMediaCase {
             crop.set(point[0], point[1], point[0] + editor.surface.getWidth(), point[1] + editor.surface.getHeight());
             androidx.media3.common.Player activePlayer = editor.player;
             before[index] = activePlayer.getCurrentPosition();
+            presentationUs[index] = activePlayer == observedPlayer ? queued.get() : -1;
             PixelCopy.request(editor.surface, buffer, result -> {
                 status.set(result);
                 if (editor.player == activePlayer && playing(editor))
@@ -146,6 +137,14 @@ final class VisualMediaCase {
             }
         });
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        // A newly attached Surface can be valid before its first buffer arrives.
+        // Only retry a missing buffer, within this same running sample window.
+        if (status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2 &&
+                before[index] >= START[index] && after[index] >= before[index] && after[index] + 16 < LIMIT[index]) {
+            buffer.recycle();
+            played[index] = null;
+            return false;
+        }
         assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
         Bitmap screen = inst.getUiAutomation().takeScreenshot();
         assertNotNull("No compositor capture", screen);
@@ -162,6 +161,7 @@ final class VisualMediaCase {
             displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
             if (displayed[index] == screen) displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
         } finally { screen.recycle(); }
+        return true;
     }
 
     private void play(EditProject p, boolean seek) throws Exception {
@@ -266,7 +266,23 @@ final class VisualMediaCase {
         new ProjectStore(context).save(p);
         try {
             play(p, id.endsWith("/trim-seek-resume"));
-            proxySdrTransfer = hasSdrTransfer();
+            assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
+            for (int i = 0; i < 3; i++) {
+                long pts = presentationUs[i];
+                if (pts >= 0) {
+                    assertTrue("Queued timestamp outside Play window " + pts,
+                            pts >= START[i] * 1000L && pts <= LIMIT[i] * 1000L);
+                    assertTrue("Frame out of sync with Play clock " + pts + " at " + before[i],
+                            Math.abs(pts - before[i] * 1000L) <= 100000);
+                    frameIndex[i] = (pts * p.frameRate + 500000) / 1000000;
+                } else {
+                    assertNull("No queued frame timestamp on a prepared preview", playedProxy);
+                    assertTrue("Only a static video may use the direct clock", id.endsWith("/video/static"));
+                    frameIndex[i] = (times[i] * p.frameRate + 500) / 1000;
+                }
+                frameTimeUs[i] = frameIndex[i] * 1_000_000L / p.frameRate;
+                if (pts >= 0) assertTrue("Off-grid video timestamp " + pts, Math.abs(pts - frameTimeUs[i]) <= 1000);
+            }
             JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
             for (int i = 0; i < 3; i++) {
                 save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
@@ -289,9 +305,6 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
-                    assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
-                    frameIndex[i] = (times[i] * p.frameRate + 500) / 1000;
-                    frameTimeUs[i] = frameIndex[i] * 1_000_000L / p.frameRate;
                     long ms = frameTimeUs[i] / 1000;
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
@@ -301,24 +314,23 @@ final class VisualMediaCase {
                     assertNotNull("Missing decoded frame " + ms, frame);
                     try { decoded[i] = pixels(frame); } finally { frame.recycle(); }
                 }
-                int[][] displayExpected = new int[3][];
-                int[] displayControl = proxySdrTransfer ? displayReference(control) : control;
+                // PixelCopy measures the video buffer before the display compositor
+                // applies its transfer curve. Keep the independent controls in the
+                // same space for the player surface and decoded file.
                 for (int i = 0; i < 3; i++) {
-                    displayExpected[i] = proxySdrTransfer ? displayReference(expected[i]) : expected[i];
-                    live.put(sample(id, i, actual[i], displayExpected, displayControl, true));
+                    live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
                 }
                 double response = distance(expected[2], control);
                 assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
                 if (!id.endsWith("/static")) {
                     for (int[][] frames : new int[][][]{actual, decoded}) {
-                        int[][] ref = frames == actual ? displayExpected : expected;
-                        double change = distance(ref[0], ref[2]);
+                        double change = distance(expected[0], expected[2]);
                         assertTrue("Reference ramp has no signal " + change, change > 1);
                         double observed = distance(frames[0], frames[2]);
                         assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
-                                observed > .30 * change && distance(frames[0], ref[0]) < distance(frames[0], ref[2]) &&
-                                distance(frames[2], ref[2]) < distance(frames[2], ref[0]));
+                                observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
+                                distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
                     }
                 }
             }
@@ -359,7 +371,10 @@ final class VisualMediaCase {
                 .put("expected", 0).put("actual", error)
                 .put("tolerance", limit).put("bypass_error", bypassError).put("reference_signal", signal);
         if (play) result.put("capture", "PixelCopy.SurfaceView")
-                .put("reference_transfer", proxySdrTransfer ? "BT709-to-sRGB" : "unchanged").put("before_ms", before[i]).put("after_ms", after[i]);
+                .put("reference_transfer", "unchanged")
+                .put("frame_source", presentationUs[i] >= 0 ? "ExoPlayer.metadata" : "direct-clock")
+                .put("presentation_us", presentationUs[i])
+                .put("before_ms", before[i]).put("after_ms", after[i]);
         return result;
     }
 }

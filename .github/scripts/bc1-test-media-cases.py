@@ -82,13 +82,36 @@ class CoverageTests(unittest.TestCase):
                             metric='test', test_id='test', evidence=list(map(record, files)),
                             samples=[dict(time_ms=t if play else frame*1000//30, before_ms=t-10, after_ms=t+10,
                                           frame_index=frame, frame_time_us=frame*1_000_000//30,
+                                          frame_source='ExoPlayer.metadata', presentation_us=frame*1_000_000//30,
                                           capture='PixelCopy.SurfaceView', reference_transfer='unchanged', expected=0, actual=1,
                                           tolerance=9, reference_signal=20, bypass_error=18)
                                      for t, frame in [(450, 14), (1510, 45), (3151, 95)]])
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
-            for attr, val in [('frame_index', 46), ('frame_time_us', 1508000), ('capture', 'file'), ('reference_transfer', 'invalid'), ('time_ms', 400), ('before_ms', 0), ('tolerance', 999), ('bypass_error', 0),
+            # An actual queued frame may lead the Play clock by a frame. Both
+            # the reference and the exported frame must follow that timestamp.
+            shifted = copy.deepcopy(original)
+            for phase in ('playback', 'export'):
+                shifted[phase]['samples'][1].update(frame_index=46, frame_time_us=1533333)
+            shifted['playback']['samples'][1]['presentation_us'] = 1533333
+            shifted['export']['samples'][1]['time_ms'] = 1533
+            media['verify_row'](folder, shifted, case)
+            shifted['export']['samples'][1].update(frame_index=45, frame_time_us=1500000, time_ms=1500)
+            with self.assertRaises(ValueError):
+                media['verify_row'](folder, shifted, case)
+            direct = copy.deepcopy(original)
+            direct['id'] = 'effect/25/video/static'
+            for sample in direct['playback']['samples']:
+                sample.update(frame_source='direct-clock', presentation_us=-1)
+            media['verify_row'](folder, direct, direct['id'])
+            for invalid in [case, 'effect/42/video/static', 'effect/25/video/intensity-keys']:
+                direct['id'] = invalid
+                with self.assertRaises(ValueError):
+                    media['verify_row'](folder, direct, invalid)
+            for attr, val in [('presentation_us', None), ('presentation_us', 1512000),
+                              ('presentation_us', 1933333), ('frame_source', 'direct-clock'),
+                              ('reference_transfer', 'BT709-to-sRGB'), ('frame_index', 46), ('frame_time_us', 1508000), ('capture', 'file'), ('reference_transfer', 'invalid'), ('time_ms', 400), ('before_ms', 0), ('tolerance', 999), ('bypass_error', 0),
                               ('expected', 1), ('actual', float('nan'))]:
                 row = copy.deepcopy(original)
                 row['playback']['samples'][1][attr] = val
