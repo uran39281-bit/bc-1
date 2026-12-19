@@ -53,8 +53,9 @@ final class VisualMediaCase {
     private final long[] presentationUs = {-1, -1, -1};
     // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
     // release while the emulator is busy just after Play (run 377 window-0
-    // misses). Each decoder release also schedules the current attempt's check
-    // at its release time, ahead of queued UI work. Only the moment of looking
+    // misses). Each decoder queue callback also schedules the current attempt's
+    // check one millisecond later, after Media3 submits that buffer to the Surface
+    // and inside the unchanged 12 ms freshness budget. Only the moment of looking
     // changes: the same predicate and receipt checks decide every capture.
     private static HandlerThread armThread;
     private static Handler armHandler;
@@ -75,9 +76,9 @@ final class VisualMediaCase {
         return armHandler;
     }
 
-    private void armAtRelease(long releaseNs, long nowNs) {
+    private void armAtQueue() {
         if (armedCheck == null) return;
-        armHandler().postDelayed(postArmedCheck, PlayFrameReceipt.armDelayMs(releaseNs, nowNs));
+        armHandler().postDelayed(postArmedCheck, 1);
     }
 
     // Measure a prepared player's submitted frame independently of all image
@@ -91,7 +92,7 @@ final class VisualMediaCase {
             player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
                 long nowNs = System.nanoTime();
                 current.record(pts, releaseNs, nowNs);
-                armAtRelease(releaseNs < 0 ? nowNs : releaseNs, nowNs);
+                armAtQueue();
             });
             queued = current;
             observedPlayer = player;

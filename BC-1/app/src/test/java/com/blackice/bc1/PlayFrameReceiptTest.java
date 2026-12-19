@@ -108,9 +108,23 @@ public final class PlayFrameReceiptTest {
 
         // Do not extend the budget when a different, future presentation is
         // already queued: that path retains the stricter start rule.
-        q.record(833333, 833 * ms, 820 * ms);
+        q.record(833333, 900 * ms, 820 * ms);
         assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD,
-                q.captureReadyResult(825, 300, 880, 825 * ms));
+                q.captureReadyResult(833, 300, 880, 833 * ms));
+    }
+
+    @Test public void futureSurfaceFrameUsesItsQueueAgeNotTheVisibleReleaseAge() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(800000, 800 * ms, 790 * ms);
+        q.record(833333, 900 * ms, 850 * ms);
+        // Run 397 rejected this fresh future buffer using the 55 ms age of the
+        // older visible frame. PixelCopy reads the frame queued only 5 ms ago.
+        assertEquals(833333L, q.captureReadyResult(855, 300, 880, 855 * ms));
+        assertTrue(q.copyStartReady(833333, 855 * ms));
+        assertTrue(q.sameFrameDuring(833333, 855 * ms, 859 * ms));
+        assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD,
+                q.captureReadyResult(863, 300, 880, 863 * ms));
     }
     @Test public void scheduleCopyEarlyWithoutAcceptingAnAmbiguousFrame() {
         PlayFrameReceipt q = new PlayFrameReceipt();
