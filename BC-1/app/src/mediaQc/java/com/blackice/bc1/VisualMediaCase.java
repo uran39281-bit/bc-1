@@ -78,8 +78,13 @@ final class VisualMediaCase {
 
     private void armAtRelease(PlayFrameReceipt receipt, long releaseNs, long nowNs) {
         if (armedCheck == null) return;
-        for (long delay : receipt.captureCheckDelaysMs(releaseNs, nowNs))
-            armHandler().postDelayed(postArmedCheck, delay);
+        Handler handler = armHandler();
+        for (long delay : receipt.captureCheckDelaysMs(releaseNs, nowNs)) {
+            // Handler delays are relative to enqueue time, not the callback.
+            // Handler acquisition or lock contention must not shift the deadline.
+            handler.postDelayed(postArmedCheck,
+                    PlayFrameReceipt.remainingArmDelayMs(nowNs, delay, System.nanoTime()));
+        }
     }
 
     // Measure a prepared player's submitted frame independently of all image

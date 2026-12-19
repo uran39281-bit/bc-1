@@ -147,6 +147,16 @@ final class PlayFrameReceipt {
         return new long[] {releaseDelay};
     }
 
+    /**
+     * Preserve the callback-relative deadline when the arm handler is acquired
+     * or the posting thread is delayed. Do not restart the original delay at
+     * enqueue time. An overdue wakeup is only an immediate opportunity to check;
+     * the unchanged native request-time gates may still reject it.
+     */
+    static long remainingArmDelayMs(long callbackNs, long plannedDelayMs, long postNs) {
+        return armDelayMs(callbackNs + plannedDelayMs * 1_000_000L, postNs);
+    }
+
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
         return clockMs >= startMs && clockMs <= limitMs
                 && pts >= startMs * 1000L && pts <= limitMs * 1000L
