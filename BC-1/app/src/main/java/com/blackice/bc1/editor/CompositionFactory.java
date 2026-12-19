@@ -114,6 +114,11 @@ public final class CompositionFactory {
             if(!audioOnly)videoInputs.add(group);
             boolean videoOnly=!audioOnly&&!primary;
             EditedMediaItemSequence.Builder sequence=new EditedMediaItemSequence.Builder(audioOnly?Set.of(C.TRACK_TYPE_AUDIO):videoOnly?Set.of(C.TRACK_TYPE_VIDEO):Set.of(C.TRACK_TYPE_VIDEO,C.TRACK_TYPE_AUDIO));
+            // Media3 requires an explicit output audio track when an audio-only
+            // sequence starts with a gap; otherwise the muxer can wait forever
+            // for its first sample while the gap is supposed to emit silence.
+            if(AudioSequencePolicy.forceTrack(audioOnly,group.get(0).startMs))
+                sequence.experimentalSetForceAudioTrack(true);
             EditedMediaItemSequence.Builder sound=videoOnly?new EditedMediaItemSequence.Builder(Set.of(C.TRACK_TYPE_AUDIO)):null;boolean hasSound=false;long cursor=0,soundCursor=0;
             for(EditProject.Placement p:group){
                 if(p.startMs>cursor)sequence.addGap((p.startMs-cursor)*1000);
