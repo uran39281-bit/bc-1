@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 import androidx.test.core.app.ActivityScenario;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.Motion;
 import com.blackice.bc1.editor.ProjectStore;
 import com.blackice.bc1.engine.bc.BcExporter;
 import com.blackice.bc1.engine.bc.LayerCapture;
@@ -422,6 +423,13 @@ final class VisualMediaCase {
             p = store.load(p.id);
             assertEquals(id, p.name);
             assertEquals(2, p.clips.get(0).effectType(66).parameterMotion().keys(0).size());
+            if (MediaFixtures.presetCase(id)) {
+                java.util.List<Motion.Key> strength = p.clips.get(0).motion.curves.get(Motion.INTENSITY);
+                assertEquals(2, strength.size());
+                assertEquals(-500, strength.get(0).timeMs);
+                assertEquals(1, strength.get(0).easingToNext);
+                assertEquals(2800, strength.get(1).timeMs);
+            }
         }
         try {
             play(p, id.endsWith("/trim-seek-resume"));
@@ -461,13 +469,16 @@ final class VisualMediaCase {
                         0, new File(dir, "bypass.png"), playFiles);
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
-                float[] exposure = new float[3];
+                float[] exposure = new float[3], strength = new float[3];
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
                     long ms = frameTimeUs[i] / 1000;
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
-                    if (MediaFixtures.exposureCase(id)) exposure[i] = frozen.clips.get(0).fx[0];
+                    if (MediaFixtures.exposureCase(id)) {
+                        exposure[i] = frozen.clips.get(0).fx[0];
+                        strength[i] = frozen.clips.get(0).intensity;
+                    }
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                     actual[i] = pixels(played[i]);
@@ -484,6 +495,10 @@ final class VisualMediaCase {
                     if (MediaFixtures.exposureCase(id)) {
                         checkExposure(live.getJSONObject(i), exposure[i], i, actual[i], expected);
                         checkExposure(encoded.getJSONObject(i), exposure[i], i, decoded[i], expected);
+                        if (MediaFixtures.presetCase(id)) {
+                            live.getJSONObject(i).put("reference_strength", strength[i]);
+                            encoded.getJSONObject(i).put("reference_strength", strength[i]);
+                        }
                     }
                 }
                 double response = distance(expected[2], control);

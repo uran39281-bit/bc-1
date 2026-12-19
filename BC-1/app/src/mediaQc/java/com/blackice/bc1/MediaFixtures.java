@@ -7,7 +7,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import com.blackice.bc1.core.EffectCatalog;
 import com.blackice.bc1.core.EffectGroups;
+import com.blackice.bc1.editor.Attributes;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.Keyframes;
 import com.blackice.bc1.editor.EffectInstance;
 import com.blackice.bc1.editor.GradeLut;
 import com.blackice.bc1.editor.MediaImporter;
@@ -33,10 +35,15 @@ final class MediaFixtures {
             "scenario/picker-brightness-only", "scenario/picker-multiple-samples",
             "scenario/stack-order", "scenario/stack-mix-bypass"));
     private static final Pattern EFFECT =
-            Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys)");
+            Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys|preset-keys)");
+
+    static boolean presetCase(String id) {
+        return "effect/66/image/preset-keys".equals(id) || "effect/66/video/preset-keys".equals(id);
+    }
 
     static boolean exposureCase(String id) {
-        return "effect/66/image/parameter-keys".equals(id) || "effect/66/video/parameter-keys".equals(id);
+        return presetCase(id) || "effect/66/image/parameter-keys".equals(id)
+                || "effect/66/video/parameter-keys".equals(id);
     }
 
     private MediaFixtures() {}
@@ -50,7 +57,10 @@ final class MediaFixtures {
                 String prefix = "effect/" + type + "/" + media + "/";
                 ids.add(prefix + "static");
                 ids.add(prefix + "intensity-keys");
-                if (type == 66) ids.add(prefix + "parameter-keys");
+                if (type == 66) {
+                    ids.add(prefix + "parameter-keys");
+                    ids.add(prefix + "preset-keys");
+                }
             }
         }
         ids.addAll(VARIANTS);
@@ -75,7 +85,9 @@ final class MediaFixtures {
         project.frameRate = 30;
         project.setCanvasRatio("16:9");
         project.clips.add(clip);
-        if (catalog) {
+        if (presetCase(id)) {
+            pasteLight(clip);
+        } else if (catalog) {
             int type = Integer.parseInt(match.group(1));
             if (EffectGroups.entry(type) == null) throw new IllegalArgumentException(id);
             EffectInstance effect = clip.effect(clip.addEffect(type));
@@ -96,6 +108,27 @@ final class MediaFixtures {
         }
         project.validate();
         return project;
+    }
+
+    // A 2x trimmed donor has a strength key before its visible start. Exercise
+    // preset serialization, paste and project reload on the real test media.
+    private static void pasteLight(EditProject.Clip clip) {
+        EditProject.Clip donor = new EditProject.Clip();
+        donor.inMs = 1000;
+        donor.sourceDurationMs = donor.outMs = 9000;
+        donor.speed = 2f;
+        EffectInstance light = donor.effect(donor.addEffect(66));
+        light.params = new float[]{.5f, .5f, .5f, .5f};
+        Motion.Key start = new Motion.Key(0, .25f);
+        Keyframes.ease(start, 1);
+        light.motion.put(Motion.INTENSITY, start);
+        light.motion.put(Motion.INTENSITY, new Motion.Key(6600, 1f));
+        light.parameterMotion().put(0, new Motion.Key(2800, .125f));
+        light.parameterMotion().put(0, new Motion.Key(6600, .875f));
+        donor.updateEffect(light);
+        int mask = Attributes.EFFECTS | Attributes.ANIMATION;
+        Attributes preset = Attributes.decode(Attributes.of(donor, mask).encode());
+        if (preset.applyTo(clip, mask) != mask) throw new AssertionError("Incomplete Light paste");
     }
 
     // Several modes are neutral at 50%, hue wraps at 100%, and legacy opacity is
@@ -244,7 +277,8 @@ final class MediaFixtures {
             // Rebuild a static Light effect without copying or evaluating the curve under test.
             clear(clip);
             EffectInstance light = clip.effect(clip.addEffect(66));
-            light.intensity = 1f;
+            double progress = Math.min(1d, (timelineMs + 500) / 3300d);
+            light.intensity = presetCase(animated.name) ? (float)(.25 + .75 * progress * progress) : 1f;
             light.params = new float[]{(float)(.125 + .75 * u), .5f, .5f, .5f};
             clip.updateEffect(light);
         } else if ("scenario/stack-mix-bypass".equals(animated.name)) {

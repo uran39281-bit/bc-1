@@ -7,7 +7,8 @@ import re
 import sys
 
 ROOT = Path("BC-1/app/src/main/java/com/blackice/bc1")
-EXPOSURE_CASES = frozenset(f"effect/66/{layer}/parameter-keys" for layer in ("image", "video"))
+PRESET_CASES = frozenset(f"effect/66/{layer}/preset-keys" for layer in ("image", "video"))
+EXPOSURE_CASES = PRESET_CASES | frozenset(f"effect/66/{layer}/parameter-keys" for layer in ("image", "video"))
 def require(condition, message):
     if not condition:
         raise SystemExit("RELEASE BLOCKED: " + message)

@@ -137,6 +137,12 @@ def verify_row(folder, row, case):
                           'Missing or incorrect Light exposure reference')
                     check(type(other) in (int, float) and s['actual'] < other <= 255,
                           'Missing or ambiguous Light exposure frame')
+                    if case in GATE['PRESET_CASES']:
+                        # The copied ease-in starts 500 ms before the visible trim.
+                        target = .25 + .75 * min(1, (pts // 1000 + 500) / 3300)**2
+                        strength = s.get('reference_strength')
+                        check(type(strength) in (int, float) and abs(strength - target) < 1e-6,
+                              'Missing or incorrect pasted Light strength')
             check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
     if audio:
         from audio_evidence import verify

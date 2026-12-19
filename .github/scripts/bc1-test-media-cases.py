@@ -21,6 +21,15 @@ class CoverageTests(unittest.TestCase):
                 for scenario in ('static', 'intensity-keys'):
                     self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
 
+    def test_paste_cases_keep_existing_batch_slots(self):
+        plan = media['plan']()
+        rows = [case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(set(rows)), len(rows))
+        for n, layer in enumerate(('image', 'video')):
+            self.assertEqual(plan[n][7][-1], f'effect/66/{layer}/parameter-keys')
+            self.assertEqual(plan[2+n][7][-1], f'effect/66/{layer}/preset-keys')
+        self.assertGreaterEqual(len(rows), 372)
+
     def test_exact_partition(self):
         plan = media['plan']()
         self.assertEqual(len(plan), 8)
@@ -109,7 +118,20 @@ class CoverageTests(unittest.TestCase):
                     for sample, value in zip(exposure[key]['samples'], (.125, .125 + .75 * 600 / 1900, .875)):
                         sample.update(reference_exposure=value, other_reference_error=30)
                 media['verify_row'](folder, exposure, exposure['id'])
+                pasted = copy.deepcopy(exposure)
+                pasted['id'] = f'effect/66/{layer}/preset-keys'
+                with self.assertRaises(ValueError):
+                    media['verify_row'](folder, pasted, pasted['id'])
                 for key in ('playback', 'export'):
+                    for sample, ms in zip(pasted[key]['samples'], (466, 1500, 3166)):
+                        sample['reference_strength'] = .25 + .75 * min(1, (ms + 500) / 3300)**2
+                media['verify_row'](folder, pasted, pasted['id'])
+                for key in ('playback', 'export'):
+                    for invalid in (1, None, float('nan')):
+                        bad = copy.deepcopy(pasted)
+                        bad[key]['samples'][0]['reference_strength'] = invalid
+                        with self.assertRaises(ValueError):
+                            media['verify_row'](folder, bad, bad['id'])
                     for field, invalid in [('reference_exposure', .5), ('reference_exposure', None),
                                            ('other_reference_error', 1), ('other_reference_error', float('inf'))]:
                         bad = copy.deepcopy(exposure)
