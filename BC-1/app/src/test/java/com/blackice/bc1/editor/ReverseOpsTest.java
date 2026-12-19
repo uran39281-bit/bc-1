@@ -81,4 +81,41 @@ public class ReverseOpsTest {
         ReverseOps.restore(r); assertEquals(2000, r.inMs); assertEquals(6000, r.outMs);
         assertFalse("Forward projects write nothing extra", ProjectStore.encode(back).contains("reverseBaseMs"));
     }
+
+    private static void keyed(EffectInstance effect){
+        Motion.Key start=new Motion.Key(0,0);
+        Keyframes.ease(start,1);
+        for(Motion.Key key:new Motion.Key[]{start,new Motion.Key(4000,1)}){
+            effect.motion.put(Motion.INTENSITY,key);
+            effect.parameterMotion().put(0,key);
+        }
+    }
+
+    @Test public void trimmedStrengthStaysAlignedThroughReverseReopenAndRestore() throws Exception {
+        EditProject p=new EditProject();
+        EditProject.Clip c=clip();
+        p.clips.add(c);
+        String primary=c.addEffect(13);
+        keyed(c.effect(primary));
+        c.switchMode(primary,14);
+        keyed(c.effect(primary));
+        keyed(c.effect(c.addEffect(66)));
+        ReverseOps.reverse(c,"file:///reverse.mp4",4000);
+        EditProject.Clip reversed=ProjectStore.decode(ProjectStore.encode(p)).clips.get(0);
+        assertEquals(-2000,reversed.motion.curves.get(Motion.INTENSITY).get(0).timeMs);
+        for(int phase=0;phase<2;phase++){
+            if(phase==1)ReverseOps.restore(reversed);
+            for(int elapsed=0;elapsed<=2000;elapsed+=100){
+                long at=reversed.inMs+elapsed;
+                double u=(2000+elapsed)/4000d;
+                for(EffectInstance slot:reversed.effects()){
+                    assertEquals(u*u,slot.strength(at),1e-6);
+                    assertEquals(u*u,slot.resolvedAt(at)[0],1e-6);
+                }
+                assertEquals(u*u,reversed.effect(primary).modeStrength(13,at),1e-6);
+                assertEquals(u*u,reversed.effect(primary).modeParamsAt(13,at)[0],1e-6);
+            }
+        }
+        assertEquals(0,reversed.motion.curves.get(Motion.INTENSITY).get(0).timeMs);
+    }
 }

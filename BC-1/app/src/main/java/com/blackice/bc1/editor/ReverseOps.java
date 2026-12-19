@@ -10,8 +10,8 @@ import java.util.List;
  *
  * <p>Key times of the clip's own animation (position, rotation, effects…) are stored in source time, so they are
  * shifted by the same amount as the in-point: an authored animation keeps happening at the same project times
- * and is never itself reversed. Keys that would land before the start of the new source are dropped (they lie
- * outside the trimmed, visible range). Named effect controls retain pre-trim endpoints to preserve easing.
+ * and is never itself reversed. Effect strength and named controls retain pre-trim endpoints
+ * because their easing can shape the visible range. Other channels keep their existing trim rules.
  */
 public final class ReverseOps {
     private ReverseOps() { }
@@ -77,14 +77,14 @@ public final class ReverseOps {
         c.reversed = false; c.forwardUri = null; c.forwardName = null; c.forwardSourceDurationMs = 0; c.reverseBaseMs = 0; c.reverseSpanMs = 0;
     }
 
-    /** Moves every key of every property by {@code delta} ms, dropping keys that would fall before zero. */
+    /** Preserve signed effect offsets through both reverse and restore. */
     static void shift(Motion motion, long delta) {
         if (delta == 0) return;
         for (int property = 0; property < Motion.COUNT; property++) {
             List<Motion.Key> kept = new ArrayList<>();
             for (Motion.Key key : motion.curves.get(property)) {
                 long t = key.timeMs + delta;
-                if (t < 0) continue;
+                if (t < 0 && property != Motion.INTENSITY) continue;
                 key.timeMs = t; kept.add(key);
             }
             motion.curves.get(property).clear(); motion.curves.get(property).addAll(kept);
