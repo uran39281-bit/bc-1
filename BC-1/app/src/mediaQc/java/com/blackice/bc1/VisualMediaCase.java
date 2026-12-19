@@ -191,6 +191,8 @@ final class VisualMediaCase {
         AtomicInteger status = new AtomicInteger(-1);
         AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<Throwable> completionFailure =
+                new java.util.concurrent.atomic.AtomicReference<>();
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
@@ -234,7 +236,13 @@ final class VisualMediaCase {
                 if (receipt != null && !receipt.sameFrameDuring(presentationUs[index],
                         requestNs, completedNs)) timingRejected.set(true);
                 status.set(result);
-                copied.countDown();
+                // Enclose the actual native completion with a real player-clock read.
+                // Do not wait for the test thread to poll and enqueue a second normal UI task.
+                PlayCopyCompletion.finish(Looper.myLooper() == Looper.getMainLooper(),
+                        mainHandler::postAtFrontOfQueue, () -> {
+                            if (editor.player == activePlayer && playing(editor))
+                                after[index] = activePlayer.getCurrentPosition();
+                        }, completionFailure::set, copied::countDown);
             };
             if (android.os.Build.VERSION.SDK_INT >= 34) {
                 PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(editor.surface)
@@ -282,15 +290,8 @@ final class VisualMediaCase {
             throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
         assertNull(missedWindow[0], missedWindow[0]);
-        if (status.get() != -1) {
-            // Media3's player clock must be read on its application thread.
-            // This remains a conservative enclosing clock window even when
-            // the UI is busy after the native copy has already finished.
-            inst.runOnMainSync(() -> {
-                if (editor.player == copyPlayer[0] && playing(editor))
-                    after[index] = editor.player.getCurrentPosition();
-            });
-        }
+        if (completionFailure.get() != null)
+            throw new AssertionError("Play completion clock read failed " + index, completionFailure.get());
         // Retry only a missing buffer or a timing ambiguity, before inspecting
         // any pixels. Never select a sample based on its comparison score.
         boolean retryTiming = timingRejected.get() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
