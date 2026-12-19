@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -49,6 +50,34 @@ final class VisualMediaCase {
     private ExoPlayer observedPlayer;
     private PlayFrameReceipt queued;
     private final long[] presentationUs = {-1, -1, -1};
+    // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
+    // release while the emulator is busy just after Play (run 377 window-0
+    // misses). Each decoder release also schedules the current attempt's check
+    // at its release time, ahead of queued UI work. Only the moment of looking
+    // changes: the same predicate and receipt checks decide every capture.
+    private static HandlerThread armThread;
+    private static Handler armHandler;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private volatile Runnable armedCheck;
+    private final Runnable runArmedCheck = () -> {
+        Runnable check = armedCheck;
+        if (check != null) check.run();
+    };
+    private final Runnable postArmedCheck = () -> mainHandler.postAtFrontOfQueue(runArmedCheck);
+
+    private static synchronized Handler armHandler() {
+        if (armHandler == null) {
+            armThread = new HandlerThread("MediaQC-release-arm");
+            armThread.start();
+            armHandler = new Handler(armThread.getLooper());
+        }
+        return armHandler;
+    }
+
+    private void armAtRelease(long releaseNs, long nowNs) {
+        if (armedCheck == null) return;
+        armHandler().postDelayed(postArmedCheck, PlayFrameReceipt.armDelayMs(releaseNs, nowNs));
+    }
 
     // Measure a prepared player's submitted frame independently of all image
     // comparisons. Each player gets its own counter so a released player cannot
@@ -58,8 +87,11 @@ final class VisualMediaCase {
         ExoPlayer player = (ExoPlayer)active;
         if (observedPlayer != player) {
             PlayFrameReceipt current = new PlayFrameReceipt();
-            player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) ->
-                    current.record(pts, releaseNs, System.nanoTime()));
+            player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
+                long nowNs = System.nanoTime();
+                current.record(pts, releaseNs, nowNs);
+                armAtRelease(releaseNs < 0 ? nowNs : releaseNs, nowNs);
+            });
             queued = current;
             observedPlayer = player;
         }
@@ -132,7 +164,7 @@ final class VisualMediaCase {
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
-        await(a -> {
+        Predicate<EditorActivity> step = a -> {
             androidx.media3.common.Player activePlayer = a.player;
             if (activePlayer == null) return false;
             long clock = activePlayer.getCurrentPosition();
@@ -189,7 +221,30 @@ final class VisualMediaCase {
                 }
             }
             return true;
-        }, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
+        };
+        // Main thread only: whichever of the poll or a release-armed check
+        // first sees a decision submits it; the other then only observes it.
+        boolean[] decided = new boolean[1];
+        Predicate<EditorActivity> once = a -> decided[0] || (decided[0] = step.test(a));
+        Throwable[] armedFailure = new Throwable[1];
+        armedCheck = () -> {
+            if (editor == null || decided[0]) return;
+            try {
+                once.test(editor);
+            } catch (RuntimeException | Error e) {
+                // Never let a scheduled check fail outside the test thread.
+                armedFailure[0] = e;
+                decided[0] = true;
+                copied.countDown();
+            }
+        };
+        try {
+            await(once, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
+        } finally {
+            armedCheck = null;
+        }
+        if (armedFailure[0] != null)
+            throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
         assertNull(missedWindow[0], missedWindow[0]);
         if (status.get() != -1) {

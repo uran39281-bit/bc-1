@@ -21,6 +21,30 @@ public final class PlayFrameReceiptTest {
         assertFalse(PlayFrameReceipt.inWindow(900000, 870, 300, 880));
         assertFalse(PlayFrameReceipt.inWindow(333333, 299, 300, 880));
     }
+    @Test public void releaseArmedCheckLandsInsideCopyStartBudget() {
+        // Run 377 window-0 misses: 4 ms main-thread polls rarely landed within
+        // 12 ms of a 30 fps release. A check armed from the release itself must.
+        long ms = 1_000_000L;
+        long[] early = {0, 1, 999_999, 7 * ms + 1, 49 * ms};
+        for (long ahead : early) {
+            PlayFrameReceipt q = new PlayFrameReceipt();
+            long now = 10_000 * ms, release = now + ahead;
+            q.record(400000, now - 33 * ms, now - 40 * ms);
+            q.record(433333, release, now);
+            long fire = now + PlayFrameReceipt.armDelayMs(release, now) * ms;
+            assertTrue(fire >= release && fire - release < ms);
+            assertEquals(433333L, q.captureReadyPts(433, 300, 880, fire));
+        }
+        assertEquals(0L, PlayFrameReceipt.armDelayMs(5, 10));
+    }
+    @Test public void releaseArmedCheckStillRefusesAnImminentNextRelease() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 90 * ms);
+        q.record(433333, 110 * ms, 95 * ms);
+        long fire = 95 * ms + PlayFrameReceipt.armDelayMs(100 * ms, 95 * ms) * ms;
+        assertEquals(-1L, q.captureReadyPts(400, 300, 880, fire));
+    }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(500000, 200, 110);

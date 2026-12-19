@@ -57,6 +57,16 @@ final class PlayFrameReceipt {
         return first != null && first.pts == pts && first == frameAt(endNs);
     }
 
+    /**
+     * Whole milliseconds to wait from {@code nowNs} so that a check scheduled on a
+     * millisecond timer runs at or just after {@code releaseNs}, inside the copy
+     * start budget. This only chooses when to look; every receipt check still applies.
+     */
+    static long armDelayMs(long releaseNs, long nowNs) {
+        long waitNs = releaseNs - nowNs;
+        return waitNs <= 0 ? 0 : (waitNs + 999_999) / 1_000_000;
+    }
+
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
         return clockMs >= startMs && clockMs <= limitMs
                 && pts >= startMs * 1000L && pts <= limitMs * 1000L
