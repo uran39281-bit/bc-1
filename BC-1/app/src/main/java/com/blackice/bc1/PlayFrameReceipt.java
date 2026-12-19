@@ -127,6 +127,26 @@ final class PlayFrameReceipt {
         return waitNs <= 0 ? 0 : (waitNs + 999_999) / 1_000_000;
     }
 
+    /**
+     * Also look when a newly queued future buffer has settled, if the previous
+     * released frame still has a safe copy-start opportunity. Waiting only for
+     * the new release can miss that entire opportunity under UI contention.
+     * These are wakeups, not receipts: captureReadyResult must still approve
+     * the actual clock, buffer, and release timing at the native request site.
+     */
+    synchronized long[] captureCheckDelaysMs(long releaseNs, long nowNs) {
+        long settledNs = nowNs + QUEUE_SETTLE_NS;
+        long releaseDelay = armDelayMs(Math.max(releaseNs < 0 ? nowNs : releaseNs, settledNs), nowNs);
+        long settleDelay = armDelayMs(settledNs, nowNs);
+        if (settleDelay < releaseDelay) {
+            long checkNs = nowNs + settleDelay * 1_000_000L;
+            Frame previous = frameAt(checkNs);
+            if (previous != null && copyStartReady(previous.pts, checkNs))
+                return new long[] {settleDelay, releaseDelay};
+        }
+        return new long[] {releaseDelay};
+    }
+
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
         return clockMs >= startMs && clockMs <= limitMs
                 && pts >= startMs * 1000L && pts <= limitMs * 1000L

@@ -76,9 +76,10 @@ final class VisualMediaCase {
         return armHandler;
     }
 
-    private void armAtRelease(long releaseNs, long nowNs) {
+    private void armAtRelease(PlayFrameReceipt receipt, long releaseNs, long nowNs) {
         if (armedCheck == null) return;
-        armHandler().postDelayed(postArmedCheck, PlayFrameReceipt.armDelayMs(releaseNs, nowNs));
+        for (long delay : receipt.captureCheckDelaysMs(releaseNs, nowNs))
+            armHandler().postDelayed(postArmedCheck, delay);
     }
 
     // Measure a prepared player's submitted frame independently of all image
@@ -92,9 +93,9 @@ final class VisualMediaCase {
             player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
                 long nowNs = System.nanoTime();
                 current.record(pts, releaseNs, nowNs);
-                // Look once the frame is released and its buffer has had time to queue.
-                armAtRelease(Math.max(releaseNs < 0 ? nowNs : releaseNs,
-                        nowNs + PlayFrameReceipt.QUEUE_SETTLE_NS), nowNs);
+                // Check both release and any safe prior-release opportunity once
+                // the new queued buffer has settled. All receipt gates remain mandatory.
+                armAtRelease(current, releaseNs, nowNs);
             });
             queued = current;
             observedPlayer = player;
