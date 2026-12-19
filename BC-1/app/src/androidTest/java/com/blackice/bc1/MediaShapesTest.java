@@ -23,10 +23,10 @@ public class MediaShapesTest {
    scenario.onActivity(a->{a.mediaKind=MediaFilter.Kind.ALL;a.renderMediaGrid();assertNull(WorkspaceV2Test.described(a.mediaGrid,"Insert shape: Square"));a.openMediaBrowser();});h.inst.waitForIdleSync();Thread.sleep(400);
    scenario.onActivity(a->{assertTrue(a.mediaImportWindow.showing());int[] bin=new int[2],browser=new int[2];a.mediaBrowser.getLocationOnScreen(bin);a.mediaImportWindow.content.getLocationOnScreen(browser);assertTrue("Browse window beside project bin",browser[0]>=bin[0]+a.mediaBrowser.getWidth());a.mediaImportWindow.query="remember query";a.mediaImportWindow.filter=2;});h.capture("v142-wide-browse-files");
    scenario.onActivity(a->{a.mediaImportWindow.close();assertTrue(a.project.library.isEmpty());a.mediaKind=MediaFilter.Kind.SHAPES;a.renderMediaGrid();assertNotNull(WorkspaceV2Test.described(a.mediaGrid,"Insert shape: Monkey head"));});Thread.sleep(300);h.capture("v142-wide-shapes");
-   final float[] points=new float[4];scenario.onActivity(a->{View card=WorkspaceV2Test.described(a.mediaGrid,"Insert shape: Square");int[] at=new int[2];card.getLocationOnScreen(at);points[0]=at[0]+card.getWidth()/2f;points[1]=at[1]+card.getHeight()/2f;a.timeline.getLocationOnScreen(at);points[2]=at[0]+a.timeline.x(1000);points[3]=at[1]+a.timeline.rowTopOfTrack(0)+a.dp(TimelineView.ROW_DP/2f);});
+   final float[] points=new float[4];scenario.onActivity(a->{View card=WorkspaceV2Test.described(a.mediaGrid,"Insert shape: Square");int[] at=new int[2];assertNotNull(card);card.getLocationOnScreen(at);points[0]=at[0]+card.getWidth()/2f;points[1]=at[1]+card.getHeight()/2f;Rect source=new Rect();assertTrue("Shape card must be visible",card.getGlobalVisibleRect(source));assertTrue("Shape drag origin must be visible",source.contains((int)points[0],(int)points[1]));a.timeline.getLocationOnScreen(at);points[2]=at[0]+a.timeline.x(1000);points[3]=at[1]+a.timeline.rowTopOfTrack(0)+a.dp(TimelineView.ROW_DP/2f);Rect destination=new Rect();assertTrue("Timeline must be visible",a.timeline.getGlobalVisibleRect(destination));assertTrue("Drop point must be visible",destination.contains((int)points[2],(int)points[3]));});
    drag(h,points);Thread.sleep(600);
    scenario.onActivity(a->{
-    assertEquals("Real long-press drag creates a layer",1,a.project.overlays.size());
+    assertEquals("Real long-press drag creates a layer; status="+a.message,1,a.project.overlays.size());
     assertEquals(1,a.overlay().shape);assertEquals(1000,a.overlay().startMs,60);
     String id=a.overlay().id;
     a.undo(false);assertTrue(a.project.overlays.isEmpty());
@@ -69,7 +69,7 @@ public class MediaShapesTest {
   }
  }
  static void drag(WorkspaceV2Test h,float[] p)throws Exception{
-  long start=android.os.SystemClock.uptimeMillis();send(h,start,MotionEvent.ACTION_DOWN,p[0],p[1]);Thread.sleep(700);
+  long start=android.os.SystemClock.uptimeMillis();send(h,start,MotionEvent.ACTION_DOWN,p[0],p[1]);Thread.sleep(Math.max(700,ViewConfiguration.getLongPressTimeout()+250));
   for(int i=1;i<=20;i++){send(h,start,MotionEvent.ACTION_MOVE,p[0]+(p[2]-p[0])*i/20,p[1]+(p[3]-p[1])*i/20);Thread.sleep(25);}send(h,start,MotionEvent.ACTION_UP,p[2],p[3]);h.inst.waitForIdleSync();
  }
  static void send(WorkspaceV2Test h,long start,int action,float x,float y){MotionEvent e=MotionEvent.obtain(start,android.os.SystemClock.uptimeMillis(),action,x,y,0);e.setSource(InputDevice.SOURCE_TOUCHSCREEN);assertTrue(h.inst.getUiAutomation().injectInputEvent(e,true));e.recycle();}

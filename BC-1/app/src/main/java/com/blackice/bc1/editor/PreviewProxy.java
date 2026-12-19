@@ -48,8 +48,46 @@ public final class PreviewProxy implements AutoCloseable {
         directory=new File(context.getCacheDir(),"bc1-preview-v12");
     }
     public static boolean withoutVisualClips(EditProject project){for(EditProject.Clip c:project.clips)if(c.track<EditProject.AUDIO_FIRST)return false;return true;}
+    /** MP4 has no alpha channel; ICE Lite composites transparency onto the project canvas. */
+    public static boolean hasClipOpacity(EditProject project) {
+        for (EditProject.Clip c : project.clips)
+            if (!EditProject.audioTrack(c.track) && (c.opacity < 1f || !c.motion.curves.get(Motion.OPACITY).isEmpty())) return true;
+        return false;
+    }
+    // The direct composition clock can outrun a cold video effect or transform.
+    // Prepare moving visuals before starting the clock. Intensity belongs to its
+    // effect slot, even when the first slot shares the clip's motion object.
+    static boolean needsEffectPrerender(EditProject project) {
+        for (EditProject.Clip clip : project.clips) {
+            if (clip.image || clip.audioOnly || EditProject.audioTrack(clip.track)) continue;
+            for (int k = 0; k < Motion.COUNT; k++) {
+                if (k != Motion.VOLUME && k != Motion.INTENSITY && !clip.motion.curves.get(k).isEmpty())
+                    return true;
+            }
+            for (EffectInstance effect : clip.effects()) {
+                if (!effect.enabled || effect.mix <= 0f) continue;
+                if (!effect.motion.curves.get(Motion.INTENSITY).isEmpty()) return true;
+                // Mirror, Color Mixer, and shaders driven by source time.
+                switch (effect.type) {
+                    case 28: case 32: case 33: case 35: case 37: case 42: case 44: case 45: case 62:
+                    case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77:
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+    /** For a single still, use the same SDR compositor for Play and export.
+     * Run 356 observed a color discrepancy on the Media3 still-image proxy path.
+     * Keep mixed-media HDR routing and existing required/needsIceLite rules intact. */
+    static boolean preferIceLiteForSdrVisual(EditProject project) {
+        return hasClipOpacity(project) || needsEffectPrerender(project)
+                || (project.clips.size() == 1 && project.clips.get(0).image
+                    && !project.clips.get(0).audioOnly
+                    && !EditProject.audioTrack(project.clips.get(0).track));
+    }
     public static boolean required(EditProject project) {
-        return withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
+        return hasClipOpacity(project) || needsEffectPrerender(project) || withoutVisualClips(project) || com.blackice.bc1.core.RenderPlan.usesIceAudio(project) || project.clips.stream().anyMatch(c->c.audio.active()||!c.motion.curves.get(Motion.VOLUME).isEmpty()) || !project.overlays.isEmpty() || project.clips.size()>1 || (!project.clips.isEmpty()&&project.clips.get(0).image) || com.blackice.bc1.core.RenderPlan.usesBlend(project);
     }
     /** The render in flight, by project key; a second request for the same project joins it instead of restarting. */
     private String runningKey;
@@ -61,8 +99,10 @@ public final class PreviewProxy implements AutoCloseable {
     };
     /** Whether a render for this project is in flight or already cached (the editor prepares one in the background). */
     public boolean preparing(){return runningKey!=null;}
-    public void prepare(EditProject project,Listener listener) { prepare(project,listener,listener.acceptsSections()); }
-    private void prepare(EditProject project,Listener listener,boolean split) {
+    public void prepare(EditProject project,Listener listener) {
+        prepare(project,listener,listener.acceptsSections(),new HdrPreparationAttempt());
+    }
+    private void prepare(EditProject project,Listener listener,boolean split,HdrPreparationAttempt hdrAttempt) {
         try {
             EditProject snapshot=ProjectStore.snapshot(project);
             String key=new PreviewIdentity(snapshot).whole();
@@ -87,21 +127,37 @@ public final class PreviewProxy implements AutoCloseable {
                             if(request!=generation)return;
                             Listener next=current;coreStop=null;runningKey=null;current=null;
                             if(next==null)return;
-                            if(files!=null)next.onSections(files);else prepare(snapshot,next,false);
+                            if(files!=null)next.onSections(files);else prepare(snapshot,next,false,hdrAttempt);
                         });
                     }catch(Exception e){
                         main.post(()->{if(request==generation&&!stop.get()&&current!=null){
                             android.util.Log.w("BC1Preview","Falling back to full preview",e);
-                            Listener next=current;cancel();prepare(snapshot,next,false);
+                            Listener next=current;cancel();prepare(snapshot,next,false,hdrAttempt);
                         }});
                     }
                 },"bc1-preview-sections").start();
                 return;
             }
+            // On the forced-SDR PQ route, first convert the HDR clip with our own 10-bit
+            // sampling (HdrSdrIntermediate), off the UI thread, then build as usual.
+            if(hdrAttempt.beginIfNeeded(()->HdrSdrIntermediate.needsAttempt(context,snapshot))){
+                final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();
+                coreStop=stop;out.onProgress(-1);
+                new Thread(()->{
+                    HdrSdrIntermediate.prepare(context,snapshot,stop);
+                    main.post(()->{
+                        if(request!=generation||stop.get())return;
+                        Listener next=current;coreStop=null;runningKey=null;current=null;
+                        if(next!=null)prepare(snapshot,next,split,hdrAttempt);
+                    });
+                },"bc1-hdr-intermediate").start();
+                return;
+            }
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
-            if(needsIceLite(snapshot)){prepareWithIceLite(snapshot,completed,request,out);return;}
+            // Keep HDR tone mapping on Media3 for the new SDR parity routes.
+            if(needsIceLite(snapshot)||(preferIceLiteForSdrVisual(snapshot)&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
             transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(muxerTimeoutMs)
                     .setAssetLoaderFactory(assetLoaderFactory!=null?assetLoaderFactory:CompositionFactory.assetLoader(context))

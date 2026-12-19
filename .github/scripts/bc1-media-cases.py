@@ -1,0 +1,204 @@
+"""Plan device batches from the release inventory and validate their individual evidence."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import runpy
+import sys
+
+GATE = runpy.run_path(str(Path(__file__).with_name('bc1-full-media-gate.py')))
+SHARDS, BATCH = 8, 6
+OPACITY = 'scenario/opacity-0-to-100-3883ms'
+HDR = 'scenario/opacity-hdr-compat'
+PLAN = Path('BC-1/app/src/androidTest/assets/qc-plan.json')
+METHOD = 'actualPlaybackAndExport'
+CLASS = 'com.blackice.bc1.FullMediaTest'
+
+
+def check(ok, error):
+    if not ok:
+        raise ValueError(error)
+
+
+def plan():
+    required = GATE['inventory']()[0]
+    check(OPACITY in required, 'Missing dedicated opacity regression')
+    # Balance still, live-video and proxy cases across workers.
+    ids = sorted(required - {OPACITY}, key=lambda x: (x.startswith('effect/'), x.split('/')[-1], x))
+    shards = [[] for _ in range(SHARDS)]
+    for n, case in enumerate(ids):
+        shards[n % SHARDS].append(case)
+    return [[shard[n:n+BATCH] for n in range(0, len(shard), BATCH)] for shard in shards]
+
+
+def check_batch(path):
+    lines = path.read_text()
+    fields, codes = {}, []
+    for line in lines.splitlines():
+        if line.startswith('INSTRUMENTATION_STATUS: '):
+            key, _, value = line.removeprefix('INSTRUMENTATION_STATUS: ').partition('=')
+            fields[key] = value
+        if line.startswith('INSTRUMENTATION_STATUS_CODE: '):
+            check(fields.get('class') == CLASS and fields.get('test') == METHOD, 'Unexpected instrumentation')
+            codes.append(int(line.split(': ')[1]))
+            fields = {}
+    check(codes == [1, 0] and re.search(r'^OK \(1 test\)$', lines, re.M)
+          and not re.search('FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=', lines),
+          f'{path.name} did not execute and pass once')
+
+
+def verify_row(folder, row, case):
+    check(row.get('id') == case and row.get('status') == 'PASS', f'{case} missing or failed')
+    audio = case.startswith('keyframe/Volume/') or case == 'scenario/audio-volume'
+    for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
+        data = row[phase]
+        check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
+        samples = data['samples']
+        times = [GATE['verify_sample'](s) for s in samples]
+        check(len(set(times)) >= 3 and times == sorted(times), f'{case} missing timestamps')
+        names = set()
+        for item in data['evidence']:
+            name = item['path']
+            path = folder / name
+            check(name == path.name and not path.is_symlink() and path.is_file() and path.stat().st_size > 0
+                  and name not in names and hashlib.sha256(path.read_bytes()).hexdigest() == item['sha256'],
+                  f'{case} invalid {phase} evidence: {name}')
+            names.add(name)
+        if audio:
+            files = {'playing.s16le', 'transport.json'} if phase == 'playback' else {'ice.mp4', 'media3.mp4'}
+            check(files | {'sine.mp4'} == names, 'Missing source or audio outputs')
+            engines = ['Play'] if phase == 'playback' else ['ICE Lite', 'Media3']
+            check(len(samples) == 5 * len(engines), 'Incomplete volume curve')
+            for engine in engines:
+                readings = [s for s in samples if s['engine'] == engine]
+                check([s['time_ms'] for s in readings] == [220, 875, 1300, 1725, 2340], 'Missing gain windows')
+                for s in readings:
+                    target = min(1, max(0, (s['time_ms'] - 450) / 1700))
+                    if case.endswith('/easing'):
+                        target = target**2
+                    elif case == 'scenario/audio-volume':
+                        target = 1 - target
+                    check(abs(s['expected'] - target) < 1e-6 and s['tolerance'] <= (.025 if target == 0 else .075),
+                          'Unexpected audio gain or tolerance')
+        elif case == HDR:
+            check('hdr-opacity.mp4' in names and ('hdr-media3-export.mp4' in names if phase == 'export'
+                  else {'play-250.png','play-1850.png','play-3450.png'} <= names), 'Missing HDR input/output')
+            check(len(samples) == 3 and samples[0]['actual'] <= 15 and samples[-1]['actual'] >= 180 and
+                  samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
+        else:
+            controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
+            files = ({f'{kind}-{n}.png' for kind in ('play', 'screen') for n in range(3)}
+                     if phase == 'playback' else {'export.mp4'})
+            check(names == files | controls, f'Missing {phase} media or controls')
+            check(len(samples) == 3, 'Need all three sample windows')
+            for n, (s, lo, hi) in enumerate(zip(samples, (300,1500,3120), (880,2060,3820))):
+                ms = s['time_ms']
+                live = row['playback']['samples'][n]
+                capture = live['time_ms']
+                source, queued = live.get('frame_source'), live.get('presentation_us')
+                if source == 'ExoPlayer.metadata':
+                    check(type(queued) is int and lo * 1000 <= queued <= hi * 1000
+                          and abs(queued - live['before_ms'] * 1000) <= 100_000,
+                          'Frame timestamp out of sync with Play')
+                    index = (queued * 30 + 500_000) // 1_000_000
+                    check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
+                else:
+                    check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
+                          and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
+                          'Missing queued frame timestamp for prepared playback')
+                    index = (capture * 30 + 500) // 1000
+                pts = index * 1_000_000 // 30
+                check(type(capture) is int and lo <= capture <= hi and s['expected'] == 0 and
+                      s['actual'] >= 0 and s.get('frame_index') == index and s.get('frame_time_us') == pts,
+                      'Unexpected visual sample or reference frame')
+                if phase == 'export':
+                    check(ms == pts // 1000, 'Decoded video timestamp does not match captured frame')
+                if phase == 'playback':
+                    check(s.get('capture') == 'PixelCopy.SurfaceView' and
+                          s.get('reference_transfer') == 'unchanged',
+                          'Missing visible surface capture or color reference')
+                    check(lo <= s['before_ms'] <= ms <= s['after_ms'] <= hi and
+                          ms == (s['before_ms'] + s['after_ms']) // 2, 'Invalid Play bracket')
+                signal = s['reference_signal']
+                limit = 10 if phase == 'export' else 14 + (min(22, .22 * signal) if n == 1 else 0)
+                check(0 <= signal <= 255 and s['tolerance'] <= limit + 1e-6, 'Invalid comparison')
+                border = s.get('border_error')
+                check(type(border) in (int, float) and 0 <= border <= s['tolerance'],
+                      'Missing or out-of-tolerance border comparison')
+                if n == 2 or case.endswith('/static') or signal > 12:
+                    check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+            check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
+    if audio:
+        from audio_evidence import verify
+        verify(folder, row)
+    elif case == HDR:
+        from hdr_evidence import verify
+        verify(folder, row)
+
+
+def collect(output, provenance, index):
+    parts = plan()[index]
+    installed = json.loads((output / 'installed-apk-check.json').read_text())
+    sha = provenance['files']['application']['sha256']
+    check(json.loads((output / 'installed-apk-provenance.json').read_text()) == provenance,
+          'Provenance changed since installation')
+    check(installed['result'] == 'PASS' and installed['package'] == provenance['package']
+          and installed['input_apk_sha256'] == installed['installed_apk_sha256'] == sha, 'Wrong APK installed')
+    expected = {f'{index}-{b}-{i}': case for b, part in enumerate(parts) for i, case in enumerate(part)}
+    base = output / 'qa/media'
+    problems, rows = [], []
+    for b in range(len(parts)):
+        try:
+            check_batch(output / f'batch-{b}.txt')
+        except (OSError, ValueError) as exc:
+            problems.append(str(exc))
+    for key, case in expected.items():
+        folder = base / key
+        try:
+            check(not (folder / 'failure.txt').exists(), f'{case} failed instrumentation')
+            row = json.loads((folder / 'case.json').read_text())
+            verify_row(folder, row, case)
+            for phase in ('playback', 'export'):
+                for file in row[phase]['evidence']:
+                    file['path'] = key + '/' + file['path']
+            rows.append(row)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, SystemExit) as exc:
+            problems.append(f'{case}: {exc}')
+    # The final job replays collection with the aggregate present. It is checked
+    # by reports() against the individual device records after reconstruction.
+    unexpected = {f.name for f in base.iterdir() if f.name != 'full-media-qc.json'
+                  or not f.is_file() or f.is_symlink()} - expected.keys() if base.is_dir() else set()
+    if unexpected:
+        problems.append('Unexpected evidence directories: ' + str(sorted(unexpected)))
+    summary = dict(source_commit=provenance['source_commit'], apk_sha256=sha,
+                   shard=index, required=len(expected), passed=len(rows), problems=problems,
+                   passed_ids=[r['id'] for r in rows])
+    print(json.dumps(summary, indent=2))
+    (output / 'coverage.json').write_text(json.dumps(summary, indent=2) + '\n')
+    check(not problems and len(rows) == len(expected), 'Incomplete Android media shard')
+    return dict(source_commit=provenance['source_commit'], apk_sha256=sha, cases=rows)
+
+
+def reports(folder, provenance):
+    for index in range(SHARDS):
+        output = folder / 'media' / f'BC-1-media-{index}'
+        report = output / 'qa/media/full-media-qc.json'
+        actual = collect(output, provenance, index)
+        check(actual == json.loads(report.read_text()), f'Shard {index} report differs from original device data')
+        yield report, actual
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'plan':
+        PLAN.parent.mkdir(parents=True, exist_ok=True)
+        PLAN.write_text(json.dumps(plan()) + '\n')
+    elif sys.argv[1] == 'batches':
+        print(len(plan()[int(sys.argv[2])]))
+    elif sys.argv[1] == 'collect':
+        dest = Path('BC-1/app/build/reports/androidTests')
+        report = dest / 'qa/media/full-media-qc.json'
+        report.unlink(missing_ok=True)
+        result = collect(dest, json.loads(Path('qualification/build/apk-provenance.json').read_text()), int(sys.argv[2]))
+        report.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
+    else:
+        sys.exit('Use plan, batches <shard>, or collect <shard>')

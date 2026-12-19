@@ -705,8 +705,8 @@ final class TimelineView extends View {
         }
         boolean shape=payload instanceof ShapeCatalog.Drag;
         boolean valid=payload instanceof EditProject.Clip||shape&&((ShapeCatalog.Drag)payload).projectId.equals(a.project.id);
-        if(e.getAction()==DragEvent.ACTION_DRAG_STARTED)return valid&&!a.uiLocked;
-        if(e.getAction()==DragEvent.ACTION_DRAG_EXITED||e.getAction()==DragEvent.ACTION_DRAG_ENDED){clearDrop();return true;}
+        if(e.getAction()==DragEvent.ACTION_DRAG_STARTED){if(shape)android.util.Log.i("ShapeDrag","timeline accepts start="+(valid&&!a.uiLocked));return valid&&!a.uiLocked;}
+        if(e.getAction()==DragEvent.ACTION_DRAG_EXITED||e.getAction()==DragEvent.ACTION_DRAG_ENDED){if(shape&&e.getAction()==DragEvent.ACTION_DRAG_ENDED)android.util.Log.i("ShapeDrag","native drag result="+e.getResult());clearDrop();return true;}
         if(!valid||a.uiLocked)return false;
         switch(e.getAction()){
             case DragEvent.ACTION_DRAG_ENTERED:case DragEvent.ACTION_DRAG_LOCATION:case DragEvent.ACTION_DROP:{
@@ -717,7 +717,7 @@ final class TimelineView extends View {
                     dropShapeIndex=audio?-1:row!=null&&row.kind==1?row.index+1:a.project.overlays.size();dropShapeY=row==null?a.dp(RULER_DP):row.top;
                 }else{dropAsset=(EditProject.Clip)payload;dropTrack=dropTrackFor(dropAsset,e.getY(),start);}
                 if(e.getAction()==DragEvent.ACTION_DROP){int track=dropTrack,index=dropShapeIndex;clearDrop();
-                    if(shape){if(index>=0)a.addShapeAt(((ShapeCatalog.Drag)payload).shape,start,index);else a.tell("Drop shapes on a visual row, above the audio tracks.");}
+                    if(shape){android.util.Log.i("ShapeDrag","timeline drop row="+index+" timeMs="+start);if(index>=0)a.addShapeAt(((ShapeCatalog.Drag)payload).shape,start,index);else{a.tell("Drop shapes on a visual row, above the audio tracks.");return false;}}
                     else if(track>=0)a.dropMedia((EditProject.Clip)payload,track,start);return true;
                 }
                 float local=e.getX()-a.timelineScroll.getScrollX();if(local>viewport()-a.dp(40))a.timelineScroll.scrollBy(a.dp(10),0);else if(local<headerWidth()+a.dp(20))a.timelineScroll.scrollBy(-a.dp(10),0);

@@ -66,19 +66,45 @@ public class PreviewRecoveryTest {
         File source=new File(context.getFilesDir(),"cancel-recovery-"+project.id+".png");
         Bitmap image=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);image.eraseColor(Color.BLUE);
         try(OutputStream out=new FileOutputStream(source)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
-        EditProject.Clip clip=new EditProject.Clip();clip.name="Cancellation fixture";clip.uri=Uri.fromFile(source).toString();clip.image=true;clip.sourceDurationMs=clip.outMs=6000;project.clips.add(clip);
-        PreviewProxy proxy=new PreviewProxy(context,1000,stalledInput());java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+        // A single still goes straight to ICE Lite. Two sequential stills must
+        // first hit the injected Media3 stall, then recover on the actual encoder.
+        EditProject.Clip clip=new EditProject.Clip();clip.name="Cancellation fixture";clip.uri=Uri.fromFile(source).toString();clip.image=true;clip.sourceDurationMs=clip.outMs=3000;
+        project.clips.add(clip);
+        project.clips.add(clip.copy());
+        PreviewProxy proxy=new PreviewProxy(context,1000,stalledInput());
+        java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.atomic.AtomicInteger late=new java.util.concurrent.atomic.AtomicInteger();
+        CountDownLatch observed=new CountDownLatch(1);
+        AtomicReference<String> outcome=new AtomicReference<>("no progress from the recovery encoder");
         try{
+            assertEquals(6000,project.durationMs());
+            assertFalse("Fixture must reach the Media3 watchdog",PreviewProxy.needsIceLite(project)
+                    || PreviewProxy.preferIceLiteForSdrVisual(project));
             inst.runOnMainSync(()->proxy.prepare(project,new PreviewProxy.Listener(){
-                public void onProgress(int p){if(cancelled.get())late.incrementAndGet();}
-                public void onReady(File f){if(cancelled.get())late.incrementAndGet();}
-                public void onError(String e){if(cancelled.get())late.incrementAndGet();}
+                public void onProgress(int p){
+                    if(cancelled.get()){late.incrementAndGet();return;}
+                    // Progress is delivered on the application thread. Observe and cancel in
+                    // one turn, after ICE Lite has encoded frames but before it publishes.
+                    if(p>0 && p<100 && proxy.timeoutRecoveries==1 && proxy.preparing()){
+                        cancelled.set(true);
+                        proxy.cancel();
+                        observed.countDown();
+                    }
+                }
+                private void terminal(String detail){
+                    if(cancelled.get())late.incrementAndGet();
+                    else outcome.set(detail+" (recoveries="+proxy.timeoutRecoveries+")");
+                    observed.countDown();
+                }
+                public void onReady(File f){terminal("preview completed before cancellation");}
+                public void onError(String e){terminal("preview error: "+e);}
             }));
-            boolean[] recovering={false};long until=android.os.SystemClock.elapsedRealtime()+15000;
-            do{inst.runOnMainSync(()->recovering[0]=proxy.timeoutRecoveries==1&&proxy.preparing());if(!recovering[0])Thread.sleep(10);}while(!recovering[0]&&android.os.SystemClock.elapsedRealtime()<until);
-            assertTrue("Cancel a real in-flight recovery",recovering[0]);
-            inst.runOnMainSync(()->{cancelled.set(true);proxy.cancel();});
+            assertTrue("Recovery progress timed out",observed.await(15,TimeUnit.SECONDS));
+            assertTrue("Cancel a real in-flight recovery: "+outcome.get(),cancelled.get());
+            inst.runOnMainSync(()->{
+                assertEquals("Exactly one Media3 recovery before cancellation",1,proxy.timeoutRecoveries);
+                assertFalse("Cancelled render is detached",proxy.preparing());
+            });
             File replacement=prepare(proxy,project);assertTrue(replacement.length()>0);
             try(MediaMetadataRetriever media=new MediaMetadataRetriever()){
                 media.setDataSource(replacement.getPath());assertTrue(Math.abs(Long.parseLong(media.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION))-6000)<150);

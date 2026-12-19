@@ -1,0 +1,270 @@
+package com.blackice.bc1;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.net.Uri;
+import com.blackice.bc1.core.EffectCatalog;
+import com.blackice.bc1.core.EffectGroups;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.EffectInstance;
+import com.blackice.bc1.editor.GradeLut;
+import com.blackice.bc1.editor.MediaImporter;
+import com.blackice.bc1.editor.Motion;
+import com.blackice.bc1.editor.PickerShader;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+
+/** Deterministic single-source projects for the catalog playback/export suite. */
+final class MediaFixtures {
+    static final long DURATION_MS = 4000, START_MS = 900, END_MS = 2800;
+    static final List<String> VARIANTS = Collections.unmodifiableList(Arrays.asList(
+            "scenario/tone-copy", "scenario/imported-lut", "scenario/rgb-curves",
+            "scenario/picker-remove", "scenario/picker-keep", "scenario/picker-replace",
+            "scenario/picker-brightness-only", "scenario/picker-multiple-samples",
+            "scenario/stack-order", "scenario/stack-mix-bypass"));
+    private static final Pattern EFFECT =
+            Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys)");
+
+    private MediaFixtures() {}
+
+    static List<String> ids() {
+        List<String> ids = new ArrayList<>();
+        for (int type = 1; type < EffectCatalog.count(); type++) {
+            if (EffectGroups.entry(type) == null)
+                throw new AssertionError("Missing effect group for " + type);
+            for (String media : new String[]{"image", "video"}) {
+                String prefix = "effect/" + type + "/" + media + "/";
+                ids.add(prefix + "static");
+                ids.add(prefix + "intensity-keys");
+            }
+        }
+        ids.addAll(VARIANTS);
+        return Collections.unmodifiableList(ids);
+    }
+
+    static EditProject create(Context context, String id, File image, File video) throws Exception {
+        Matcher match = EFFECT.matcher(id);
+        boolean catalog = match.matches();
+        if (!catalog && !VARIANTS.contains(id)) throw new IllegalArgumentException(id);
+        boolean still = !catalog || "image".equals(match.group(2));
+        File source = still ? image : video;
+        EditProject.Clip clip = new MediaImporter(context).importClip(Uri.fromFile(source), false);
+        if (clip.image != still || clip.audioOnly || clip.width != 320 || clip.height != 180
+                || clip.sourceDurationMs < DURATION_MS)
+            throw new AssertionError("Wrong source media for " + id);
+        clip.outMs = DURATION_MS;
+        clip.volume = 0;
+        EditProject project = new EditProject();
+        project.name = id;
+        project.previewHeight = 360;
+        project.frameRate = 30;
+        project.setCanvasRatio("16:9");
+        project.clips.add(clip);
+        if (catalog) {
+            int type = Integer.parseInt(match.group(1));
+            if (EffectGroups.entry(type) == null) throw new IllegalArgumentException(id);
+            EffectInstance effect = clip.effect(clip.addEffect(type));
+            controls(effect);
+            setStrength(effect, low(type), high(type), "intensity-keys".equals(match.group(3)));
+            clip.updateEffect(effect);
+        } else {
+            variant(clip, id, image);
+        }
+        project.validate();
+        return project;
+    }
+
+    // Several modes are neutral at 50%, hue wraps at 100%, and legacy opacity is
+    // transparent at 0%. Avoid using the unchanged endpoint as the static test.
+    private static float low(int type) {
+        if (type == 5) return .92f;
+        return EffectCatalog.centered(type) ? .5f : 0f;
+    }
+
+    private static float high(int type) {
+        switch (type) {
+            case 5: return .18f;
+            case 10: case 48: return .04f; // desaturate, lower highlights
+            case 21: return .46f;
+            case 24: return .97f;
+            case 3: case 65: return 1f;
+            default: return .92f;
+        }
+    }
+
+    private static void controls(EffectInstance e) {
+        // Exercise low-contrast detail, tonal ranges and individual color bands
+        // even on fully saturated swatches where default saturation would clip.
+        switch (e.type) {
+            case 7: case 16: case 54: e.params = new float[]{.95f}; break;
+            case 11: e.params = new float[]{.95f}; break;
+            case 28: e.params = new float[]{.4f, .55f, .72f}; break;
+            case 29: case 30: case 31: e.params = new float[]{.94f, .5f, .5f}; break;
+            case 32: case 33: e.params = new float[]{.6f, .18f}; break;
+            case 37: e.params = new float[]{.12f}; break;
+            case 42: e.params = new float[]{.95f, .3f}; break;
+            case 44: e.params = new float[]{.15f, .55f}; break;
+            case 48: e.params = new float[]{.1f}; break;
+            case 49: e.params = new float[]{.95f}; break;
+            case 58: e.params = new float[]{0f, .98f, .22f, .72f}; break;
+            case 62: e.params = new float[]{1f, .18f, .35f}; break;
+            case 66: e.params = new float[]{.8f, .64f, .35f, .8f}; break;
+            case 67: e.params = new float[]{.98f, .23f}; break;
+            case 68: e.params = new float[]{.12f, .28f}; break;
+            default:
+                if (e.type >= 70 && e.type <= 77)
+                    e.params = new float[]{.95f, .10f, .15f};
+                if (e.type >= 78 && e.type <= 80)
+                    e.params = new float[]{.65f, .95f, e.type == 80 ? .1f : .9f};
+        }
+    }
+
+    private static void setStrength(EffectInstance e, float start, float end, boolean animate) {
+        e.intensity = end;
+        if (!animate) return;
+        // Motion clamps outside the first and last keys. Two keys give two
+        // plateaus and a genuinely interpolated segment in between.
+        e.motion.put(Motion.INTENSITY, new Motion.Key(START_MS, start));
+        e.motion.put(Motion.INTENSITY, new Motion.Key(END_MS, end));
+    }
+
+    private static void variant(EditProject.Clip clip, String id, File image) throws Exception {
+        if ("scenario/stack-order".equals(id)) {
+            // Reorder an animated primary and a half-exposure secondary. Applying
+            // the inversion before darkening would yield a different image.
+            EffectInstance invert = clip.effect(clip.addEffect(25));
+            setStrength(invert, 0f, .92f, true);
+            clip.updateEffect(invert);
+            EffectInstance exposure = clip.effect(clip.addEffect(9));
+            exposure.intensity = .25f;
+            clip.updateEffect(exposure);
+            clip.moveEffect(exposure.id, 0);
+            if (clip.effects().get(0).type != 9 || clip.effects().get(1).type != 25)
+                throw new AssertionError("Effect reorder failed");
+            return;
+        }
+        if ("scenario/stack-mix-bypass".equals(id)) {
+            EffectInstance disabled = clip.effect(clip.addEffect(4));
+            disabled.enabled = false;
+            disabled.intensity = 1f;
+            clip.updateEffect(disabled);
+            EffectInstance invert = clip.effect(clip.addEffect(25));
+            invert.mix = .65f;
+            setStrength(invert, 0f, .92f, true);
+            clip.updateEffect(invert);
+            return;
+        }
+        int type = id.startsWith("scenario/picker-") ? 69 :
+                ("scenario/rgb-curves".equals(id) ? 20 : 11);
+        EffectInstance e = clip.effect(clip.addEffect(type));
+        switch (id) {
+            case "scenario/tone-copy":
+                e.settings = GradeLut.settings(e, "tone", tone(image).json());
+                break;
+            case "scenario/imported-lut":
+                // Red-fastest vertices of (r,g,b) -> (b,r,g).
+                String cube = "LUT_3D_SIZE 2\n0 0 0\n0 1 0\n0 0 1\n0 1 1\n"
+                        + "1 0 0\n1 1 0\n1 0 1\n1 1 1\n";
+                e.settings = GradeLut.settings(e, "cube", GradeLut.importCube(
+                        new ByteArrayInputStream(cube.getBytes(StandardCharsets.UTF_8))));
+                break;
+            case "scenario/rgb-curves":
+                GradeLut.Curves curves = new GradeLut.Curves();
+                curves.insert(0, 100, 155);
+                curves.insert(1, 128, 220);
+                curves.insert(2, 128, 48);
+                curves.insert(3, 128, 180);
+                e.settings = GradeLut.settings(e, "curves", curves.json());
+                break;
+            default:
+                if (type != 69) throw new IllegalArgumentException(id);
+                JSONArray samples = new JSONArray().put(PickerShader.sample(Color.GREEN));
+                if (id.endsWith("-multiple-samples")) samples.put(PickerShader.sample(Color.BLUE));
+                int action = id.endsWith("-keep") ? PickerShader.KEEP :
+                        id.endsWith("-replace") ? PickerShader.REPLACE : PickerShader.REMOVE;
+                e.settings.put("picker", true).put("samples", samples).put("action", action)
+                        .put("brightnessOnly", id.endsWith("-brightness-only"))
+                        .put("destination", Color.MAGENTA).put("shading", false);
+        }
+        setStrength(e, 0f, .92f, true);
+        clip.updateEffect(e);
+    }
+
+    private static GradeLut.Tone tone(File source) {
+        Bitmap bitmap = BitmapFactory.decodeFile(source.getAbsolutePath());
+        if (bitmap == null) throw new AssertionError("Missing Tone Copy source");
+        try {
+            int w = bitmap.getWidth(), h = bitmap.getHeight();
+            int[] pixels = new int[w * h];
+            bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+            GradeLut.Stats input = GradeLut.Stats.measure(pixels, w, 0, 0, w, h);
+            int[] palette = {0xff361100, 0xff7a3008, 0xff983200, 0xffff944a,
+                             0xffd24f0c, 0xffc93500, 0xffee701b, 0xffffd189};
+            GradeLut.Tone grade = new GradeLut.Tone(input,
+                    GradeLut.Stats.measure(palette, 4, 0, 0, 4, 2));
+            grade.skin = false;
+            grade.highlights = false;
+            return grade;
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    /** Independent piecewise-linear reference. Leave effect source time intact
+     * for grain, shake, wave and other effects with their own clock. */
+    static EditProject freeze(EditProject animated, long timelineMs) {
+        EditProject reference = animated.copy();
+        EditProject.Clip clip = reference.clips.get(0);
+        double u = Math.max(0d, Math.min(1d, (timelineMs - START_MS) / (double)(END_MS - START_MS)));
+        if ("scenario/stack-mix-bypass".equals(animated.name)) {
+            // An opaque partially mixed invert after a bypassed grayscale
+            // must equal a lone invert of proportionally reduced strength.
+            clear(clip);
+            clip.addEffect(25);
+            clip.intensity = (float)(.65 * .92 * u);
+        } else if ("scenario/stack-order".equals(animated.name)) {
+            // Reconstruct in target order without calling the reorder code.
+            clear(clip);
+            clip.addEffect(9);
+            clip.intensity = .25f;
+            EffectInstance invert = clip.effect(clip.addEffect(25));
+            invert.intensity = (float)(.92 * u);
+            clip.updateEffect(invert);
+        } else {
+            for (EffectInstance e : clip.effects()) {
+                List<Motion.Key> keys = e.motion.curves.get(Motion.INTENSITY);
+                if (keys.isEmpty()) continue;
+                if (keys.size() != 2 || keys.get(0).timeMs != START_MS || keys.get(1).timeMs != END_MS)
+                    throw new AssertionError("Unexpected effect strength track");
+                e.intensity = (float)(keys.get(0).value * (1d - u) + keys.get(1).value * u);
+                keys.clear();
+                clip.updateEffect(e);
+            }
+        }
+        reference.validate();
+        return reference;
+    }
+
+    /** Remove the effects entirely to avoid depending on the bypass shader. */
+    static EditProject bypass(EditProject project) {
+        EditProject negative = project.copy();
+        clear(negative.clips.get(0));
+        negative.validate();
+        return negative;
+    }
+
+    private static void clear(EditProject.Clip clip) {
+        List<EffectInstance> slots = clip.effects();
+        for (int i = slots.size() - 1; i >= 0; i--) clip.removeEffect(slots.get(i).id);
+    }
+}

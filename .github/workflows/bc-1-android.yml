@@ -3,14 +3,14 @@ on:
   # Builds and tests the app whenever its source, this workflow or its scripts change; never for APK-only commits.
   push:
     branches-ignore: ['qa-screenshots/**', 'test-apk/**']
-    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json']
+    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json', '.github/scripts/*_evidence.py']
   workflow_dispatch:
 permissions:
   contents: read
-# A newer push to the same branch supersedes the running checks (and their published logs).
+# Finish collecting live Android measurements on the opacity branch before its next build.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-media-v1
+  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.15-opacity-hotfix' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -73,10 +73,26 @@ jobs:
           name: BC-1-signing-tools
           path: signing-tools/
           retention-days: 30
+      - name: Test bounded Android SDK system image installation
+        run: bash .github/scripts/test-bc1-install-system-image.sh
+      - name: Test bounded authenticated APT update retry
+        run: bash .github/scripts/test-bc1-apt-update.sh
+      - name: Test complete QA evidence transfer and bounded retry
+        run: bash .github/scripts/test-bc1-collect-qa.sh
+      - name: Test bounded non-force QA screenshot publication
+        run: python3 .github/scripts/test-bc1-publish-qa.py
+      - name: Test bounded external launcher ANR recovery
+        run: bash .github/scripts/test-bc1-recover-launcher.sh
+      - name: Test media runner transport failure containment
+        run: python3 .github/scripts/test-bc1-media-device.py
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Generate deterministic video and audio fixtures
         run: bash .github/scripts/bc1-media-fixtures.sh
+      - name: Check media coverage plan and reject invalid evidence
+        run: |
+          python3 .github/scripts/test_opacity_evidence.py
+          python3 .github/scripts/bc1-test-media-cases.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
         run: gradle --no-daemon -Pbc1Parallel59 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
@@ -100,21 +116,15 @@ jobs:
           PY
       - name: Record exact application and test APK hashes
         run: python3 .github/scripts/bc1-v1515-apk-provenance.py record
+      - name: Verify signed APKs, package identity, ABIs and alignment
+        run: |
+          python3 .github/scripts/bc1-verify-candidate.py "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/apk-provenance.json "$GITHUB_SHA" BC-1/app/build/reports/apk-signatures.json
       - uses: actions/upload-artifact@v4
         with:
           name: BLACK-ICE-v1.5.15-test-bundle
           path: |
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          retention-days: 30
-      - name: Stage the exact installable preview for download
-        working-directory: BC-1
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BLACK-ICE-1.5.15-build59.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BLACK-ICE-v1.5.15-parallel
-          path: BC-1/BLACK-ICE-1.5.15-build59.apk
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
@@ -155,6 +165,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -226,9 +238,13 @@ jobs:
             done
           fi
           ls /tmp/shots/* >/dev/null 2>&1 || exit 0
-          cd /tmp/shots && git init -q && git checkout -q -b qa && git add . \
-            && git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)" \
-            && git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "qa:refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
+          cd /tmp/shots
+          git init -q
+          git checkout -q -b qa
+          git add .
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          target="refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
+          bash "$GITHUB_WORKSPACE/.github/scripts/bc1-publish-qa.sh" "$remote" "$target" "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
   editor-regressions:
     needs: build
     runs-on: ubuntu-latest
@@ -255,6 +271,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -268,3 +286,99 @@ jobs:
         with:
           name: BC-1-v1515-regression-results
           path: BC-1/app/build/reports/androidTests/
+  media-playback-export:
+    needs: build
+    runs-on: ubuntu-latest
+    # Each worker runs disjoint cases on the exact same build.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      MEDIA_SHARD: ${{ matrix.shard }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.15-test-bundle
+          path: BC-1/app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - name: Verify the exact downloadable APK before installing it
+        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+      - name: Install independent audio evidence decoder
+        run: bash .github/scripts/bc1-install-media-tools.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/bc1-media-device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BC-1-media-${{ matrix.shard }}
+          if-no-files-found: error
+          retention-days: 7
+          path: BC-1/app/build/reports/androidTests/
+  release-qualification:
+    # The test bundle is for CI only. The delivery artifact must never precede device QC.
+    needs: [build, verify-device-results, editor-regressions, media-playback-export]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.15-test-bundle
+          path: BC-1/app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BC-1-GPU-test-reports-*
+          path: qualification/device
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-v1515-regression-results
+          path: qualification/regressions
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BC-1-media-*
+          path: qualification/media
+      - name: Verify APK and full playback/export coverage
+        run: |
+          python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+          bash .github/scripts/bc1-install-media-tools.sh
+          python3 .github/scripts/test_opacity_evidence.py
+          python3 .github/scripts/bc1-full-media-gate.py qualification
+      - name: Stage qualified APK and QC evidence
+        run: |
+          mkdir -p delivery
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-1.5.15-build59.apk
+          cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json delivery/
+          cp docs/CHANGELOG-v1.5.15-PART1.md delivery/
+          cp qualification/full-media-qc-summary.json delivery/
+          cp qualification/full-media-qc-cases.json delivery/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-ICE-v1.5.15-qualified
+          path: delivery/
+          retention-days: 30

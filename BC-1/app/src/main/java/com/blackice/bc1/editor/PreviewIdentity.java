@@ -16,6 +16,8 @@ public final class PreviewIdentity {
     public PreviewIdentity(EditProject p) throws JSONException {
         project=p;placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
+        // Invalidate previews made before HDR intermediate integrity checks.
+        base.put("previewPipeline", 10);
         for(String k:new String[]{"library","markers","landmarks","playheadMs","loopInMs","loopOutMs","appliedCaptionJobId","name"})base.remove(k);
         JSONArray tracks=base.getJSONArray("tracks");
         clips=base.getJSONArray("clips"); overlays=base.getJSONArray("overlays");

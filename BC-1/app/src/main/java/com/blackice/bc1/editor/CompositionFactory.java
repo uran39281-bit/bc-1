@@ -13,9 +13,39 @@ import com.blackice.bc1.engine.bc.EffectPrograms;
 import java.util.*;
 
 /** The Android backend for the portable EditProject. Preview and export use the same graph. */
-@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+@androidx.annotation.OptIn(markerClass = {androidx.media3.common.util.UnstableApi.class, androidx.media3.common.util.ExperimentalApi.class})
 public final class CompositionFactory {
     private CompositionFactory() {}
+    // Media3's GL tone mapper samples an external YUV texture. Some GLES 3
+    // drivers (including SwiftShader) cannot compile that shader. Probe once.
+    private static final class YuvSampling {
+        static final boolean SUPPORTED = androidx.media3.common.util.GlUtil.isYuvTargetExtensionSupported();
+    }
+
+    @Composition.HdrMode
+    static int toneMapMode(int sdk, boolean supportsYuv, boolean hasHdr) {
+        if (hasHdr && sdk >= 31 && !supportsYuv)
+            return Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC;
+        return Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL;
+    }
+
+    @Composition.HdrMode
+    private static int toneMapMode(Context context, EditProject project) {
+        int sdk = android.os.Build.VERSION.SDK_INT;
+        boolean supportsYuv = sdk >= 31 && YuvSampling.SUPPORTED;
+        // Limit MediaCodec tone mapping to HDR on devices without GL sampling.
+        // Media3 verifies the decoder accepted the request or reports an error.
+        boolean hdr = sdk >= 31 && !supportsYuv &&
+                com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context, project);
+        return toneMapMode(sdk, supportsYuv, hdr);
+    }
+
+    /** The forced-SDR PQ route (PqDisplayEffect) that buildAtHeight takes for this project. Probes media. */
+    static boolean softwarePqRoute(Context context, EditProject project) {
+        return toneMapMode(context, project) == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+                && PqDisplayEffect.supportedInput(context, project);
+    }
+
     public static DefaultVideoFrameProcessor.Factory frameProcessor() {
         return new DefaultVideoFrameProcessor.Factory.Builder()
                 .setGlObjectsProvider(new Gles3Provider())
@@ -54,8 +84,11 @@ public final class CompositionFactory {
     public static Composition buildAtHeight(Context context,EditProject project,int shortEdge,boolean preview) {
         return buildAtHeight(context,project,shortEdge,preview,true);
     }
-    private static Composition buildAtHeight(Context context,EditProject project,int shortEdge,boolean preview,boolean frameDrop) {
-        project.validate(); if(project.clips.isEmpty()) throw new IllegalArgumentException("Import a video or image first.");
+    private static Composition buildAtHeight(Context context,EditProject source,int shortEdge,boolean preview,boolean frameDrop) {
+        source.validate(); if(source.clips.isEmpty()) throw new IllegalArgumentException("Import a video or image first.");
+        // A ready SDR intermediate replaces the forced-SDR PQ route (platform YUV
+        // sampling); every check below then sees an ordinary SDR clip. Only stats files.
+        final EditProject project=HdrSdrIntermediate.substitute(context,source);
         int[] size=project.canvasSize(shortEdge);
         int w=size[0],h=size[1];
         List<EditProject.Placement> placements=project.placements(); long duration=project.durationMs();
@@ -64,6 +97,11 @@ public final class CompositionFactory {
         boolean convertRate = frameDrop && project.clips.stream()
                 .anyMatch(c -> !c.image && !EditProject.audioTrack(c.track));
         ParentTransforms links=null;for(EditProject.Clip c:project.clips)if(ParentTransforms.linked(c))links=new ParentTransforms(project);for(EditProject.Overlay o:project.overlays)if(ParentTransforms.linked(o))links=new ParentTransforms(project);
+        @Composition.HdrMode int mode = toneMapMode(context, project);
+        // For transcoding only, carry the original code values to the first shader.
+        // It applies ST 2084, BT.2020 to BT.709 mapping and SDR encoding explicitly.
+        boolean softwarePq = frameDrop && mode == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+                && PqDisplayEffect.supportedInput(context, project);
         List<EditedMediaItemSequence> sequences=new ArrayList<>();
         List<List<EditProject.Placement>> videoInputs=new ArrayList<>();
         // Input zero is topmost. Explicit layers sit above the two alternating base streams.
@@ -72,6 +110,8 @@ public final class CompositionFactory {
         List<EditProject.Placement> even=new ArrayList<>(),odd=new ArrayList<>();int baseIndex=0;
         for(EditProject.Placement p:placements)if(p.clip.track==0){(baseIndex++%2==0?even:odd).add(p);}
         if(!even.isEmpty())groups.add(even);if(!odd.isEmpty())groups.add(odd);
+        // Count video streams before appending the audio-only sequences.
+        boolean singleVideoOutput = groups.size() == 1;
         for(int layer=EditProject.AUDIO_FIRST;layer<=EditProject.AUDIO_LAST;layer++){List<EditProject.Placement> list=new ArrayList<>();for(EditProject.Placement p:placements)if(p.clip.track==layer)list.add(p);if(!list.isEmpty())groups.add(list);}
         // Media3 1.11 creates the shared audio output from the first sequence that carries audio. A later
         // sequence that also declares audio but starts with a picture asks for synthetic silence and races
@@ -92,12 +132,13 @@ public final class CompositionFactory {
                 boolean renders=LayerOps.renders(project,c,preview);
                 List<Effect> effects=new ArrayList<>();
                 if(!audioOnly){
+                    if (softwarePq) effects.add(new PqDisplayEffect());
                     effects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
                     List<EffectInstance> stack = c.effects();
                     boolean separate = EffectPrograms.separate(stack);
                     if (separate && renders) for (EffectInstance instance : stack)
                         if (EffectPrograms.visible(instance)) effects.add(new StackEffect(p,instance));
-                    effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(separate));
+                    effects.add(new ClipEffect(p,previous,ordinal%2==0,renders).parents(links).baseOnly(separate).opaqueOutput(singleVideoOutput));
                     if(convertRate && !c.image)effects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
                 }
                 // Audio tracks honour mute; a hidden picture keeps its own sound (mute it with volume).
@@ -138,7 +179,7 @@ public final class CompositionFactory {
         finalEffects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
         if(convertRate)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
         Composition.Builder composition=new Composition.Builder(sequences)
-                .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL);
+                .setHdrMode(softwarePq ? Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR : mode);
         // Audio-only sequences do not make a multi-input video graph. Media3's
         // single-input graph rejects custom compositor settings altogether.
         if(videoInputs.size()>1) composition.setVideoCompositorSettings(new VideoCompositorSettings() {

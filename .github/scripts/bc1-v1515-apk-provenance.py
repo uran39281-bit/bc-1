@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -64,9 +65,10 @@ def verify(path):
 
 def installed():
     package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview59")
-    assert package in ["com.blackice.bc1.preview59", "com.blackice.bc1.candidate"]
     output = ROOT / "reports/androidTests/installed-apk-check.json"
     output.unlink(missing_ok=True)
+    if package not in ("com.blackice.bc1.preview59", "com.blackice.bc1.candidate"):
+        raise AssertionError("Unexpected test package")
     with tempfile.TemporaryDirectory() as folder:
         pulled = Path(folder) / "installed.apk"
         for attempt in range(3):
@@ -77,9 +79,17 @@ def installed():
                                           check=True, capture_output=True, text=True, timeout=30)
                 paths = [line.removeprefix("package:").strip() for line in response.stdout.splitlines()
                          if line.startswith("package:")]
-                assert len(paths) == 1, "Expected one installed base APK"
-                subprocess.run(["adb", "pull", paths[0], str(pulled)],
-                               check=True, capture_output=True, text=True, timeout=60)
+                if len(paths) != 1 or not paths[0].startswith("/") or not paths[0].endswith(".apk"):
+                    raise AssertionError("Expected one installed base APK")
+                if attempt < 2:
+                    subprocess.run(["adb", "pull", paths[0], str(pulled)],
+                                   check=True, capture_output=True, text=True, timeout=60)
+                else:
+                    # ADB sync can fail repeatedly mid-pull. Use a non-PTY shell
+                    # for the last attempt so binary output and stderr stay separate.
+                    with pulled.open("xb") as stream:
+                        subprocess.run(["adb", "shell", "-T", "cat", shlex.quote(paths[0])],
+                                       check=True, stdout=stream, stderr=subprocess.PIPE, timeout=60)
                 break
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 print(f"ADB installed-APK retrieval failed (attempt {attempt + 1}/3): {error}", file=sys.stderr)
@@ -94,7 +104,8 @@ def installed():
                 time.sleep(attempt + 1)
         # A completed transfer with different bytes is an integrity failure, never retried.
         actual, expected = sha256(pulled), sha256(APKS["application"])
-        assert actual == expected, "Installed APK differs from the qualified/downloadable bytes"
+        if actual != expected or pulled.stat().st_size != APKS["application"].stat().st_size:
+            raise AssertionError("Installed APK differs from the qualified/downloadable bytes")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps({"package": package, "installed_apk_sha256": actual,
                                  "input_apk_sha256": expected, "result": "PASS"}, indent=2) + "\n")

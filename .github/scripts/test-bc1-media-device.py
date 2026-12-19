@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Exercise the actual media runner with a deterministic, disposable fake ADB."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = Path(os.environ.get("BC1_MEDIA_RUNNER", Path(__file__).with_name("bc1-media-device.sh"))).resolve()
+
+ADB = r'''#!/usr/bin/env bash
+set -eu
+printf 'adb %s\n' "$*" >> calls
+case "$*" in
+  'get-state')
+    if [ -f offline ]; then echo offline; exit 1; fi
+    echo device; exit 0 ;;
+  'wait-for-device')
+    if [ "$SCENARIO" = persistent ]; then exit 1; fi
+    rm -f offline; exit 0 ;;
+  'shell am instrument '*FullMediaTest*)
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [[ "$SCENARIO" == transient || "$SCENARIO" == persistent ]]; then
+      touch offline; echo 'adb: device offline' >&2; exit 1
+    fi
+    if [ -f offline ]; then exit 1; fi
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [ "$SCENARIO" = instrument ]; then
+      echo 'FAILURES!!!'; exit 1
+    fi
+    echo 'OK (1 test)'; exit 0 ;;
+  'shell am instrument '*FrameIdPlaybackTest*)
+    if [ -f offline ]; then exit 1; fi
+    echo 'OK (1 test)'; exit 0 ;;
+  'shell input keyevent KEYCODE_WAKEUP')
+    if [ "$SCENARIO" = prep ] && [ ! -f prep_failed ]; then touch prep_failed; exit 1; fi ;;
+  'shell wm size') echo 'Override size: 720x1280' ;;
+  'shell wm density') echo 'Override density: 320' ;;
+esac
+if [ -f offline ]; then exit 1; fi
+'''
+
+PYTHON = r'''#!/usr/bin/env bash
+set -eu
+printf 'python %s\n' "$*" >> calls
+case "$*" in
+  *' batches '*) echo 3 ;;
+esac
+'''
+
+
+class MediaDeviceTest(unittest.TestCase):
+    def run_scenario(self, scenario, shard=6):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            scripts = root / '.github/scripts'
+            scripts.mkdir(parents=True)
+            for name, code in [('adb', ADB), ('python3', PYTHON)]:
+                executable = bin_dir / name
+                executable.write_text(code)
+                executable.chmod(0o755)
+            (scripts / 'bc1-recover-launcher.sh').write_text('echo launcher >> calls\n')
+            (scripts / 'bc1-collect-qa.sh').write_text(
+                'echo collect-qa >> calls\n[ "$SCENARIO" != collect ]\n')
+            env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
+                       SCENARIO=scenario, MEDIA_SHARD=str(shard))
+            run = subprocess.run(['bash', str(SCRIPT)], cwd=root, env=env,
+                                 capture_output=True, text=True, timeout=15)
+            calls = (root / 'calls').read_text().splitlines()
+            self.assertEqual(0 if scenario == 'normal' else 1, run.returncode,
+                             run.stdout + run.stderr)
+            for batch in range(3):
+                self.assertEqual(1, sum('FullMediaTest' in c and f'mediaBatch {batch} ' in c
+                                        for c in calls), calls)
+                self.assertTrue((root / f'BC-1/app/build/reports/androidTests/batch-{batch}.txt').is_file())
+            self.assertEqual(1, sum('bc1-media-cases.py collect' in c for c in calls), calls)
+            return calls
+
+    def test_normal_run(self):
+        calls = self.run_scenario('normal')
+        self.assertIn('collect-qa', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_transient_offline_does_not_abandon_batches(self):
+        calls = self.run_scenario('transient')
+        self.assertIn('adb wait-for-device', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview59', calls)
+        self.assertIn('collect-qa', calls)
+
+    def test_persistent_offline_still_attempts_every_batch_and_host_checks(self):
+        calls = self.run_scenario('persistent', shard=0)
+        self.assertTrue(any('FrameIdPlaybackTest' in c for c in calls))
+        self.assertTrue(any('test-bc1-frame-id-check.py' in c for c in calls))
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+        self.assertNotIn('collect-qa', calls)
+
+    def test_instrumentation_failure_is_not_replayed_or_cleared(self):
+        calls = self.run_scenario('instrument')
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview59', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_preparation_failure_retains_failure_and_remaining_batches(self):
+        self.run_scenario('prep')
+
+    def test_collection_failure_does_not_skip_host_checks(self):
+        calls = self.run_scenario('collect', shard=0)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('test-bc1-frame-id-check.py' in c for c in calls))
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+
+
+if __name__ == '__main__':
+    unittest.main()

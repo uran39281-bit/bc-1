@@ -71,10 +71,12 @@ final class AudioEncoder {
             float[] block = new float[2 * 1024];
             long framesQueued = 0, total = Math.max(1, mixer.totalFrames() - mixer.position());
             boolean inputDone = false, outputDone = false;
-            long deadline = System.currentTimeMillis() + 10_000;
+            long lastOutput = System.nanoTime();
             while (!outputDone) {
                 if (cancelled.getAsBoolean()) throw new java.util.concurrent.CancellationException();
-                if (System.currentTimeMillis() > deadline) throw new IllegalStateException("AAC encoder stalled");
+                if (System.nanoTime() - lastOutput > 10_000_000_000L) {
+                    throw new AacRecovery.Stall(framesQueued, samples.size(), inputDone);
+                }
                 if (!inputDone) {
                     int index = codec.dequeueInputBuffer(2_000);
                     if (index >= 0) {
@@ -97,7 +99,7 @@ final class AudioEncoder {
                 int index = codec.dequeueOutputBuffer(info, 2_000);
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { outputFormat = codec.getOutputFormat(); continue; }
                 if (index < 0) continue;
-                deadline = System.currentTimeMillis() + 10_000;
+                lastOutput = System.nanoTime();
                 boolean config = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
                 if (!config && info.size > 0) {
                     ByteBuffer data = codec.getOutputBuffer(index);

@@ -1,0 +1,213 @@
+package com.blackice.bc1;
+
+import java.util.ArrayDeque;
+
+/**
+ * Tracks scheduled decoder releases without treating a future frame as visible.
+ *
+ * <p>Media3 hands a frame to the surface up to 50 ms before its release time, and
+ * PixelCopy of a SurfaceView reads the surface's last queued buffer. So the copied
+ * buffer is identified by the last queued frame, not by the frame whose release
+ * time has passed. Run 389: Film Grain Play matched neither the receipt frame
+ * (12.5 RMS) nor its own proxy frame (10.9 RMS), as expected of a neighbouring
+ * frame with independent grain, and the encoded frame-counter probe failed.
+ */
+final class PlayFrameReceipt {
+    private static final int HISTORY = 16;
+    private static final long MAX_CLOCK_ERROR_US = 100_000;
+    private static final long COPY_START_AGE_NS = 12_000_000;
+    private static final long COPY_NEXT_SLACK_NS = 15_000_000;
+    /** The metadata callback runs just before the codec queues the buffer: let it land. */
+    static final long QUEUE_SETTLE_NS = 6_000_000;
+    private static final class Frame {
+        final long pts, releaseNs, queuedNs;
+        Frame(long pts, long releaseNs, long queuedNs) {
+            this.pts = pts; this.releaseNs = releaseNs; this.queuedNs = queuedNs;
+        }
+    }
+    private final ArrayDeque<Frame> frames = new ArrayDeque<>();
+
+    synchronized void record(long pts, long releaseNs, long callbackNs) {
+        // Media3 TIME_UNSET is negative: immediate release, not a future timestamp.
+        frames.addLast(new Frame(pts, releaseNs < 0 ? callbackNs : releaseNs, callbackNs));
+        while (frames.size() > HISTORY) frames.removeFirst();
+    }
+
+    private Frame frameAt(long nowNs) {
+        Frame selected = null;
+        for (Frame f : frames) {
+            // The listener can report an overdue release after PixelCopy has
+            // finished but before validation acquires this monitor. Reconstruct
+            // both histories using only callbacks known at the queried instant.
+            if (f.queuedNs <= nowNs && f.releaseNs <= nowNs
+                    && (selected == null || f.releaseNs >= selected.releaseNs))
+                selected = f;
+        }
+        return selected;
+    }
+
+    /** The last frame handed to the surface at {@code nowNs}: what PixelCopy reads. */
+    private Frame queuedAt(long nowNs) {
+        Frame selected = null;
+        for (Frame f : frames) if (f.queuedNs <= nowNs) selected = f;
+        return selected;
+    }
+
+    synchronized long lastQueuedPts(long nowNs) {
+        Frame frame = queuedAt(nowNs);
+        return frame == null ? -1 : frame.pts;
+    }
+
+    synchronized long releasedAt(long nowNs) {
+        Frame frame = frameAt(nowNs);
+        return frame == null ? -1 : frame.pts;
+    }
+
+    /** Prefer starting a native copy just after a release, never near the next known release. */
+    synchronized boolean copyStartReady(long pts, long nowNs) {
+        Frame first = frameAt(nowNs);
+        if (first == null || first.pts != pts || nowNs - first.releaseNs > COPY_START_AGE_NS) return false;
+        for (Frame f : frames) {
+            if (f.queuedNs <= nowNs && f.releaseNs > nowNs
+                    && f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) return false;
+        }
+        return true;
+    }
+
+    // Reasons a capture may not start, reported by the media QC harness.
+    // QUEUE_IDENTITY_MISMATCH: the last queued frame was handed over too recently
+    // to be sure the surface holds it yet. Runs 381/388 rejected every copy with a
+    // frame queued ahead and starved the windows; that is not done: a queued-ahead
+    // frame is the identity of the copy, so it is reported, not refused.
+    static final int NO_RELEASED_FRAME = -1, OUTSIDE_CLOCK_WINDOW = -2,
+            RELEASE_TOO_OLD = -3, QUEUED_AHEAD = -4, QUEUE_IDENTITY_MISMATCH = -5;
+
+    /**
+     * Return the PTS of the buffer a copy started now will read, or a negative reason,
+     * atomically at the native request site. Every release-timing gate still applies;
+     * QUEUED_AHEAD means the next known release is inside the copy slack. Both the
+     * released and the copied frame must lie in the original sample window.
+     */
+    synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
+        Frame first = frameAt(nowNs);
+        if (first == null || first.pts < 0) return NO_RELEASED_FRAME;
+        if (!inWindow(first.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        if (nowNs - first.releaseNs > COPY_START_AGE_NS) return RELEASE_TOO_OLD;
+        if (!copyStartReady(first.pts, nowNs)) return QUEUED_AHEAD;
+        Frame copied = queuedAt(nowNs);
+        if (copied == null || nowNs - copied.queuedNs < QUEUE_SETTLE_NS) return QUEUE_IDENTITY_MISMATCH;
+        if (!inWindow(copied.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        return copied.pts;
+    }
+
+    /** Select and validate the receipt atomically at the native request site. */
+    synchronized long captureReadyPts(long clockMs, long startMs, long limitMs, long nowNs) {
+        long result = captureReadyResult(clockMs, startMs, limitMs, nowNs);
+        return result < 0 ? -1 : result;
+    }
+
+    /**
+     * Only accept a copy whose complete request-to-completion interval belongs to one
+     * release and one queued buffer, the one named by {@code copiedPts}.
+     */
+    synchronized boolean sameFrameDuring(long copiedPts, long beginNs, long endNs) {
+        if (copiedPts < 0 || endNs < beginNs) return false;
+        Frame first = frameAt(beginNs), copied = queuedAt(beginNs);
+        return first != null && first == frameAt(endNs)
+                && copied != null && copied.pts == copiedPts && copied == queuedAt(endNs);
+    }
+
+    /**
+     * Whole milliseconds to wait from {@code nowNs} so that a check scheduled on a
+     * millisecond timer runs at or just after {@code releaseNs}, inside the copy
+     * start budget. This only chooses when to look; every receipt check still applies.
+     */
+    static long armDelayMs(long releaseNs, long nowNs) {
+        long waitNs = releaseNs - nowNs;
+        return waitNs <= 0 ? 0 : (waitNs + 999_999) / 1_000_000;
+    }
+
+    /**
+     * Also look when a newly queued future buffer has settled, if the previous
+     * released frame still has a safe copy-start opportunity. Waiting only for
+     * the new release can miss that entire opportunity under UI contention.
+     * These are wakeups, not receipts: captureReadyResult must still approve
+     * the actual clock, buffer, and release timing at the native request site.
+     */
+    synchronized long[] captureCheckDelaysMs(long releaseNs, long nowNs) {
+        long settledNs = nowNs + QUEUE_SETTLE_NS;
+        long releaseDelay = armDelayMs(Math.max(releaseNs < 0 ? nowNs : releaseNs, settledNs), nowNs);
+        long settleDelay = armDelayMs(settledNs, nowNs);
+        if (settleDelay < releaseDelay) {
+            long checkNs = nowNs + settleDelay * 1_000_000L;
+            Frame previous = frameAt(checkNs);
+            if (previous != null && copyStartReady(previous.pts, checkNs))
+                return new long[] {settleDelay, releaseDelay};
+        }
+        return new long[] {releaseDelay};
+    }
+
+    /**
+     * One bounded recovery wake per eligible primary check. A primary wake may
+     * occur just before the player clock reaches the sample window, or just
+     * before the UI becomes available. Never extend the original age/slack
+     * budget: this merely asks the same native-request predicate again.
+     */
+    synchronized long[] captureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
+        long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
+        long[] result = new long[primary.length * 2];
+        int count = 0;
+        for (int i = 0; i < primary.length; i++) {
+            long delay = primary[i];
+            result[count++] = delay;
+            long recoveryDelay = delay + 4;
+            // The earlier queue-settle wake also needs recovery, but do not
+            // duplicate or cross the next primary wake or a different release.
+            if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
+            long checkNs = nowNs + recoveryDelay * 1_000_000L;
+            Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
+            if (released == null || released != frameAt(nowNs + delay * 1_000_000L)
+                    || copied == null || !copyStartReady(released.pts, checkNs)
+                    || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) continue;
+            result[count++] = recoveryDelay;
+        }
+        return java.util.Arrays.copyOf(result, count);
+    }
+
+    /**
+     * Preserve the callback-relative deadline when the arm handler is acquired
+     * or the posting thread is delayed. Do not restart the original delay at
+     * enqueue time. An overdue wakeup is only an immediate opportunity to check;
+     * the unchanged native request-time gates may still reject it.
+     */
+    static long remainingArmDelayMs(long callbackNs, long plannedDelayMs, long postNs) {
+        return armDelayMs(callbackNs + plannedDelayMs * 1_000_000L, postNs);
+    }
+
+    /** A millisecond Handler can fire before a nanosecond deadline because its
+     * current uptime is truncated. Re-arm an early wakeup instead of losing
+     * that release/queue-settle opportunity. A late wakeup still has to pass
+     * every original receipt gate on the application thread. */
+    static void scheduleArmCheck(long callbackNs, long plannedDelayMs,
+            java.util.function.LongSupplier clock,
+            java.util.function.BiConsumer<Runnable, Long> post, Runnable check) {
+        Runnable wake = new Runnable() {
+            @Override public void run() {
+                long delay = remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong());
+                if (delay > 0) post.accept(this, delay);
+                else check.run();
+            }
+        };
+        post.accept(wake, remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong()));
+    }
+
+    static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
+        return clockMs >= startMs && clockMs <= limitMs
+                && pts >= startMs * 1000L && pts <= limitMs * 1000L
+                && Math.abs(pts - clockMs * 1000L) <= MAX_CLOCK_ERROR_US;
+    }
+
+    static boolean sameFrame(long beforePts, long afterPts) {
+        return beforePts >= 0 && beforePts == afterPts;
+    }
+}

@@ -12,6 +12,18 @@ public final class FrameClock {
     /** Timeline millisecond at which a frame is sampled (its start time). */
     public static long frameTimeMs(long frame, int fps) { return frameTimeUs(frame, fps) / 1000; }
 
+    /** Source decoder sampling at the exact rational output frame boundary, not the
+     * millisecond animation clock. Round up to the next microsecond so a source PTS
+     * rounded to microseconds does not lose its own frame; keep the out-point exclusive. */
+    public static long sourceSampleTimeUs(long frame, int fps, long spanStartMs,
+                                          long layerStartMs, long inMs, long outMs, float speed) {
+        check(fps);
+        double elapsedUs = Math.max(0d, (spanStartMs - layerStartMs) * 1000d
+                + frame * 1_000_000d / fps);
+        long sourceUs = inMs * 1000L + (long)Math.ceil(elapsedUs * speed);
+        return Math.min(outMs * 1000L - 1, sourceUs);
+    }
+
     public static int frameCount(long durationMs, int fps) {
         check(fps);
         if (durationMs <= 0) return 0;

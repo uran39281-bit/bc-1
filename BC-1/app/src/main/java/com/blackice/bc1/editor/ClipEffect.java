@@ -15,7 +15,8 @@ public final class ClipEffect implements GlEffect {
     private final EditProject.Clip previous;
     private final boolean top,visible;
     private ParentTransforms parents;
-    private boolean baseOnly;
+    private boolean baseOnly, opaqueOutput;
+    ClipEffect opaqueOutput(boolean value){opaqueOutput=value;return this;}
     public ClipEffect baseOnly(boolean value){baseOnly=value;return this;}
     /** Joint Movement: set by the composition builder when the project has links, so this layer's pose includes its parents. */
     public ClipEffect parents(ParentTransforms parents){this.parents=parents;return this;}
@@ -24,7 +25,7 @@ public final class ClipEffect implements GlEffect {
     /** Hidden layers keep their decoder slot and timing but contribute no pixels. */
     public ClipEffect(EditProject.Placement placement,EditProject.Clip previous,boolean top,boolean visible){this.placement=placement;this.previous=previous;this.top=top;this.visible=visible;}
     @Override public GlShaderProgram toGlShaderProgram(Context context,boolean useHdr) throws VideoFrameProcessingException {
-        return new Program(context,placement,previous,top,visible,useHdr,parents,baseOnly);
+        return new Program(context,placement,previous,top,visible,useHdr,parents,baseOnly,opaqueOutput);
     }
     private static final class Program extends BaseGlShaderProgram {
         private final GlProgram program;
@@ -33,12 +34,23 @@ public final class ClipEffect implements GlEffect {
         private final boolean top,visible;
         private final ParentTransforms parents;
         private final boolean baseOnly;
-        Program(Context context,EditProject.Placement p,EditProject.Clip previous,boolean top,boolean visible,boolean hdr,ParentTransforms parents,boolean baseOnly) throws VideoFrameProcessingException {
+        private int outWidth, outHeight;
+        Program(Context context,EditProject.Placement p,EditProject.Clip previous,boolean top,boolean visible,boolean hdr,ParentTransforms parents,boolean baseOnly,boolean opaqueOutput) throws VideoFrameProcessingException {
             super(hdr,1);this.baseOnly=baseOnly; this.parents=parents; this.p=p; this.previous=previous;this.top=top;this.visible=visible;
             try {
                 String vertex,fragment;
                 try(java.io.InputStream in=context.getAssets().open("shaders/video.vert")) { vertex=readShader(in); }
                 try(java.io.InputStream in=context.getAssets().open("shaders/video.frag")) { fragment=readShader(in); }
+                if (opaqueOutput) {
+                    // Only the Media3 single-video path needs an opaque output. Leave the
+                    // shared effect shader and its preview specializations untouched.
+                    String entry = "void main()";
+                    if (fragment.indexOf(entry) < 0 || fragment.indexOf(entry) != fragment.lastIndexOf(entry))
+                        throw new IOException("Expected one video shader entry point");
+                    try (java.io.InputStream in=context.getAssets().open("shaders/media3-opaque.glsl")) {
+                        fragment = fragment.replace(entry, "void bcRenderLayer()") + "\n" + readShader(in);
+                    }
+                }
                 program=new GlProgram(vertex,com.blackice.bc1.core.LayerShader.forEffect(fragment,baseOnly?0:p.clip.effect));
                 program.setBufferAttribute("aPosition",GlUtil.getNormalizedCoordinateBounds(),4);
             } catch(IOException|GlUtil.GlException e) { throw new VideoFrameProcessingException(e); }
@@ -50,6 +62,7 @@ public final class ClipEffect implements GlEffect {
         @Override public Size configure(int w,int h) {
             program.setFloatsUniform("uTexel",new float[]{1f/w,1f/h});
             program.setFloatUniform("uAspect",(float)w/h);
+            outWidth=w; outHeight=h;
             return new Size(w,h);
         }
         @Override public void drawFrame(int tex,long timeUs) throws VideoFrameProcessingException {
@@ -71,6 +84,7 @@ public final class ClipEffect implements GlEffect {
                 program.setIntUniform("uRole",role); program.setIntUniform("uTop",top?1:0); if(program.getUniformLocation("uTime")>=0)program.setFloatUniform("uTime",sourceTime/1000f); // only effects that animate use it
                 program.setFloatUniform("uProgress",progress); program.bindAttributesAndUniforms();
                 GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP,0,4); GlUtil.checkGlError();
+                if(GlStageProbe.active(timeUs))GlStageProbe.readBound("clip-output",timeUs,outWidth,outHeight); // QC only
             } catch(GlUtil.GlException e) { throw new VideoFrameProcessingException(e,timeUs); }
         }
         @Override public void release() throws VideoFrameProcessingException {
