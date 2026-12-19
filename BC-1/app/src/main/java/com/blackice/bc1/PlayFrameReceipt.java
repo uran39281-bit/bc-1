@@ -30,7 +30,8 @@ final class PlayFrameReceipt {
     private Frame frameAt(long nowNs) {
         Frame selected = null;
         for (Frame f : frames) {
-            if (f.releaseNs <= nowNs && (selected == null || f.releaseNs >= selected.releaseNs))
+            if (f.queuedNs <= nowNs && f.releaseNs <= nowNs
+                    && (selected == null || f.releaseNs >= selected.releaseNs))
                 selected = f;
         }
         return selected;
@@ -62,14 +63,15 @@ final class PlayFrameReceipt {
      * Only accept a copy whose complete request-to-completion interval belongs to one
      * frame, both released and last queued. Any frame reported after the request, or
      * still awaiting release at it, may have been queued before the copy read the
-     * Surface and is rejected, whatever its release time.
+     * Surface and is rejected, whatever its release time. Reports strictly after
+     * completion cannot have queued a buffer during this copy.
      */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
         Frame first = frameAt(beginNs);
         if (first == null || first.pts != pts || first != frameAt(endNs)) return false;
         for (Frame f : frames) {
-            if (f.queuedNs > beginNs || f.releaseNs > beginNs) return false;
+            if (f.queuedNs <= endNs && (f.queuedNs > beginNs || f.releaseNs > beginNs)) return false;
         }
         return true;
     }
