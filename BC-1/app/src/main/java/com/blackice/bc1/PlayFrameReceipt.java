@@ -53,7 +53,10 @@ final class PlayFrameReceipt {
         Frame visible = frameAt(nowNs);
         Frame queued = queuedAt(nowNs);
         return visible != null && queued != null && queued.pts == pts
-                && nowNs - visible.releaseNs <= COPY_START_AGE_NS;
+                // A held Surface buffer remains an unambiguous PixelCopy source.
+                // The short start budget is only needed when PixelCopy would read
+                // a newer buffer whose presentation time has not arrived yet.
+                && (queued == visible || nowNs - visible.releaseNs <= COPY_START_AGE_NS);
     }
 
     // Reasons a capture may not start, reported by the media QC harness. The final
@@ -72,7 +75,8 @@ final class PlayFrameReceipt {
         Frame queued = queuedAt(nowNs);
         if (visible == null || queued == null || queued.pts < 0) return NO_RELEASED_FRAME;
         if (!inWindow(queued.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
-        if (nowNs - visible.releaseNs > COPY_START_AGE_NS) return RELEASE_TOO_OLD;
+        if (queued != visible && nowNs - visible.releaseNs > COPY_START_AGE_NS)
+            return RELEASE_TOO_OLD;
         return copyStartReady(queued.pts, nowNs) ? queued.pts : QUEUED_AHEAD;
     }
 
