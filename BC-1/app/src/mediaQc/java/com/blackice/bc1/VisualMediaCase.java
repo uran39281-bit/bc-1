@@ -65,7 +65,14 @@ final class VisualMediaCase {
         Runnable check = armedCheck;
         if (check != null) check.run();
     };
-    private final Runnable postArmedCheck = () -> mainHandler.postAtFrontOfQueue(runArmedCheck);
+    // Multiple release/settle wakeups can arrive while the main thread is busy.
+    // Keep only one queued priority check; it still reads the live receipt and
+    // must pass every native request-time predicate.
+    private final PlayArmDispatch armDispatch =
+            new PlayArmDispatch(mainHandler::postAtFrontOfQueue, runArmedCheck);
+    private final Runnable postArmedCheck = () -> {
+        if (armedCheck != null) armDispatch.request();
+    };
 
     private static synchronized Handler armHandler() {
         if (armHandler == null) {
