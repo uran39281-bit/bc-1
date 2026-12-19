@@ -70,14 +70,14 @@ public final class ClipEffect implements GlEffect {
             int type=transition.type,role=transition.role; float progress=transition.progress;
             try {
                 program.use(); program.setSamplerTexIdUniform("uInput",tex,0);
-                long sourceTime=Math.round(Math.max(0,timeMs-p.startMs)*c.speed)+c.inMs;
+                long sourceTime=com.blackice.bc1.core.RenderPlan.sourceTime(p,timeMs);
                 TransformMath.Transform t=parents!=null&&ParentTransforms.linked(c)?parents.effective(c,timeMs):TransformMath.of(c,sourceTime);
                 program.setFloatsUniform("uTransform",new float[]{t.x,t.y,t.scale,(float)Math.toRadians(t.rotation%360)});
                 program.setFloatsUniform("uShape",new float[]{t.flipH?-1:1,t.aspect*(t.flipV?-1:1),(float)Math.tan(Math.toRadians(t.skewX)),(float)Math.tan(Math.toRadians(t.skewY))});
                 program.setFloatsUniform("uAnchor",new float[]{t.anchorX,t.anchorY});
                 program.setFloatsUniform("uKeyColor",new float[]{((c.keyColor>>16)&255)/255f,((c.keyColor>>8)&255)/255f,(c.keyColor&255)/255f});
                 program.setFloatsUniform("uChroma",new float[]{c.chroma?1:0,c.keyTolerance,c.keySoftness,c.keySpill});
-                float[] fx=c.effectParams();program.setFloatsUniform("uParams",new float[]{fx[0],fx[1],fx[2],fx[3]});program.setIntUniform("uEffect",baseOnly?0:c.effect); program.setFloatUniform("uIntensity",c.motion.value(5,sourceTime,c.intensity));
+                float[] fx=c.effectParamsAt(sourceTime);program.setFloatsUniform("uParams",new float[]{fx[0],fx[1],fx[2],fx[3]});program.setIntUniform("uEffect",baseOnly?0:c.effect); program.setFloatUniform("uIntensity",c.motion.value(5,sourceTime,c.intensity));
                 program.setFloatUniform("uOpacity",visible?c.motion.value(4,sourceTime,c.opacity):0); program.setIntUniform("uTransition",type);
                 program.setIntUniform("uRole",role); program.setIntUniform("uTop",top?1:0); if(program.getUniformLocation("uTime")>=0)program.setFloatUniform("uTime",sourceTime/1000f); // only effects that animate use it
                 program.setFloatUniform("uProgress",progress); program.bindAttributesAndUniforms();

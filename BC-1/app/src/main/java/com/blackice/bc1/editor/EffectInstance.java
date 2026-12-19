@@ -35,6 +35,15 @@ public final class EffectInstance {
         return parameterMotion;
     }
     public float[] resolvedAt(long sourceMs){return parameterMotion==null?resolved():parameterMotion.resolve(params,sourceMs);}
+    boolean hasParameterAnimation(){
+        if(parameterMotion!=null && parameterMotion.animated())return true;
+        for(EffectInstance saved:modes.values())if(saved.hasParameterAnimation())return true;
+        return false;
+    }
+    void remapParameters(long fromMs,long toMs,double ratio){
+        if(parameterMotion!=null)parameterMotion.remap(fromMs,toMs,ratio);
+        for(EffectInstance saved:modes.values())saved.remapParameters(fromMs,toMs,ratio);
+    }
     public float strength(long sourceMs){return motion.value(Motion.INTENSITY,sourceMs,intensity);}
     public boolean hasMode(int mode){return mode==type||modes.containsKey(mode);}
     public boolean hasOtherModes(){return !modes.isEmpty();}

@@ -57,6 +57,25 @@ public final class EffectParameterMotion {
         for(Map.Entry<Integer,Motion> entry:tracks.entrySet())result.tracks.put(entry.getKey(),entry.getValue().copy());
         return result;
     }
+    /** Map directly between source clocks. A key before zero can still shape
+     * the visible interval, so keep the original endpoints and easing. */
+    void remap(long fromMs, long toMs, double ratio) {
+        if (ratio == 1d) {
+            if (fromMs != toMs)
+                for (Motion track : tracks.values()) Keyframes.shift(track, toMs - fromMs);
+            return;
+        }
+        for (Map.Entry<Integer,Motion> entry : tracks.entrySet()) {
+            Motion mapped = new Motion();
+            for (Motion.Key key : entry.getValue().curves.get(Motion.INTENSITY)) {
+                Motion.Key copy = key.copy();
+                copy.timeMs = toMs + Math.round((key.timeMs - fromMs) * ratio);
+                // At the destination's millisecond resolution the last key wins.
+                mapped.put(Motion.INTENSITY, copy);
+            }
+            entry.setValue(mapped);
+        }
+    }
     JSONObject json() throws JSONException {
         JSONObject result=new JSONObject();
         for(Map.Entry<Integer,Motion> entry:tracks.entrySet())

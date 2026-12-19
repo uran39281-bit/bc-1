@@ -11,7 +11,7 @@ import java.util.List;
  * <p>Key times of the clip's own animation (position, rotation, effects…) are stored in source time, so they are
  * shifted by the same amount as the in-point: an authored animation keeps happening at the same project times
  * and is never itself reversed. Keys that would land before the start of the new source are dropped (they lie
- * outside the trimmed, visible range).
+ * outside the trimmed, visible range). Named effect controls retain pre-trim endpoints to preserve easing.
  */
 public final class ReverseOps {
     private ReverseOps() { }
@@ -33,6 +33,7 @@ public final class ReverseOps {
         long base = c.inMs, span = c.outMs - c.inMs;
         shift(c.motion,-base);for(EffectInstance e:c.effects()){
             if(!c.primary(e.id))shift(e.motion,-base);
+            e.remapParameters(base,0,1d);
             for(EffectInstance saved:e.savedModes())shift(saved.motion,-base);
         }
         c.forwardUri = c.uri; c.forwardName = c.name; c.forwardSourceDurationMs = c.sourceDurationMs;
@@ -67,6 +68,7 @@ public final class ReverseOps {
         if (out <= in) throw new IllegalArgumentException("Nothing is left to restore.");
         shift(c.motion,in-c.inMs);for(EffectInstance e:c.effects()){
             if(!c.primary(e.id))shift(e.motion,in-c.inMs);
+            e.remapParameters(c.inMs,in,1d);
             for(EffectInstance saved:e.savedModes())shift(saved.motion,in-c.inMs);
         }
         c.audio.clearDucking();

@@ -97,4 +97,25 @@ public final class VideoEffectPreviewTest {
             assertFalse(PreviewProxy.needsEffectPrerender(p));
         }
     }
+    @Test public void namedControlsRequirePreparedVideoOnlyForActiveSlots() {
+        for (boolean primary : new boolean[]{true, false}) {
+            EditProject p = video();
+            EditProject.Clip c = p.clips.get(0);
+            if (!primary) c.addEffect(25);
+            EffectInstance e = c.effect(c.addEffect(66));
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+            e.parameterMotion().put(0, new Motion.Key(500, .15f));
+            e.parameterMotion().put(0, new Motion.Key(2500, .85f));
+            assertTrue(PreviewProxy.needsEffectPrerender(p));
+            assertTrue(PreviewProxy.required(p));
+            assertTrue(PreviewProxy.preferIceLiteForSdrVisual(p));
+            e.enabled = false;
+            c.updateEffect(e);
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+            e.enabled = true;
+            e.mix = 0;
+            c.updateEffect(e);
+            assertFalse(PreviewProxy.needsEffectPrerender(p));
+        }
+    }
 }

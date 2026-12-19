@@ -28,6 +28,7 @@ public final class PreviewIdentity {
         boolean dependencies=false;
         for(int i=0;i<clips.length();i++){
             JSONObject c=clips.getJSONObject(i);EditProject.Placement pos=placed.get(i);
+            identifyParameterRenderer(c,pos.clip);
             c.remove("name");c.remove("nestedSource");c.remove("forwardUri");c.remove("forwardName");
             c.put("startAt",pos.startMs).put("incoming",pos.incomingMs).put("outgoing",pos.outgoingMs);
             dependencies|=pos.clip.parentId!=null||pos.clip.audio.duckDb>0;
@@ -35,10 +36,19 @@ public final class PreviewIdentity {
         for(int i=0;i<overlays.length();i++){
             JSONObject o=overlays.getJSONObject(i);o.remove("locked");o.remove("name");
             EditProject.Overlay layer=p.overlays.get(i);
+            identifyParameterRenderer(o,layer);
             dependencies|=layer.parentId!=null||layer.visualizerClipId!=null||layer.solo;
         }
         if(base.has("music"))base.getJSONObject("music").remove("name");
         linked=dependencies;
+    }
+    // Earlier builds could store the curves but bake static controls. Only
+    // invalidate sections containing affected layers, leaving other caches intact.
+    private static void identifyParameterRenderer(JSONObject state,EditProject.EffectLayer layer)throws JSONException{
+        for(EffectInstance effect:layer.effects())if(effect.hasParameterAnimation()){
+            state.put("parameterRenderer",1);
+            return;
+        }
     }
     public int count(){return (int)Math.max(1,(duration+PART_MS-EditProject.MIN_CLIP_MS)/PART_MS);}
     public long end(int index){return index==count()-1?duration:(index+1)*PART_MS;}

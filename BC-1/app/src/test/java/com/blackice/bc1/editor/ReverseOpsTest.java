@@ -27,11 +27,21 @@ public class ReverseOpsTest {
 
     @Test public void restoreForwardReturnsTheSameOriginalRange() {
         EditProject.Clip c = clip();
+        c.addEffect(13); c.effectType(13).parameterMotion().put(0,new Motion.Key(1000,.1f));
+        c.effectType(13).parameterMotion().put(0,new Motion.Key(2500,.2f)); c.effectType(13).parameterMotion().put(0,new Motion.Key(5000,.8f));
         ReverseOps.reverse(c, "file:///reversed.mp4", 4000);
+        assertEquals(3,c.effectType(13).parameterMotion().keys(0).size());
+        assertEquals(-1000,c.effectType(13).parameterMotion().keys(0).get(0).timeMs);
+        assertEquals(500,c.effectType(13).parameterMotion().keys(0).get(1).timeMs);
+        assertEquals(3000,c.effectType(13).parameterMotion().keys(0).get(2).timeMs);
+        assertEquals(.1f + .1f * 2/3,c.effectType(13).resolvedAt(0)[0],1e-6f);
         ReverseOps.restore(c);
         assertFalse(c.reversed); assertEquals("file:///forward.mp4", c.uri); assertEquals(2000, c.inMs); assertEquals(6000, c.outMs);
         assertEquals(10_000, c.sourceDurationMs); assertEquals("Beach", c.name);
         assertEquals(2500, c.motion.curves.get(Motion.X).get(0).timeMs); assertEquals(5000, c.motion.curves.get(Motion.X).get(1).timeMs);
+        assertEquals(1000,c.effectType(13).parameterMotion().keys(0).get(0).timeMs);
+        assertEquals(2500,c.effectType(13).parameterMotion().keys(0).get(1).timeMs);
+        assertEquals(5000,c.effectType(13).parameterMotion().keys(0).get(2).timeMs);
         assertNull(c.forwardUri);
     }
 

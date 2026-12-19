@@ -13,6 +13,7 @@ public class OverlayEffectsTest {
         for(EditProject.Overlay layer:p.overlays){
             layer.addEffect(25);layer.addEffect(13);layer.addEffect(45);
             for(EffectInstance e:layer.effects())e.motion.put(Motion.INTENSITY,new Motion.Key(700,.35f));
+            layer.effectType(13).parameterMotion().put(0,new Motion.Key(700,.65f));
             layer.effectType(13).enabled=false;
         }
         EditProject saved=ProjectStore.decode(ProjectStore.encode(p));
@@ -28,6 +29,8 @@ public class OverlayEffectsTest {
             }
             duplicate.trimKeys(400);
             for(EffectInstance fx:duplicate.effects())assertNotNull(Keyframes.keyAt(fx.motion,Motion.INTENSITY,300,0));
+            assertEquals(300,duplicate.effectType(13).parameterMotion().keys(0).get(0).timeMs);
+            assertEquals(.65f,duplicate.effectType(13).resolvedAt(300)[0],0);
             duplicate.removeEffect(duplicate.effectType(25).id);
             assertEquals(13,duplicate.effect);assertFalse(duplicate.effectType(13).enabled);
             assertNotNull(Keyframes.keyAt(duplicate.motion,Motion.INTENSITY,300,0));

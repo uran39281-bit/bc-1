@@ -93,6 +93,12 @@ public final class EditProject {
         public float[] fx; public int fxEffect;
         /** The four values the shader reads for this clip's current effect. */
         public float[] effectParams(){return com.blackice.bc1.core.EffectCatalog.resolve(effect,fxEffect==effect?fx:null);}
+        /** Inline rendering shares the legacy primary parameters with the stack.
+         * Read the current legacy fields even if an editor has replaced fx. */
+        public float[] effectParamsAt(long sourceMs){
+            if(firstSlot==null || firstSlot.type!=effect)return effectParams();
+            return firstSlot.parameterMotion().resolve(fxEffect==effect?fx:null,sourceMs);
+        }
         public static final int MAX_EFFECTS=3;
         private String primaryEffectId;
         private EffectInstance firstSlot;
@@ -267,6 +273,7 @@ public final class EditProject {
             if(fill!=null)fill.split(offset);
             for(EffectInstance e:effects()){
                 if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
+                e.remapParameters(offset,0,1d);
                 for(EffectInstance saved:e.savedModes())Keyframes.splitAt(saved.motion,offset);
             }
         }

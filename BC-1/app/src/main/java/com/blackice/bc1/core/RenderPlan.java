@@ -40,7 +40,7 @@ public final class RenderPlan {
             clip = c; placementIndex = p.index; track = c.track; startMs = p.startMs; endMs = p.endMs;
             this.sourceTimeMs = sourceTimeMs; this.top = top;
             transform = world != null ? world : TransformMath.of(c, sourceTimeMs);
-            effect = c.effect; params = c.effectParams();effects=c.effects();
+            effect = c.effect; params = c.effectParamsAt(sourceTimeMs);effects=c.effects();
             intensity = c.motion.value(Motion.INTENSITY, sourceTimeMs, c.intensity);
             opacity = c.motion.value(Motion.OPACITY, sourceTimeMs, c.opacity);
             transition = t.type; role = t.role; progress = t.progress;
