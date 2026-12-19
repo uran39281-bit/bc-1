@@ -36,7 +36,11 @@ final class PlayFrameReceipt {
     private Frame frameAt(long nowNs) {
         Frame selected = null;
         for (Frame f : frames) {
-            if (f.releaseNs <= nowNs && (selected == null || f.releaseNs >= selected.releaseNs))
+            // The listener can report an overdue release after PixelCopy has
+            // finished but before validation acquires this monitor. Reconstruct
+            // both histories using only callbacks known at the queried instant.
+            if (f.queuedNs <= nowNs && f.releaseNs <= nowNs
+                    && (selected == null || f.releaseNs >= selected.releaseNs))
                 selected = f;
         }
         return selected;
@@ -64,7 +68,8 @@ final class PlayFrameReceipt {
         Frame first = frameAt(nowNs);
         if (first == null || first.pts != pts || nowNs - first.releaseNs > COPY_START_AGE_NS) return false;
         for (Frame f : frames) {
-            if (f.releaseNs > nowNs && f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) return false;
+            if (f.queuedNs <= nowNs && f.releaseNs > nowNs
+                    && f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) return false;
         }
         return true;
     }
