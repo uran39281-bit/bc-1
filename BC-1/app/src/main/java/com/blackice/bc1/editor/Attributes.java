@@ -94,7 +94,9 @@ public final class Attributes {
     /** Keep signed offsets in source milliseconds until paste. Rounding into timeline
      * milliseconds first loses adjacent keys, and negative keys shape the visible trim. */
     private double curveRate()throws JSONException{
-        double rate=data.has("curveRate")?data.getDouble("curveRate"):1d;
+        // Both clip rates are floats. A JSON decimal read directly as a double
+        // can turn an exact half-speed ratio into slightly less than one half.
+        double rate=data.has("curveRate")?(float)data.getDouble("curveRate"):1d;
         if(!Double.isFinite(rate)||rate<=0)throw new JSONException("Invalid curve rate");
         return rate;
     }
@@ -123,7 +125,7 @@ public final class Attributes {
         // Older Part 2 presets stored only named keys in the original source clock.
         // Strength and layer keys in those presets already use timeline milliseconds.
         long from=e.optLong("parameterInMs",0);
-        double sourceSpeed=e.optDouble("parameterSpeed",rate);
+        double sourceSpeed=(float)e.optDouble("parameterSpeed",rate);
         if(!Double.isFinite(sourceSpeed)||sourceSpeed<=0||from<0)throw new JSONException("Invalid parameter timing");
         layer.readEffects(e.getJSONArray("stack"),true);
         for(EffectInstance instance:layer.effects()){

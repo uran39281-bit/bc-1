@@ -193,4 +193,40 @@ public class ParameterTimingTest {
         assertEquals(350,dest.motion.curves.get(Motion.INTENSITY).get(0).timeMs);
         assertEquals(350,dest.effectType(66).parameterMotion().keys(0).get(0).timeMs);
     }
+
+    @Test public void fractionalRateSnapshotPreservesAdjacentStrengthAndParameterKeys() {
+        EditProject.Clip source=video(2000,1.4f).clips.get(0);
+        EffectInstance light=source.effect(source.addEffect(66));
+        for(Motion.Key key:new Motion.Key[]{new Motion.Key(3000,.1f),new Motion.Key(3001,.8f)}){
+            light.parameterMotion().put(0,key);
+            light.motion.put(Motion.INTENSITY,key);
+        }
+        int both=Attributes.EFFECTS|Attributes.ANIMATION;
+        Attributes preset=Attributes.of(source,both);
+        for(Attributes copy:new Attributes[]{preset,Attributes.decode(preset.encode())}){
+            EditProject.Clip dest=video(3000,.7f).clips.get(0);
+            copy.applyTo(dest,both);
+            EffectInstance pasted=dest.effectType(66);
+            assertEquals(2,pasted.parameterMotion().keys(0).size());
+            assertEquals(2,pasted.motion.curves.get(Motion.INTENSITY).size());
+            assertEquals(.1f,pasted.strength(3500),0);
+            assertEquals(.8f,pasted.strength(3501),0);
+            assertEquals(.1f,pasted.resolvedAt(3500)[0],0);
+            assertEquals(.8f,pasted.resolvedAt(3501)[0],0);
+        }
+    }
+
+    @Test public void decimalPresetRateUsesClipPrecisionForNegativeHalfMilliseconds() throws Exception {
+        EditProject.Clip source=video(2000,1.2f).clips.get(0);
+        EffectInstance light=source.effect(source.addEffect(66));
+        light.motion.put(Motion.INTENSITY,new Motion.Key(999,.2f));
+        light.parameterMotion().put(0,new Motion.Key(999,.2f));
+        org.json.JSONObject saved=new org.json.JSONObject(Attributes.of(source,Attributes.EFFECTS).encode());
+        // An external JSON round trip may use the shortest decimal for the original float.
+        saved.put("curveRate",1.2d);
+        EditProject.Clip dest=video(3000,.6f).clips.get(0);
+        Attributes.decode(saved.toString()).applyTo(dest,Attributes.EFFECTS);
+        assertEquals(2500,dest.motion.curves.get(Motion.INTENSITY).get(0).timeMs);
+        assertEquals(2500,dest.effectType(66).parameterMotion().keys(0).get(0).timeMs);
+    }
 }
