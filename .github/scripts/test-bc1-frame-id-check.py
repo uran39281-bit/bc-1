@@ -53,6 +53,7 @@ class FrameCheckTest(unittest.TestCase):
             for i, index in enumerate((15, 50, 100)):
                 pts = round(index * 1_000_000 / 30)
                 rows.append(dict(sample=i, receipt_us=pts, receipt_index=index,
+                                 released_us=round((index - 1) * 1_000_000 / 30),
                                  before_ms=pts // 1000, after_ms=pts // 1000 + 5,
                                  play_index=index, screen_index=index + 1,
                                  proxy_index=index, export_index=index))
@@ -87,6 +88,37 @@ class FrameCheckTest(unittest.TestCase):
             (path / 'play-0.png').unlink()
             with self.subTest('missing capture'):
                 self.assertNotEqual(cli().returncode, 0)
+
+    def test_receipts_match_encoded_timeline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            rows = []
+            for i, index in enumerate((15, 50, 100)):
+                pts = round(index * 1_000_000 / 30)
+                rows.append(dict(sample=i, receipt_us=pts, receipt_index=index,
+                                 released_us=round((index - 1) * 1_000_000 / 30),
+                                 before_ms=pts // 1000, after_ms=pts // 1000 + 5,
+                                 play_index=index, screen_index=index + 1,
+                                 proxy_index=index, export_index=index))
+                for kind in ('play', 'screen', 'proxy', 'export'):
+                    self.png(path / f'{kind}-{i}.png', index + (kind == 'screen'))
+            report = path / 'frame-identity.json'
+            def save(samples):
+                report.write_text(json.dumps(dict(status='PASS', samples=samples)))
+            save(rows)
+            check.verify_captures(path)
+            for key, value in (('receipt_us', 501000), ('released_us', 467666),
+                               ('released_us', 200000), ('released_us', 633333),
+                               ('released_us', None)):
+                with self.subTest(key=key, value=value):
+                    changed = [row.copy() for row in rows]
+                    if value is None:
+                        del changed[0][key]
+                    else:
+                        changed[0][key] = value
+                    save(changed)
+                    with self.assertRaises(ValueError):
+                        check.verify_captures(path)
 
     def png(self, path, index):
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'rawvideo',

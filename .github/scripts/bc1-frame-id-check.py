@@ -59,14 +59,21 @@ def verify_captures(folder):
     if not isinstance(rows, list) or len(rows) != 3:
         raise ValueError('Expected all three Play samples')
     for i, (row, start, limit) in enumerate(zip(rows, (300, 1500, 3120), (880, 2060, 3820))):
-        keys = ('sample', 'receipt_us', 'receipt_index', 'before_ms', 'after_ms',
+        keys = ('sample', 'receipt_us', 'released_us', 'receipt_index', 'before_ms', 'after_ms',
                 'play_index', 'screen_index', 'proxy_index', 'export_index')
-        if any(type(row[k]) is not int for k in keys) or row['sample'] != i:
+        if any(type(row.get(k)) is not int for k in keys) or row['sample'] != i:
             raise ValueError('Invalid or out-of-order Play sample')
         pts, before, after = row['receipt_us'], row['before_ms'], row['after_ms']
         expected = (pts * 30 + 500_000) // 1_000_000
+        released = row['released_us']
+        released_index = (released * 30 + 500_000) // 1_000_000
         if not (start <= before <= after <= limit and start * 1000 <= pts <= limit * 1000
                 and abs(pts - before * 1000) <= 100_000 and 0 <= expected < COUNT
+                and abs(pts * 30 - expected * 1_000_000) <= 30
+                and start * 1000 <= released <= limit * 1000
+                and abs(released - before * 1000) <= 100_000
+                and 0 <= released_index < COUNT
+                and abs(released * 30 - released_index * 1_000_000) <= 30
                 and row['receipt_index'] == expected):
             raise ValueError(f'Sample {i}: invalid presentation receipt or clock window')
         for kind in ('play', 'screen', 'proxy', 'export'):
