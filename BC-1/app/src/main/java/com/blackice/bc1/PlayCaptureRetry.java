@@ -31,6 +31,12 @@ final class PlayCaptureRetry {
      * selected buffer did not become ambiguous while PixelCopy acquired it. */
     static boolean validCompletedWindow(long before, long after, long pts,
                                         long start, long limit) {
+        if (pts < 0) {
+            // CompositionPlayer does not expose ExoPlayer's frame metadata.
+            // Retain the original enclosing-clock proof for that route; only
+            // receipt-backed captures may outlive the clock window.
+            return before >= start && after >= before && after <= limit;
+        }
         return after >= before && PlayFrameReceipt.inWindow(pts, before, start, limit);
     }
 }

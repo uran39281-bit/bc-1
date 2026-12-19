@@ -52,4 +52,13 @@ public class PlayCaptureRetryTest {
         assertFalse(PlayCaptureRetry.validCompletedWindow(881, 921, 800000, 300, 880));
         assertFalse(PlayCaptureRetry.validCompletedWindow(738, 700, 800000, 300, 880));
     }
+
+    @Test public void compositionPlayerWithoutAReceiptKeepsTheOriginalClockRule() {
+        // CompositionPlayer is not ExoPlayer, so video-static cases have no
+        // frame-metadata receipt. Run #420 rejected these previously valid
+        // captures after the receipt-aware rule was applied unconditionally.
+        assertTrue(PlayCaptureRetry.validCompletedWindow(302, 375, -1, 300, 880));
+        assertFalse(PlayCaptureRetry.validCompletedWindow(302, 921, -1, 300, 880));
+        assertFalse(PlayCaptureRetry.validCompletedWindow(299, 375, -1, 300, 880));
+    }
 }
