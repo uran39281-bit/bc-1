@@ -119,8 +119,16 @@ public final class ExportService extends Service {
                     .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setEnableFallback(false)
                             .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(plan.bitrate).build()).build())
                     .addListener(new Transformer.Listener(){
-                        @Override public void onCompleted(Composition c,ExportResult result) {publish();}
-                        @Override public void onError(Composition c,ExportResult r,ExportException e) {exportFailed("encoding",e);}
+                        @Override public void onCompleted(Composition c,ExportResult result) {
+                            TransformerCleanupBarrier.afterCallback(()->{
+                                if(!cancelled.get()&&!finished)publish();
+                            });
+                        }
+                        @Override public void onError(Composition c,ExportResult r,ExportException e) {
+                            TransformerCleanupBarrier.afterCallback(()->{
+                                if(!cancelled.get()&&!finished)exportFailed("encoding",e);
+                            });
+                        }
                     }).build();
             transformer.start(CompositionFactory.buildAtHeight(this,project,plan.shortEdge),output.getAbsolutePath());main.post(poll);
         } catch(Exception e) {exportFailed("preparation",e);}
@@ -171,8 +179,13 @@ public final class ExportService extends Service {
         });
     }
     private void cancelExport() {
-        cancelled.set(true);if(transformer!=null && !copying)transformer.cancel();
-        if(!copying)finish("Export cancelled",false);
+        cancelled.set(true);
+        if(transformer!=null && !copying){
+            transformer.cancel();
+            TransformerCleanupBarrier.afterCallback(()->{
+                if(!finished)finish("Export cancelled",false);
+            });
+        }else if(!copying)finish("Export cancelled",false);
     }
     private void finish(String message,boolean success) {
         if(finished)return;if(exportTrace!=null)exportTrace.end(success?"success":cancelled.get()?"cancelled":"failure");finished=true;main.removeCallbacks(poll);releaseWakeLock();

@@ -45,8 +45,12 @@ public class VideoEditorTest {
             Transformer transformer=new Transformer.Builder(context).setAssetLoaderFactory(CompositionFactory.assetLoader(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true).setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
                     .addListener(new Transformer.Listener(){
-                        @Override public void onCompleted(Composition c,ExportResult r){done.countDown();}
-                        @Override public void onError(Composition c,ExportResult r,ExportException e){error.set(e);done.countDown();}
+                        @Override public void onCompleted(Composition c,ExportResult r){
+                            TransformerCleanupBarrier.afterCallback(done::countDown);
+                        }
+                        @Override public void onError(Composition c,ExportResult r,ExportException e){
+                            error.set(e);TransformerCleanupBarrier.afterCallback(done::countDown);
+                        }
                     }).build();running.set(transformer);transformer.start(CompositionFactory.buildAtHeight(context,project,height),file.getPath());
         }catch(Exception e){error.set(e);done.countDown();}});
         if(!done.await(180,TimeUnit.SECONDS)){inst.runOnMainSync(()->{if(running.get()!=null)running.get().cancel();});fail("Export timed out");}
