@@ -111,4 +111,19 @@ public class ParameterTimingTest {
         layer.switchMode(id,14);
         assertNotEquals(saved.whole(),new PreviewIdentity(p).whole());
     }
+
+    @Test public void resetDetachesPreservedSiblingParameterCurves() {
+        EffectInstance active=new EffectInstance(13).switched(14);
+        EffectInstance sibling=active.savedModes().iterator().next();
+        sibling.parameterMotion().put(0,new Motion.Key(1000,.2f));
+        sibling.parameterMotion().put(0,new Motion.Key(3000,.8f));
+
+        EffectInstance reset=active.reset();
+        assertEquals(.5f,reset.modeParamsAt(13,2000)[0],1e-6);
+        sibling.parameterMotion().put(0,new Motion.Key(2000,1f));
+
+        assertEquals("Reset state must not share a mutable saved-mode curve",
+                .5f,reset.modeParamsAt(13,2000)[0],1e-6);
+        assertEquals(1f,active.modeParamsAt(13,2000)[0],1e-6);
+    }
 }

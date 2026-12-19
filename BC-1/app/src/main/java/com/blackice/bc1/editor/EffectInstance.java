@@ -190,7 +190,10 @@ public final class EffectInstance {
     EffectInstance reset(){
         EffectInstance fresh=new EffectInstance(type);
         fresh.id=id;fresh.enabled=enabled;
-        if(type!=67 && type!=68)fresh.modes=modes;
+        if(type!=67 && type!=68&&!modes.isEmpty()){
+            fresh.modes=new TreeMap<>();
+            for(EffectInstance saved:modes.values())fresh.modes.put(saved.type,saved.modeCopy(id));
+        }
         return fresh;
     }
 
