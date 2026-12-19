@@ -45,6 +45,26 @@ public final class PlayFrameReceiptTest {
         long fire = 95 * ms + PlayFrameReceipt.armDelayMs(100 * ms, 95 * ms) * ms;
         assertEquals(-1L, q.captureReadyPts(400, 300, 880, fire));
     }
+    @Test public void reproducesRun377QueuedAheadFrameMismatch() {
+        // Effect 8/37/42 Play samples matched the proxy frame after the receipt,
+        // not the receipt (play vs proxy RMS 11-39, against 0.9 when identity held).
+        // Media3 had already queued the next frame for a release over 15 ms away.
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(1500000, 100 * ms, 70 * ms);
+        q.record(1533333, 133 * ms, 102 * ms);
+        assertEquals(-1L, q.captureReadyPts(1501, 300, 3820, 103 * ms));
+        assertFalse(q.sameFrameDuring(1500000, 103 * ms, 110 * ms));
+        assertEquals(1533333L, q.captureReadyPts(1534, 300, 3820, 134 * ms));
+    }
+    @Test public void frameQueuedDuringCopyIsRejectedWhateverItsReleaseTime() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(1500000, 100 * ms, 70 * ms);
+        assertEquals(1500000L, q.captureReadyPts(1501, 300, 3820, 101 * ms));
+        q.record(1533333, 140 * ms, 105 * ms);
+        assertFalse(q.sameFrameDuring(1500000, 101 * ms, 112 * ms));
+    }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(500000, 200, 110);
@@ -55,8 +75,8 @@ public final class PlayFrameReceiptTest {
     @Test public void copyCompletionIsIndependentOfDelayedUiObservation() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(333333, 100, 90);
-        q.record(366666, 200, 110);
         assertTrue(q.sameFrameDuring(333333, 120, 180));
+        q.record(366666, 200, 190);
         assertFalse(q.sameFrameDuring(333333, 120, 230));
         assertFalse(q.sameFrameDuring(366666, 120, 180));
         assertFalse(q.sameFrameDuring(333333, 180, 120));
@@ -76,10 +96,12 @@ public final class PlayFrameReceiptTest {
         PlayFrameReceipt q = new PlayFrameReceipt();
         assertFalse(q.copyStartReady(300000, 100_000_000));
         q.record(300000, 100_000_000, 98_000_000);
-        q.record(333333, 133_333_333, 101_000_000);
         assertTrue(q.copyStartReady(300000, 104_000_000));
         assertFalse(q.copyStartReady(300000, 120_000_000));
-        assertFalse(q.copyStartReady(333333, 104_000_000));
+        q.record(333333, 133_333_333, 110_000_000);
+        // Frame 333333 is queued: PixelCopy would read it, not 300000.
+        assertFalse(q.copyStartReady(300000, 111_000_000));
+        assertFalse(q.copyStartReady(333333, 111_000_000));
         assertTrue(q.copyStartReady(333333, 134_000_000));
         assertTrue(q.sameFrameDuring(333333, 134_000_000, 143_000_000));
         assertFalse(q.sameFrameDuring(300000, 111_000_000, 134_000_000));
@@ -96,16 +118,16 @@ public final class PlayFrameReceiptTest {
         PlayFrameReceipt q = new PlayFrameReceipt();
         assertEquals(-1L, q.captureReadyPts(300,300,880,104_000_000));
         q.record(300000,100_000_000,98_000_000);
-        q.record(333333,133_333_333,101_000_000);
         assertEquals(300000L, q.captureReadyPts(304,300,880,104_000_000));
+        assertEquals(-1L, q.captureReadyPts(299,300,880,104_000_000));
+        assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
+        q.record(333333,133_333_333,108_000_000);
         // Reproduce the missed opportunity after a second main-thread dispatch.
         assertEquals(-1L, q.captureReadyPts(322,300,880,122_000_000));
         assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));
         assertTrue(q.sameFrameDuring(333333,134_000_000,143_000_000));
         assertFalse(q.sameFrameDuring(300000,104_000_000,134_000_000));
-        assertEquals(-1L, q.captureReadyPts(299,300,880,104_000_000));
         assertEquals(-1L, q.captureReadyPts(881,300,880,134_000_000));
-        assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
         q.record(366666,141_000_000,134_000_000);
         assertEquals(-1L, q.captureReadyPts(334,300,880,134_000_000));
         assertEquals(366666L, q.captureReadyPts(342,300,880,142_000_000));

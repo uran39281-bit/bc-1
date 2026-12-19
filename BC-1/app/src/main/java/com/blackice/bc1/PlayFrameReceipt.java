@@ -2,21 +2,28 @@ package com.blackice.bc1;
 
 import java.util.ArrayDeque;
 
-/** Tracks scheduled decoder releases without treating a future frame as visible. */
+/**
+ * Tracks decoder frames for Play captures. Media3 reports each frame just before
+ * queueing it to the Surface, up to ~50 ms ahead of its scheduled release, and
+ * PixelCopy of a Surface reads the last queued buffer. A copy is attributed to a
+ * frame only when that frame is both the last queued and the released one for the
+ * whole copy: no later frame may be queued at its start or during it.
+ */
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
-    private static final long COPY_NEXT_SLACK_NS = 15_000_000;
     private static final class Frame {
-        final long pts, releaseNs;
-        Frame(long pts, long releaseNs) { this.pts = pts; this.releaseNs = releaseNs; }
+        final long pts, releaseNs, queuedNs;
+        Frame(long pts, long releaseNs, long queuedNs) {
+            this.pts = pts; this.releaseNs = releaseNs; this.queuedNs = queuedNs;
+        }
     }
     private final ArrayDeque<Frame> frames = new ArrayDeque<>();
 
     synchronized void record(long pts, long releaseNs, long callbackNs) {
         // Media3 TIME_UNSET is negative: immediate release, not a future timestamp.
-        frames.addLast(new Frame(pts, releaseNs < 0 ? callbackNs : releaseNs));
+        frames.addLast(new Frame(pts, releaseNs < 0 ? callbackNs : releaseNs, callbackNs));
         while (frames.size() > HISTORY) frames.removeFirst();
     }
 
@@ -34,12 +41,13 @@ final class PlayFrameReceipt {
         return frame == null ? -1 : frame.pts;
     }
 
-    /** Prefer starting a native copy just after a release, never near the next known release. */
+    /** Start a native copy just after a release, and never while a later frame is already queued. */
     synchronized boolean copyStartReady(long pts, long nowNs) {
         Frame first = frameAt(nowNs);
         if (first == null || first.pts != pts || nowNs - first.releaseNs > COPY_START_AGE_NS) return false;
         for (Frame f : frames) {
-            if (f.releaseNs > nowNs && f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) return false;
+            // Run 377: a frame queued for a later release is what PixelCopy reads.
+            if (f.releaseNs > nowNs || f.queuedNs > nowNs) return false;
         }
         return true;
     }
@@ -50,11 +58,20 @@ final class PlayFrameReceipt {
         return inWindow(pts, clockMs, startMs, limitMs) && copyStartReady(pts, nowNs) ? pts : -1;
     }
 
-    /** Only accept a copy whose complete request-to-completion interval belongs to one release. */
+    /**
+     * Only accept a copy whose complete request-to-completion interval belongs to one
+     * frame, both released and last queued. Any frame reported after the request, or
+     * still awaiting release at it, may have been queued before the copy read the
+     * Surface and is rejected, whatever its release time.
+     */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
         Frame first = frameAt(beginNs);
-        return first != null && first.pts == pts && first == frameAt(endNs);
+        if (first == null || first.pts != pts || first != frameAt(endNs)) return false;
+        for (Frame f : frames) {
+            if (f.queuedNs > beginNs || f.releaseNs > beginNs) return false;
+        }
+        return true;
     }
 
     /**
