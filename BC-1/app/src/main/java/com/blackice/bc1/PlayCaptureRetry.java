@@ -1,0 +1,28 @@
+package com.blackice.bc1;
+
+/** Retry policy for a timed PixelCopy capture. Kept Android-free so the
+ * boundary conditions are covered by host tests. */
+final class PlayCaptureRetry {
+    static final int PENDING = Integer.MIN_VALUE;
+
+    private PlayCaptureRetry() {}
+
+    static boolean completed(int status) {
+        return status != PENDING;
+    }
+
+    static boolean shouldRetry(boolean timingRejected, int status, int success,
+                               int sourceNoData, int attempt, long before,
+                               long after, long limit) {
+        if (before < 0 || after < before || after + 4 >= limit) return false;
+        if (timingRejected && (status == PENDING || status == success))
+            return attempt < 31;
+        // Some emulator graphics stacks have returned the native negative
+        // unknown-error value instead of PixelCopy.ERROR_UNKNOWN. It is a
+        // completed request, not our pending sentinel. Retry it only twice;
+        // the final attempt must still produce PixelCopy.SUCCESS.
+        boolean missingOrNativeUnknown = status == sourceNoData
+                || status < 0 && status != PENDING;
+        return missingOrNativeUnknown && attempt < 2;
+    }
+}

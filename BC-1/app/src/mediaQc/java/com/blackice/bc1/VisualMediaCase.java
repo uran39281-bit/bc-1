@@ -173,7 +173,11 @@ final class VisualMediaCase {
         // Never substitute an offscreen render or the cached video for a Play capture.
         Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
         played[index] = buffer;
-        AtomicInteger status = new AtomicInteger(-1);
+        // Do not use -1 as the pending marker. Run #399's API 35 emulator
+        // returned -1 from a completed native readback request, so the old
+        // sentinel collision skipped the enclosing clock read and made all
+        // 46 cases on that shard fail without the bounded transient retry.
+        AtomicInteger status = new AtomicInteger(PlayCaptureRetry.PENDING);
         AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
@@ -266,7 +270,7 @@ final class VisualMediaCase {
             throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
         assertNull(missedWindow[0], missedWindow[0]);
-        if (status.get() != -1) {
+        if (PlayCaptureRetry.completed(status.get())) {
             // Media3's player clock must be read on its application thread.
             // This remains a conservative enclosing clock window even when
             // the UI is busy after the native copy has already finished.
@@ -277,11 +281,10 @@ final class VisualMediaCase {
         }
         // Retry only a missing buffer or a timing ambiguity, before inspecting
         // any pixels. Never select a sample based on its comparison score.
-        boolean retryTiming = timingRejected.get() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
-        if ((retryTiming && attempt < 31 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
-                before[index] >= START[index] && after[index] >= before[index] && after[index] + 4 < LIMIT[index]) {
-            android.util.Log.i("MediaQC", "Retry timing/missing buffer at " + before[index] + ".."
-                    + after[index] + ", pts=" + presentationUs[index]);
+        if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
+                PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index], LIMIT[index])) {
+            android.util.Log.i("MediaQC", "Retry timing/readback status=" + status.get() + " at "
+                    + before[index] + ".." + after[index] + ", pts=" + presentationUs[index]);
             buffer.recycle();
             played[index] = null;
             return false;
