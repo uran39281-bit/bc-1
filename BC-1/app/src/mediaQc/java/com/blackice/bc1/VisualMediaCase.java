@@ -2,6 +2,7 @@ package com.blackice.bc1;
 
 import android.app.Instrumentation;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -110,16 +111,21 @@ final class VisualMediaCase {
     }
 
     private void await(Predicate<EditorActivity> ready, long timeout, String message, int pollMs) throws Exception {
+        if (waitFor(ready, timeout, pollMs)) return;
+        String[] error = new String[1];
+        inst.runOnMainSync(() -> error[0] = captureDebug(editor));
+        fail(message + " " + error[0]);
+    }
+
+    private boolean waitFor(Predicate<EditorActivity> ready, long timeout, int pollMs) throws Exception {
         long deadline = SystemClock.elapsedRealtime() + timeout;
         AtomicBoolean ok = new AtomicBoolean();
         do {
             inst.runOnMainSync(() -> ok.set(ready.test(editor)));
-            if (ok.get()) return;
+            if (ok.get()) return true;
             Thread.sleep(pollMs);
         } while (SystemClock.elapsedRealtime() < deadline);
-        String[] error = new String[1];
-        inst.runOnMainSync(() -> error[0] = captureDebug(editor));
-        fail(message + " " + error[0]);
+        return false;
     }
 
     private static String captureDebug(EditorActivity a) {
@@ -132,8 +138,26 @@ final class VisualMediaCase {
     }
 
     private void awaitFocusedWindow() throws Exception {
-        await(a -> a.hasWindowFocus() && a.getWindow().getDecorView().isShown(),
-                10000, "Editor window not focused before Play");
+        PlayFocusRecovery recovery = new PlayFocusRecovery();
+        Predicate<EditorActivity> focused = a -> recovery.ready(a.hasWindowFocus(),
+                a.getWindow().getDecorView().isShown());
+        if (waitFor(focused, 10000, 20)) return;
+
+        boolean[] promote = new boolean[1];
+        inst.runOnMainSync(() -> promote[0] = recovery.promoteAfterTimeout(editor.hasWindowFocus(),
+                editor.getWindow().getDecorView().isShown()));
+        if (promote[0]) {
+            // ActivityScenario's cross-package EmptyActivity occasionally wins
+            // the initial task transition on the API 35 emulator. Re-promote the
+            // existing editor task once; still require real focus before Play.
+            Intent foreground = new Intent(context, EditorActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            android.app.Activity active = inst.startActivitySync(foreground);
+            if (active instanceof EditorActivity) editor = (EditorActivity)active;
+            inst.waitForIdleSync();
+        }
+        await(focused, 10000, "Editor window not focused before Play after one foreground promotion");
     }
 
     private boolean playing(EditorActivity a) {
