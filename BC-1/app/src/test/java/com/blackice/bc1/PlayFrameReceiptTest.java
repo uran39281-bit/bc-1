@@ -117,7 +117,7 @@ public final class PlayFrameReceiptTest {
         slowGpu.record(366666, 366 * ms, 330 * ms);
         // A one-frame queue advance after the selection guard does not prove
         // that the already-retained source changed during slow GPU completion.
-        slowGpu.record(400000, 400 * ms, 360 * ms);
+        slowGpu.record(400000, 400 * ms, 370 * ms);
         assertTrue(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
         assertFalse(slowGpu.sameFrameDuring(366666, 340 * ms, 420 * ms));
 
@@ -143,16 +143,36 @@ public final class PlayFrameReceiptTest {
         assertFalse(q.sameFrameAtReadbackStart(666667, 585 * ms, 802 * ms));
     }
 
+    @Test public void run411ShakeRejectsQueueAdvanceAfterFormerTwelveMsGuard() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(666667, 666 * ms, 620 * ms);
+
+        // Run #411 requested the first Shake copy at 634 ms and completed at
+        // 663 ms, but the pixels match the proxy's 700 ms frame. Media3 queued
+        // that future buffer after the old 12 ms guard and before native source
+        // selection, so keeping the 666.667 ms receipt compared unlike frames.
+        q.record(700000, 700 * ms, 650 * ms);
+        assertFalse(q.sameFrameAtReadbackStart(666667, 634 * ms, 663 * ms));
+
+        // A queue change after the bounded acquisition interval still permits
+        // slow GPU completion; this avoids Run #409's whole-copy identity rule.
+        PlayFrameReceipt retained = new PlayFrameReceipt();
+        retained.record(666667, 666 * ms, 620 * ms);
+        retained.record(700000, 700 * ms, 660 * ms);
+        assertTrue(retained.sameFrameAtReadbackStart(666667, 634 * ms, 700 * ms));
+    }
+
     @Test public void completionDriftUsesTheExistingClockBound() {
         long ms = 1_000_000L;
         PlayFrameReceipt within = new PlayFrameReceipt();
         within.record(500000, 500 * ms, 480 * ms);
-        within.record(600000, 600 * ms, 520 * ms);
+        within.record(600000, 600 * ms, 530 * ms);
         assertTrue(within.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
 
         PlayFrameReceipt beyond = new PlayFrameReceipt();
         beyond.record(500000, 500 * ms, 480 * ms);
-        beyond.record(600001, 600 * ms, 520 * ms);
+        beyond.record(600001, 600 * ms, 530 * ms);
         assertFalse(beyond.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
     }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {

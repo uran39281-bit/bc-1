@@ -8,7 +8,12 @@ final class PlayFrameReceipt {
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
-    private static final long COPY_SELECTION_GUARD_NS = 12_000_000;
+    // PixelCopy's native source acquisition can trail the Java request by more
+    // than one display interval under emulator GPU load. Run #411 captured the
+    // 700 ms Shake buffer for a request made at 634 ms even though the earlier
+    // 12 ms guard still saw the 666.667 ms buffer. Cover that observed selector
+    // delay without requiring identity through an arbitrarily slow GPU copy.
+    private static final long COPY_SELECTION_GUARD_NS = 25_000_000;
     private static final class Frame {
         final long pts, releaseNs, queuedNs;
         Frame(long pts, long releaseNs, long queuedNs) {
