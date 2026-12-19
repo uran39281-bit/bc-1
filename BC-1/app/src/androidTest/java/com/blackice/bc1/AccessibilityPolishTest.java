@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
@@ -146,6 +147,15 @@ public final class AccessibilityPolishTest {
         writeReceipt("v1513-accessibility-phone-actions.json",json("profiles",profiles,"captures",captures));
     }
 
+    @Test public void nativeHitGateRejectsOccludedOrChangingSurfaces(){
+        NativeHitStability gate=new NativeHitStability(2);
+        assertFalse("A taskbar-covered edge is never injectable",gate.observe(true,20,80,180,130,0,0,200,120));
+        assertFalse("One app-visible sample is not yet stable",gate.observe(true,20,80,180,130,0,0,200,160));
+        assertTrue("Two unchanged app-visible samples are stable",gate.observe(true,20,80,180,130,0,0,200,160));
+        assertFalse("A display transition resets stability",gate.observe(true,20,82,180,132,0,0,200,160));
+        assertTrue("The changed surface can settle independently",gate.observe(true,20,82,180,132,0,0,200,160));
+    }
+
     @Test public void importStatusExposesCurrentSelectionAndConfirmation()throws Exception{
         configurePhone(1f);EditProject project=fixture(false);
         File first=image("accessibility-amber-",0xffd59a54),second=image("accessibility-blue-",0xff347fa0);
@@ -232,7 +242,7 @@ public final class AccessibilityPolishTest {
         // still exiting or the drawer's restored scroll position is being applied. Inject
         // just one DOWN/UP, one dp from the edge, after that exact hit box is presented.
         long deadline=SystemClock.elapsedRealtime()+10000;
-        boolean[] settled={false};
+        boolean[] settled={false};NativeHitStability stability=new NativeHitStability(2);
         do{
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
             scene.onActivity(a->{
@@ -246,9 +256,20 @@ public final class AccessibilityPolishTest {
             h.inst.getUiAutomation().waitForIdle(300,5000);
             scene.onActivity(a->{
                 View target=find.apply(a);
-                if(target==null||target!=observed[0]||!target.hasWindowFocus()||!target.isShown()
-                        ||target.isLayoutRequested()||!prior[0].equals(bounds(target)))return;
-                assertTrue(target.isEnabled());Rect visible=fullyVisible(target);
+                if(target==null||target!=observed[0]){stability.observe(false,0,0,0,0,0,0,0,0);return;}
+                Rect current=bounds(target),safe=new Rect();
+                target.getRootView().getWindowVisibleDisplayFrame(safe);
+                WindowInsets insets=target.getRootWindowInsets();
+                if(insets!=null){
+                    android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                    View root=target.getRootView();int[] xy=new int[2];root.getLocationOnScreen(xy);
+                    if(!safe.intersect(xy[0]+bars.left,xy[1]+bars.top,xy[0]+root.getWidth()-bars.right,xy[1]+root.getHeight()-bars.bottom))safe.setEmpty();
+                }
+                boolean ready=target.hasWindowFocus()&&target.isShown()&&!target.isLayoutRequested()
+                        &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled();
+                if(!stability.observe(ready,current.left,current.top,current.right,current.bottom,
+                        safe.left,safe.top,safe.right,safe.bottom))return;
+                Rect visible=fullyVisible(target);
                 point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
             });
         }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
