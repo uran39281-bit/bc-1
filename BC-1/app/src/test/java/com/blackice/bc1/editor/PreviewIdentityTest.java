@@ -38,4 +38,23 @@ public class PreviewIdentityTest {
         PreviewIdentity b=new PreviewIdentity(timeline(16100));
         assertEquals(3,b.count());assertEquals(16100,b.end(2));
     }
+
+    @Test public void sectionMembershipUsesTheSameSnapshotAsTheEffectKeys() throws Exception {
+        EditProject p=timeline(18000);
+        EditProject.Overlay layer=new EditProject.Overlay();
+        layer.startMs=11000;layer.endMs=14500;p.overlays.add(layer);
+        layer.effect(layer.addEffect(66)).parameterMotion().put(0,new Motion.Key(0,.75f));
+        PreviewIdentity captured=new PreviewIdentity(p);
+        String first=captured.part(0),second=captured.part(1);
+        layer.startMs=1000;layer.endMs=4500;
+        PreviewIdentity moved=new PreviewIdentity(p);
+        assertNotEquals(first,moved.part(0));
+        assertNotEquals(second,moved.part(1));
+        assertEquals(first,captured.part(0));
+        assertEquals(second,captured.part(1));
+        p.overlays.clear();
+        assertEquals(first,captured.part(0));
+        assertEquals(second,captured.part(1));
+        assertNotEquals(second,new PreviewIdentity(p).part(1));
+    }
 }

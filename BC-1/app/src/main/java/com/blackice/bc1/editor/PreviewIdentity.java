@@ -9,12 +9,11 @@ public final class PreviewIdentity {
     public static final long PART_MS=8000;
     private final JSONObject base;
     private final JSONArray clips, overlays;
-    private final EditProject project;
     private final List<EditProject.Placement> placed;
     private final boolean linked;
     private final long duration;
     public PreviewIdentity(EditProject p) throws JSONException {
-        project=p;placed=p.placements();duration=p.durationMs();
+        placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
         // Invalidate cached previews with incorrect filter edges.
         base.put("previewPipeline", 7);
@@ -64,8 +63,9 @@ public final class PreviewIdentity {
                 if(p.endMs>=start&&p.startMs<=end)cc.put(clips.get(i));
             }
             for(int i=0;i<overlays.length();i++){
-                EditProject.Overlay o=project.overlays.get(i);
-                if(o.endMs>=start&&o.startMs<=end)oo.put(overlays.get(i));
+                // Membership and effect state must come from the same snapshot.
+                JSONObject o=overlays.getJSONObject(i);
+                if(o.getLong("endMs")>=start&&o.getLong("startMs")<=end)oo.put(o);
             }
         }
         base.put("clips",cc).put("overlays",oo).put("fromMs",start).put("untilMs",end);
