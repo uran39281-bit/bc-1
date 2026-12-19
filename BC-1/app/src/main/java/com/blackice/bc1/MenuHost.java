@@ -556,14 +556,35 @@ final class MenuHost implements MenuScreenFactory.Host {
     }
     @Override public String effectParamName(int i){return i==-1?"Mix":paramAt(i)==null?"":paramAt(i).name;}
     @Override public boolean effectParamIsAngle(int i){return paramAt(i)!=null&&paramAt(i).angle;}
+    private static int controlMode(EffectInstance e,int i){
+        if(ColorControls.essentials(e))return i<2?67:68;
+        return scanDensity(e,i)?43:e.type;
+    }
+    private static int controlIndex(EffectInstance e,int i){
+        if(ColorControls.essentials(e))return i%2;
+        return scanDensity(e,i)?0:i;
+    }
+    @Override public KeyVisual parameterKeyVisual(int i){
+        EffectInstance e=selectedEffect();
+        if(e==null||i<0||i>=effectParamCount())return KeyVisual.STATIC;
+        int state=e.parameterState(controlMode(e,i),controlIndex(e,i),time(),tolerance());
+        return state==Keyframes.ON_KEY?KeyVisual.CURRENT_KEY:state==Keyframes.ANIMATED?KeyVisual.ANIMATED:KeyVisual.STATIC;
+    }
+    @Override public void toggleParameterKey(int i){
+        if(!effectParamEditable()||i<0||i>=effectParamCount())return;
+        EffectInstance e=selectedEffect();
+        a.transformPanel.commit(effectParamName(i)+" keyframe",()->{
+            e.toggleParameter(controlMode(e,i),controlIndex(e,i),time(),tolerance());
+            effectTarget().updateEffect(e);
+        });
+    }
     @Override public double effectParam(int i){
         EffectInstance e=selectedEffect();
         if(e==null)return 0;
         if(i==-1)return e.mix;
-        if(i<0||i>=EffectCatalog.MAX_PARAMS)return 0;
-        if(ColorControls.essentials(e))return ColorControls.value(e,i);
-        if(scanDensity(e,i)){float[] values=e.modeParams(43);return values==null?EffectCatalog.params(43)[0].def:values[0];}
-        return e.resolved()[i];
+        if(i<0||i>=effectParamCount())return 0;
+        float[] values=e.modeParamsAt(controlMode(e,i),time());
+        return values==null?effectParamDefault(i):values[controlIndex(e,i)];
     }
     @Override public double effectParamDefault(int i){
         if(i==-1)return 1;
@@ -578,9 +599,7 @@ final class MenuHost implements MenuScreenFactory.Host {
             if(e==null||i< -1||i>=effectParamCount())return;
             float v=(float)Math.max(0,Math.min(1,value));
             if(i==-1)e.mix=v;
-            else if(ColorControls.essentials(e))ColorControls.set(e,i,v);
-            else if(scanDensity(e,i))e.setModeParams(43,new float[]{v});
-            else{e.params=e.resolved();e.params[i]=v;}
+            else e.editParameter(controlMode(e,i),controlIndex(e,i),time(),tolerance(),v);
             effectTarget().updateEffect(e);
         });
     }
@@ -613,22 +632,19 @@ final class MenuHost implements MenuScreenFactory.Host {
     }
     @Override public int effectPresetCount(){return presets().size();}
     @Override public String effectPresetLabel(int i){List<EffectGroups.Preset> p=presets();return i>=0&&i<p.size()?p.get(i).label:"";}
-    static void setPreset(EditProject.EffectLayer target,String identity,EffectGroups.Preset preset){
+    static void setPreset(EditProject.EffectLayer target,String identity,EffectGroups.Preset preset,long time,long tolerance){
         EffectInstance e=target.effect(identity);
         if(e==null)throw new IllegalArgumentException("The selected effect changed.");
+        e=e.copy(false);
         float[] values=preset.params();
-        if(ColorControls.essentials(e)){
-            ColorControls.set(e,0,values[0]);ColorControls.set(e,1,values[1]);
-        }else{
-            e.params=values;
-            if(e.type==69&&e.settings.optBoolean("picker"))flag(e,"picker",false);
-        }
+        for(int i=0;i<values.length;i++)e.editParameter(preset.id,i,time,tolerance,values[i]);
+        if(e.type==69&&e.settings.optBoolean("picker"))flag(e,"picker",false);
         target.updateEffect(e);
     }
     @Override public void applyEffectPreset(int i){
         List<EffectGroups.Preset> p=presets();if(i<0||i>=p.size()||!effectParamEditable())return;
         String identity=selectedEffect().id;
-        a.transformPanel.commit("Preset · "+p.get(i).label,()->setPreset(effectTarget(),identity,p.get(i)));
+        a.transformPanel.commit("Preset · "+p.get(i).label,()->setPreset(effectTarget(),identity,p.get(i),time(),tolerance()));
     }
     @Override public void removeSelectedEffect(){
         if(!effectParamEditable())return;

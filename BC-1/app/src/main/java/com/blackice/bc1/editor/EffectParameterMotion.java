@@ -21,6 +21,19 @@ public final class EffectParameterMotion {
     }
     public boolean animated() { return !tracks.isEmpty(); }
     public boolean animated(int control) { check(control); return tracks.containsKey(control); }
+    /** Resolve a frame-quantized edit to the nearest authored key, preferring an
+     * exact hit even if two keys share the same display frame. */
+    Motion.Key near(int control,long sourceMs,long tolerance) {
+        check(control);
+        Motion track=tracks.get(control);
+        if(track==null)return null;
+        Motion.Key found=null;
+        for(Motion.Key key:track.curves.get(Motion.INTENSITY)){
+            long distance=Math.abs(sourceMs-key.timeMs);
+            if(distance<=tolerance && (found==null||distance<Math.abs(sourceMs-found.timeMs)))found=key;
+        }
+        return found==null?null:found.copy();
+    }
     public void put(int control, Motion.Key key) {
         check(control);
         Objects.requireNonNull(key);

@@ -501,7 +501,7 @@ final class EffectCatalogPanel {
                     identity=existingId;
                     if(!unified&&target.effect(identity).type!=id)target.switchMode(identity,id);
                 }
-                if(preset!=null)MenuHost.setPreset(target,identity,preset);
+                if(preset!=null)MenuHost.setPreset(target,identity,preset,a.panels.motionTime(),a.panels.tolerance());
                 a.transformPanel.menus.selectedEffectId=identity;
             });
         }

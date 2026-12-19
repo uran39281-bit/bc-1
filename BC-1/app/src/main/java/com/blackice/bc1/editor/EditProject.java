@@ -159,6 +159,14 @@ public final class EditProject {
             e.id=identity;updateEffect(e);
         }
         public void resetEffect(String identity){updateEffect(requireEffect(identity).reset());}
+        /** Commit a wheel gesture or mode-wide edit only once every control
+         * validates. A primary slot view shares the live parameter tracks. */
+        public void editParameters(String identity,long sourceMs,long tolerance,float... values){
+            EffectInstance staged=requireEffect(identity).copy(false);
+            for(int i=0;i<values.length;i++)
+                staged.editParameter(staged.type,i,sourceMs,tolerance,values[i]);
+            updateEffect(staged);
+        }
         public String duplicateEffect(String identity){
             EffectInstance e=requireEffect(identity);
             if(effects().size()>=MAX_EFFECTS)throw new IllegalArgumentException("Three effects per layer maximum. Remove an effect first.");

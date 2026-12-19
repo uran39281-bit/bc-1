@@ -58,6 +58,8 @@ public final class MenuScreenFactory {
   default double effectParam(int index){return 0;}
   default double effectParamDefault(int index){return 0;}
   default boolean effectParamEditable(){return false;}
+  default KeyVisual parameterKeyVisual(int index){return KeyVisual.STATIC;}
+  default void toggleParameterKey(int index){}
   default void previewEffectParam(int index,double value){}
   /** Modes of the selected effect's catalog entry (Blur: Gaussian, Box…); 0 when it has one way of working. */
   default int effectModeCount(){return 0;}
@@ -248,7 +250,21 @@ public final class MenuScreenFactory {
    public void begin(){beginEditSafe(name+" updated");}
    public void preview(double n){previewEffectParamSafe(index,n/(angle?360:100));refresh();}
    public void commit(){finishEditSafe(true);refresh();}public void cancel(){finishEditSafe(false);refresh();}
-  });ruler.setContentDescription(name);add(parent,ruler,8);
+  });ruler.setContentDescription(name);
+  if(index<0)add(parent,ruler,8);
+  else{
+   LinearLayout line=row();
+   KeyframeButton diamond=new KeyframeButton(context,name+" keyframe",()->commandSafe(()->host.toggleParameterKey(index)));
+   line.addView(diamond,new LinearLayout.LayoutParams(controlHeight(),controlHeight()));
+   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);
+   rp.leftMargin=dp(8);line.addView(ruler,rp);add(parent,line,8);
+   readers.add(()->{
+    KeyVisual k=host.parameterKeyVisual(index);
+    diamond.setEnabled(host.effectParamEditable());
+    diamond.state(k!=KeyVisual.STATIC,k==KeyVisual.CURRENT_KEY);
+    diamond.setContentDescription(name+" keyframe: "+(k==KeyVisual.CURRENT_KEY?"keyframe at playhead • tap to remove":k==KeyVisual.ANIMATED?"animated • tap to add a keyframe here":"not animated • tap to animate"));
+   });
+  }
   readers.add(()->{boolean enabled=host.effectParamEditable();ruler.setEnabled(enabled);reset.setEnabled(enabled);ruler.invalidate();double v=host.effectParam(index);value.setText(angle?String.format(Locale.US,"%.0f°",v*360):String.format(Locale.US,"%.1f%%",v*100));});
  }
  /** Keep the original row when it fits, then wrap the same controls as the inspector narrows. */

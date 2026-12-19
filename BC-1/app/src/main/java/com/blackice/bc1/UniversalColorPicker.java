@@ -287,7 +287,7 @@ final class UniversalColorPicker {
 
         boolean show(){
             if(!PickerShader.active(effect)){
-                int start=Color.HSVToColor(new float[]{360*effect.resolved()[0],1,1});
+                int start=Color.HSVToColor(new float[]{360*effect.resolvedAt(a.panels.motionTime())[0],1,1});
                 button("Pick a color",()->sample(0,start));
                 if(colors!=null&&colors.length()>0)button("Restore sampled colors",()->apply("Samples restored",s->s.put("picker",true)));
                 return false;

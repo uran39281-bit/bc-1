@@ -56,6 +56,55 @@ public final class EffectInstance {
         EffectInstance e=mode==type?this:modes.get(mode);
         return e==null?null:e.resolvedAt(sourceMs);
     }
+    /** A combined card can expose a control before its sibling mode exists.
+     * Reading a control must never create a mode or change the rendered grade. */
+    public int parameterState(int mode,int control,long sourceMs,long tolerance){
+        EffectInstance e=mode==type?this:modes.get(mode);
+        if(e==null||!e.parameterMotion().animated(control))return Keyframes.STATIC;
+        return e.parameterMotion().near(control,sourceMs,tolerance)==null?Keyframes.ANIMATED:Keyframes.ON_KEY;
+    }
+    private EffectInstance editableMode(int mode,int control){
+        requireSibling(mode);
+        if(control<0||control>=EffectCatalog.paramCount(mode))throw new IllegalArgumentException("Unknown effect control");
+        if(mode==type)return this;
+        if(!modes.containsKey(mode)){
+            EffectInstance sibling=new EffectInstance(mode);
+            MixerShader.neutralizeNewMode(sibling);
+            if(modes.isEmpty())modes=new TreeMap<>();
+            modes.put(mode,sibling);
+        }
+        return modes.get(mode);
+    }
+    public void toggleParameter(int mode,int control,long sourceMs,long tolerance){
+        EffectInstance e=editableMode(mode,control);
+        EffectParameterMotion track=e.parameterMotion();
+        Motion.Key key=track.near(control,sourceMs,tolerance);
+        if(key==null){
+            track.put(control,new Motion.Key(sourceMs,e.resolvedAt(sourceMs)[control]));
+        }else{
+            track.remove(control,key.timeMs);
+            if(!track.animated(control)){
+                e.params=e.resolved();
+                e.params[control]=key.value;
+            }
+        }
+    }
+    /** A ruler edits static values until keyed. Keep the key's identity, exact
+     * time and interpolation when adjusting it within half a display frame. */
+    public void editParameter(int mode,int control,long sourceMs,long tolerance,float value){
+        if(!Motion.allowed(Motion.INTENSITY,value))throw new IllegalArgumentException("Invalid effect value");
+        EffectInstance e=editableMode(mode,control);
+        EffectParameterMotion track=e.parameterMotion();
+        if(!track.animated(control)){
+            e.params=e.resolved();
+            e.params[control]=value;
+            return;
+        }
+        Motion.Key key=track.near(control,sourceMs,tolerance);
+        if(key==null)key=new Motion.Key(sourceMs,value);
+        else key.value=value;
+        track.put(control,key);
+    }
     public float modeStrength(int mode,long sourceMs){
         EffectInstance e=mode==type?this:modes.get(mode);
         return e==null?0:e.strength(sourceMs);

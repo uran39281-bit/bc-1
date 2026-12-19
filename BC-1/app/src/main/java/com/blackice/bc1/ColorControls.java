@@ -81,8 +81,10 @@ final class ColorControls {
         TextView reset = a.button(label, v -> a.transformPanel.commit(label, () -> {
             EffectInstance actual = current(a, effect);
             if (actual == null) return;
-            MixerShader.neutralizeNewMode(actual);
-            a.effectCatalog.target().updateEffect(actual);
+            EffectInstance neutral=new EffectInstance(actual.type);
+            MixerShader.neutralizeNewMode(neutral);
+            float[] values=java.util.Arrays.copyOf(neutral.resolved(),EffectCatalog.paramCount(actual.type));
+            a.effectCatalog.target().editParameters(actual.id,a.panels.motionTime(),a.panels.tolerance(),values);
         }));
         reset.setEnabled(!a.uiLocked && !a.selectionLocked());
         into.addView(reset, new LinearLayout.LayoutParams(-1, -2));
@@ -92,7 +94,7 @@ final class ColorControls {
         TextView sample = a.button(label, v -> {
             EffectInstance start = current(a, e);
             if (start == null || !a.layerEditable()) return;
-            int initial = Color.HSVToColor(new float[]{start.resolved()[index]*360f, 1, 1});
+            int initial = Color.HSVToColor(new float[]{start.resolvedAt(a.panels.motionTime())[index]*360f, 1, 1});
             UniversalColorPicker.choose(a, initial, color -> {
                 if (a.isDestroyed() || a.isFinishing() || current(a,e) == null) return;
                 float[] hsv = new float[3];
@@ -104,8 +106,7 @@ final class ColorControls {
                 a.transformPanel.commit("Hue sampled", () -> {
                     EffectInstance actual = current(a, e);
                     if (actual == null) return;
-                    actual.params = actual.resolved();
-                    actual.params[index] = hsv[0] / 360f;
+                    actual.editParameter(actual.type,index,a.panels.motionTime(),a.panels.tolerance(),hsv[0]/360f);
                     a.effectCatalog.target().updateEffect(actual);
                 });
             });
@@ -146,7 +147,7 @@ final class ColorControls {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             EffectInstance actual = current(a, effect);
-            float[] params = (actual == null ? effect : actual).resolved();
+            float[] params = (actual == null ? effect : actual).resolvedAt(a.panels.motionTime());
             paint.setAlpha(isEnabled() ? 255 : 95);
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(hue);
@@ -179,10 +180,8 @@ final class ColorControls {
             EffectInstance actual = current(a, effect);
             if (actual == null || a.liveBefore == null) return;
             a.liveAdjust(() -> {
-                actual.params = actual.resolved();
-                actual.params[0] = (float)(angle - Math.floor(angle));
-                actual.params[1] = Math.max(0, Math.min(1, distance));
-                a.effectCatalog.target().updateEffect(actual);
+                a.effectCatalog.target().editParameters(actual.id,a.panels.motionTime(),a.panels.tolerance(),
+                        (float)(angle-Math.floor(angle)),Math.max(0,Math.min(1,distance)));
             });
             a.transformPanel.menus.refresh();
             invalidate();
@@ -233,7 +232,7 @@ final class ColorControls {
             int h = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
             int s = code == KeyEvent.KEYCODE_DPAD_DOWN ? -1 : code == KeyEvent.KEYCODE_DPAD_UP ? 1 : 0;
             if ((h == 0 && s == 0) || !begin()) return super.onKeyDown(code, key);
-            float[] p = current(a, effect).resolved();
+            float[] p = current(a, effect).resolvedAt(a.panels.motionTime());
             float step = key.isShiftPressed() ? 10f : 1f;
             update(p[0] + h * step / 360f, p[1] + s * step / 100f);
             end(true);

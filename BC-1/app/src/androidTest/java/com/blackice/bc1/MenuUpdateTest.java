@@ -20,6 +20,42 @@ public class MenuUpdateTest {
     private static void click(EditorActivity a,String description){View v=WorkspaceV2Test.described(a.inspector,description);assertNotNull(description,v);assertTrue(description+" enabled",v.isEnabled());v.performClick();}
     private static void assertNoPresetButtons(EditorActivity a){for(String old:new String[]{"Linear","Ease In","Ease Out","Ease In/Out"})assertNull(old+" preset button removed",WorkspaceV2Test.text(a.inspector,old));}
 
+    @Test public void exposureDiamondAndRulerEditOnlyExposureAndUndoAsOneGesture() throws Exception {
+        new Workspace144Test().fixture();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                a.panels.reset();
+                a.selectClip(0,false);
+                a.seek(0);
+                a.edit("Light fixture",()->a.clip().addEffect(66));
+                a.panels.category("Effects");
+                click(a,"Exposure keyframe: not animated • tap to animate");
+                assertEquals(1,a.clip().effectType(66).parameterMotion().keys(0).size());
+                a.seek(2000);
+                int undo=a.undo.size();
+                View ruler=WorkspaceV2Test.described(a.inspector,"Exposure");
+                assertNotNull(ruler);
+                android.os.Bundle value=new android.os.Bundle();
+                value.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,90f);
+                assertTrue(ruler.performAccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),value));
+                assertEquals(undo+1,a.undo.size());
+                EffectInstance effect=a.clip().effectType(66);
+                assertEquals(2,effect.parameterMotion().keys(0).size());
+                assertEquals(.7f,effect.resolvedAt(1000)[0],1e-6);
+                assertFalse(effect.parameterMotion().animated(1));
+                assertTrue(effect.motion.curves.get(Motion.INTENSITY).isEmpty());
+                a.undo(false);
+                assertEquals(1,a.clip().effectType(66).parameterMotion().keys(0).size());
+                a.undo(true);
+                assertEquals(.9f,a.clip().effectType(66).resolvedAt(2000)[0],1e-6);
+                click(a,"Exposure keyframe: keyframe at playhead • tap to remove");
+                assertEquals(1,a.clip().effectType(66).parameterMotion().keys(0).size());
+            });
+        }
+    }
+
     @Test public void menusFollowTheReferenceStructureAndStayConnectedToTheModel()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
         try{new Workspace144Test().fixture();h.shell("wm size 1080x1920");h.shell("wm density 420");
