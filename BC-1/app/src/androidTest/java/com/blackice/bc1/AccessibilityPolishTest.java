@@ -149,11 +149,25 @@ public final class AccessibilityPolishTest {
 
     @Test public void nativeHitGateRejectsOccludedOrChangingSurfaces(){
         NativeHitStability gate=new NativeHitStability(2);
-        assertFalse("A taskbar-covered edge is never injectable",gate.observe(true,20,80,180,130,0,0,200,120));
-        assertFalse("One app-visible sample is not yet stable",gate.observe(true,20,80,180,130,0,0,200,160));
-        assertTrue("Two unchanged app-visible samples are stable",gate.observe(true,20,80,180,130,0,0,200,160));
-        assertFalse("A display transition resets stability",gate.observe(true,20,82,180,132,0,0,200,160));
-        assertTrue("The changed surface can settle independently",gate.observe(true,20,82,180,132,0,0,200,160));
+        Object action=new Object();
+        assertFalse("A taskbar-covered edge is never injectable",gate.observe(action,true,20,80,180,130,0,0,200,120));
+        assertFalse("One app-visible sample is not yet stable",gate.observe(action,true,20,80,180,130,0,0,200,160));
+        assertTrue("Two unchanged app-visible samples are stable",gate.observe(action,true,20,80,180,130,0,0,200,160));
+        assertFalse("A display transition resets stability",gate.observe(action,true,20,82,180,132,0,0,200,160));
+        assertTrue("The changed surface can settle independently",gate.observe(action,true,20,82,180,132,0,0,200,160));
+    }
+
+    @Test public void nativeHitGateRequiresSameTargetAcrossCommittedFrames(){
+        NativeHitStability gate=new NativeHitStability(2);
+        Object first=new Object(),replacement=new Object();
+        assertFalse(gate.observe(first,true,20,80,180,130,0,0,200,160));
+        assertFalse("A new button at identical bounds must earn its own samples",
+                gate.observe(replacement,true,20,80,180,130,0,0,200,160));
+        assertTrue(gate.observe(replacement,true,20,80,180,130,0,0,200,160));
+        assertFalse("A missing target interrupts stability",
+                gate.observe(null,false,20,80,180,130,0,0,200,160));
+        assertFalse(gate.observe(replacement,true,20,80,180,130,0,0,200,160));
+        assertTrue(gate.observe(replacement,true,20,80,180,130,0,0,200,160));
     }
 
     @Test public void importStatusExposesCurrentSelectionAndConfirmation()throws Exception{
@@ -246,17 +260,20 @@ public final class AccessibilityPolishTest {
         do{
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
             scene.onActivity(a->{
-                View target=find.apply(a);observed[0]=target;prior[0]=bounds(target);
+                View target=find.apply(a);
+                if(target==null){stability.reset();return;}
+                observed[0]=target;prior[0]=bounds(target);
                 View root=target.getRootView();
                 root.getViewTreeObserver().registerFrameCommitCallback(
                         ()->root.postOnAnimation(()->root.postOnAnimation(shown::countDown)));
                 root.invalidate();
             });
+            if(observed[0]==null){Thread.sleep(16);continue;}
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
             h.inst.getUiAutomation().waitForIdle(300,5000);
             scene.onActivity(a->{
                 View target=find.apply(a);
-                if(target==null||target!=observed[0]){stability.observe(false,0,0,0,0,0,0,0,0);return;}
+                if(target==null||target!=observed[0]){stability.reset();return;}
                 Rect current=bounds(target),safe=new Rect();
                 target.getRootView().getWindowVisibleDisplayFrame(safe);
                 WindowInsets insets=target.getRootWindowInsets();
@@ -267,7 +284,7 @@ public final class AccessibilityPolishTest {
                 }
                 boolean ready=target.hasWindowFocus()&&target.isShown()&&!target.isLayoutRequested()
                         &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled();
-                if(!stability.observe(ready,current.left,current.top,current.right,current.bottom,
+                if(!stability.observe(target,ready,current.left,current.top,current.right,current.bottom,
                         safe.left,safe.top,safe.right,safe.bottom))return;
                 Rect visible=fullyVisible(target);
                 point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
