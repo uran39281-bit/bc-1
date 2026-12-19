@@ -273,7 +273,14 @@ final class VisualMediaCase {
         // Main thread only: whichever of the poll or a release-armed check
         // first sees a decision submits it; the other then only observes it.
         boolean[] decided = new boolean[1];
-        Predicate<EditorActivity> once = a -> decided[0] || (decided[0] = step.test(a));
+        CountDownLatch decisionReady = new CountDownLatch(1);
+        Predicate<EditorActivity> once = a -> {
+            if (decided[0]) return true;
+            if (!step.test(a)) return false;
+            decided[0] = true;
+            decisionReady.countDown();
+            return true;
+        };
         Throwable[] armedFailure = new Throwable[1];
         armedSample = new PlayArmWindow(START[index], LIMIT[index], () -> {
             if (editor == null || decided[0]) return;
@@ -284,10 +291,20 @@ final class VisualMediaCase {
                 armedFailure[0] = e;
                 decided[0] = true;
                 copied.countDown();
+                decisionReady.countDown();
             }
         });
         try {
-            await(once, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
+            boolean decidedInTime = PlayCaptureDecision.await(
+                    index == 0 && attempt == 0 ? 90000 : 20000,
+                    SystemClock::elapsedRealtime, () -> decisionReady.getCount() == 0,
+                    () -> inst.runOnMainSync(() -> once.test(editor)),
+                    millis -> decisionReady.await(millis, TimeUnit.MILLISECONDS));
+            if (!decidedInTime) {
+                String[] error = new String[1];
+                inst.runOnMainSync(() -> error[0] = captureDebug(editor));
+                fail("Missing playback window " + index + " " + error[0]);
+            }
         } finally {
             armedSample = null;
         }
