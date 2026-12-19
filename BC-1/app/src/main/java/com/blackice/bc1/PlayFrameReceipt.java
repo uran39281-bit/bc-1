@@ -148,21 +148,30 @@ final class PlayFrameReceipt {
     }
 
     /**
-     * One bounded recovery wake for the current release. The primary wake may
+     * One bounded recovery wake per eligible primary check. A primary wake may
      * occur just before the player clock reaches the sample window, or just
      * before the UI becomes available. Never extend the original age/slack
      * budget: this merely asks the same native-request predicate again.
      */
     synchronized long[] captureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
         long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
-        long recoveryDelay = primary[primary.length - 1] + 4;
-        long checkNs = nowNs + recoveryDelay * 1_000_000L;
-        Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
-        if (released == null || copied == null || !copyStartReady(released.pts, checkNs)
-                || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) return primary;
-        long[] result = java.util.Arrays.copyOf(primary, primary.length + 1);
-        result[primary.length] = recoveryDelay;
-        return result;
+        long[] result = new long[primary.length * 2];
+        int count = 0;
+        for (int i = 0; i < primary.length; i++) {
+            long delay = primary[i];
+            result[count++] = delay;
+            long recoveryDelay = delay + 4;
+            // The earlier queue-settle wake also needs recovery, but do not
+            // duplicate or cross the next primary wake or a different release.
+            if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
+            long checkNs = nowNs + recoveryDelay * 1_000_000L;
+            Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
+            if (released == null || released != frameAt(nowNs + delay * 1_000_000L)
+                    || copied == null || !copyStartReady(released.pts, checkNs)
+                    || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) continue;
+            result[count++] = recoveryDelay;
+        }
+        return java.util.Arrays.copyOf(result, count);
     }
 
     /**
