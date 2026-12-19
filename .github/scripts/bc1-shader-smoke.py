@@ -167,6 +167,101 @@ def pq_readbacks(root, vertex):
     print(f"PASS: {len(cases)} PQ to SDR readbacks matched")
 
 
+def hdr_sdr_fragment(root):
+    # Mirrors HdrSdrShader.fragment: the PQ conversion is spliced, not copied.
+    pq = (root / "pq-display.frag").read_text()
+    sample = (root / "hdr-p010-sample.glsl").read_text()
+    for token in ("uniform sampler2D uInput;\n", "texture(uInput, vUV)", "void main()"):
+        require(pq.count(token) == 1, f"Expected one {token.strip()!r} in pq-display.frag")
+    require("void main()" not in sample, "Sampler must not define main")
+    return (pq.replace("uniform sampler2D uInput;\n", "")
+              .replace("texture(uInput, vUV)", "bcSampleCode()")
+              .replace("void main()", sample + "void main()"))
+
+
+def hdr_sdr_reference(y, cb, cr, full):
+    """Independent BT.2020 Y'CbCr -> PQ R'G'B' -> BT.709 SDR, 8-bit."""
+    if full:
+        yn, b, r = y / 1023, (cb - 512) / 1023, (cr - 512) / 1023
+    else:
+        yn, b, r = (y - 64) / 876, (cb - 512) / 896, (cr - 512) / 896
+    kr, kb = 0.2627, 0.0593
+    kg = 1 - kr - kb
+    code = [yn + 2 * (1 - kr) * r,
+            yn - 2 * kb * (1 - kb) / kg * b - 2 * kr * (1 - kr) / kg * r,
+            yn + 2 * (1 - kb) * b]
+    m1, m2, c1, c2, c3 = 2610 / 16384, 2523 / 32, 3424 / 4096, 2413 / 128, 2392 / 128
+
+    def nits(x):
+        v = min(max(x, 0), 1) ** (1 / m2)
+        return 10000 * (max(v - c1, 0) / (c2 - c3 * v)) ** (1 / m1)
+    lin = [nits(x) for x in code]
+    m = ((1.660491, -0.587641, -0.072850), (-0.124550, 1.132900, -0.008350),
+         (-0.018151, -0.100579, 1.118730))
+    rgb = [sum(m[i][j] * lin[j] for j in range(3)) for i in range(3)]
+    lum = 0.2627 * lin[0] + 0.6780 * lin[1] + 0.0593 * lin[2]
+    out = []
+    for v in rgb:
+        s = min(max(v / (100 + lum), 0), 1)
+        out.append(round(255 * (4.5 * s if s < 0.018 else 1.099 * s ** 0.45 - 0.099)))
+    return out
+
+
+def hdr_p010_readbacks(root, vertex):
+    program = link(vertex, hdr_sdr_fragment(root), "P010 to SDR")
+    gl.glUseProgram(program)
+    gl.glDisable(0x0BE2)
+    textures = (U * 2)()
+    gl.glGenTextures(2, textures)
+    for unit, tex in ((1, textures[0]), (2, textures[1])):
+        gl.glActiveTexture(0x84C0 + unit)
+        gl.glBindTexture(0x0DE1, tex)
+        for param in (0x2801, 0x2800):
+            gl.glTexParameteri(0x0DE1, param, 0x2600)  # integer textures: GL_NEAREST
+    gl.glActiveTexture(0x84C0)
+    gl.glUniform1i(gl.glGetUniformLocation(program, b"uLuma"), 1)
+    gl.glUniform1i(gl.glGetUniformLocation(program, b"uChroma"), 2)
+    gl.glPixelStorei(0x0CF5, 2)  # GL_UNPACK_ALIGNMENT
+
+    def upload(luma, chroma, lw, lh):
+        gl.glActiveTexture(0x84C1)
+        gl.glTexImage2D(0x0DE1, 0, 0x8234, lw, lh, 0, 0x8D94, 0x1403,  # R16UI
+                        (C.c_ushort * len(luma))(*luma))
+        gl.glActiveTexture(0x84C2)
+        gl.glTexImage2D(0x0DE1, 0, 0x823A, max(1, lw // 2), max(1, lh // 2), 0, 0x8228, 0x1403,  # RG16UI
+                        (C.c_ushort * len(chroma))(*chroma))
+        gl.glActiveTexture(0x84C0)
+
+    def read(row):
+        out = (C.c_ubyte * 4)()
+        gl.glReadPixels(SIZE // 2, row, 1, 1, 0x1908, 0x1401, out)
+        return list(out)
+
+    # Uniform patches: run 377/381 neutral fixture, black, full range and chroma.
+    cases = [(723, 512, 512, 0), (64, 512, 512, 0), (940, 512, 512, 0), (770, 512, 512, 1),
+             (500, 400, 700, 0), (600, 650, 450, 0), (420, 760, 300, 0), (650, 300, 600, 1)]
+    for y, cb, cr, full in cases:
+        gl.glUniform1i(gl.glGetUniformLocation(program, b"uFullRange"), full)
+        upload([y] * 16, [cb, cr] * 4, 4, 4)
+        gl.glDrawArrays(5, 0, 4)
+        out, expected = read(SIZE // 2), hdr_sdr_reference(y, cb, cr, full)
+        require(gl.glGetError() == 0 and out[3] == 255 and
+                all(abs(a - b) <= 2 for a, b in zip(out, expected)),
+                f"P010 Y={y} Cb={cb} Cr={cr} full={full}: expected {expected}, got {out[:3]}")
+        if cb == cr == 512:
+            require(max(out[:3]) - min(out[:3]) <= 1, f"Neutral P010 Y={y} not neutral: {out[:3]}")
+    # Orientation: image row 0 (bright) must land at the top of the target.
+    gl.glUniform1i(gl.glGetUniformLocation(program, b"uFullRange"), 0)
+    upload([723, 723, 64, 64], [512, 512], 2, 2)
+    gl.glDrawArrays(5, 0, 4)
+    top, bottom = read(SIZE * 3 // 4), read(SIZE // 4)
+    require(top[0] > 200 and bottom[0] < 5, f"P010 rows flipped: top {top}, bottom {bottom}")
+    gl.glUseProgram(0)
+    gl.glDeleteProgram(program)
+    gl.glDeleteTextures(2, textures)
+    print(f"PASS: {len(cases) + 1} P010 to SDR readbacks matched")
+
+
 def run(root):
     vertex = compile_stage(0x8B31, (root / "video.vert").read_text(), "vertex")
     src = (root / "video.frag").read_text()
@@ -201,6 +296,7 @@ def run(root):
             gl.glUseProgram(0)
             gl.glDeleteProgram(program)
     pq_readbacks(root, vertex)
+    hdr_p010_readbacks(root, vertex)
     gl.glDeleteShader(vertex)
     print(f"PASS: {linked} shader variants linked, {measured} RGBA readbacks matched")
 

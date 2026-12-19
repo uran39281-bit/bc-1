@@ -229,6 +229,12 @@ final class HdrCase {
 
     private static void encode(Context context, EditProject project, File out) throws Exception {
         assertFalse("Refusing to reuse stale HDR export", out.exists());
+        // Mirror ExportService: prepare the production HDR intermediate off the UI thread
+        // before building. Recorded only; pass criteria are unchanged.
+        boolean applies = com.blackice.bc1.editor.HdrSdrIntermediate.applies(context, project);
+        boolean converted = com.blackice.bc1.editor.HdrSdrIntermediate.prepare(context, project,
+                new java.util.concurrent.atomic.AtomicBoolean());
+        android.util.Log.i("MediaQC", "HDR intermediate applies=" + applies + " ready=" + converted);
         ExportPlanner.Plan plan = ExportPlanner.fixed(360, 30, VideoCodec.H264, project.ratioName());
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Exception> failure = new AtomicReference<>();

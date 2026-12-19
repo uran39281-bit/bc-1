@@ -95,6 +95,9 @@ public final class ExportService extends Service {
             ExportPreflight check = ExportPreflight.inspect(this, project, selected,
                     ExportEngine.resolve(engineName, getPackageName()), span);
             check.checkSpace(this);
+            // Forced-SDR PQ route only: convert the HDR clip with our own 10-bit sampling
+            // first. On failure the previous route remains; nothing is substituted.
+            if (!check.ice) HdrSdrIntermediate.prepare(this, project, cancelled);
             main.post(() -> startChecked(project, check));
         } catch (Exception e) {
             main.post(() -> { if (!cancelled.get() && !finished) exportFailed("preparation", e); });

@@ -40,6 +40,12 @@ public final class CompositionFactory {
         return toneMapMode(sdk, supportsYuv, hdr);
     }
 
+    /** The forced-SDR PQ route (PqDisplayEffect) that buildAtHeight takes for this project. Probes media. */
+    static boolean softwarePqRoute(Context context, EditProject project) {
+        return toneMapMode(context, project) == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+                && PqDisplayEffect.supportedInput(context, project);
+    }
+
     public static DefaultVideoFrameProcessor.Factory frameProcessor() {
         return new DefaultVideoFrameProcessor.Factory.Builder()
                 .setGlObjectsProvider(new Gles3Provider())
@@ -78,8 +84,11 @@ public final class CompositionFactory {
     public static Composition buildAtHeight(Context context,EditProject project,int shortEdge,boolean preview) {
         return buildAtHeight(context,project,shortEdge,preview,true);
     }
-    private static Composition buildAtHeight(Context context,EditProject project,int shortEdge,boolean preview,boolean frameDrop) {
-        project.validate(); if(project.clips.isEmpty()) throw new IllegalArgumentException("Import a video or image first.");
+    private static Composition buildAtHeight(Context context,EditProject source,int shortEdge,boolean preview,boolean frameDrop) {
+        source.validate(); if(source.clips.isEmpty()) throw new IllegalArgumentException("Import a video or image first.");
+        // A ready SDR intermediate replaces the forced-SDR PQ route (platform YUV
+        // sampling); every check below then sees an ordinary SDR clip. Only stats files.
+        final EditProject project=HdrSdrIntermediate.substitute(context,source);
         int[] size=project.canvasSize(shortEdge);
         int w=size[0],h=size[1];
         List<EditProject.Placement> placements=project.placements(); long duration=project.durationMs();

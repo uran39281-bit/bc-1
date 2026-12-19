@@ -136,6 +136,21 @@ public final class PreviewProxy implements AutoCloseable {
                 },"bc1-preview-sections").start();
                 return;
             }
+            // On the forced-SDR PQ route, first convert the HDR clip with our own 10-bit
+            // sampling (HdrSdrIntermediate), off the UI thread, then build as usual.
+            if(HdrSdrIntermediate.needsAttempt(context,snapshot)){
+                final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();
+                coreStop=stop;out.onProgress(-1);
+                new Thread(()->{
+                    HdrSdrIntermediate.prepare(context,snapshot,stop);
+                    main.post(()->{
+                        if(request!=generation||stop.get())return;
+                        Listener next=current;coreStop=null;runningKey=null;current=null;
+                        if(next!=null)prepare(snapshot,next,split);
+                    });
+                },"bc1-hdr-intermediate").start();
+                return;
+            }
             // A cancelled ICE Lite worker may still be unwinding when the next request starts.
             // Never let its cleanup delete a newer render of the same composition.
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
