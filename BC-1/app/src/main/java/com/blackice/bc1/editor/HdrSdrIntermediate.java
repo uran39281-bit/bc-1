@@ -79,6 +79,37 @@ public final class HdrSdrIntermediate {
     }
 
     /**
+     * Positive validation for the ICE Lite recovery path. Unlike generic HDR
+     * detection, an unreadable track or unknown transfer is not evidence of SDR.
+     * Called on the recovery worker with the substituted snapshot.
+     */
+    static boolean verifiedSdr(Context context, EditProject project) {
+        if (project.clips.size() != 1) return false;
+        MediaExtractor probe = new MediaExtractor();
+        try {
+            probe.setDataSource(context, Uri.parse(project.clips.get(0).uri), null);
+            for (int i = 0; i < probe.getTrackCount(); i++) {
+                MediaFormat format = probe.getTrackFormat(i);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime == null || !mime.startsWith("video/")) continue;
+                if (!MediaFormat.MIMETYPE_VIDEO_AVC.equals(mime)
+                        || !format.containsKey(MediaFormat.KEY_COLOR_TRANSFER)
+                        || format.getInteger(MediaFormat.KEY_COLOR_TRANSFER) != MediaFormat.COLOR_TRANSFER_SDR_VIDEO
+                        || (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)
+                            && format.getInteger(MediaFormat.KEY_COLOR_STANDARD) != MediaFormat.COLOR_STANDARD_BT709)
+                        || (format.containsKey(MediaFormat.KEY_COLOR_RANGE)
+                            && format.getInteger(MediaFormat.KEY_COLOR_RANGE) != MediaFormat.COLOR_RANGE_LIMITED))
+                    return false;
+                probe.selectTrack(i);
+                return probe.getSampleTime() >= 0;
+            }
+        } catch (Exception unreadable) {
+            Log.w(TAG, "Could not validate SDR recovery intermediate", unreadable);
+        } finally { probe.release(); }
+        return false;
+    }
+
+    /**
      * Cheap check for UI-thread callers: whether {@link #prepare} should be tried on a
      * worker before building. The preview request owns its retry guard; a cancelled
      * or failed request must not suppress conversion for a replacement.
