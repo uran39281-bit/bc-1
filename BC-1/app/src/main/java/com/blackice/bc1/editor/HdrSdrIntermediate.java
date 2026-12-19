@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class HdrSdrIntermediate {
     private static final String TAG = "BC1Hdr";
-    private static final String DIRECTORY = "bc1-hdr-sdr-v2";
+    private static final String DIRECTORY = "bc1-hdr-sdr-v3";
     private static final long TIMEOUT_US = 10_000;
     // Sources already tried in this process, converted or not. A source that does not
     // apply or fails to convert is not retried, so callers that re-enter cannot loop.
@@ -250,6 +250,7 @@ public final class HdrSdrIntermediate {
             int[] tracks = {-1, -1};
             boolean inputDone = false, decoded = false, encodedDone = false;
             int frames = 0, encodedFrames = 0;
+            HdrTimestampLedger timestamps = new HdrTimestampLedger();
             short[] luma = new short[0], chroma = new short[0];
             while (!encodedDone) {
                 check(cancel);
@@ -300,6 +301,7 @@ public final class HdrSdrIntermediate {
                                             display, eglSurface, info.presentationTimeUs * 1000), info.presentationTimeUs);
                                     if (!EGL14.eglSwapBuffers(display, eglSurface))
                                         throw new IOException("eglSwapBuffers failed 0x" + Integer.toHexString(EGL14.eglGetError()));
+                                    timestamps.submitted(info.presentationTimeUs);
                                     frames++;
                                 }
                             }
@@ -329,6 +331,7 @@ public final class HdrSdrIntermediate {
                             if (!muxing) throw new IOException("Encoded frame before format");
                             ByteBuffer data = encoder.getOutputBuffer(out);
                             data.position(encoded.offset).limit(encoded.offset + encoded.size);
+                            timestamps.encoded(encoded.presentationTimeUs);
                             muxer.writeSampleData(tracks[0], data, encoded);
                             encodedFrames++;
                         }
@@ -338,6 +341,7 @@ public final class HdrSdrIntermediate {
             }
             if (!muxing) throw new IOException("No HDR frames converted");
             HdrFrameIntegrity.complete(frames, encodedFrames);
+            timestamps.complete();
             if (audioFormat != null) copyAudio(context, source, audio, audioTrack, audioFormat, muxer, tracks[1], cancel);
             muxer.stop();
             muxing = false;
