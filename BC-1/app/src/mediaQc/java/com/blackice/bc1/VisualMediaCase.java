@@ -50,6 +50,8 @@ final class VisualMediaCase {
     private ExoPlayer observedPlayer;
     private PlayFrameReceipt queued;
     private final long[] presentationUs = {-1, -1, -1};
+    // Diagnostic only: the frame whose release time had passed when the copy started.
+    private final long[] releasedUs = {-1, -1, -1};
     // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
     // release while the emulator is busy just after Play (run 377 window-0
     // misses). Each decoder release also schedules the current attempt's check
@@ -90,7 +92,9 @@ final class VisualMediaCase {
             player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
                 long nowNs = System.nanoTime();
                 current.record(pts, releaseNs, nowNs);
-                armAtRelease(releaseNs < 0 ? nowNs : releaseNs, nowNs);
+                // Look once the frame is released and its buffer has had time to queue.
+                armAtRelease(Math.max(releaseNs < 0 ? nowNs : releaseNs,
+                        nowNs + PlayFrameReceipt.QUEUE_SETTLE_NS), nowNs);
             });
             queued = current;
             observedPlayer = player;
@@ -208,6 +212,7 @@ final class VisualMediaCase {
             }
             before[index] = clock;
             presentationUs[index] = pts;
+            releasedUs[index] = receipt != null ? receipt.releasedAt(requestNs) : -1;
             copyPlayer[0] = activePlayer;
             IntConsumer complete = result -> {
                 // API 34+ invokes this directly at copy completion, not after
@@ -445,8 +450,8 @@ final class VisualMediaCase {
             for (int i = 0; i < 3; i++) {
                 JSONObject row = new JSONObject().put("index", i)
                         .put("frame_index", frameIndex[i]).put("frame_time_us", frameTimeUs[i])
-                        .put("presentation_us", presentationUs[i]).put("before_ms", before[i])
-                        .put("after_ms", after[i])
+                        .put("presentation_us", presentationUs[i]).put("released_us", releasedUs[i])
+                        .put("before_ms", before[i]).put("after_ms", after[i])
                         .put("play", compareDiagnostic(actual[i], expected[i], bypass))
                         .put("export", compareDiagnostic(decoded[i], expected[i], bypass))
                         .put("play_export_rms", distance(actual[i], decoded[i]));
@@ -466,6 +471,16 @@ final class VisualMediaCase {
                                     .put("export_proxy_rms", distance(decoded[i], proxyPixels));
                             save(frame, new File(dir, "diagnostic-proxy-" + i + ".png"), new JSONArray());
                         } finally { frame.recycle(); }
+                        // Which proxy frame did Play show? Diagnostic only: never selects a sample.
+                        JSONObject neighbours = new JSONObject();
+                        for (int d = -2; d <= 2; d++) {
+                            Bitmap near = d == 0 || frameIndex[i] + d < 0 ? null
+                                    : reader.getFrameAtIndex((int)frameIndex[i] + d);
+                            if (near == null) continue;
+                            try { neighbours.put(String.valueOf(d), distance(actual[i], pixels(near))); }
+                            finally { near.recycle(); }
+                        }
+                        samples.getJSONObject(i).put("play_proxy_neighbour_rms", neighbours);
                     }
                     report.put("proxy_method", "MediaMetadataRetriever.getFrameAtIndex; diagnostic only");
                 } catch (Exception | AssertionError e) {
@@ -622,7 +637,7 @@ final class VisualMediaCase {
                 for(int i=0;i<3;i++){
                     assertTrue("Prepared playback timestamp required",presentationUs[i]>=0);
                     int expected=(int)((presentationUs[i]*30+500000)/1000000);
-                    JSONObject row=new JSONObject().put("sample",i).put("receipt_us",presentationUs[i])
+                    JSONObject row=new JSONObject().put("sample",i).put("receipt_us",presentationUs[i]).put("released_us",releasedUs[i])
                             .put("receipt_index",expected).put("before_ms",before[i]).put("after_ms",after[i]);
                     rows.put(row);
                     int actual=FrameIdentity.decode(pixels(played[i]),W,H);
@@ -644,8 +659,10 @@ final class VisualMediaCase {
             }
             assertTrue("Encoded frame ID does not match the independently recorded presentation receipt",matches);
             report.put("status","PASS");
+            android.util.Log.i("MediaQC","Frame identity "+rows);
         } catch(Exception | AssertionError failure){
             report.put("status","FAIL").put("error",failure.toString());
+            android.util.Log.e("MediaQC","Frame identity "+rows);
             preserveProxy(dir); preservePartialCaptures(dir);
             throw failure;
         } finally {

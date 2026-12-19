@@ -31,8 +31,9 @@ public final class PlayFrameReceiptTest {
             long now = 10_000 * ms, release = now + ahead;
             q.record(400000, now - 33 * ms, now - 40 * ms);
             q.record(433333, release, now);
-            long fire = now + PlayFrameReceipt.armDelayMs(release, now) * ms;
-            assertTrue(fire >= release && fire - release < ms);
+            long target = Math.max(release, now + PlayFrameReceipt.QUEUE_SETTLE_NS);
+            long fire = now + PlayFrameReceipt.armDelayMs(target, now) * ms;
+            assertTrue(fire >= target && fire - target < ms);
             assertEquals(433333L, q.captureReadyPts(433, 300, 880, fire));
         }
         assertEquals(0L, PlayFrameReceipt.armDelayMs(5, 10));
@@ -53,12 +54,35 @@ public final class PlayFrameReceiptTest {
         assertEquals(PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW, q.captureReadyResult(299, 300, 880, 101 * ms));
         assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD, q.captureReadyResult(400, 300, 880, 113 * ms));
         assertEquals(400000L, q.captureReadyResult(400, 300, 880, 101 * ms));
-        // A frame queued for a release 32 ms away does not block the copy (run 388).
+        // A frame queued for a release 32 ms away does not block the copy (run 388),
+        // but it is what the copy reads, once the codec has had time to queue it.
         q.record(433333, 133 * ms, 102 * ms);
-        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 103 * ms));
+        assertEquals(PlayFrameReceipt.QUEUE_IDENTITY_MISMATCH, q.captureReadyResult(400, 300, 880, 103 * ms));
+        assertEquals(433333L, q.captureReadyResult(400, 300, 880, 108 * ms));
         q.record(466666, 112 * ms, 104 * ms);
         assertEquals(PlayFrameReceipt.QUEUED_AHEAD, q.captureReadyResult(400, 300, 880, 105 * ms));
         assertEquals(-1L, q.captureReadyPts(400, 300, 880, 105 * ms));
+    }
+    @Test public void copyIsIdentifiedByTheLastQueuedBufferRun389() {
+        // Media3 queues a frame up to 50 ms before its release, and PixelCopy of a
+        // SurfaceView reads the last queued buffer, not the released one.
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 60 * ms);
+        q.record(433333, 133 * ms, 84 * ms);
+        assertEquals(400000L, q.releasedAt(101 * ms));
+        assertEquals(433333L, q.lastQueuedPts(101 * ms));
+        assertEquals(433333L, q.captureReadyResult(400, 300, 880, 101 * ms));
+        assertTrue(q.sameFrameDuring(433333, 101 * ms, 106 * ms));
+        // Another buffer queued during the copy makes it ambiguous: retry, never guess.
+        q.record(466666, 166 * ms, 104 * ms);
+        assertFalse(q.sameFrameDuring(433333, 101 * ms, 106 * ms));
+        assertFalse(q.sameFrameDuring(466666, 101 * ms, 106 * ms));
+        // The copied frame must itself be in the original sample window.
+        PlayFrameReceipt edge = new PlayFrameReceipt();
+        edge.record(866666, 100 * ms, 60 * ms);
+        edge.record(900000, 133 * ms, 84 * ms);
+        assertEquals(PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW, edge.captureReadyResult(866, 300, 880, 101 * ms));
     }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
@@ -71,10 +95,11 @@ public final class PlayFrameReceiptTest {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(333333, 100, 90);
         q.record(366666, 200, 110);
-        assertTrue(q.sameFrameDuring(333333, 120, 180));
-        assertFalse(q.sameFrameDuring(333333, 120, 230));
-        assertFalse(q.sameFrameDuring(366666, 120, 180));
-        assertFalse(q.sameFrameDuring(333333, 180, 120));
+        // 366666 was queued at 110: the copy reads it although 333333 is still released.
+        assertTrue(q.sameFrameDuring(366666, 120, 180));
+        assertFalse(q.sameFrameDuring(333333, 120, 180));
+        assertFalse(q.sameFrameDuring(366666, 120, 230));
+        assertFalse(q.sameFrameDuring(366666, 180, 120));
     }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();
@@ -112,7 +137,9 @@ public final class PlayFrameReceiptTest {
         assertEquals(-1L, q.captureReadyPts(300,300,880,104_000_000));
         q.record(300000,100_000_000,98_000_000);
         q.record(333333,133_333_333,101_000_000);
-        assertEquals(300000L, q.captureReadyPts(304,300,880,104_000_000));
+        // 333333 was queued 3 ms earlier: too soon to know the surface holds it.
+        assertEquals(-1L, q.captureReadyPts(304,300,880,104_000_000));
+        assertEquals(333333L, q.captureReadyPts(308,300,880,108_000_000));
         // Reproduce the missed opportunity after a second main-thread dispatch.
         assertEquals(-1L, q.captureReadyPts(322,300,880,122_000_000));
         assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));

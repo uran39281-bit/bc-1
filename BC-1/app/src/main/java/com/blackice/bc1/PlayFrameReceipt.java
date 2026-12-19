@@ -2,21 +2,34 @@ package com.blackice.bc1;
 
 import java.util.ArrayDeque;
 
-/** Tracks scheduled decoder releases without treating a future frame as visible. */
+/**
+ * Tracks scheduled decoder releases without treating a future frame as visible.
+ *
+ * <p>Media3 hands a frame to the surface up to 50 ms before its release time, and
+ * PixelCopy of a SurfaceView reads the surface's last queued buffer. So the copied
+ * buffer is identified by the last queued frame, not by the frame whose release
+ * time has passed. Run 389: Film Grain Play matched neither the receipt frame
+ * (12.5 RMS) nor its own proxy frame (10.9 RMS), as expected of a neighbouring
+ * frame with independent grain, and the encoded frame-counter probe failed.
+ */
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
     private static final long COPY_NEXT_SLACK_NS = 15_000_000;
+    /** The metadata callback runs just before the codec queues the buffer: let it land. */
+    static final long QUEUE_SETTLE_NS = 6_000_000;
     private static final class Frame {
-        final long pts, releaseNs;
-        Frame(long pts, long releaseNs) { this.pts = pts; this.releaseNs = releaseNs; }
+        final long pts, releaseNs, queuedNs;
+        Frame(long pts, long releaseNs, long queuedNs) {
+            this.pts = pts; this.releaseNs = releaseNs; this.queuedNs = queuedNs;
+        }
     }
     private final ArrayDeque<Frame> frames = new ArrayDeque<>();
 
     synchronized void record(long pts, long releaseNs, long callbackNs) {
         // Media3 TIME_UNSET is negative: immediate release, not a future timestamp.
-        frames.addLast(new Frame(pts, releaseNs < 0 ? callbackNs : releaseNs));
+        frames.addLast(new Frame(pts, releaseNs < 0 ? callbackNs : releaseNs, callbackNs));
         while (frames.size() > HISTORY) frames.removeFirst();
     }
 
@@ -27,6 +40,18 @@ final class PlayFrameReceipt {
                 selected = f;
         }
         return selected;
+    }
+
+    /** The last frame handed to the surface at {@code nowNs}: what PixelCopy reads. */
+    private Frame queuedAt(long nowNs) {
+        Frame selected = null;
+        for (Frame f : frames) if (f.queuedNs <= nowNs) selected = f;
+        return selected;
+    }
+
+    synchronized long lastQueuedPts(long nowNs) {
+        Frame frame = queuedAt(nowNs);
+        return frame == null ? -1 : frame.pts;
     }
 
     synchronized long releasedAt(long nowNs) {
@@ -44,23 +69,30 @@ final class PlayFrameReceipt {
         return true;
     }
 
-    // Reasons a capture may not start, reported by the media QC harness. Run 381/388
-    // showed the queued-ahead rule starving almost every window; it was reverted,
-    // so QUEUE_IDENTITY_MISMATCH is no longer produced (kept for stable reporting).
+    // Reasons a capture may not start, reported by the media QC harness.
+    // QUEUE_IDENTITY_MISMATCH: the last queued frame was handed over too recently
+    // to be sure the surface holds it yet. Runs 381/388 rejected every copy with a
+    // frame queued ahead and starved the windows; that is not done: a queued-ahead
+    // frame is the identity of the copy, so it is reported, not refused.
     static final int NO_RELEASED_FRAME = -1, OUTSIDE_CLOCK_WINDOW = -2,
             RELEASE_TOO_OLD = -3, QUEUED_AHEAD = -4, QUEUE_IDENTITY_MISMATCH = -5;
 
     /**
-     * Return the ready PTS or a negative reason, atomically at the native request site.
-     * Same decision as {@link #captureReadyPts}; QUEUED_AHEAD means the next known
-     * release is inside the copy slack.
+     * Return the PTS of the buffer a copy started now will read, or a negative reason,
+     * atomically at the native request site. Every release-timing gate still applies;
+     * QUEUED_AHEAD means the next known release is inside the copy slack. Both the
+     * released and the copied frame must lie in the original sample window.
      */
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
         Frame first = frameAt(nowNs);
         if (first == null || first.pts < 0) return NO_RELEASED_FRAME;
         if (!inWindow(first.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
         if (nowNs - first.releaseNs > COPY_START_AGE_NS) return RELEASE_TOO_OLD;
-        return copyStartReady(first.pts, nowNs) ? first.pts : QUEUED_AHEAD;
+        if (!copyStartReady(first.pts, nowNs)) return QUEUED_AHEAD;
+        Frame copied = queuedAt(nowNs);
+        if (copied == null || nowNs - copied.queuedNs < QUEUE_SETTLE_NS) return QUEUE_IDENTITY_MISMATCH;
+        if (!inWindow(copied.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        return copied.pts;
     }
 
     /** Select and validate the receipt atomically at the native request site. */
@@ -69,11 +101,15 @@ final class PlayFrameReceipt {
         return result < 0 ? -1 : result;
     }
 
-    /** Only accept a copy whose complete request-to-completion interval belongs to one release. */
-    synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
-        if (pts < 0 || endNs < beginNs) return false;
-        Frame first = frameAt(beginNs);
-        return first != null && first.pts == pts && first == frameAt(endNs);
+    /**
+     * Only accept a copy whose complete request-to-completion interval belongs to one
+     * release and one queued buffer, the one named by {@code copiedPts}.
+     */
+    synchronized boolean sameFrameDuring(long copiedPts, long beginNs, long endNs) {
+        if (copiedPts < 0 || endNs < beginNs) return false;
+        Frame first = frameAt(beginNs), copied = queuedAt(beginNs);
+        return first != null && first == frameAt(endNs)
+                && copied != null && copied.pts == copiedPts && copied == queuedAt(endNs);
     }
 
     /**
