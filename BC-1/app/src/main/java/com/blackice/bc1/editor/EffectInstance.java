@@ -12,6 +12,7 @@ public final class EffectInstance {
     public float intensity, mix=1f;
     public float[] params;
     public Motion motion;
+    private EffectParameterMotion parameterMotion;
     public boolean enabled=true;
     public JSONObject settings=new JSONObject();
     private Map<Integer,EffectInstance> modes=Collections.emptyMap();
@@ -26,14 +27,25 @@ public final class EffectInstance {
     }
     EffectInstance(String id,int type,float intensity,float[] params,Motion motion,boolean enabled){
         this.id=id;this.type=type;this.intensity=intensity;this.params=params;this.motion=motion;this.enabled=enabled;
+        if(type>0&&EffectCatalog.valid(type))parameterMotion=new EffectParameterMotion(type);
     }
     public float[] resolved(){return EffectCatalog.resolve(type,params);}
+    public EffectParameterMotion parameterMotion(){
+        if(parameterMotion==null)throw new IllegalStateException("No effect selected");
+        return parameterMotion;
+    }
+    public float[] resolvedAt(long sourceMs){return parameterMotion==null?resolved():parameterMotion.resolve(params,sourceMs);}
     public float strength(long sourceMs){return motion.value(Motion.INTENSITY,sourceMs,intensity);}
     public boolean hasMode(int mode){return mode==type||modes.containsKey(mode);}
     public boolean hasOtherModes(){return !modes.isEmpty();}
     public float[] modeParams(int mode){
         EffectInstance e=mode==type?this:modes.get(mode);
         return e==null?null:e.resolved();
+    }
+    /** Evaluated controls for one saved mode at the clip source time. */
+    public float[] modeParamsAt(int mode,long sourceMs){
+        EffectInstance e=mode==type?this:modes.get(mode);
+        return e==null?null:e.resolvedAt(sourceMs);
     }
     public float modeStrength(int mode,long sourceMs){
         EffectInstance e=mode==type?this:modes.get(mode);
@@ -57,7 +69,7 @@ public final class EffectInstance {
     /** First slot mirrors the original clip fields without copying LUTs or keys on every frame. */
     EffectInstance primaryView(String identity,int mode,float value,float[] controls,Motion layerMotion,boolean active){
         EffectInstance view=new EffectInstance(identity,mode,value,controls,layerMotion,active);
-        if(mode==type){view.mix=mix;view.settings=settings;view.modes=modes;}
+        if(mode==type){view.mix=mix;view.settings=settings;view.modes=modes;view.parameterMotion=parameterMotion;}
         return view;
     }
 
@@ -89,6 +101,7 @@ public final class EffectInstance {
     }
     private EffectInstance modeCopy(String identity){
         EffectInstance out=new EffectInstance(identity,type,intensity,params==null?null:params.clone(),strengthTrack(motion),true);
+        if(parameterMotion!=null)out.parameterMotion=parameterMotion.copy();
         try{if(settings.length()>0)out.settings=(JSONObject)detached(settings);}
         catch(JSONException bad){throw new IllegalArgumentException("Invalid effect settings",bad);}
         return out;
@@ -136,9 +149,11 @@ public final class EffectInstance {
     }
     private JSONObject modeJson()throws JSONException{
         JSONArray values=new JSONArray();if(params!=null)for(float v:params)values.put(v);
-        return new JSONObject().put("type",type).put("intensity",intensity)
+        JSONObject out=new JSONObject().put("type",type).put("intensity",intensity)
             .put("params",params==null?null:values).put("motion",ProjectStore.motion(strengthTrack(motion)))
             .put("settings",settings.length()==0?null:settings);
+        if(parameterMotion!=null&&parameterMotion.animated())out.put("parameterMotion",parameterMotion.json());
+        return out;
     }
     JSONObject json()throws JSONException{
         JSONObject item=modeJson().put("id",id).put("enabled",enabled).put("mix",mix);
@@ -160,6 +175,7 @@ public final class EffectInstance {
             e.params=new float[p.length()];
             for(int i=0;i<p.length();i++)e.params[i]=(float)p.getDouble(i);
         }
+        if(j.has("parameterMotion"))e.parameterMotion=EffectParameterMotion.read(type,j.getJSONObject("parameterMotion"));
         if(j.has("settings")){
             JSONObject obj=j.getJSONObject("settings");
             if(obj.toString().length()>262144)throw new JSONException("Effect settings are too large.");

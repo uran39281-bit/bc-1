@@ -10,6 +10,16 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class EffectProgramsTest {
+    @Test public void sharedPreviewAndExportResolverEvaluatesNamedControlsAtSourceTime() {
+        EffectInstance blur = new EffectInstance(13);
+        blur.params = new float[]{.1f,.25f};
+        blur.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(1000,.2f));
+        blur.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(3000,.8f));
+        assertArrayEquals(new float[]{.2f,.25f,0,0},EffectPrograms.resolvedParams(blur,500),0f);
+        assertArrayEquals(new float[]{.5f,.25f,0,0},EffectPrograms.resolvedParams(blur,2000),1e-6f);
+        assertArrayEquals(new float[]{.8f,.25f,0,0},EffectPrograms.resolvedParams(blur,3500),0f);
+    }
+
     @Test public void bypassSkipsWorkAndSuppressesSinglePassEvenAtFullStrength() {
         EffectInstance contrast = new EffectInstance(17);
         contrast.intensity = 0;

@@ -47,7 +47,7 @@ public final class MixerShader {
     }
 
     private static void slot(EffectInstance e, long time, int type, int index, float[] dst) {
-        float[] p = e.modeParams(type);
+        float[] p = e.modeParamsAt(type,time);
         if (p == null) return;
         System.arraycopy(p, 0, dst, index * 4, 3);
         dst[index * 4 + 3] = e.modeStrength(type, time);
@@ -58,7 +58,7 @@ public final class MixerShader {
         Arrays.fill(dst, 0f);
         if (e.type == 67 || e.type == 68) {
             // A single Essentials strength controls all four visible rulers.
-            float[] white = e.modeParams(67), saturation = e.modeParams(68);
+            float[] white = e.modeParamsAt(67,time), saturation = e.modeParamsAt(68,time);
             dst[0] = white == null ? .5f : white[0];
             dst[1] = white == null ? .5f : white[1];
             dst[2] = saturation == null ? .5f : saturation[0];
@@ -70,7 +70,7 @@ public final class MixerShader {
             dst[39] = 2f;
         } else {
             for (int i = 0; i < 8; i++) slot(e, time, 70 + i, i, dst);
-            float[] picked = e.modeParams(58);
+            float[] picked = e.modeParamsAt(58,time);
             if (picked != null) {
                 System.arraycopy(picked, 0, dst, 32, 4);
                 dst[37] = e.modeStrength(58, time);
