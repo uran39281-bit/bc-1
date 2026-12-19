@@ -103,7 +103,7 @@ public final class PlayFrameReceiptTest {
         assertFalse(q.sameFrameDuring(333333, 180, 120));
     }
 
-    @Test public void readbackIdentityGuardsSelectionNotSlowGpuCompletion() {
+    @Test public void readbackIdentityGuardsTheWholeNativeRequest() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(366666, 366 * ms, 330 * ms);
@@ -115,11 +115,11 @@ public final class PlayFrameReceiptTest {
 
         PlayFrameReceipt slowGpu = new PlayFrameReceipt();
         slowGpu.record(366666, 366 * ms, 330 * ms);
-        // Run #401 frequently completed readback 50-200 ms later. A frame
-        // queued after the 12 ms selection guard cannot replace the buffer
-        // already retained by native readback.
+        // Run #407 disproved the earlier fixed 12 ms selection estimate: a
+        // delayed PixelCopy returned a later Surface frame. Keep the receipt
+        // ambiguous until the native request itself completes.
         slowGpu.record(400000, 400 * ms, 360 * ms);
-        assertTrue(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
+        assertFalse(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
         assertFalse(slowGpu.sameFrameDuring(366666, 340 * ms, 420 * ms));
 
         // A short completion still guards its entire request interval.
@@ -129,6 +129,19 @@ public final class PlayFrameReceiptTest {
         assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 340 * ms, 349 * ms));
         assertFalse(new PlayFrameReceipt().sameFrameAtReadbackStart(0, 1, 2));
         assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 350, 349));
+    }
+
+    @Test public void run407DelayedPixelCopyCannotKeepAnEarlierReceipt() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(666667, 666 * ms, 580 * ms);
+
+        // Run #407 requested the first Anchor X copy at 585 ms but the native
+        // callback did not return until 802 ms. The pixels came from the much
+        // newer 1.333 s proxy frame, proving that source acquisition had not
+        // completed inside the former 12 ms guard.
+        q.record(1333333, 1333 * ms, 700 * ms);
+        assertFalse(q.sameFrameAtReadbackStart(666667, 585 * ms, 802 * ms));
     }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();
