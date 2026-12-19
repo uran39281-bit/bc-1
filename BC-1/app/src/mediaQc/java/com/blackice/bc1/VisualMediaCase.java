@@ -322,7 +322,14 @@ final class VisualMediaCase {
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);
         assertEquals(4000, p.durationMs());
-        new ProjectStore(context).save(p);
+        ProjectStore store = new ProjectStore(context);
+        store.save(p);
+        if (MediaFixtures.exposureCase(id)) {
+            // Both the editor and the exported snapshot must use the persisted curve.
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(2, p.clips.get(0).effectType(66).parameterMotion().keys(0).size());
+        }
         try {
             play(p, id.endsWith("/trim-seek-resume"));
             assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
@@ -361,11 +368,13 @@ final class VisualMediaCase {
                         0, new File(dir, "bypass.png"), playFiles);
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
+                float[] exposure = new float[3];
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
                     long ms = frameTimeUs[i] / 1000;
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
+                    if (MediaFixtures.exposureCase(id)) exposure[i] = frozen.clips.get(0).fx[0];
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                     actual[i] = pixels(played[i]);
@@ -379,6 +388,10 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if (MediaFixtures.exposureCase(id)) {
+                        checkExposure(live.getJSONObject(i), exposure[i], i, actual[i], expected);
+                        checkExposure(encoded.getJSONObject(i), exposure[i], i, decoded[i], expected);
+                    }
                 }
                 double response = distance(expected[2], control);
                 assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
@@ -410,6 +423,16 @@ final class VisualMediaCase {
             for (Bitmap b : played) if (b != null) b.recycle();
             for (Bitmap b : displayed) if (b != null) b.recycle();
         }
+    }
+
+    // Require every sampled image, including the interpolated middle, to select
+    // its own reference over both alternatives. A two-state jump must fail.
+    private static void checkExposure(JSONObject sample, float exposure, int index,
+                                      int[] observed, int[][] expected) throws Exception {
+        double other = Math.min(distance(observed, expected[(index + 1) % 3]),
+                                distance(observed, expected[(index + 2) % 3]));
+        assertTrue("Ambiguous Light exposure at sample " + index, sample.getDouble("actual") < other);
+        sample.put("reference_exposure", exposure).put("other_reference_error", other);
     }
 
     private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,

@@ -11,6 +11,16 @@ media = runpy.run_path(str(Path(__file__).with_name('bc1-media-cases.py')))
 
 
 class CoverageTests(unittest.TestCase):
+    def test_named_exposure_is_additive(self):
+        rows = [case for shard in media['plan']() for batch in shard for case in batch] + [media['OPACITY']]
+        named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
+        self.assertTrue(named <= set(rows))
+        self.assertGreaterEqual(len(set(rows) - named), 369)
+        for effect in range(1, 81):
+            for layer in ('image', 'video'):
+                for scenario in ('static', 'intensity-keys'):
+                    self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
+
     def test_exact_partition(self):
         plan = media['plan']()
         self.assertEqual(len(plan), 8)
@@ -89,6 +99,23 @@ class CoverageTests(unittest.TestCase):
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            for layer in ('image', 'video'):
+                exposure = copy.deepcopy(original)
+                exposure['id'] = f'effect/66/{layer}/parameter-keys'
+                # A renamed intensity or static result cannot qualify as a parameter ramp.
+                with self.assertRaises(ValueError):
+                    media['verify_row'](folder, exposure, exposure['id'])
+                for key in ('playback', 'export'):
+                    for sample, value in zip(exposure[key]['samples'], (.125, .125 + .75 * 600 / 1900, .875)):
+                        sample.update(reference_exposure=value, other_reference_error=30)
+                media['verify_row'](folder, exposure, exposure['id'])
+                for key in ('playback', 'export'):
+                    for field, invalid in [('reference_exposure', .5), ('reference_exposure', None),
+                                           ('other_reference_error', 1), ('other_reference_error', float('inf'))]:
+                        bad = copy.deepcopy(exposure)
+                        bad[key]['samples'][1][field] = invalid
+                        with self.assertRaises(ValueError):
+                            media['verify_row'](folder, bad, bad['id'])
             for phase_key in ('playback', 'export'):
                 for bad in [None, '1', -1, 10, float('nan'), float('inf')]:
                     row = copy.deepcopy(original)

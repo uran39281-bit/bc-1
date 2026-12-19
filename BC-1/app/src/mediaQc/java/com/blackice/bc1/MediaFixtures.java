@@ -33,7 +33,11 @@ final class MediaFixtures {
             "scenario/picker-brightness-only", "scenario/picker-multiple-samples",
             "scenario/stack-order", "scenario/stack-mix-bypass"));
     private static final Pattern EFFECT =
-            Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys)");
+            Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys)");
+
+    static boolean exposureCase(String id) {
+        return "effect/66/image/parameter-keys".equals(id) || "effect/66/video/parameter-keys".equals(id);
+    }
 
     private MediaFixtures() {}
 
@@ -46,6 +50,7 @@ final class MediaFixtures {
                 String prefix = "effect/" + type + "/" + media + "/";
                 ids.add(prefix + "static");
                 ids.add(prefix + "intensity-keys");
+                if (type == 66) ids.add(prefix + "parameter-keys");
             }
         }
         ids.addAll(VARIANTS);
@@ -74,8 +79,17 @@ final class MediaFixtures {
             int type = Integer.parseInt(match.group(1));
             if (EffectGroups.entry(type) == null) throw new IllegalArgumentException(id);
             EffectInstance effect = clip.effect(clip.addEffect(type));
-            controls(effect);
-            setStrength(effect, low(type), high(type), "intensity-keys".equals(match.group(3)));
+            if ("parameter-keys".equals(match.group(3))) {
+                if (!exposureCase(id)) throw new IllegalArgumentException(id);
+                // Light at constant strength. Its unanimated fallback is a neutral pass.
+                effect.intensity = 1f;
+                effect.params = new float[]{.5f, .5f, .5f, .5f};
+                effect.parameterMotion().put(0, new Motion.Key(START_MS, .125f));
+                effect.parameterMotion().put(0, new Motion.Key(END_MS, .875f));
+            } else {
+                controls(effect);
+                setStrength(effect, low(type), high(type), "intensity-keys".equals(match.group(3)));
+            }
             clip.updateEffect(effect);
         } else {
             variant(clip, id, image);
@@ -226,7 +240,14 @@ final class MediaFixtures {
         EditProject reference = animated.copy();
         EditProject.Clip clip = reference.clips.get(0);
         double u = Math.max(0d, Math.min(1d, (timelineMs - START_MS) / (double)(END_MS - START_MS)));
-        if ("scenario/stack-mix-bypass".equals(animated.name)) {
+        if (exposureCase(animated.name)) {
+            // Rebuild a static Light effect without copying or evaluating the curve under test.
+            clear(clip);
+            EffectInstance light = clip.effect(clip.addEffect(66));
+            light.intensity = 1f;
+            light.params = new float[]{(float)(.125 + .75 * u), .5f, .5f, .5f};
+            clip.updateEffect(light);
+        } else if ("scenario/stack-mix-bypass".equals(animated.name)) {
             // An opaque partially mixed invert after a bypassed grayscale
             // must equal a lone invert of proportionally reduced strength.
             clear(clip);

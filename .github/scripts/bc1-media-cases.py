@@ -24,7 +24,9 @@ def plan():
     required = GATE['inventory']()[0]
     check(OPACITY in required, 'Missing dedicated opacity regression')
     # Balance still, live-video and proxy cases across workers.
-    ids = sorted(required - {OPACITY}, key=lambda x: (x.startswith('effect/'), x.split('/')[-1], x))
+    # Append the Part 2 cases so the existing device rows keep their batch slots.
+    ids = sorted(required - {OPACITY},
+                 key=lambda x: (x in GATE['EXPOSURE_CASES'], x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
     for n, case in enumerate(ids):
         shards[n % SHARDS].append(case)
@@ -127,6 +129,14 @@ def verify_row(folder, row, case):
                       'Missing or out-of-tolerance border comparison')
                 if n == 2 or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if case in GATE['EXPOSURE_CASES']:
+                    target = .125 + .75 * min(1, max(0, (pts // 1000 - 900) / 1900))
+                    exposure = s.get('reference_exposure')
+                    other = s.get('other_reference_error')
+                    check(type(exposure) in (int, float) and abs(exposure - target) < 1e-6,
+                          'Missing or incorrect Light exposure reference')
+                    check(type(other) in (int, float) and s['actual'] < other <= 255,
+                          'Missing or ambiguous Light exposure frame')
             check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
     if audio:
         from audio_evidence import verify
