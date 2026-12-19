@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class HdrSdrIntermediate {
     private static final String TAG = "BC1Hdr";
-    private static final String DIRECTORY = "bc1-hdr-sdr-v1";
+    private static final String DIRECTORY = "bc1-hdr-sdr-v2";
     private static final long TIMEOUT_US = 10_000;
     // Sources already tried in this process, converted or not. A source that does not
     // apply or fails to convert is not retried, so callers that re-enter cannot loop.
@@ -194,12 +194,16 @@ public final class HdrSdrIntermediate {
                     ? videoFormat.getInteger(MediaFormat.KEY_ROTATION) : 0;
 
             String mime = videoFormat.getString(MediaFormat.KEY_MIME);
-            MediaFormat query = MediaFormat.createVideoFormat(mime, width, height);
-            if (videoFormat.containsKey(MediaFormat.KEY_PROFILE))
-                query.setInteger(MediaFormat.KEY_PROFILE, videoFormat.getInteger(MediaFormat.KEY_PROFILE));
+            int profile = videoFormat.containsKey(MediaFormat.KEY_PROFILE)
+                    ? videoFormat.getInteger(MediaFormat.KEY_PROFILE) : -1;
             MediaCodecList codecs = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
-            String decoderName = codecs.findDecoderForFormat(query);
-            if (decoderName == null) throw new IOException("No decoder for " + query);
+            String decoderName = HdrDecoderSelection.find(mime, profile, candidate -> {
+                MediaFormat query = MediaFormat.createVideoFormat(mime, width, height);
+                if (candidate >= 0) query.setInteger(MediaFormat.KEY_PROFILE, candidate);
+                return codecs.findDecoderForFormat(query);
+            });
+            if (decoderName == null) throw new IOException("No decoder for " + mime + " " + width + "x" + height
+                    + " profile=" + profile);
             videoFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010);
             decoder = MediaCodec.createByCodecName(decoderName);
             decoder.configure(videoFormat, null, null, 0);
@@ -245,15 +249,15 @@ public final class HdrSdrIntermediate {
             MediaCodec.BufferInfo encoded = new MediaCodec.BufferInfo();
             int[] tracks = {-1, -1};
             boolean inputDone = false, decoded = false, encodedDone = false;
-            int frames = 0;
+            int frames = 0, encodedFrames = 0;
             short[] luma = new short[0], chroma = new short[0];
             while (!encodedDone) {
                 check(cancel);
                 if (!inputDone) {
                     int in = decoder.dequeueInputBuffer(TIMEOUT_US);
                     if (in >= 0) {
-                        ByteBuffer data = decoder.getInputBuffer(in);
-                        int size = data == null ? -1 : video.readSampleData(data, 0);
+                        ByteBuffer data = HdrFrameIntegrity.requireInput(decoder.getInputBuffer(in));
+                        int size = video.readSampleData(data, 0);
                         if (size < 0) {
                             decoder.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             inputDone = true;
@@ -267,9 +271,10 @@ public final class HdrSdrIntermediate {
                     int out = decoder.dequeueOutputBuffer(info, TIMEOUT_US);
                     if (out >= 0) {
                         try {
-                            if (info.size > 0 || (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) {
+                            if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
+                                    && (info.size > 0 || (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0)) {
                                 Image image = decoder.getOutputImage(out);
-                                if (image != null) {
+                                if (HdrFrameIntegrity.useImage(info.size, image != null)) {
                                     try {
                                         if (image.getFormat() != ImageFormat.YCBCR_P010)
                                             throw new IOException("Decoder output is not P010: " + image.getFormat());
@@ -291,7 +296,8 @@ public final class HdrSdrIntermediate {
                                             && decoder.getOutputFormat(out).getInteger(MediaFormat.KEY_COLOR_RANGE)
                                                     == MediaFormat.COLOR_RANGE_FULL;
                                     gl.draw(luma, chroma, width, height, full);
-                                    EGLExt.eglPresentationTimeANDROID(display, eglSurface, info.presentationTimeUs * 1000);
+                                    HdrFrameIntegrity.requireTimestamp(EGLExt.eglPresentationTimeANDROID(
+                                            display, eglSurface, info.presentationTimeUs * 1000), info.presentationTimeUs);
                                     if (!EGL14.eglSwapBuffers(display, eglSurface))
                                         throw new IOException("eglSwapBuffers failed 0x" + Integer.toHexString(EGL14.eglGetError()));
                                     frames++;
@@ -324,12 +330,14 @@ public final class HdrSdrIntermediate {
                             ByteBuffer data = encoder.getOutputBuffer(out);
                             data.position(encoded.offset).limit(encoded.offset + encoded.size);
                             muxer.writeSampleData(tracks[0], data, encoded);
+                            encodedFrames++;
                         }
                     } finally { encoder.releaseOutputBuffer(out, false); }
                     if ((encoded.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) { encodedDone = true; break; }
                 }
             }
-            if (frames == 0 || !muxing) throw new IOException("No HDR frames converted");
+            if (!muxing) throw new IOException("No HDR frames converted");
+            HdrFrameIntegrity.complete(frames, encodedFrames);
             if (audioFormat != null) copyAudio(context, source, audio, audioTrack, audioFormat, muxer, tracks[1], cancel);
             muxer.stop();
             muxing = false;
