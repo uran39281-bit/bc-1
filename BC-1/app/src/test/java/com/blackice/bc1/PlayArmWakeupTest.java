@@ -83,4 +83,42 @@ public class PlayArmWakeupTest {
         assertEquals(1, t.posted);
         assertEquals(1, t.checks);
     }
+
+    @Test public void overduePlannerDoesNotQueueBehindMorePlanningWork() {
+        PlayFrameReceipt r = new PlayFrameReceipt();
+        r.record(400_000, 100_000_000, 70_000_000);
+        Timer t = new Timer(109_000_000);
+        long[] result = {-99};
+        PlayFrameReceipt.scheduleArmCheck(70_000_000, 30, () -> t.now, t::post, () -> {
+            t.checks++;
+            result[0] = r.captureReadyResult(409, 300, 880, t.now);
+        });
+        // Model another planner occupying the handler for four milliseconds.
+        t.now += 4_000_000;
+        t.drain();
+        assertEquals(400_000L, result[0]);
+        assertEquals(0, t.posted);
+        assertEquals(1, t.checks);
+    }
+
+    @Test public void deadlineAlreadyReachedDispatchesWithoutSecondQueueHop() {
+        Timer t = new Timer(100_000_000);
+        PlayFrameReceipt.scheduleArmCheck(70_000_000, 30, () -> t.now, t::post, () -> t.checks++);
+        assertEquals(1, t.checks);
+        assertEquals(0, t.posted);
+    }
+
+    @Test public void overduePlannerStillCannotAcceptAnExpiredReceipt() {
+        PlayFrameReceipt r = new PlayFrameReceipt();
+        r.record(400_000, 100_000_000, 70_000_000);
+        Timer t = new Timer(113_000_000);
+        long[] result = {-99};
+        PlayFrameReceipt.scheduleArmCheck(70_000_000, 30, () -> t.now, t::post, () -> {
+            t.checks++;
+            result[0] = r.captureReadyResult(413, 300, 880, t.now);
+        });
+        assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD, result[0]);
+        assertEquals(0, t.posted);
+        assertEquals(1, t.checks);
+    }
 }

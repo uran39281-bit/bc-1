@@ -198,7 +198,12 @@ final class PlayFrameReceipt {
                 else check.run();
             }
         };
-        post.accept(wake, remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong()));
+        // The planner already runs on the release handler. If its deadline has
+        // arrived, dispatch the check now instead of joining that same queue
+        // again behind unrelated planning work. Native readiness is unchanged.
+        long delay = remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong());
+        if (delay == 0) wake.run();
+        else post.accept(wake, delay);
     }
 
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
