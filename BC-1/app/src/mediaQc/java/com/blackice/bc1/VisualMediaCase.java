@@ -140,7 +140,20 @@ final class VisualMediaCase {
                 && !a.liveView.isShown() && !a.emptyPreview.isShown();
     }
 
+    // Counters are reset for each original sample window and updated only on the
+    // application thread. Report the first blocking predicate, not a guessed cause.
+    private final int[] readinessRejects = new int[6];
+
+    private String readinessSummary() {
+        return " readinessRejects{noReleased=" + readinessRejects[-PlayFrameReceipt.NO_RELEASED_FRAME]
+                + ",clockWindow=" + readinessRejects[-PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW]
+                + ",releaseAge=" + readinessRejects[-PlayFrameReceipt.RELEASE_TOO_OLD]
+                + ",queuedAhead=" + readinessRejects[-PlayFrameReceipt.QUEUED_AHEAD]
+                + ",queueIdentity=" + readinessRejects[-PlayFrameReceipt.QUEUE_IDENTITY_MISMATCH] + "}";
+    }
+
     private void capture(int index) throws Exception {
+        java.util.Arrays.fill(readinessRejects, 0);
         for (int attempt = 0; attempt < 32; attempt++) {
             // Allocate first, then check the receipt and submit the copy in one
             // main-thread dispatch. A second dispatch can consume the release budget.
@@ -173,7 +186,8 @@ final class VisualMediaCase {
                     activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_ENDED,
                     playing(a), clock, START[index], LIMIT[index]);
             if (window == PlayCaptureWindow.State.MISSED) {
-                missedWindow[0] = "Missed playback window " + index + " at " + clock + "ms " + captureDebug(a);
+                missedWindow[0] = "Missed playback window " + index + " at " + clock + "ms "
+                        + captureDebug(a) + readinessSummary();
                 copied.countDown();
                 return true;
             }
@@ -187,8 +201,11 @@ final class VisualMediaCase {
             clock = activePlayer.getCurrentPosition();
             if (clock < START[index] || clock > LIMIT[index]) return false;
             long requestNs = System.nanoTime();
-            long pts = receipt != null ? receipt.captureReadyPts(clock, START[index], LIMIT[index], requestNs) : -1;
-            if (receipt != null && pts < 0) return false;
+            long pts = receipt != null ? receipt.captureReadyResult(clock, START[index], LIMIT[index], requestNs) : -1;
+            if (receipt != null && pts < 0) {
+                readinessRejects[(int)-pts]++;
+                return false;
+            }
             before[index] = clock;
             presentationUs[index] = pts;
             copyPlayer[0] = activePlayer;
@@ -280,7 +297,8 @@ final class VisualMediaCase {
                     before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);
             assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
                     new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
-            android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]);
+            android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]
+                    + readinessSummary());
             times[index] = (before[index] + after[index]) / 2;
             displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
             if (displayed[index] == screen) displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
