@@ -7,6 +7,11 @@ final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
+    // PixelCopy posts readback to Android's RenderThread. The Surface buffer is
+    // acquired at the start of that task and retained while its fence/GPU copy
+    // finishes. Guard that acquisition interval; a later decoder queue during
+    // completion cannot replace the already retained source buffer.
+    private static final long COPY_SELECTION_GUARD_NS = 12_000_000;
     private static final class Frame {
         final long pts, releaseNs, queuedNs;
         Frame(long pts, long releaseNs, long queuedNs) {
@@ -92,6 +97,15 @@ final class PlayFrameReceipt {
         if (pts < 0 || endNs < beginNs) return false;
         Frame first = queuedAt(beginNs);
         return first != null && first.pts == pts && first == queuedAt(endNs);
+    }
+
+    /** Reject a queue race while native readback selects its source, without
+     * requiring the selected buffer to remain newest until the GPU copy callback. */
+    synchronized boolean sameFrameAtReadbackStart(long pts, long beginNs, long endNs) {
+        if (pts < 0 || endNs < beginNs) return false;
+        Frame first = queuedAt(beginNs);
+        long guardedEnd = Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS);
+        return first != null && first.pts == pts && first == queuedAt(guardedEnd);
     }
 
     /**

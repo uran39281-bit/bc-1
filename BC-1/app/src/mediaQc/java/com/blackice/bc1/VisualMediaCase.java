@@ -219,7 +219,7 @@ final class VisualMediaCase {
                 // API 34+ invokes this directly at copy completion, not after
                 // unrelated main-looper work. Still reject any intervening release.
                 long completedNs = System.nanoTime();
-                if (receipt != null && !receipt.sameFrameDuring(presentationUs[index],
+                if (receipt != null && !receipt.sameFrameAtReadbackStart(presentationUs[index],
                         requestNs, completedNs)) timingRejected.set(true);
                 status.set(result);
                 copied.countDown();

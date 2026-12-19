@@ -83,6 +83,34 @@ public final class PlayFrameReceiptTest {
         assertFalse(q.sameFrameDuring(366666, 120, 230));
         assertFalse(q.sameFrameDuring(333333, 180, 120));
     }
+
+    @Test public void readbackIdentityGuardsSelectionNotSlowGpuCompletion() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(366666, 366 * ms, 330 * ms);
+
+        // A new frame queued one millisecond after the request can still race
+        // the RenderThread's source acquisition and must reject the copy.
+        q.record(400000, 400 * ms, 341 * ms);
+        assertFalse(q.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
+
+        PlayFrameReceipt slowGpu = new PlayFrameReceipt();
+        slowGpu.record(366666, 366 * ms, 330 * ms);
+        // Run #401 frequently completed readback 50-200 ms later. A frame
+        // queued after the 12 ms selection guard cannot replace the buffer
+        // already retained by native readback.
+        slowGpu.record(400000, 400 * ms, 360 * ms);
+        assertTrue(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
+        assertFalse(slowGpu.sameFrameDuring(366666, 340 * ms, 420 * ms));
+
+        // A short completion still guards its entire request interval.
+        PlayFrameReceipt shortCopy = new PlayFrameReceipt();
+        shortCopy.record(366666, 366 * ms, 330 * ms);
+        shortCopy.record(400000, 400 * ms, 347 * ms);
+        assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 340 * ms, 349 * ms));
+        assertFalse(new PlayFrameReceipt().sameFrameAtReadbackStart(0, 1, 2));
+        assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 350, 349));
+    }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(366666, 200, 110);
