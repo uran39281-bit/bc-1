@@ -59,6 +59,8 @@ final class VisualMediaCase {
     // changes: the same predicate and receipt checks decide every capture.
     private static HandlerThread armThread;
     private static Handler armHandler;
+    // Initialize before registering the playback-thread listener.
+    private final Handler releaseHandler = armHandler();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile PlayArmWindow armedSample;
     private final Runnable runArmedCheck = () -> {
@@ -82,15 +84,19 @@ final class VisualMediaCase {
 
     private void armAtRelease(PlayFrameReceipt receipt, long pts, long releaseNs, long nowNs) {
         PlayArmWindow sample = armedSample;
-        // No priority work for buffers that cannot satisfy this sample's PTS gate.
-        if (sample == null || !sample.accepts(pts)) return;
-        Handler handler = armHandler();
-        for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
-            // Handler delays are relative to enqueue time, not the callback.
-            // Handler acquisition or lock contention must not shift the deadline.
-            PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
-                    handler::postDelayed, () -> sample.dispatchIfCurrent(armedSample, armDispatch::request));
-        }
+        if (sample == null) return;
+        // The metadata callback is on Media3's playback thread, before codec
+        // submission. Only enqueue one planner there; never run timer planning
+        // inline and delay the very buffer whose queue-settlement we measure.
+        sample.deferPlan(pts, () -> armedSample, releaseHandler::post, () -> {
+            for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
+                // Preserve the original callback-relative deadline even if the
+                // planner starts late. Every live request gate still applies.
+                PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
+                        releaseHandler::postDelayed,
+                        () -> sample.dispatchIfCurrent(armedSample, armDispatch::request));
+            }
+        });
     }
 
     // Measure a prepared player's submitted frame independently of all image
