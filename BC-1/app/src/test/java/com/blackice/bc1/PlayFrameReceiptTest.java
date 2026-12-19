@@ -45,6 +45,21 @@ public final class PlayFrameReceiptTest {
         long fire = 95 * ms + PlayFrameReceipt.armDelayMs(100 * ms, 95 * ms) * ms;
         assertEquals(433333L, q.captureReadyPts(400, 300, 880, fire));
     }
+    @Test public void futureMetadataCallbackMustSettleBeforeNamingTheSurfaceBuffer() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(1533333, 1533 * ms, 1500 * ms);
+        q.record(1566667, 1566 * ms, 1533 * ms);
+
+        // Run #403 Film Grain: PixelCopy still returned the 1.533 s proxy frame
+        // when the metadata callback had just announced 1.567 s. The callback
+        // precedes the codec's actual Surface queue, so do not label the copy
+        // with that future frame during this short handoff.
+        assertEquals(PlayFrameReceipt.QUEUED_AHEAD,
+                q.captureReadyResult(1534, 1500, 2060, 1534 * ms));
+        assertEquals(1566667L,
+                q.captureReadyResult(1535, 1500, 2060, 1535 * ms));
+    }
     @Test public void classifiesRejectionsWithTheRestoredReleaseRule() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
@@ -59,10 +74,14 @@ public final class PlayFrameReceiptTest {
         q.record(433333, 133 * ms, 102 * ms);
         assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD,
                 q.captureReadyResult(400, 300, 880, 116 * ms));
-        assertEquals(433333L, q.captureReadyResult(400, 300, 880, 103 * ms));
+        assertEquals(PlayFrameReceipt.QUEUED_AHEAD,
+                q.captureReadyResult(400, 300, 880, 103 * ms));
+        assertEquals(433333L, q.captureReadyResult(400, 300, 880, 104 * ms));
         q.record(466666, 112 * ms, 104 * ms);
-        assertEquals(466666L, q.captureReadyResult(400, 300, 880, 105 * ms));
-        assertEquals(466666L, q.captureReadyPts(400, 300, 880, 105 * ms));
+        assertEquals(PlayFrameReceipt.QUEUED_AHEAD,
+                q.captureReadyResult(400, 300, 880, 105 * ms));
+        assertEquals(466666L, q.captureReadyResult(400, 300, 880, 106 * ms));
+        assertEquals(466666L, q.captureReadyPts(400, 300, 880, 106 * ms));
     }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
@@ -189,7 +208,8 @@ public final class PlayFrameReceiptTest {
         assertEquals(-1L, q.captureReadyPts(881,300,880,134_000_000));
         assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
         q.record(366666,141_000_000,134_000_000);
-        assertEquals(366666L, q.captureReadyPts(334,300,880,134_000_000));
+        assertEquals(-1L, q.captureReadyPts(334,300,880,134_000_000));
+        assertEquals(366666L, q.captureReadyPts(336,300,880,136_000_000));
         assertEquals(366666L, q.captureReadyPts(342,300,880,142_000_000));
         assertFalse(q.sameFrameDuring(333333,134_000_000,142_000_000));
     }

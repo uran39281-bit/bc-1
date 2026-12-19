@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
+    private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
     // PixelCopy posts readback to Android's RenderThread. The Surface buffer is
     // acquired at the start of that task and retained while its fence/GPU copy
@@ -62,7 +63,8 @@ final class PlayFrameReceipt {
                 // For a newer future presentation, measure freshness from the
                 // callback that queues the buffer PixelCopy will actually read,
                 // not from the older frame's presentation time.
-                && (queued == visible || nowNs - queued.queuedNs <= COPY_START_AGE_NS);
+                && (queued == visible || nowNs - queued.queuedNs >= MIN_QUEUE_SETTLE_NS
+                && nowNs - queued.queuedNs <= COPY_START_AGE_NS);
     }
 
     // Reasons a capture may not start, reported by the media QC harness. The final
