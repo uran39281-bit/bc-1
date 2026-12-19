@@ -73,6 +73,8 @@ jobs:
           name: BC-1-signing-tools
           path: signing-tools/
           retention-days: 30
+      - name: Test bounded Android SDK system image installation
+        run: bash .github/scripts/test-bc1-install-system-image.sh
       - name: Test bounded authenticated APT update retry
         run: bash .github/scripts/test-bc1-apt-update.sh
       - name: Test complete QA evidence transfer and bounded retry
@@ -163,6 +165,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -267,6 +271,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -314,6 +320,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
