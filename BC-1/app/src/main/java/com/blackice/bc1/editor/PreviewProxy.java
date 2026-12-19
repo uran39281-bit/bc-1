@@ -99,8 +99,10 @@ public final class PreviewProxy implements AutoCloseable {
     };
     /** Whether a render for this project is in flight or already cached (the editor prepares one in the background). */
     public boolean preparing(){return runningKey!=null;}
-    public void prepare(EditProject project,Listener listener) { prepare(project,listener,listener.acceptsSections()); }
-    private void prepare(EditProject project,Listener listener,boolean split) {
+    public void prepare(EditProject project,Listener listener) {
+        prepare(project,listener,listener.acceptsSections(),new HdrPreparationAttempt());
+    }
+    private void prepare(EditProject project,Listener listener,boolean split,HdrPreparationAttempt hdrAttempt) {
         try {
             EditProject snapshot=ProjectStore.snapshot(project);
             String key=new PreviewIdentity(snapshot).whole();
@@ -125,12 +127,12 @@ public final class PreviewProxy implements AutoCloseable {
                             if(request!=generation)return;
                             Listener next=current;coreStop=null;runningKey=null;current=null;
                             if(next==null)return;
-                            if(files!=null)next.onSections(files);else prepare(snapshot,next,false);
+                            if(files!=null)next.onSections(files);else prepare(snapshot,next,false,hdrAttempt);
                         });
                     }catch(Exception e){
                         main.post(()->{if(request==generation&&!stop.get()&&current!=null){
                             android.util.Log.w("BC1Preview","Falling back to full preview",e);
-                            Listener next=current;cancel();prepare(snapshot,next,false);
+                            Listener next=current;cancel();prepare(snapshot,next,false,hdrAttempt);
                         }});
                     }
                 },"bc1-preview-sections").start();
@@ -138,7 +140,7 @@ public final class PreviewProxy implements AutoCloseable {
             }
             // On the forced-SDR PQ route, first convert the HDR clip with our own 10-bit
             // sampling (HdrSdrIntermediate), off the UI thread, then build as usual.
-            if(HdrSdrIntermediate.needsAttempt(context,snapshot)){
+            if(hdrAttempt.beginIfNeeded(()->HdrSdrIntermediate.needsAttempt(context,snapshot))){
                 final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();
                 coreStop=stop;out.onProgress(-1);
                 new Thread(()->{
@@ -146,7 +148,7 @@ public final class PreviewProxy implements AutoCloseable {
                     main.post(()->{
                         if(request!=generation||stop.get())return;
                         Listener next=current;coreStop=null;runningKey=null;current=null;
-                        if(next!=null)prepare(snapshot,next,split);
+                        if(next!=null)prepare(snapshot,next,split,hdrAttempt);
                     });
                 },"bc1-hdr-intermediate").start();
                 return;

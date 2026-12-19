@@ -54,9 +54,6 @@ public final class HdrSdrIntermediate {
     private static final String TAG = "BC1Hdr";
     private static final String DIRECTORY = "bc1-hdr-sdr-v3";
     private static final long TIMEOUT_US = 10_000;
-    // Sources already tried in this process, converted or not. A source that does not
-    // apply or fails to convert is not retried, so callers that re-enter cannot loop.
-    private static final java.util.Set<String> ATTEMPTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private HdrSdrIntermediate() {}
 
@@ -83,12 +80,13 @@ public final class HdrSdrIntermediate {
 
     /**
      * Cheap check for UI-thread callers: whether {@link #prepare} should be tried on a
-     * worker before building. False once tried for this source in this process.
+     * worker before building. The preview request owns its retry guard; a cancelled
+     * or failed request must not suppress conversion for a replacement.
      */
     public static boolean needsAttempt(Context context, EditProject project) {
         if (Build.VERSION.SDK_INT < 33 || project.clips.size() != 1) return false;
         EditProject.Clip clip = project.clips.get(0);
-        if (clip.image || clip.audioOnly || EditProject.audioTrack(clip.track) || ATTEMPTED.contains(clip.uri)) return false;
+        if (clip.image || clip.audioOnly || EditProject.audioTrack(clip.track)) return false;
         return ready(context, project) == null && com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context, project);
     }
 
@@ -98,7 +96,6 @@ public final class HdrSdrIntermediate {
      */
     public static boolean prepare(Context context, EditProject project, AtomicBoolean cancel) {
         try {
-            if (project.clips.size() == 1) ATTEMPTED.add(project.clips.get(0).uri);
             if (!applies(context, project)) return false;
             if (ready(context, project) != null) return true;
             String uri = project.clips.get(0).uri;
