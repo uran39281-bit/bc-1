@@ -114,11 +114,6 @@ public final class CompositionFactory {
             if(!audioOnly)videoInputs.add(group);
             boolean videoOnly=!audioOnly&&!primary;
             EditedMediaItemSequence.Builder sequence=new EditedMediaItemSequence.Builder(audioOnly?Set.of(C.TRACK_TYPE_AUDIO):videoOnly?Set.of(C.TRACK_TYPE_VIDEO):Set.of(C.TRACK_TYPE_VIDEO,C.TRACK_TYPE_AUDIO));
-            // Media3 requires an explicit output audio track when an audio-only
-            // sequence starts with a gap; otherwise the muxer can wait forever
-            // for its first sample while the gap is supposed to emit silence.
-            if(AudioSequencePolicy.forceTrack(audioOnly,group.get(0).startMs))
-                sequence.experimentalSetForceAudioTrack(true);
             EditedMediaItemSequence.Builder sound=videoOnly?new EditedMediaItemSequence.Builder(Set.of(C.TRACK_TYPE_AUDIO)):null;boolean hasSound=false;long cursor=0,soundCursor=0;
             for(EditProject.Placement p:group){
                 if(p.startMs>cursor)sequence.addGap((p.startMs-cursor)*1000);
@@ -191,10 +186,17 @@ public final class CompositionFactory {
     private static EditedMediaItem item(EditProject.Clip c,boolean removeVideo,boolean removeAudio,float volume,List<Effect> effects,int frameRate){
         MediaItem.Builder source=new MediaItem.Builder().setUri(c.uri);
         if(c.image)source.setMimeType(MimeTypes.IMAGE_PNG).setImageDurationMs(c.durationMs());else source.setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(c.inMs).setEndPositionMs(c.outMs).build());
-        return new EditedMediaItem.Builder(source.build()).setFrameRate(frameRate).setRemoveVideo(removeVideo).setRemoveAudio(removeAudio&&!removeVideo)
-            .setSpeed(new androidx.media3.common.audio.SpeedProvider(){public float getSpeed(long timeUs){return c.speed;}public long getNextSpeedChangeTimeUs(long timeUs){return C.TIME_UNSET;}})
+        EditedMediaItem.Builder item=new EditedMediaItem.Builder(source.build()).setFrameRate(frameRate)
+            .setRemoveVideo(removeVideo).setRemoveAudio(removeAudio&&!removeVideo)
             .setDurationUs((c.image?c.durationMs():c.sourceDurationMs)*1000)
-            .setEffects(new Effects(removeAudio?List.of():List.of(new com.blackice.bc1.audio.ClipAudioProcessor(c.audio),clipGain(c,volume<0)),effects)).build();
+            .setEffects(new Effects(removeAudio?List.of():List.of(new com.blackice.bc1.audio.ClipAudioProcessor(c.audio),clipGain(c,volume<0)),effects));
+        // A 1x SpeedProvider is semantically a no-op, but still routes Media3 through its
+        // speed-changing pipeline. In a composition with a parallel audio-only sequence
+        // that path can stop producing samples until the muxer watchdog aborts. Only opt
+        // into it when the timeline actually changes speed.
+        if(MediaItemPolicy.needsSpeedProvider(c.speed))
+            item.setSpeed(new androidx.media3.common.audio.SpeedProvider(){public float getSpeed(long timeUs){return c.speed;}public long getNextSpeedChangeTimeUs(long timeUs){return C.TIME_UNSET;}});
+        return item.build();
     }
     private static final Map<String,Boolean> AUDIO_TRACKS=new java.util.concurrent.ConcurrentHashMap<>();
     /** Whether a source has an audio track (cached; local files only, so this is quick). */
