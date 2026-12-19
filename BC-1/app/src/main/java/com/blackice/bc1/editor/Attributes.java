@@ -18,9 +18,13 @@ public final class Attributes {
             JSONObject j=new JSONObject();
             if((categories&TRANSFORM)!=0) j.put("transform",transform(c.x,c.y,c.scale,c.aspect,c.rotation,c.skewX,c.skewY,c.anchorX,c.anchorY,c.flipH,c.flipV).put("heightScale",c.heightScale));
             if((categories&EFFECTS)!=0&&!EditProject.audioTrack(c.track)) j.put("effects",new JSONObject().put("effect",c.effect).put("intensity",c.intensity).put("opacity",c.opacity)
-                    .put("chroma",c.chroma).put("keyColor",c.keyColor).put("keyTolerance",c.keyTolerance).put("keySoftness",c.keySoftness).put("keySpill",c.keySpill).put("fx",fxArray(c)).put("stack",stack(c))
-                    .put("parameterInMs",c.inMs).put("parameterSpeed",c.speed));
-            if((categories&ANIMATION)!=0) j.put("animation",ProjectStoreAccess.motion(retime(c.motion,c.inMs,1/c.speed,true)));
+                    .put("chroma",c.chroma).put("keyColor",c.keyColor).put("keyTolerance",c.keyTolerance).put("keySoftness",c.keySoftness).put("keySpill",c.keySpill).put("fx",fxArray(c)).put("stack",stack(c)));
+            if((categories&ANIMATION)!=0) {
+                Motion relative=c.motion.copy();
+                Keyframes.shift(relative,-c.inMs);
+                j.put("animation",ProjectStoreAccess.motion(relative));
+            }
+            if((j.has("animation")||j.has("effects"))&&c.speed!=1f)j.put("curveRate",c.speed);
             return new Attributes(j,mask(j));
         } catch(JSONException e) { throw new IllegalStateException(e); }
     }
@@ -53,7 +57,7 @@ public final class Attributes {
                 c.opacity=f(e,"opacity");applied|=EFFECTS;
             }
             JSONArray a=data.optJSONArray("animation");
-            if(a!=null&&(requested&ANIMATION)!=0){c.motion=retime(ProjectStoreAccess.motion(a),c.inMs,c.speed,false);applied|=ANIMATION;}
+            if(a!=null&&(requested&ANIMATION)!=0){c.motion=retime(ProjectStoreAccess.motion(a),c.inMs,c.speed/curveRate());applied|=ANIMATION;}
         } catch(JSONException ex) { throw new IllegalArgumentException("The copied attributes are damaged."); }
         return applied;
     }
@@ -69,7 +73,7 @@ public final class Attributes {
                 if(s.has("fill"))o.fill=styleFill(FillStyle.read(s.optJSONObject("fill")),requested);
                 applied|=STYLE;}
             JSONArray a=data.optJSONArray("animation");
-            if(a!=null&&(requested&ANIMATION)!=0){o.motion=ProjectStoreAccess.motion(a);applied|=ANIMATION;}
+            if(a!=null&&(requested&ANIMATION)!=0){o.motion=retime(ProjectStoreAccess.motion(a),0,1/curveRate());applied|=ANIMATION;}
         } catch(JSONException ex) { throw new IllegalArgumentException("The copied attributes are damaged."); }
         return applied;
     }
@@ -87,39 +91,47 @@ public final class Attributes {
         }
         return still;
     }
-    /** Clip keys use source time; presets store time from the layer's start so they fit any trim or speed. */
-    private static Motion retime(Motion source,long inMs,float factor,boolean toRelative) {
-        Motion m=new Motion();
-        for(int p=0;p<Motion.COUNT;p++) for(Motion.Key k:source.curves.get(p)) {
-            Motion.Key c=k.copy();c.timeMs=toRelative?Math.round((k.timeMs-inMs)*factor):inMs+Math.round(k.timeMs*factor);
-            if(c.timeMs>=0) m.put(p,c);
+    /** Keep signed offsets in source milliseconds until paste. Rounding into timeline
+     * milliseconds first loses adjacent keys, and negative keys shape the visible trim. */
+    private double curveRate()throws JSONException{
+        double rate=data.has("curveRate")?data.getDouble("curveRate"):1d;
+        if(!Double.isFinite(rate)||rate<=0)throw new JSONException("Invalid curve rate");
+        return rate;
+    }
+    private static Motion retime(Motion source,long inMs,double ratio) {
+        Motion mapped=new Motion();
+        for(int p=0;p<Motion.COUNT;p++)for(Motion.Key key:source.curves.get(p)){
+            Motion.Key copy=key.copy();
+            copy.timeMs=inMs+Math.round(key.timeMs*ratio);
+            mapped.put(p,copy);
         }
-        return m;
+        return mapped;
     }
     private static JSONArray stack(EditProject.Clip c)throws JSONException{
         JSONArray all=new JSONArray();
         for(EffectInstance e:c.effects()){
             EffectInstance copy=e.copy(false);
-            copy.motion=retime(e.motion,c.inMs,1/c.speed,true);
-            for(EffectInstance saved:copy.savedModes())saved.motion=retime(saved.motion,c.inMs,1/c.speed,true);
+            copy.remapParameters(c.inMs,0,1d);
+            Keyframes.shift(copy.motion,-c.inMs);
+            for(EffectInstance saved:copy.savedModes())Keyframes.shift(saved.motion,-c.inMs);
             all.put(copy.json());
         }
         return all;
     }
-    /** Strength uses the existing layer-relative preset format. Keep named keys
-     * in their original clock until paste to avoid rounding twice at high speed.
-     * Overlays and older presets use local milliseconds. */
-    private static void applyStack(JSONObject e,EditProject.EffectLayer layer,long inMs,float speed)throws JSONException{
+    private void applyStack(JSONObject e,EditProject.EffectLayer layer,long inMs,float speed)throws JSONException{
+        double rate=curveRate();
+        // Older Part 2 presets stored only named keys in the original source clock.
+        // Strength and layer keys in those presets already use timeline milliseconds.
         long from=e.optLong("parameterInMs",0);
-        double sourceSpeed=e.optDouble("parameterSpeed",1);
+        double sourceSpeed=e.optDouble("parameterSpeed",rate);
         if(!Double.isFinite(sourceSpeed)||sourceSpeed<=0||from<0)throw new JSONException("Invalid parameter timing");
         layer.readEffects(e.getJSONArray("stack"),true);
         for(EffectInstance instance:layer.effects()){
             instance.remapParameters(from,inMs,speed/sourceSpeed);
-            if(layer instanceof EditProject.Clip){
-                for(EffectInstance saved:instance.savedModes())saved.motion=retime(saved.motion,inMs,speed,false);
-                EffectInstance.transferStrength(retime(instance.motion,inMs,speed,false),instance.motion);
-            }
+            for(EffectInstance saved:instance.savedModes())saved.motion=retime(saved.motion,inMs,speed/rate);
+            // The primary slot shares its motion with the layer. Leave non-effect channels untouched.
+            Motion strength=EffectInstance.strengthTrack(instance.motion);
+            EffectInstance.transferStrength(retime(strength,inMs,speed/rate),instance.motion);
         }
     }
     /** The clip's effect controls, copied only while they belong to its current effect. */

@@ -126,4 +126,71 @@ public class ParameterTimingTest {
                 .5f,reset.modeParamsAt(13,2000)[0],1e-6);
         assertEquals(1f,active.modeParamsAt(13,2000)[0],1e-6);
     }
+
+    private static void linkedCurves(EffectInstance effect) {
+        curve(effect);
+        for(Motion.Key key:effect.parameterMotion().keys(0))effect.motion.put(Motion.INTENSITY,key);
+    }
+
+    @Test public void strengthAndControlsStayAlignedAcrossTrimsModesAndAnimationPaste() throws Exception {
+        EditProject.Clip source=video(1000,2).clips.get(0);
+        String id=source.addEffect(13);
+        linkedCurves(source.effect(id));
+        source.switchMode(id,14);
+        linkedCurves(source.effect(id));
+        linkedCurves(source.effect(source.addEffect(66)));
+        int both=Attributes.EFFECTS|Attributes.ANIMATION;
+        Attributes preset=Attributes.decode(Attributes.of(source,both).encode());
+        for(int mask:new int[]{Attributes.EFFECTS,both}){
+            EditProject.Overlay overlay=new EditProject.Overlay();
+            assertEquals(mask,preset.applyTo(overlay,mask));
+            checkStrengthAndControls(overlay,0,1);
+            EditProject target=video(200,.5f);
+            assertEquals(mask,preset.applyTo(target.clips.get(0),mask));
+            checkStrengthAndControls(ProjectStore.decode(ProjectStore.encode(target)).clips.get(0),200,.5f);
+        }
+        assertEquals(0,source.effectType(66).motion.curves.get(Motion.INTENSITY).get(0).timeMs);
+    }
+
+    private static void checkStrengthAndControls(EditProject.EffectLayer layer,long in,float speed) {
+        EffectInstance primary=layer.effectType(14),secondary=layer.effectType(66);
+        for(int t=0;t<=1500;t+=100){
+            long at=in+Math.round(t*speed);
+            double u=(1000+2*t)/4000d;
+            for(EffectInstance effect:new EffectInstance[]{primary,secondary}){
+                assertEquals(u*u,effect.resolvedAt(at)[0],1e-6);
+                assertEquals(u*u,effect.strength(at),1e-6);
+            }
+            assertEquals(u*u,primary.modeStrength(13,at),1e-6);
+            assertEquals(u*u,primary.modeParamsAt(13,at)[0],1e-6);
+        }
+    }
+
+    @Test public void fastStrengthPasteRoundsOnceEvenWhenApplyingAnimationAlone() {
+        EditProject.Clip source=video(1000,4).clips.get(0);
+        source.addEffect(66);
+        source.motion.put(Motion.INTENSITY,new Motion.Key(1000,.1f));
+        source.motion.put(Motion.INTENSITY,new Motion.Key(1001,.7f));
+        for(int mask:new int[]{Attributes.EFFECTS,Attributes.ANIMATION,Attributes.EFFECTS|Attributes.ANIMATION}){
+            EditProject.Clip target=video(1500,4).clips.get(0);
+            target.addEffect(66);
+            Attributes.decode(Attributes.of(source,mask).encode()).applyTo(target,mask);
+            assertEquals(.1f,target.effectType(66).strength(1500),0);
+            assertEquals(.7f,target.effectType(66).strength(1501),0);
+        }
+    }
+
+    @Test public void oldPresetsUseRelativeStrengthAndSourceTimedNamedControls() throws Exception {
+        EditProject.Clip source=video(0,1).clips.get(0);
+        EffectInstance effect=source.effect(source.addEffect(66));
+        effect.motion.put(Motion.INTENSITY,new Motion.Key(500,.4f));
+        effect.parameterMotion().put(0,new Motion.Key(2000,.6f));
+        org.json.JSONObject old=new org.json.JSONObject(Attributes.of(source,Attributes.EFFECTS).encode());
+        old.remove("curveRate");
+        old.getJSONObject("effects").put("parameterInMs",1000).put("parameterSpeed",2);
+        EditProject.Clip dest=video(100,.5f).clips.get(0);
+        Attributes.decode(old.toString()).applyTo(dest,Attributes.EFFECTS);
+        assertEquals(350,dest.motion.curves.get(Motion.INTENSITY).get(0).timeMs);
+        assertEquals(350,dest.effectType(66).parameterMotion().keys(0).get(0).timeMs);
+    }
 }
