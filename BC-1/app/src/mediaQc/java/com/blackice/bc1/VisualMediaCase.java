@@ -350,12 +350,23 @@ final class VisualMediaCase {
             // showing a different window. The original focus check during Play remains.
             awaitFocusedWindow();
             // Deselect to keep selection handles out of the displayed canvas.
+            // Prepare at the origin while paused so proxy generation and decoder
+            // startup cannot consume most of window 0. Runs #411 and #413 both
+            // reached effect/24's first native copy after 730 ms, leaving no room
+            // to retry an ambiguous readback before the unchanged 880 ms limit.
             inst.runOnMainSync(() -> {
                 editor.selected = -1;
                 editor.previewControls.invalidate();
                 editor.seek(0);
-                editor.togglePlay();
+                editor.preparePreview(false);
             });
+            await(a -> PlayCaptureWindow.preRollReady(a.player != null, a.previewPending,
+                    a.player != null && a.player.getPlayWhenReady(),
+                    a.player != null && a.player.getPlaybackState() == androidx.media3.common.Player.STATE_READY,
+                    a.player == null ? -1 : a.player.getCurrentPosition()),
+                    30000, "Paused Play pre-roll did not settle at the timeline origin");
+            awaitFocusedWindow();
+            inst.runOnMainSync(() -> editor.player.play());
             capture(0);
             if (seek) {
                 inst.runOnMainSync(() -> { editor.pausePlayback(); editor.seek(1150); });

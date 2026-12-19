@@ -12,4 +12,14 @@ final class PlayCaptureWindow {
         if (!visiblePlaying || positionMs < startMs) return State.WAIT;
         return State.READY;
     }
+
+    /** A timed Play check must not spend its first sample window preparing the
+     * decoder or an effect proxy. Pre-roll is accepted only while paused at the
+     * timeline origin; the following play() still exercises the real Surface. */
+    static boolean preRollReady(boolean playerPresent, boolean previewPending,
+                                boolean playWhenReady, boolean playerReady,
+                                long positionMs) {
+        return playerPresent && !previewPending && !playWhenReady && playerReady
+                && positionMs >= 0 && positionMs <= 1;
+    }
 }

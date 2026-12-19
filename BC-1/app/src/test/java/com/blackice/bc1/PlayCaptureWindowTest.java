@@ -19,4 +19,15 @@ public class PlayCaptureWindowTest {
         assertEquals(WAIT, PlayCaptureWindow.evaluate(false,true,false,4005,300,880));
         assertEquals(WAIT, PlayCaptureWindow.evaluate(true,false,false,0,300,880));
     }
+
+    @Test public void firstWindowStartsOnlyFromPausedPreparedOrigin() {
+        assertTrue(PlayCaptureWindow.preRollReady(true,false,false,true,0));
+        assertTrue(PlayCaptureWindow.preRollReady(true,false,false,true,1));
+        assertFalse("Run #413 started playback while proxy preparation consumed window 0",
+                PlayCaptureWindow.preRollReady(false,true,false,false,0));
+        assertFalse(PlayCaptureWindow.preRollReady(true,false,true,true,0));
+        assertFalse(PlayCaptureWindow.preRollReady(true,false,false,false,0));
+        assertFalse(PlayCaptureWindow.preRollReady(true,false,false,true,2));
+        assertFalse(PlayCaptureWindow.preRollReady(true,false,false,true,-1));
+    }
 }
