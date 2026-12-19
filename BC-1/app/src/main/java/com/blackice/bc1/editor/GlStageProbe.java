@@ -33,7 +33,17 @@ public final class GlStageProbe {
         Sink s = sink;
         if (s == null || width <= 0 || height <= 0) return;
         String[] how = new String[1];
-        float[] rgba = readCentre(width, height, how);
+        // GLES3 permits separate read and draw targets. Read the stage's draw
+        // target, not an unrelated framebuffer left bound for reading.
+        int draw = binding(GLES30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int read = binding(GLES30.GL_READ_FRAMEBUFFER_BINDING);
+        float[] rgba;
+        try {
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, draw);
+            rgba = readCentre(width, height, how);
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, read);
+        }
         s.record(stage, timeUs, rgba, how[0]);
     }
 
@@ -41,8 +51,8 @@ public final class GlStageProbe {
     static void readTexture(String stage, long timeUs, int texture, int width, int height) {
         Sink s = sink;
         if (s == null || width <= 0 || height <= 0) return;
-        int[] previous = new int[1];
-        GLES30.glGetIntegerv(GLES30.GL_FRAMEBUFFER_BINDING, previous, 0);
+        int draw = binding(GLES30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int read = binding(GLES30.GL_READ_FRAMEBUFFER_BINDING);
         int fbo = 0;
         try {
             fbo = GlUtil.createFboForTexture(texture);
@@ -53,12 +63,20 @@ public final class GlStageProbe {
         } catch (GlUtil.GlException | RuntimeException e) {
             s.record(stage, timeUs, null, "error " + e);
         } finally {
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, previous[0]);
+            // GL_FRAMEBUFFER would overwrite both binding points.
+            GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, draw);
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, read);
             if (fbo != 0) {
                 try { GlUtil.deleteFbo(fbo); } catch (GlUtil.GlException ignored) {}
             }
             while (GLES30.glGetError() != GLES30.GL_NO_ERROR) {}
         }
+    }
+
+    private static int binding(int target) {
+        int[] value = new int[1];
+        GLES30.glGetIntegerv(target, value, 0);
+        return value[0];
     }
 
     private static float[] readCentre(int width, int height, String[] how) {
