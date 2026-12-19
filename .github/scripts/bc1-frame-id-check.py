@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent host check of every encoded diagnostic frame, not Android's receipt."""
+"""Independent host check of encoded diagnostic frames and saved Play captures."""
 import json
 from pathlib import Path
 import subprocess
@@ -48,6 +48,40 @@ def verify(path):
     print(f'{path.name}: {COUNT}/{COUNT} exact decoded frame IDs and timestamps')
 
 
+def verify_captures(folder):
+    # The video files alone do not prove which frame was visible during Play.
+    # Decode the saved SurfaceView and compositor images independently; never
+    # search adjacent frames for the best match or equate their capture times.
+    report = json.loads((folder / 'frame-identity.json').read_text())
+    if report.get('status') != 'PASS':
+        raise ValueError('Android frame identity probe did not pass')
+    rows = report['samples']
+    if not isinstance(rows, list) or len(rows) != 3:
+        raise ValueError('Expected all three Play samples')
+    for i, (row, start, limit) in enumerate(zip(rows, (300, 1500, 3120), (880, 2060, 3820))):
+        keys = ('sample', 'receipt_us', 'receipt_index', 'before_ms', 'after_ms',
+                'play_index', 'screen_index', 'proxy_index', 'export_index')
+        if any(type(row[k]) is not int for k in keys) or row['sample'] != i:
+            raise ValueError('Invalid or out-of-order Play sample')
+        pts, before, after = row['receipt_us'], row['before_ms'], row['after_ms']
+        expected = (pts * 30 + 500_000) // 1_000_000
+        if not (start <= before <= after <= limit and start * 1000 <= pts <= limit * 1000
+                and abs(pts - before * 1000) <= 100_000 and 0 <= expected < COUNT
+                and row['receipt_index'] == expected):
+            raise ValueError(f'Sample {i}: invalid presentation receipt or clock window')
+        for kind in ('play', 'screen', 'proxy', 'export'):
+            path = folder / f'{kind}-{i}.png'
+            raw = subprocess.check_output(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-threads', '1',
+                '-i', str(path), '-map', '0:v:0', '-filter_threads', '1',
+                '-vf', f'scale={W}:{H},format=rgb24', '-fps_mode', 'passthrough',
+                '-f', 'rawvideo', '-'], timeout=30)
+            actual = decode_id(raw)
+            if actual != row[kind + '_index'] or (kind != 'screen' and actual != expected):
+                raise ValueError(f'Sample {i}: {kind} pixels identify frame {actual}, '
+                                 f'reported {row[kind + "_index"]}, receipt {expected}')
+    print('Play evidence: 3/3 samples independently decoded, including compositor images')
+
+
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     failed = False
@@ -57,4 +91,9 @@ if __name__ == '__main__':
         except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
             print(f'{name}: {error}', file=sys.stderr)
             failed = True
+    try:
+        verify_captures(folder)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+        print(f'Play captures: {error}', file=sys.stderr)
+        failed = True
     sys.exit(int(failed))
