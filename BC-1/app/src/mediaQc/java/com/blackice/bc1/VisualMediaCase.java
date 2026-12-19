@@ -49,6 +49,7 @@ final class VisualMediaCase {
     private final long[] frameIndex = new long[3], frameTimeUs = new long[3];
     private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
+    private boolean exactCompletionIdentity;
     private ExoPlayer observedPlayer;
     private PlayFrameReceipt queued;
     private final long[] presentationUs = {-1, -1, -1};
@@ -243,8 +244,8 @@ final class VisualMediaCase {
                 // API 34+ invokes this directly at copy completion, not after
                 // unrelated main-looper work. Still reject any intervening release.
                 long completedNs = System.nanoTime();
-                if (receipt != null && !receipt.sameFrameAtReadbackStart(presentationUs[index],
-                        requestNs, completedNs)) timingRejected.set(true);
+                if (receipt != null && !receipt.sameFrameForReadback(presentationUs[index],
+                        requestNs, completedNs, exactCompletionIdentity)) timingRejected.set(true);
                 status.set(result);
                 copied.countDown();
             };
@@ -451,6 +452,10 @@ final class VisualMediaCase {
     }
 
     void run(String id, File image, File video, File dir) throws Exception {
+        // Film Grain intentionally generates an unrelated pattern for each
+        // source frame. A later Surface buffer therefore cannot share the
+        // earlier receipt even when ordinary smooth effects remain comparable.
+        exactCompletionIdentity = id.startsWith("effect/42/");
         boolean motion = id.startsWith("keyframe/");
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);

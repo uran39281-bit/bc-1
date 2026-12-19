@@ -116,6 +116,16 @@ final class PlayFrameReceipt {
                 && Math.abs(completed.pts - pts) <= MAX_CLOCK_ERROR_US;
     }
 
+    /** Per-frame stochastic effects cannot use a bounded acquisition estimate:
+     * even one later Film Grain buffer is intentionally unrelated to its
+     * reference. Other effects keep the bounded rule so a slow GPU completion
+     * does not recreate Run #409's widespread window misses. */
+    synchronized boolean sameFrameForReadback(long pts, long beginNs, long endNs,
+                                               boolean exactCompletionIdentity) {
+        return exactCompletionIdentity ? sameFrameDuring(pts, beginNs, endNs)
+                : sameFrameAtReadbackStart(pts, beginNs, endNs);
+    }
+
     /**
      * Whole milliseconds to wait from {@code nowNs} so that a check scheduled on a
      * millisecond timer runs at or just after {@code releaseNs}, inside the copy

@@ -163,6 +163,20 @@ public final class PlayFrameReceiptTest {
         assertTrue(retained.sameFrameAtReadbackStart(666667, 634 * ms, 700 * ms));
     }
 
+    @Test public void run415FilmGrainRequiresTheExactCompletionBuffer() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(366667, 366 * ms, 300 * ms);
+        // Run #415 requested at 308 ms and returned at 468 ms. The pixels match
+        // the proxy's 400 ms frame, while the reference used the 366.667 ms
+        // receipt. The later buffer arrived after the ordinary 25 ms guard.
+        q.record(400000, 400 * ms, 350 * ms);
+        assertTrue("Smooth effects retain the bounded acquisition rule",
+                q.sameFrameForReadback(366667, 308 * ms, 468 * ms, false));
+        assertFalse("Stochastic grain must retry instead of comparing unlike noise",
+                q.sameFrameForReadback(366667, 308 * ms, 468 * ms, true));
+    }
+
     @Test public void completionDriftUsesTheExistingClockBound() {
         long ms = 1_000_000L;
         PlayFrameReceipt within = new PlayFrameReceipt();
