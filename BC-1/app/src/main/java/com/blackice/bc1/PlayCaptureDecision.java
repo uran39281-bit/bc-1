@@ -2,12 +2,26 @@ package com.blackice.bc1;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /** Wait for either the normal UI poll or a release-armed capture decision. */
 final class PlayCaptureDecision {
     private PlayCaptureDecision() {}
 
     interface Waiter { boolean await(long millis) throws InterruptedException; }
+
+    /** Normal polling must not block the waiter behind already queued UI work.
+     * Keep at most one ordinary poll queued; a priority decision can wake the
+     * waiter even if that poll has not run. Discard polls from ended attempts. */
+    static Runnable coalescedPoll(Predicate<Runnable> post, BooleanSupplier active,
+            Runnable check) {
+        PlayArmDispatch dispatch = new PlayArmDispatch(post, () -> {
+            if (active.getAsBoolean()) check.run();
+        });
+        return () -> {
+            if (active.getAsBoolean()) dispatch.request();
+        };
+    }
 
     static boolean await(long timeoutMs, LongSupplier clock, BooleanSupplier decided,
             Runnable poll, Waiter wait) throws InterruptedException {

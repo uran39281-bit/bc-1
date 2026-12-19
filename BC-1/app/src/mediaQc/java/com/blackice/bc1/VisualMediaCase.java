@@ -282,23 +282,28 @@ final class VisualMediaCase {
             return true;
         };
         Throwable[] armedFailure = new Throwable[1];
-        armedSample = new PlayArmWindow(START[index], LIMIT[index], () -> {
+        PlayArmWindow sample = new PlayArmWindow(START[index], LIMIT[index], () -> {
             if (editor == null || decided[0]) return;
             try {
                 once.test(editor);
             } catch (RuntimeException | Error e) {
-                // Never let a scheduled check fail outside the test thread.
+                // Never let either scheduled or ordinary UI checks fail outside the test thread.
                 armedFailure[0] = e;
                 decided[0] = true;
                 copied.countDown();
                 decisionReady.countDown();
             }
         });
+        armedSample = sample;
+        // A priority decision must not wait for an ordinary synchronous UI poll
+        // already queued behind it. Both routes still run the identical check.
+        Runnable poll = PlayCaptureDecision.coalescedPoll(mainHandler::post,
+                () -> armedSample == sample, sample.check);
         try {
             boolean decidedInTime = PlayCaptureDecision.await(
                     index == 0 && attempt == 0 ? 90000 : 20000,
                     SystemClock::elapsedRealtime, () -> decisionReady.getCount() == 0,
-                    () -> inst.runOnMainSync(() -> once.test(editor)),
+                    poll,
                     millis -> decisionReady.await(millis, TimeUnit.MILLISECONDS));
             if (!decidedInTime) {
                 String[] error = new String[1];
@@ -309,7 +314,7 @@ final class VisualMediaCase {
             armedSample = null;
         }
         if (armedFailure[0] != null)
-            throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
+            throw new AssertionError("Playback capture check failed " + index, armedFailure[0]);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
         assertNull(missedWindow[0], missedWindow[0]);
         if (completionFailure.get() != null)
