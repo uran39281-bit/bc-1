@@ -82,8 +82,8 @@ final class VisualMediaCase {
         for (long delay : receipt.captureCheckDelaysMs(releaseNs, nowNs)) {
             // Handler delays are relative to enqueue time, not the callback.
             // Handler acquisition or lock contention must not shift the deadline.
-            handler.postDelayed(postArmedCheck,
-                    PlayFrameReceipt.remainingArmDelayMs(nowNs, delay, System.nanoTime()));
+            PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
+                    handler::postDelayed, postArmedCheck);
         }
     }
 

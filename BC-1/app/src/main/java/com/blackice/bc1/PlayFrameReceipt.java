@@ -157,6 +157,23 @@ final class PlayFrameReceipt {
         return armDelayMs(callbackNs + plannedDelayMs * 1_000_000L, postNs);
     }
 
+    /** A millisecond Handler can fire before a nanosecond deadline because its
+     * current uptime is truncated. Re-arm an early wakeup instead of losing
+     * that release/queue-settle opportunity. A late wakeup still has to pass
+     * every original receipt gate on the application thread. */
+    static void scheduleArmCheck(long callbackNs, long plannedDelayMs,
+            java.util.function.LongSupplier clock,
+            java.util.function.BiConsumer<Runnable, Long> post, Runnable check) {
+        Runnable wake = new Runnable() {
+            @Override public void run() {
+                long delay = remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong());
+                if (delay > 0) post.accept(this, delay);
+                else check.run();
+            }
+        };
+        post.accept(wake, remainingArmDelayMs(callbackNs, plannedDelayMs, clock.getAsLong()));
+    }
+
     static boolean inWindow(long pts, long clockMs, long startMs, long limitMs) {
         return clockMs >= startMs && clockMs <= limitMs
                 && pts >= startMs * 1000L && pts <= limitMs * 1000L
