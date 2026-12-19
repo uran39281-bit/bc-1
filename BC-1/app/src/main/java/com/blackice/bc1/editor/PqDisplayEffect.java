@@ -58,6 +58,7 @@ final class PqDisplayEffect implements GlEffect {
 
     private static final class Program extends BaseGlShaderProgram {
         private final GlProgram program;
+        private int width, height;
         Program(Context context) throws VideoFrameProcessingException {
             super(false, 1);
             try {
@@ -65,14 +66,18 @@ final class PqDisplayEffect implements GlEffect {
                 program.setBufferAttribute("aPosition", GlUtil.getNormalizedCoordinateBounds(), 4);
             } catch (IOException | GlUtil.GlException e) { throw new VideoFrameProcessingException(e); }
         }
-        @Override public Size configure(int w, int h) { return new Size(w, h); }
+        @Override public Size configure(int w, int h) { width = w; height = h; return new Size(w, h); }
         @Override public void drawFrame(int texture, long timeUs) throws VideoFrameProcessingException {
+            boolean probe = GlStageProbe.active(timeUs);
+            // QC only: the code values Media3 hands over, and this shader's result.
+            if (probe) GlStageProbe.readTexture("pq-input", timeUs, texture, width, height);
             try {
                 program.use();
                 program.setSamplerTexIdUniform("uInput", texture, 0);
                 program.bindAttributesAndUniforms();
                 GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4);
                 GlUtil.checkGlError();
+                if (probe) GlStageProbe.readBound("pq-output", timeUs, width, height);
             } catch (GlUtil.GlException e) { throw new VideoFrameProcessingException(e, timeUs); }
         }
         @Override public void release() throws VideoFrameProcessingException {

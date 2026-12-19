@@ -34,6 +34,7 @@ public final class ClipEffect implements GlEffect {
         private final boolean top,visible;
         private final ParentTransforms parents;
         private final boolean baseOnly;
+        private int outWidth, outHeight;
         Program(Context context,EditProject.Placement p,EditProject.Clip previous,boolean top,boolean visible,boolean hdr,ParentTransforms parents,boolean baseOnly,boolean opaqueOutput) throws VideoFrameProcessingException {
             super(hdr,1);this.baseOnly=baseOnly; this.parents=parents; this.p=p; this.previous=previous;this.top=top;this.visible=visible;
             try {
@@ -61,6 +62,7 @@ public final class ClipEffect implements GlEffect {
         @Override public Size configure(int w,int h) {
             program.setFloatsUniform("uTexel",new float[]{1f/w,1f/h});
             program.setFloatUniform("uAspect",(float)w/h);
+            outWidth=w; outHeight=h;
             return new Size(w,h);
         }
         @Override public void drawFrame(int tex,long timeUs) throws VideoFrameProcessingException {
@@ -82,6 +84,7 @@ public final class ClipEffect implements GlEffect {
                 program.setIntUniform("uRole",role); program.setIntUniform("uTop",top?1:0); if(program.getUniformLocation("uTime")>=0)program.setFloatUniform("uTime",sourceTime/1000f); // only effects that animate use it
                 program.setFloatUniform("uProgress",progress); program.bindAttributesAndUniforms();
                 GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP,0,4); GlUtil.checkGlError();
+                if(GlStageProbe.active(timeUs))GlStageProbe.readBound("clip-output",timeUs,outWidth,outHeight); // QC only
             } catch(GlUtil.GlException e) { throw new VideoFrameProcessingException(e,timeUs); }
         }
         @Override public void release() throws VideoFrameProcessingException {

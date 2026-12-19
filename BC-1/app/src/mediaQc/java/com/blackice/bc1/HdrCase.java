@@ -27,6 +27,7 @@ import com.blackice.bc1.core.ExportPlanner;
 import com.blackice.bc1.core.VideoCodec;
 import com.blackice.bc1.editor.CompositionFactory;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.GlStageProbe;
 import com.blackice.bc1.editor.Motion;
 import com.blackice.bc1.editor.ProjectStore;
 import com.blackice.bc1.engine.bc.HdrCheck;
@@ -106,10 +107,32 @@ final class HdrCase {
 
         ProjectStore store = new ProjectStore(context);
         store.save(project);
+        // Diagnostic only: read the centre pixel entering and leaving the PQ shader and
+        // after the clip shader, on the export and Play-proxy renders, near each sample.
+        // Locates where the run 377 green deficit appears; never part of pass/fail.
+        JSONArray stages = new JSONArray();
+        String[] path = {"export"};
+        GlStageProbe.sink = new GlStageProbe.Sink() {
+            @Override public boolean wants(long timeUs) {
+                long ms = timeUs / 1000;
+                for (long t : TIMES) if (ms >= t - 20 && ms <= t + 520) return true;
+                return false;
+            }
+            @Override public void record(String stage, long timeUs, float[] rgba, String readback) {
+                try {
+                    JSONObject row = new JSONObject().put("path", path[0]).put("stage", stage)
+                            .put("time_ms", timeUs / 1000).put("readback", readback);
+                    if (rgba != null) row.put("rgba", new JSONArray().put(rgba[0]).put(rgba[1])
+                            .put(rgba[2]).put(rgba[3]));
+                    synchronized (stages) { stages.put(row); }
+                } catch (Exception ignored) {}
+            }
+        };
         try {
             // Capture both paths before judging the fade, preserving both outputs on discrepancies.
             File output = new File(destination, "hdr-media3-export.mp4");
             encode(context, ProjectStore.snapshot(project), output);
+            path[0] = "play-proxy";
             JSONObject play = play(context, project, destination);
             MediaFormat dst = videoFormat(output);
             assertEquals(MediaFormat.MIMETYPE_VIDEO_AVC, dst.getString(MediaFormat.KEY_MIME));
@@ -134,6 +157,8 @@ final class HdrCase {
             }
             // Diagnose the decoder independently after both actual render paths have been captured.
             HdrDecoderProbe.record(input, decoder, destination);
+            GlStageProbe.sink = null;
+            recordStages(stages, destination);
             double playedWhite = verify(play);
             double exportedWhite = verify(export);
             assertEquals("Tone-mapped white level differs between playback and export", playedWhite, exportedWhite, 22);
@@ -142,7 +167,41 @@ final class HdrCase {
                     .put("input_format", src.toString()).put("supported_decoder", decoder)
                     .put("output_format", dst.toString()).put("playback", play).put("export", export);
             Files.write(new File(destination, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
-        } finally { store.delete(project.id); }
+        } finally {
+            if (GlStageProbe.sink != null) {
+                GlStageProbe.sink = null;
+                recordStages(stages, destination);
+            }
+            store.delete(project.id);
+        }
+    }
+
+    // Kept out of case.json and its evidence lists: a diagnostic never qualifies a case.
+    private static void recordStages(JSONArray stages, File destination) {
+        try {
+            JSONArray copy;
+            synchronized (stages) { copy = new JSONArray(stages.toString()); }
+            Files.write(new File(destination, "diagnostic-gl-stages.json").toPath(),
+                    new JSONObject().put("note", "centre pixel, 0..1; diagnostic only")
+                            .put("readings", copy).toString(2).getBytes(StandardCharsets.UTF_8));
+            // Log the first reading at or after each sample time, per path and stage.
+            java.util.Set<String> logged = new java.util.HashSet<>();
+            for (long t : TIMES) {
+                for (int i = 0; i < copy.length(); i++) {
+                    JSONObject row = copy.getJSONObject(i);
+                    String key = row.getString("path") + "/" + row.getString("stage") + "/" + t;
+                    if (row.getLong("time_ms") < t || logged.contains(key)) continue;
+                    logged.add(key);
+                    JSONArray c = row.optJSONArray("rgba");
+                    android.util.Log.i("MediaQC", "HDR GL " + key + " at " + row.getLong("time_ms")
+                            + "ms " + (c == null ? "unread" : String.format(Locale.ROOT, "RGB=%.4f,%.4f,%.4f",
+                            c.getDouble(0), c.getDouble(1), c.getDouble(2))) + " " + row.getString("readback"));
+                }
+            }
+            android.util.Log.i("MediaQC", "HDR GL stage readings " + copy.length());
+        } catch (Exception e) {
+            android.util.Log.w("MediaQC", "Could not record HDR GL stages", e);
+        }
     }
 
     private static String main10(MediaCodecList codecs, String mime, int... profiles) {
