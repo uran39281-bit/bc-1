@@ -19,14 +19,22 @@ logger_pid=$!
 trap 'kill "$logger_pid" 2>/dev/null || true' EXIT
 batches=$(python3 .github/scripts/bc1-media-cases.py batches "$MEDIA_SHARD")
 failed=0
+# A transport failure must not make errexit abandon the remaining batches.
+# Bound reconnects; do not replay a failed instrumentation batch or erase evidence.
+ensure_device_online() {
+  if [ "$(timeout 10s adb get-state 2>/dev/null)" = device ]; then return 0; fi
+  echo "ADB transport unavailable; waiting for device" >&2
+  timeout 45s adb wait-for-device && [ "$(timeout 10s adb get-state 2>/dev/null)" = device ]
+}
 for ((batch=0; batch<batches; batch++)); do
   echo "Running media shard $MEDIA_SHARD batch $batch"
   # This is a disposable synthetic emulator. Ensure it is awake and unlocked
   # before instrumentation starts; preserve the real focus/visibility checks.
-  adb shell svc power stayon true
-  adb shell input keyevent KEYCODE_WAKEUP
-  adb shell wm dismiss-keyguard
-  if ! bash .github/scripts/bc1-recover-launcher.sh "$out/window-before-$batch.txt"; then
+  if ! ensure_device_online ||
+      ! timeout 15s adb shell svc power stayon true ||
+      ! timeout 15s adb shell input keyevent KEYCODE_WAKEUP ||
+      ! timeout 15s adb shell wm dismiss-keyguard ||
+      ! bash .github/scripts/bc1-recover-launcher.sh "$out/window-before-$batch.txt"; then
     echo "Window preparation failed; still execute and retain every planned case" >&2
     failed=1
   fi
@@ -34,7 +42,9 @@ for ((batch=0; batch<batches; batch++)); do
       -e mediaShard "$MEDIA_SHARD" -e mediaBatch "$batch" \
       "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/batch-$batch.txt"; then
     failed=1
-    adb shell am force-stop "$BC1_TEST_PACKAGE"
+    if ! ensure_device_online || ! timeout 15s adb shell am force-stop "$BC1_TEST_PACKAGE"; then
+      echo "Could not stop failed batch $batch; retaining failure and attempting remaining batches" >&2
+    fi
   fi
 done
 # Extra independent identity probe; no baseline case is replaced or omitted.
@@ -54,10 +64,13 @@ grep -F MediaQC "$out/media-log.txt" || true
 if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$out/media-log.txt" | grep -F "$BC1_TEST_PACKAGE"; then
   failed=1
 fi
-bash .github/scripts/bc1-collect-qa.sh "$out/qa"
+if ! ensure_device_online || ! bash .github/scripts/bc1-collect-qa.sh "$out/qa"; then
+  echo "Device evidence collection failed; retaining failure and running host checks" >&2
+  failed=1
+fi
 if [ "$MEDIA_SHARD" = 0 ]; then
   if ! python3 .github/scripts/test-bc1-frame-id-check.py; then failed=1; fi
   if ! python3 .github/scripts/bc1-frame-id-check.py "$out/qa/diagnostics/frame-identity"; then failed=1; fi
 fi
-python3 .github/scripts/bc1-media-cases.py collect "$MEDIA_SHARD"
+if ! python3 .github/scripts/bc1-media-cases.py collect "$MEDIA_SHARD"; then failed=1; fi
 exit "$failed"
