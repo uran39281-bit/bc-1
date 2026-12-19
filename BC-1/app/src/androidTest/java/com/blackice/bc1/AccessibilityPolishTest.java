@@ -170,6 +170,17 @@ public final class AccessibilityPolishTest {
         assertTrue(gate.observe(replacement,true,20,80,180,130,0,0,200,160));
     }
 
+    @Test public void presentedLayoutGateRequiresSameTargetAndBoundsAcrossFrames(){
+        PresentedLayoutStability gate=new PresentedLayoutStability(2);
+        Object first=new Object(),replacement=new Object();
+        assertFalse("One committed frame is not proof of stable layout",gate.observe(first,true,20,80,180,130));
+        assertTrue("An unchanged second committed frame proves the target was presented",gate.observe(first,true,20,80,180,130));
+        assertFalse("A replacement at identical bounds must earn its own frames",gate.observe(replacement,true,20,80,180,130));
+        assertFalse("A target relayout interrupts presentation stability",gate.observe(replacement,false,20,80,180,130));
+        assertFalse(gate.observe(replacement,true,20,82,180,132));
+        assertTrue(gate.observe(replacement,true,20,82,180,132));
+    }
+
     @Test public void importStatusExposesCurrentSelectionAndConfirmation()throws Exception{
         configurePhone(1f);EditProject project=fixture(false);
         File first=image("accessibility-amber-",0xffd59a54),second=image("accessibility-blue-",0xff347fa0);
@@ -337,8 +348,28 @@ public final class AccessibilityPolishTest {
 
     private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         long deadline=SystemClock.elapsedRealtime()+10000;boolean[] ready={false};
+        PresentedLayoutStability stability=new PresentedLayoutStability(2);
         do{
-            h.inst.waitForIdleSync();scene.onActivity(a->{View view=find.apply(a);ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();});
+            h.inst.waitForIdleSync();View[] observed={null};Rect[] prior={null};CountDownLatch committed=new CountDownLatch(1);
+            scene.onActivity(a->{
+                View view=find.apply(a);
+                if(view==null){stability.reset();return;}
+                observed[0]=view;prior[0]=bounds(view);View root=view.getRootView();
+                root.getViewTreeObserver().registerFrameCommitCallback(
+                        ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
+                root.invalidate();
+            });
+            if(observed[0]==null){Thread.sleep(50);continue;}
+            if(!committed.await(5,TimeUnit.SECONDS)){stability.reset();continue;}
+            h.inst.getUiAutomation().waitForIdle(300,5000);
+            scene.onActivity(a->{
+                View view=find.apply(a);Rect current=view==null?null:bounds(view);
+                boolean presented=view==observed[0]&&view.isAttachedToWindow()&&view.isShown()
+                        &&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0
+                        &&!view.isLayoutRequested()&&prior[0].equals(current);
+                ready[0]=stability.observe(view,presented,current==null?0:current.left,current==null?0:current.top,
+                        current==null?0:current.right,current==null?0:current.bottom);
+            });
             if(ready[0])return;Thread.sleep(50);
         }while(SystemClock.elapsedRealtime()<deadline);
         fail("Native accessibility test surface did not finish layout");
