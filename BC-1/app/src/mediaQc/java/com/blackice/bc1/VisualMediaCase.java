@@ -324,7 +324,8 @@ final class VisualMediaCase {
             inst.runOnMainSync(() -> visible.set(editor.player == copyPlayer[0] && playing(editor)));
             assertTrue("Playback stopped while checking screen", visible.get());
             assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
-                    before[index] >= START[index] && before[index] <= after[index] && after[index] <= LIMIT[index]);
+                    PlayCaptureRetry.validCompletedWindow(before[index], after[index],
+                            presentationUs[index], START[index], LIMIT[index]));
             assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
                     new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
             android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]

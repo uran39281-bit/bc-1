@@ -25,4 +25,12 @@ final class PlayCaptureRetry {
                 || status < 0 && status != PENDING;
         return missingOrNativeUnknown && attempt < 2;
     }
+
+    /** Validate the selected Surface buffer, not the player clock observed after
+     * an asynchronous native copy. The receipt checks separately prove that the
+     * selected buffer did not become ambiguous while PixelCopy acquired it. */
+    static boolean validCompletedWindow(long before, long after, long pts,
+                                        long start, long limit) {
+        return after >= before && PlayFrameReceipt.inWindow(pts, before, start, limit);
+    }
 }
