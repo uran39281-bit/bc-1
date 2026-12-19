@@ -77,6 +77,8 @@ jobs:
         run: bash .github/scripts/test-bc1-apt-update.sh
       - name: Test complete QA evidence transfer and bounded retry
         run: bash .github/scripts/test-bc1-collect-qa.sh
+      - name: Test bounded non-force QA screenshot publication
+        run: python3 .github/scripts/test-bc1-publish-qa.py
       - name: Test bounded external launcher ANR recovery
         run: bash .github/scripts/test-bc1-recover-launcher.sh
       - name: Install media test tools
@@ -236,16 +238,7 @@ jobs:
           git add .
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           target="refs/heads/qa-screenshots/${GITHUB_REF_NAME}"
-          # Preserve the previous QA history; a concurrent push must not be overwritten.
-          if git ls-remote --exit-code "$remote" "$target" >/dev/null; then
-            git fetch -q "$remote" "$target"
-            git reset --soft FETCH_HEAD
-          else
-            status=$?
-            [ "$status" -eq 2 ] || exit "$status"
-          fi
-          git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit --allow-empty -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
-          git push -q "$remote" "HEAD:$target"
+          bash "$GITHUB_WORKSPACE/.github/scripts/bc1-publish-qa.sh" "$remote" "$target" "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
   editor-regressions:
     needs: build
     runs-on: ubuntu-latest
