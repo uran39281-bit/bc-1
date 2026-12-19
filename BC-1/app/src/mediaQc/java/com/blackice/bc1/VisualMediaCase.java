@@ -60,19 +60,16 @@ final class VisualMediaCase {
     private static HandlerThread armThread;
     private static Handler armHandler;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private volatile Runnable armedCheck;
+    private volatile PlayArmWindow armedSample;
     private final Runnable runArmedCheck = () -> {
-        Runnable check = armedCheck;
-        if (check != null) check.run();
+        PlayArmWindow sample = armedSample;
+        if (sample != null) sample.check.run();
     };
     // Multiple release/settle wakeups can arrive while the main thread is busy.
     // Keep only one queued priority check; it still reads the live receipt and
     // must pass every native request-time predicate.
     private final PlayArmDispatch armDispatch =
             new PlayArmDispatch(mainHandler::postAtFrontOfQueue, runArmedCheck);
-    private final Runnable postArmedCheck = () -> {
-        if (armedCheck != null) armDispatch.request();
-    };
 
     private static synchronized Handler armHandler() {
         if (armHandler == null) {
@@ -83,14 +80,16 @@ final class VisualMediaCase {
         return armHandler;
     }
 
-    private void armAtRelease(PlayFrameReceipt receipt, long releaseNs, long nowNs) {
-        if (armedCheck == null) return;
+    private void armAtRelease(PlayFrameReceipt receipt, long pts, long releaseNs, long nowNs) {
+        PlayArmWindow sample = armedSample;
+        // No priority work for buffers that cannot satisfy this sample's PTS gate.
+        if (sample == null || !sample.accepts(pts)) return;
         Handler handler = armHandler();
         for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
             // Handler delays are relative to enqueue time, not the callback.
             // Handler acquisition or lock contention must not shift the deadline.
             PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
-                    handler::postDelayed, postArmedCheck);
+                    handler::postDelayed, () -> sample.dispatchIfCurrent(armedSample, armDispatch::request));
         }
     }
 
@@ -107,7 +106,7 @@ final class VisualMediaCase {
                 current.record(pts, releaseNs, nowNs);
                 // Check both release and any safe prior-release opportunity once
                 // the new queued buffer has settled. All receipt gates remain mandatory.
-                armAtRelease(current, releaseNs, nowNs);
+                armAtRelease(current, pts, releaseNs, nowNs);
             });
             queued = current;
             observedPlayer = player;
@@ -270,7 +269,7 @@ final class VisualMediaCase {
         boolean[] decided = new boolean[1];
         Predicate<EditorActivity> once = a -> decided[0] || (decided[0] = step.test(a));
         Throwable[] armedFailure = new Throwable[1];
-        armedCheck = () -> {
+        armedSample = new PlayArmWindow(START[index], LIMIT[index], () -> {
             if (editor == null || decided[0]) return;
             try {
                 once.test(editor);
@@ -280,11 +279,11 @@ final class VisualMediaCase {
                 decided[0] = true;
                 copied.countDown();
             }
-        };
+        });
         try {
             await(once, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
         } finally {
-            armedCheck = null;
+            armedSample = null;
         }
         if (armedFailure[0] != null)
             throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
