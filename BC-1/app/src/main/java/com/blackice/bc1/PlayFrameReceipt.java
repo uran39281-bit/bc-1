@@ -148,6 +148,24 @@ final class PlayFrameReceipt {
     }
 
     /**
+     * One bounded recovery wake for the current release. The primary wake may
+     * occur just before the player clock reaches the sample window, or just
+     * before the UI becomes available. Never extend the original age/slack
+     * budget: this merely asks the same native-request predicate again.
+     */
+    synchronized long[] captureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
+        long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
+        long recoveryDelay = primary[primary.length - 1] + 4;
+        long checkNs = nowNs + recoveryDelay * 1_000_000L;
+        Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
+        if (released == null || copied == null || !copyStartReady(released.pts, checkNs)
+                || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) return primary;
+        long[] result = java.util.Arrays.copyOf(primary, primary.length + 1);
+        result[primary.length] = recoveryDelay;
+        return result;
+    }
+
+    /**
      * Preserve the callback-relative deadline when the arm handler is acquired
      * or the posting thread is delayed. Do not restart the original delay at
      * enqueue time. An overdue wakeup is only an immediate opportunity to check;

@@ -86,7 +86,7 @@ final class VisualMediaCase {
     private void armAtRelease(PlayFrameReceipt receipt, long releaseNs, long nowNs) {
         if (armedCheck == null) return;
         Handler handler = armHandler();
-        for (long delay : receipt.captureCheckDelaysMs(releaseNs, nowNs)) {
+        for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
             // Handler delays are relative to enqueue time, not the callback.
             // Handler acquisition or lock contention must not shift the deadline.
             PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
