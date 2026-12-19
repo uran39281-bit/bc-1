@@ -103,7 +103,7 @@ public final class PlayFrameReceiptTest {
         assertFalse(q.sameFrameDuring(333333, 180, 120));
     }
 
-    @Test public void readbackIdentityGuardsTheWholeNativeRequest() {
+    @Test public void readbackIdentityGuardsSelectionAndBoundedCompletionDrift() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(366666, 366 * ms, 330 * ms);
@@ -115,11 +115,10 @@ public final class PlayFrameReceiptTest {
 
         PlayFrameReceipt slowGpu = new PlayFrameReceipt();
         slowGpu.record(366666, 366 * ms, 330 * ms);
-        // Run #407 disproved the earlier fixed 12 ms selection estimate: a
-        // delayed PixelCopy returned a later Surface frame. Keep the receipt
-        // ambiguous until the native request itself completes.
+        // A one-frame queue advance after the selection guard does not prove
+        // that the already-retained source changed during slow GPU completion.
         slowGpu.record(400000, 400 * ms, 360 * ms);
-        assertFalse(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
+        assertTrue(slowGpu.sameFrameAtReadbackStart(366666, 340 * ms, 420 * ms));
         assertFalse(slowGpu.sameFrameDuring(366666, 340 * ms, 420 * ms));
 
         // A short completion still guards its entire request interval.
@@ -142,6 +141,19 @@ public final class PlayFrameReceiptTest {
         // completed inside the former 12 ms guard.
         q.record(1333333, 1333 * ms, 700 * ms);
         assertFalse(q.sameFrameAtReadbackStart(666667, 585 * ms, 802 * ms));
+    }
+
+    @Test public void completionDriftUsesTheExistingClockBound() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt within = new PlayFrameReceipt();
+        within.record(500000, 500 * ms, 480 * ms);
+        within.record(600000, 600 * ms, 520 * ms);
+        assertTrue(within.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
+
+        PlayFrameReceipt beyond = new PlayFrameReceipt();
+        beyond.record(500000, 500 * ms, 480 * ms);
+        beyond.record(600001, 600 * ms, 520 * ms);
+        assertFalse(beyond.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
     }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();

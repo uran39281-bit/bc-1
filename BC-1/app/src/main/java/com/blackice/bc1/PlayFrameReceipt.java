@@ -8,6 +8,7 @@ final class PlayFrameReceipt {
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
     private static final long COPY_START_AGE_NS = 12_000_000;
+    private static final long COPY_SELECTION_GUARD_NS = 12_000_000;
     private static final class Frame {
         final long pts, releaseNs, queuedNs;
         Frame(long pts, long releaseNs, long queuedNs) {
@@ -96,12 +97,18 @@ final class PlayFrameReceipt {
         return first != null && first.pts == pts && first == queuedAt(endNs);
     }
 
-    /** Reject a queue race until native readback reports completion. PixelCopy
-     * may wait on RenderThread before acquiring the Surface buffer; run #407
-     * observed a 217 ms request whose pixels came from a frame queued well after
-     * the former 12 ms selection estimate. */
+    /** Reject a queue race while native readback normally selects its source.
+     * Slow GPU completion alone is safe, but a RenderThread backlog can delay
+     * acquisition too: run #407 returned pixels 667 ms newer than the receipt.
+     * Treat completion-time queue drift beyond the existing 100 ms clock bound
+     * as proof that the fixed selection estimate did not hold. */
     synchronized boolean sameFrameAtReadbackStart(long pts, long beginNs, long endNs) {
-        return sameFrameDuring(pts, beginNs, endNs);
+        if (pts < 0 || endNs < beginNs) return false;
+        Frame first = queuedAt(beginNs);
+        Frame guarded = queuedAt(Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS));
+        Frame completed = queuedAt(endNs);
+        return first != null && first.pts == pts && first == guarded && completed != null
+                && Math.abs(completed.pts - pts) <= MAX_CLOCK_ERROR_US;
     }
 
     /**
