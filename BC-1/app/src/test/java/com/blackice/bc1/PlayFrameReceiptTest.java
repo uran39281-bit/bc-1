@@ -21,6 +21,45 @@ public final class PlayFrameReceiptTest {
         assertFalse(PlayFrameReceipt.inWindow(900000, 870, 300, 880));
         assertFalse(PlayFrameReceipt.inWindow(333333, 299, 300, 880));
     }
+    @Test public void releaseArmedCheckLandsInsideCopyStartBudget() {
+        // Run 377 window-0 misses: 4 ms main-thread polls rarely landed within
+        // 12 ms of a 30 fps release. A check armed from the release itself must.
+        long ms = 1_000_000L;
+        long[] early = {0, 1, 999_999, 7 * ms + 1, 49 * ms};
+        for (long ahead : early) {
+            PlayFrameReceipt q = new PlayFrameReceipt();
+            long now = 10_000 * ms, release = now + ahead;
+            q.record(400000, now - 33 * ms, now - 40 * ms);
+            q.record(433333, release, now);
+            long fire = now + PlayFrameReceipt.armDelayMs(release, now) * ms;
+            assertTrue(fire >= release && fire - release < ms);
+            assertEquals(433333L, q.captureReadyPts(433, 300, 880, fire));
+        }
+        assertEquals(0L, PlayFrameReceipt.armDelayMs(5, 10));
+    }
+    @Test public void releaseArmedCheckStillRefusesAnImminentNextRelease() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 90 * ms);
+        q.record(433333, 110 * ms, 95 * ms);
+        long fire = 95 * ms + PlayFrameReceipt.armDelayMs(100 * ms, 95 * ms) * ms;
+        assertEquals(-1L, q.captureReadyPts(400, 300, 880, fire));
+    }
+    @Test public void classifiesRejectionsWithTheRestoredReleaseRule() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        assertEquals(PlayFrameReceipt.NO_RELEASED_FRAME, q.captureReadyResult(400, 300, 880, 90 * ms));
+        q.record(400000, 100 * ms, 90 * ms);
+        assertEquals(PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW, q.captureReadyResult(299, 300, 880, 101 * ms));
+        assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD, q.captureReadyResult(400, 300, 880, 113 * ms));
+        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 101 * ms));
+        // A frame queued for a release 32 ms away does not block the copy (run 388).
+        q.record(433333, 133 * ms, 102 * ms);
+        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 103 * ms));
+        q.record(466666, 112 * ms, 104 * ms);
+        assertEquals(PlayFrameReceipt.QUEUED_AHEAD, q.captureReadyResult(400, 300, 880, 105 * ms));
+        assertEquals(-1L, q.captureReadyPts(400, 300, 880, 105 * ms));
+    }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         q.record(500000, 200, 110);
@@ -66,6 +105,26 @@ public final class PlayFrameReceiptTest {
         assertFalse(PlayFrameReceipt.inWindow(900000, 870, 300, 880));
         assertFalse(PlayFrameReceipt.inWindow(500000, 353, 300, 880));
         assertTrue(PlayFrameReceipt.inWindow(333333, 353, 300, 880));
+    }
+
+    @Test public void atomicCaptureReadinessRetainsOriginalWindowAndReleaseBudget() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        assertEquals(-1L, q.captureReadyPts(300,300,880,104_000_000));
+        q.record(300000,100_000_000,98_000_000);
+        q.record(333333,133_333_333,101_000_000);
+        assertEquals(300000L, q.captureReadyPts(304,300,880,104_000_000));
+        // Reproduce the missed opportunity after a second main-thread dispatch.
+        assertEquals(-1L, q.captureReadyPts(322,300,880,122_000_000));
+        assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));
+        assertTrue(q.sameFrameDuring(333333,134_000_000,143_000_000));
+        assertFalse(q.sameFrameDuring(300000,104_000_000,134_000_000));
+        assertEquals(-1L, q.captureReadyPts(299,300,880,104_000_000));
+        assertEquals(-1L, q.captureReadyPts(881,300,880,134_000_000));
+        assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
+        q.record(366666,141_000_000,134_000_000);
+        assertEquals(-1L, q.captureReadyPts(334,300,880,134_000_000));
+        assertEquals(366666L, q.captureReadyPts(342,300,880,142_000_000));
+        assertFalse(q.sameFrameDuring(333333,134_000_000,142_000_000));
     }
 
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {
