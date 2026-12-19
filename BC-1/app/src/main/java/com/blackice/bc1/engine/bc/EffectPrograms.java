@@ -48,6 +48,10 @@ public final class EffectPrograms {
         for (EffectInstance e : effects) if (visible(e)) return true;
         return false;
     }
+    /** One resolver is shared by ICE Lite preview and Media3 export. */
+    static float[] resolvedParams(EffectInstance effect,long sourceMs) {
+        return effect.resolvedAt(sourceMs);
+    }
     private static boolean fadeMirror(EffectInstance e) {
         return e.type == 35 && e.settings != null && e.settings.optBoolean("mirrorFade");
     }
@@ -151,12 +155,13 @@ public final class EffectPrograms {
         else if (key == PICKER) PickerShader.bind(p.id,e);
         else {
             if (p.u("uParams") >= 0) {
-                float[] params = e.resolved();
+                float[] params = resolvedParams(e,sourceMs);
                 p.set("uParams",params[0],params[1],params[2],params[3]);
             }
             if (key >= SCANLINES) {
                 boolean edited = e.hasMode(43);
-                p.set("uScan",edited ? e.modeParams(43)[0] : .5f,edited ? e.modeStrength(43,sourceMs) : .6f);
+                float[] scan=edited ? e.modeParamsAt(43,sourceMs) : null;
+                p.set("uScan",scan == null ? .5f : scan[0],edited ? e.modeStrength(43,sourceMs) : .6f);
             }
         }
         quad.draw();

@@ -123,4 +123,27 @@ public class MixerShaderTest {
         assertArrayEquals(new float[]{.7f,.5f,.35f,.25f}, Arrays.copyOf(reused,4),0f);
         for (int i = 4; i < 39; i++) assertEquals(0f, reused[i], 0f);
     }
+
+    @Test public void combinedModesEvaluateEachNamedControlAtSourceTime() {
+        EditProject.Clip clip=new EditProject.Clip();
+        String id=clip.addEffect(70);
+        EffectInstance red=clip.effect(id);
+        red.params=new float[]{.5f,.2f,.5f};
+        red.parameterMotion().put(1,new Motion.Key(0,.1f));
+        red.parameterMotion().put(1,new Motion.Key(2000,.9f));
+        clip.updateEffect(red);
+        clip.switchMode(id,75);
+        EffectInstance blue=clip.effect(id);
+        blue.params=new float[]{.5f,.3f,.5f};
+        blue.parameterMotion().put(1,new Motion.Key(0,.2f));
+        blue.parameterMotion().put(1,new Motion.Key(2000,.6f));
+        clip.updateEffect(blue);
+        float[] start=data(clip.effect(id),0),middle=data(clip.effect(id),1000),end=data(clip.effect(id),2000);
+        assertEquals(.1f,start[1],0f);
+        assertEquals(.5f,middle[1],1e-6f);
+        assertEquals(.9f,end[1],0f);
+        assertEquals(.2f,start[5*4+1],0f);
+        assertEquals(.4f,middle[5*4+1],1e-6f);
+        assertEquals(.6f,end[5*4+1],0f);
+    }
 }

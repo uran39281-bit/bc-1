@@ -42,6 +42,11 @@ public final class EffectInstance {
         EffectInstance e=mode==type?this:modes.get(mode);
         return e==null?null:e.resolved();
     }
+    /** Evaluated controls for one saved mode at the clip source time. */
+    public float[] modeParamsAt(int mode,long sourceMs){
+        EffectInstance e=mode==type?this:modes.get(mode);
+        return e==null?null:e.resolvedAt(sourceMs);
+    }
     public float modeStrength(int mode,long sourceMs){
         EffectInstance e=mode==type?this:modes.get(mode);
         return e==null?0:e.strength(sourceMs);
