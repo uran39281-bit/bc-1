@@ -67,7 +67,7 @@ if [ "$phase" != full ]; then
 # This scoped check supplements every existing qualification phase below.
 mkdir -p BC-1/app/build/reports/androidTests/guardian-focused
 bc1_guardian_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/guardian-focused/window-monitor -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
 if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt; then bc1_guardian_failed=1; fi
 python3 "$bc1_record" guardian-focused || bc1_guardian_failed=1
 stop_logcat
@@ -87,7 +87,7 @@ start_logcat
 # Keep their disposable data and evidence separate from every qualification phase.
 mkdir -p BC-1/app/build/reports/androidTests/ui-focused
 bc1_ui_focus_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/ui-focused/window-monitor -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
 python3 "$bc1_record" ui-focused || bc1_ui_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
@@ -106,7 +106,7 @@ start_logcat
 # regression fails. Its evidence and project store cannot satisfy a later phase.
 mkdir -p BC-1/app/build/reports/androidTests/phone-focused
 bc1_phone_focus_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/phone-focused/window-monitor -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
 python3 "$bc1_record" phone-focused || bc1_phone_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
@@ -124,8 +124,9 @@ start_logcat
 # Check startup, diagnostics, input and inspector flows before the full export suite.
 # Repeat the two corrected visual regressions here so they fail before the long export suite.
 # This supplements, rather than replaces, the full instrumentation run below.
-adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize,com.blackice.bc1.UiGuardianPhoneRegressionTest,com.blackice.bc1.DesktopHeaderTest,com.blackice.bc1.ControlAppearanceTest,com.blackice.bc1.AccessibilityPolishTest,com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.PhoneWorkspacePolishTest,com.blackice.bc1.TemplateConsistencyTest,com.blackice.bc1.ImportMediaSelectionTest,com.blackice.bc1.DeviceFilesImportTest,com.blackice.bc1.MediaPoolImportTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
-if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt; then
+bc1_preflight_failed=0
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/preflight/window-monitor -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize,com.blackice.bc1.UiGuardianPhoneRegressionTest,com.blackice.bc1.DesktopHeaderTest,com.blackice.bc1.ControlAppearanceTest,com.blackice.bc1.AccessibilityPolishTest,com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.PhoneWorkspacePolishTest,com.blackice.bc1.TemplateConsistencyTest,com.blackice.bc1.ImportMediaSelectionTest,com.blackice.bc1.DeviceFilesImportTest,com.blackice.bc1.MediaPoolImportTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt || bc1_preflight_failed=1
+if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt || [ "$bc1_preflight_failed" != 0 ]; then
   collect_qa || true
   exit 1
 fi
@@ -154,7 +155,12 @@ if [ -n "$shard" ]; then
   classes=$(python3 .github/scripts/bc1-v1515-shards.py list "$shard")
   filters=(-e class "$classes")
 fi
-adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
+bc1_native_failed=0
+if [ "$shard" = catalog ]; then
+  bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/catalog-window-monitor -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
+else
+  adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
+fi
 stop_logcat
 trap - EXIT
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
@@ -167,7 +173,7 @@ rg ' D BC1Preview' BC-1/app/build/reports/androidTests/preview-log.txt | tail -6
 collect_qa
 # Repeat the instrumentation failure summary last, so it is visible at the end of the job log.
 sed -n '/^There w\(as\|ere\) [0-9]* failure/,/^FAILURES!!!/p' BC-1/app/build/reports/androidTests/instrumentation.txt | head -120 || true
-if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt; then exit 1; fi
+if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt || [ "$bc1_native_failed" != 0 ]; then exit 1; fi
 rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.txt
 assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
