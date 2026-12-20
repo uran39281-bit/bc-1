@@ -39,6 +39,28 @@ def verify_transition_pixels(path, radial):
         print(f'{path}: {at}s transition geometry verified ({expected})')
 
 
+def verify_overlap_audio(path, channels):
+    # Both trimmed source clips play at full gain during the 1.5–2.0s
+    # overlap. Keep away from codec/track boundaries, and check every channel.
+    for at in ('1.60', '1.80'):
+        for ch in range(channels):
+            pcm = array.array('h', command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
+                              '-t', '0.10', '-vn', '-af', f'pan=mono|c0=c{ch}', '-ar', '48000', '-f', 's16le', '-'))
+            if sys.byteorder != 'little':
+                pcm.byteswap()
+            require(len(pcm) == 4800, f'short overlap audio at {at}, channel {ch}')
+            rms = math.sqrt(sum(x*x for x in pcm) / len(pcm)) / 32768
+            require(.070 < rms < .105, f'wrong overlap amplitude at {at}, channel {ch}: {rms}')
+            for hz in (440, 660):
+                angle = 2 * math.pi * hz / 48000
+                real = sum(x * math.cos(i * angle) for i, x in enumerate(pcm))
+                imag = sum(x * math.sin(i * angle) for i, x in enumerate(pcm))
+                amplitude = 2 * math.hypot(real, imag) / len(pcm) / 32768
+                require(.065 < amplitude < .105,
+                        f'wrong overlap tone {hz}Hz at {at}, channel {ch}: {amplitude}')
+            print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, both source tones verified')
+
+
 def verify(path):
     command('ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-f', 'null', '-')
     info = json.loads(command('ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path))
@@ -70,6 +92,8 @@ def verify(path):
                 return 2 * math.hypot(real, imag) / len(pcm) / 32768
             require(tone(hz) > .065 and tone(1100-hz) < .015, 'wrong source audio at ' + at)
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, {hz}Hz verified')
+
+    verify_overlap_audio(path, audio['channels'])
 
 
 if __name__ == '__main__':
