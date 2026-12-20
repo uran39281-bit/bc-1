@@ -19,6 +19,13 @@ final class PlayArmWindow {
         return ptsUs >= startMs * 1000L && ptsUs <= limitMs * 1000L;
     }
 
+    /** A queued callback is valid only for the observed decoder receipt as well as its sample. */
+    static java.util.function.Supplier<PlayArmWindow> receiptScope(
+            java.util.function.Supplier<PlayArmWindow> active,
+            java.util.function.Supplier<?> currentReceipt, Object receipt) {
+        return () -> currentReceipt.get() == receipt ? active.get() : null;
+    }
+
     /** Keep timer planning off Media3's playback thread, which still has to queue the buffer. */
     boolean deferPlan(long ptsUs, java.util.function.Supplier<PlayArmWindow> active,
             java.util.function.Predicate<Runnable> post, Runnable plan) {

@@ -48,7 +48,7 @@ final class VisualMediaCase {
     private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
     private ExoPlayer observedPlayer;
-    private PlayFrameReceipt queued;
+    private volatile PlayFrameReceipt queued;
     private final long[] presentationUs = {-1, -1, -1};
     // Diagnostic only: the frame whose release time had passed when the copy started.
     private final long[] releasedUs = {-1, -1, -1};
@@ -74,18 +74,20 @@ final class VisualMediaCase {
     }
 
     private void armAtRelease(PlayFrameReceipt receipt, long pts, long releaseNs, long nowNs) {
-        PlayArmWindow sample = armedSample;
+        java.util.function.Supplier<PlayArmWindow> active =
+                PlayArmWindow.receiptScope(() -> armedSample, () -> queued, receipt);
+        PlayArmWindow sample = active.get();
         if (sample == null) return;
         // The metadata callback is on Media3's playback thread, before codec
         // submission. Only enqueue one planner there; never run timer planning
         // inline and delay the very buffer whose queue-settlement we measure.
-        sample.deferPlan(pts, () -> armedSample, releaseHandler::post, () -> {
+        sample.deferPlan(pts, active, releaseHandler::post, () -> {
             for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
                 // Preserve the original callback-relative deadline even if the
                 // planner starts late. Every live request gate still applies.
                 PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
-                        sample.timerPost(() -> armedSample, releaseHandler::postDelayed),
-                        () -> sample.requestPriority(() -> armedSample, mainHandler::postAtFrontOfQueue));
+                        sample.timerPost(active, releaseHandler::postDelayed),
+                        () -> sample.requestPriority(active, mainHandler::postAtFrontOfQueue));
             }
         });
     }
@@ -94,10 +96,17 @@ final class VisualMediaCase {
     // comparisons. Each player gets its own counter so a released player cannot
     // publish an old timestamp after a seek and resume.
     private PlayFrameReceipt observePlayer(androidx.media3.common.Player active) {
-        if (!(active instanceof ExoPlayer)) return null;
+        if (!(active instanceof ExoPlayer)) {
+            queued = null;
+            observedPlayer = null;
+            return null;
+        }
         ExoPlayer player = (ExoPlayer)active;
         if (observedPlayer != player) {
             PlayFrameReceipt current = new PlayFrameReceipt();
+            // Publish the replacement before registering a callback that may run immediately.
+            queued = current;
+            observedPlayer = player;
             player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
                 long nowNs = System.nanoTime();
                 current.record(pts, releaseNs, nowNs);
@@ -105,8 +114,6 @@ final class VisualMediaCase {
                 // the new queued buffer has settled. All receipt gates remain mandatory.
                 armAtRelease(current, pts, releaseNs, nowNs);
             });
-            queued = current;
-            observedPlayer = player;
         }
         return queued;
     }
