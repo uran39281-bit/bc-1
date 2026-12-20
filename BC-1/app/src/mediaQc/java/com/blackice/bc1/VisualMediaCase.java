@@ -207,6 +207,7 @@ final class VisualMediaCase {
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         PlayCaptureHold hold = new PlayCaptureHold();
+        PlayCaptureResume resume = new PlayCaptureResume();
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
         Predicate<EditorActivity> step = a -> {
@@ -248,17 +249,13 @@ final class VisualMediaCase {
                 if (receipt != null && !receipt.sameFrameForReadback(presentationUs[index],
                         requestNs, completedNs, exactCompletionIdentity)) timingRejected.set(true);
                 status.set(result);
-                boolean resume = hold.complete();
-                // Resume on the player's application thread before the test
-                // inspects visibility or the enclosing clock. Posting also
-                // handles an immediate error callback that can arrive before
-                // the request call returns and performs the matching pause.
-                mainHandler.postAtFrontOfQueue(() -> {
-                    if (resume && editor.player == activePlayer
-                            && activePlayer.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED)
-                        activePlayer.play();
-                    copied.countDown();
-                });
+                // Keep the selected frame held while the slow UI screenshot is
+                // collected. Run #472 resumed here; evidence work then advanced
+                // window 1 to 2592 ms before its first check. The actual Surface
+                // copy still starts only from running Play and every original
+                // clock/receipt/pixel assertion remains unchanged.
+                resume.defer(hold.complete());
+                mainHandler.postAtFrontOfQueue(copied::countDown);
             };
             // The request is accepted only from a real running Play surface.
             // Hold after submission so a slow emulator readback cannot replace
@@ -311,47 +308,67 @@ final class VisualMediaCase {
         if (armedFailure[0] != null)
             throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
         assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
-        assertNull(missedWindow[0], missedWindow[0]);
-        if (PlayCaptureRetry.completed(status.get())) {
-            // Media3's player clock must be read on its application thread.
-            // This remains a conservative enclosing clock window even when
-            // the UI is busy after the native copy has already finished.
-            inst.runOnMainSync(() -> {
-                if (editor.player == copyPlayer[0] && playing(editor))
-                    after[index] = editor.player.getCurrentPosition();
-            });
-        }
-        // Retry only a missing buffer or a timing ambiguity, before inspecting
-        // any pixels. Never select a sample based on its comparison score.
-        if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
-                PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index], LIMIT[index])) {
-            android.util.Log.i("MediaQC", "Retry timing/readback status=" + status.get() + " at "
-                    + before[index] + ".." + after[index] + ", pts=" + presentationUs[index]);
-            buffer.recycle();
-            played[index] = null;
-            return false;
-        }
-        assertFalse("Ambiguous decoder frame at " + before[index] + ".." + after[index]
-                + ", pts=" + presentationUs[index], timingRejected.get());
-        assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
-        Bitmap screen = inst.getUiAutomation().takeScreenshot();
-        assertNotNull("No compositor capture", screen);
         try {
-            AtomicBoolean visible = new AtomicBoolean();
-            inst.runOnMainSync(() -> visible.set(editor.player == copyPlayer[0] && playing(editor)));
-            assertTrue("Playback stopped while checking screen", visible.get());
-            assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
-                    PlayCaptureRetry.validCompletedWindow(before[index], after[index],
-                            presentationUs[index], START[index], LIMIT[index]));
-            assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
-                    new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
-            android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]
-                    + readinessSummary());
-            times[index] = (before[index] + after[index]) / 2;
-            displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
-            if (displayed[index] == screen) displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
-        } finally { screen.recycle(); }
-        return true;
+            assertNull(missedWindow[0], missedWindow[0]);
+            if (PlayCaptureRetry.completed(status.get())) {
+                // The player is intentionally paused at the selected Surface
+                // buffer, so read its enclosing clock without requiring isPlaying.
+                inst.runOnMainSync(() -> {
+                    if (editor.player == copyPlayer[0])
+                        after[index] = editor.player.getCurrentPosition();
+                });
+            }
+            // Retry only a missing buffer or a timing ambiguity, before inspecting
+            // any pixels. Never select a sample based on its comparison score.
+            if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
+                    PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index], LIMIT[index])) {
+                android.util.Log.i("MediaQC", "Retry timing/readback status=" + status.get() + " at "
+                        + before[index] + ".." + after[index] + ", pts=" + presentationUs[index]);
+                buffer.recycle();
+                played[index] = null;
+                return false;
+            }
+            assertFalse("Ambiguous decoder frame at " + before[index] + ".." + after[index]
+                    + ", pts=" + presentationUs[index], timingRejected.get());
+            assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
+            Bitmap screen = inst.getUiAutomation().takeScreenshot();
+            assertNotNull("No compositor capture", screen);
+            try {
+                assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
+                        PlayCaptureRetry.validCompletedWindow(before[index], after[index],
+                                presentationUs[index], START[index], LIMIT[index]));
+                assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
+                        new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
+                android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]
+                        + readinessSummary());
+                times[index] = (before[index] + after[index]) / 2;
+                displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
+                if (displayed[index] == screen)
+                    displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
+
+                // Resume only after every slow screenshot/crop operation. Then
+                // retain the existing requirement that Play is visibly running.
+                resumeCapturePlayer(resume, copyPlayer);
+                AtomicBoolean visible = new AtomicBoolean();
+                inst.runOnMainSync(() -> visible.set(editor.player == copyPlayer[0] && playing(editor)));
+                assertTrue("Playback stopped while checking screen", visible.get());
+            } finally { screen.recycle(); }
+            return true;
+        } finally {
+            // Also restore Play on every assertion/error/retry exit.
+            resumeCapturePlayer(resume, copyPlayer);
+        }
+    }
+
+    private void resumeCapturePlayer(PlayCaptureResume resume,
+                                     androidx.media3.common.Player[] copyPlayer) {
+        if (!resume.consume()) return;
+        inst.runOnMainSync(() -> {
+            androidx.media3.common.Player player = copyPlayer[0];
+            if (player != null && editor.player == player
+                    && player.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED)
+                player.play();
+        });
     }
 
     private void play(EditProject p, boolean seek) throws Exception {
