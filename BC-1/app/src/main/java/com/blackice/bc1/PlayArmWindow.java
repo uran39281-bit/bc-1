@@ -28,6 +28,16 @@ final class PlayArmWindow {
         return post.test(() -> dispatchIfCurrent(active.get(), plan));
     }
 
+    /** Do not let retired timers re-arm or contend with the next sample's planner. */
+    java.util.function.BiConsumer<Runnable, Long> timerPost(
+            java.util.function.Supplier<PlayArmWindow> active,
+            java.util.function.BiConsumer<Runnable, Long> post) {
+        return (wake, delay) -> {
+            if (active.get() != this) return;
+            post.accept(() -> dispatchIfCurrent(active.get(), wake), delay);
+        };
+    }
+
     /** Scope both the pending flag and the queued callback to this attempt. */
     void requestPriority(java.util.function.Supplier<PlayArmWindow> active,
             java.util.function.Predicate<Runnable> post) {

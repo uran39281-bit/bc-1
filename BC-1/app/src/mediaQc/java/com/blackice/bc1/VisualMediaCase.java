@@ -84,7 +84,7 @@ final class VisualMediaCase {
                 // Preserve the original callback-relative deadline even if the
                 // planner starts late. Every live request gate still applies.
                 PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
-                        releaseHandler::postDelayed,
+                        sample.timerPost(() -> armedSample, releaseHandler::postDelayed),
                         () -> sample.requestPriority(() -> armedSample, mainHandler::postAtFrontOfQueue));
             }
         });
