@@ -188,7 +188,17 @@ final class PlayFrameReceipt {
                 long delay = armDelayMs(pending.releaseNs, nowNs);
                 if (delay >= earlierDelay) continue;
                 long candidateNs = nowNs + delay * 1_000_000L;
-                Frame released = frameAt(candidateNs), copied = queuedAt(candidateNs);
+                Frame copied = queuedAt(candidateNs);
+                // A deferred planner can know about a buffer that has not yet
+                // settled at this intermediate release. Try its settlement
+                // within the same release's original age and slack budgets.
+                if (copied != null && candidateNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+                    delay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
+                    if (delay >= earlierDelay) continue;
+                    candidateNs = nowNs + delay * 1_000_000L;
+                    copied = queuedAt(candidateNs);
+                }
+                Frame released = frameAt(candidateNs);
                 if (released == pending && copied != null
                         && candidateNs - copied.queuedNs >= QUEUE_SETTLE_NS
                         && copyStartReady(released.pts, candidateNs)) earlierDelay = delay;
