@@ -276,7 +276,7 @@ public final class ReverseTranscoder {
                     reader = new MediaMetadataRetriever();
                     reader.setDataSource(context, Uri.parse(uri));
                 }
-                if (FrameReadRetry.indexed(attempt, indexed)) {
+                if (android.os.Build.VERSION.SDK_INT >= 28 && FrameReadRetry.indexed(attempt, indexed)) {
                     List<Bitmap> exact = reader.getFramesAtIndex(frameIndex, 1);
                     if (exact != null && !exact.isEmpty()) return exact.get(0);
                 } else {
