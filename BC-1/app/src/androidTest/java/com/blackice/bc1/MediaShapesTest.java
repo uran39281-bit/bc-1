@@ -9,6 +9,14 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class MediaShapesTest {
+ @Test public void foreignDialogPolicyNeverHidesBlackIceFailures(){
+  assertEquals(ForeignSystemDialog.Decision.DISMISS_LAUNCHER,ForeignSystemDialog.decide(java.util.List.of("Pixel Launcher isn't responding","Close app","Wait")));
+  assertEquals(ForeignSystemDialog.Decision.FAIL_APP,ForeignSystemDialog.decide(java.util.List.of("BLACK ICE isn't responding","Wait")));
+  assertEquals(ForeignSystemDialog.Decision.FAIL_APP,ForeignSystemDialog.decide(java.util.List.of("BLACK ICE keeps stopping","App info")));
+  assertEquals(ForeignSystemDialog.Decision.NONE,ForeignSystemDialog.decide(java.util.List.of("System UI isn't responding","Wait")));
+  assertEquals(ForeignSystemDialog.Decision.NONE,ForeignSystemDialog.decide(java.util.List.of("Pixel Launcher isn't responding","Close app")));
+  assertEquals(ForeignSystemDialog.Decision.NONE,ForeignSystemDialog.decide(java.util.List.of("Wait")));
+ }
  @Test public void requestedShapesFitSquareWithoutStretching(){
   for(int id:new int[]{1,14,3,2,19,9,20,21,22,15,23,13,5,4,24,25,26,27}){
    Bitmap b=Bitmap.createBitmap(240,240,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.translate(120,120);Paint paint=new Paint();paint.setColor(Color.WHITE);c.drawPath(ShapePaths.create(id,100,3),paint);
@@ -69,6 +77,7 @@ public class MediaShapesTest {
   }
  }
  static void drag(WorkspaceV2Test h,float[] p)throws Exception{
+  ForeignSystemDialog.clearLauncherAnr(h.inst);
   long start=android.os.SystemClock.uptimeMillis();send(h,start,MotionEvent.ACTION_DOWN,p[0],p[1]);Thread.sleep(Math.max(700,ViewConfiguration.getLongPressTimeout()+250));
   for(int i=1;i<=20;i++){send(h,start,MotionEvent.ACTION_MOVE,p[0]+(p[2]-p[0])*i/20,p[1]+(p[3]-p[1])*i/20);Thread.sleep(25);}send(h,start,MotionEvent.ACTION_UP,p[2],p[3]);h.inst.waitForIdleSync();
  }
