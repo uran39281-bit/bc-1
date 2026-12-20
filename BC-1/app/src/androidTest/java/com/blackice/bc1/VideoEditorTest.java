@@ -172,6 +172,51 @@ public class VideoEditorTest {
         Bitmap frame=retriever.getFrameAtTime(ms*1000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(frame);
         int color=frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);frame.recycle();return color;
     }
+    // Compare healthy attempts with the watchdog snapshot, taken before codec teardown.
+    // Media3 retains bounded first/last events. An absent event is unknown, not a zero PTS.
+    private static void logTransitionFlow(int type, Throwable failure) {
+        try {
+            String source=failure==null?"complete":"failure";
+            String trace=null;
+            Throwable cause=failure;
+            for(int i=0;i<8&&cause!=null;i++,cause=cause.getCause()) {
+                String message=cause.getMessage();
+                if(message==null||!message.startsWith("Abort: no output sample written"))continue;
+                int start=message.indexOf("DebugTrace: ");
+                if(start<0)continue;
+                trace=message.substring(start+"DebugTrace: ".length());
+                source="watchdog";
+                break;
+            }
+            if(trace==null)trace=DebugTraceUtil.generateTraceSummary();
+            int end=trace.indexOf("--- End of summary---");
+            org.json.JSONObject components=new org.json.JSONObject(end<0?trace:trace.substring(0,end));
+            StringBuilder summary=new StringBuilder("flow type=").append(type).append(" source=").append(source);
+            for(String component:new String[]{"AudioDecoder","VideoDecoder","AudioEncoder","VideoEncoder","Muxer"}) {
+                org.json.JSONObject events=components.optJSONObject(component);
+                if(events==null)continue;
+                summary.append(' ').append(component);
+                for(String event:new String[]{"AcceptedInput","ProducedOutput","CanWriteSample","InputEnded"}) {
+                    org.json.JSONObject entries=events.optJSONObject(event);
+                    if(entries==null)continue;
+                    summary.append(' ').append(event).append('=').append(entries.getInt("count"));
+                    org.json.JSONArray tail=entries.optJSONArray("last");
+                    if(tail==null)tail=entries.optJSONArray("first");
+                    if(tail==null||tail.length()==0)continue;
+                    // Expose timing and track decisions only. Omit format or path details.
+                    String last=tail.getString(tail.length()-1);
+                    int extra=last.indexOf('(');
+                    String timing=extra<0?last:last.substring(0,extra);
+                    if(timing.matches("(-?\\d+us|UNSET|EOS)@\\d+ms"))summary.append('/').append(timing);
+                    if(extra>=0&&last.substring(extra).matches("\\((audio|video)(:(true|false))?\\)"))
+                        summary.append(last.substring(extra));
+                }
+            }
+            android.util.Log.i("TransitionQC",summary.toString());
+        } catch(Exception diagnosticFailure) {
+            android.util.Log.w("TransitionQC","Flow summary unavailable for direct transition "+type);
+        }
+    }
     @Test public void everyVideoTransitionExportsCorrectEndpointsAndMidpoint() throws Exception {
         for(int type=0;type<7;type++) {
             // Trace the actual sample flow for each direct Transformer attempt. The
@@ -184,7 +229,9 @@ public class VideoEditorTest {
                 DebugTraceUtil.reset();
                 android.util.Log.i("TransitionQC","Direct Media3 transition "+type+" start");
                 file=export(project(type),180);
+                logTransitionFlow(type,null);
             } catch(Exception|AssertionError failure) {
+                logTransitionFlow(type,failure);
                 try {
                     File qa=new File(context.getFilesDir(),"qa");
                     if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create transition evidence directory");

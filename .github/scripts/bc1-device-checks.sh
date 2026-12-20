@@ -163,6 +163,10 @@ else
 fi
 stop_logcat
 trap - EXIT
+# Preserve a compact per-attempt sample-flow comparison in video job logs.
+if [ "$shard" = video ]; then
+  rg 'TransitionQC *: (flow type=|Flow summary unavailable)' BC-1/app/build/reports/androidTests/logcat.txt || true
+fi
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
 rg -n -A40 'BC1Export\b|MuxerException|Muxer error' BC-1/app/build/reports/androidTests/logcat.txt | rg -v 'WindowManager|SplashScreen|TopTaskTracker|OptProp' | head -150 || true
 # Preview player lifecycle and errors (PreviewScrubTest and friends), also kept as a separate report.
