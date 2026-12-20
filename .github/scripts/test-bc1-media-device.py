@@ -12,6 +12,14 @@ ADB = r'''#!/usr/bin/env bash
 set -eu
 printf 'adb %s\n' "$*" >> calls
 case "$*" in
+  'logcat '*'-v threadtime '*)
+    # A warning from another process must not fail our preview teardown.
+    echo '12-20 22:03:20.341  2485  2485 W MessageQueue:   at other.LivePreview.onSurfaceTextureDestroyed(LivePreview.java:111)'
+    if [ "$SCENARIO" = late_destroy ]; then
+      echo '12-20 22:03:20.341  2512  2512 W MessageQueue: Handler sending message to a Handler on a dead thread'
+      echo '12-20 22:03:20.341  2512  2512 W MessageQueue:   at com.blackice.bc1.engine.bc.LivePreview.onSurfaceTextureDestroyed(LivePreview.java:111)'
+    fi
+    exit 0 ;;
   'get-state')
     if [ -f offline ]; then echo offline; exit 1; fi
     echo device; exit 0 ;;
@@ -78,6 +86,11 @@ class MediaDeviceTest(unittest.TestCase):
 
     def test_normal_run(self):
         calls = self.run_scenario('normal')
+        self.assertIn('collect-qa', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_late_preview_destroy_fails_without_losing_media_evidence(self):
+        calls = self.run_scenario('late_destroy')
         self.assertIn('collect-qa', calls)
         self.assertNotIn('adb wait-for-device', calls)
 

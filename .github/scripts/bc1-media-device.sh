@@ -61,6 +61,11 @@ kill "$logger_pid" 2>/dev/null || true
 wait "$logger_pid" || true
 trap - EXIT
 grep -F MediaQC "$out/media-log.txt" || true
+# Instrumentation can report success even when a late TextureView destroy
+# posts to a stopped preview renderer. Count only our own MessageQueue stacks.
+late_destroy=$(awk '/W MessageQueue *:.*at com\.blackice\.bc1\.engine\.bc\.LivePreview\.onSurfaceTextureDestroyed\(/ {n++} END {print n+0}' "$out/media-log.txt")
+echo "LivePreview destroy posts to stopped renderer: $late_destroy"
+if [ "$late_destroy" -ne 0 ]; then failed=1; fi
 if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$out/media-log.txt" | grep -F "$BC1_TEST_PACKAGE"; then
   failed=1
 fi
