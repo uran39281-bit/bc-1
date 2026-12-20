@@ -286,7 +286,7 @@ public final class ReverseTranscoder {
             } catch (RuntimeException ignored) {
                 // Keep the exact timestamp/index and isolate the next attempt from decoder state.
             } finally {
-                if (fresh) reader.release();
+                if (fresh) try { reader.release(); } catch (Exception ignored) { }
             }
         }
         return null;
