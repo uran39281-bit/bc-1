@@ -30,7 +30,10 @@ public class CombinedAudioWorkspaceTest {
                     assertNull(WorkspaceV2Test.text(a.inspector,"Fade In"));assertNull(WorkspaceV2Test.text(a.inspector,"Fade Out"));assertNull(WorkspaceV2Test.text(a.inspector,"Audio visualizer temporarily disabled"));
                     assertEquals(1,a.project.landmarks.size());assertEquals(1,a.clip().motion.curves.get(Motion.VOLUME).size());assertEquals(200,a.clip().fadeInMs);
                 });Thread.sleep(400);h.capture(wide?"combined-landscape-audio":"combined-portrait-audio");
-                scenario.onActivity(a->{a.selectClip(0,false);WorkspaceV2Test.described(a.inspector,"Media Settings: Audio").performClick();WorkspaceV2Test.text(a.inspector,"Audio visualizer").performClick();assertEquals(1,a.project.overlays.size());assertEquals(a.project.clips.get(0).id,a.project.overlays.get(0).visualizerClipId);assertTrue(PreviewProxy.required(a.project));});
+                scenario.onActivity(a->{a.selectClip(0,false);View visualizer=WorkspaceV2Test.text(a.inspector,"Audio visualizer");
+                    if(visualizer==null){View settings=WorkspaceV2Test.described(a.inspector,"Media Settings: Audio");assertNotNull(settings);settings.performClick();visualizer=WorkspaceV2Test.text(a.inspector,"Audio visualizer");}
+                    assertNotNull(visualizer);visualizer.performClick();assertEquals(1,a.project.overlays.size());EditProject.Overlay layer=a.project.overlays.get(0);
+                    assertEquals(a.project.clips.get(0).id,layer.visualizerClipId);assertEquals(0f,layer.y,0);assertEquals(1f,layer.scale,0);assertTrue(PreviewProxy.required(a.project));});
                 scenario.onActivity(a->{a.selectClip(0,false);WorkspaceV2Test.described(a.inspector,"Media Settings: Audio").performClick();WorkspaceV2Test.text(a.inspector,"Equalizer").performClick();});Thread.sleep(400);h.capture(wide?"combined-landscape-eq":"combined-portrait-eq");WorkflowControlsTest.click(h,"Cancel");
                 scenario.onActivity(CaptionPanel::show);Thread.sleep(400);h.capture(wide?"combined-landscape-captions":"combined-portrait-captions");WorkflowControlsTest.click(h,"Close");
             }

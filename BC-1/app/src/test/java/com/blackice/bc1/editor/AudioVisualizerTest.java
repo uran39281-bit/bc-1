@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class AudioVisualizerTest {
+    @Test public void newVisualizerUsesTheCanvasCenterInsteadOfTextLayerDefaults(){
+        EditProject.Overlay layer=AudioVisualizer.create("audio-source",250,1250,0xFF3EE0A4);
+        assertEquals("audio-source",layer.visualizerClipId);
+        assertEquals(250,layer.startMs);assertEquals(1250,layer.endMs);
+        assertEquals(0f,layer.x,0);assertEquals(0f,layer.y,0);assertEquals(1f,layer.scale,0);
+        assertEquals("",layer.text);assertEquals(0xFF3EE0A4,layer.color);
+    }
+
     @Test public void samplesActualPeaksOnTheTrimmedSpeedAdjustedSourceClock(){
         EditProject project=new EditProject();
         EditProject.Clip clip=new EditProject.Clip();

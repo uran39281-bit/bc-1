@@ -181,9 +181,8 @@ final class ToolPanels {
             for(int i=0;i<a.project.overlays.size();i++)if(c.id.equals(a.project.overlays.get(i).visualizerClipId)){a.selectOverlay(i);return;}
             if(a.project.regularOverlayCount()>=20){a.tell("Up to 20 text, shape and image layers.");return;}
             EditProject.Placement placement=a.project.placements().get(a.selected);
-            a.edit("Audio visualizer added",()->{EditProject.Overlay visualizer=new EditProject.Overlay();visualizer.visualizerClipId=c.id;
-                visualizer.visualizerStyle=0;visualizer.name="Audio visualizer";visualizer.startMs=placement.startMs;visualizer.endMs=placement.endMs;
-                visualizer.color=EditorActivity.CYAN;a.project.overlays.add(visualizer);});
+            a.edit("Audio visualizer added",()->a.project.overlays.add(
+                    AudioVisualizer.create(c.id,placement.startMs,placement.endMs,EditorActivity.CYAN)));
             a.selectOverlay(a.project.overlays.size()-1);
         }));
         a.inspector.addView(a.button("Keep pitch in ICE Lite · "+(c.audio.preservePitch?"On":"Off"),

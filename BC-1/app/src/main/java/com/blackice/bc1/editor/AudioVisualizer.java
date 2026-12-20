@@ -3,10 +3,22 @@ package com.blackice.bc1.editor;
 import com.blackice.bc1.core.RenderPlan;
 
 /** Source-time sampling shared by both visualizer render routes. */
-final class AudioVisualizer {
+public final class AudioVisualizer {
     static final long WINDOW_MS = 800;
 
     private AudioVisualizer() {}
+
+    /** A visualizer is a full-width centered graphic, not a title. Do not inherit the
+     * legacy text layer's upper-third position and 70% scale. */
+    public static EditProject.Overlay create(String clipId,long startMs,long endMs,int color) {
+        if(clipId==null || startMs<0 || endMs<=startMs)
+            throw new IllegalArgumentException("Audio visualizer needs a timed source.");
+        EditProject.Overlay layer=new EditProject.Overlay();
+        layer.visualizerClipId=clipId;layer.visualizerStyle=0;layer.name="Audio visualizer";layer.text="";
+        layer.startMs=startMs;layer.endMs=endMs;layer.color=color;
+        layer.x=0;layer.y=0;layer.scale=1;
+        return layer;
+    }
 
     static EditProject.Placement placement(EditProject project, String clipId) {
         if (project == null || clipId == null) return null;

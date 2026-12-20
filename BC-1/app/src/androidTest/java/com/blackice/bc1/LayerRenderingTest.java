@@ -39,7 +39,8 @@ public class LayerRenderingTest {
         EditProject.Overlay red=new EditProject.Overlay();red.shape=1;red.color=0xFFFF0000;red.x=-.5f;red.y=0;red.scale=1;red.startMs=0;red.endMs=2000;red.solo=true;p.overlays.add(red);
         p.validate();return p;
     }
-    private Bitmap frame(EditProject project,boolean preview) throws Exception {
+    private Bitmap frame(EditProject project,boolean preview) throws Exception {return frame(project,preview,1_000_000);}
+    private Bitmap frame(EditProject project,boolean preview,long frameTimeUs) throws Exception {
         File file=new File(context.getCacheDir(),"layers-"+System.nanoTime()+".mp4");CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();
         inst.runOnMainSync(()->{try{
             Transformer t=new Transformer.Builder(context).setAssetLoaderFactory(CompositionFactory.assetLoader(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -50,7 +51,7 @@ public class LayerRenderingTest {
             t.start(CompositionFactory.buildAtHeight(context,project,360,preview),file.getPath());
         }catch(Exception e){error.set(e);done.countDown();}});
         assertTrue("Render timed out",done.await(180,TimeUnit.SECONDS));if(error.get()!=null){ThreadDump.log("LayerRenderingTest export failed");throw new AssertionError("Render failed",error.get());}
-        MediaMetadataRetriever r=new MediaMetadataRetriever();try{r.setDataSource(file.getPath());Bitmap b=r.getFrameAtTime(1_000_000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(b);return b;}finally{r.release();file.delete();}
+        MediaMetadataRetriever r=new MediaMetadataRetriever();try{r.setDataSource(file.getPath());Bitmap b=r.getFrameAtTime(frameTimeUs,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(b);return b;}finally{r.release();file.delete();}
     }
     private static int at(Bitmap b,float fx,float fy){return b.getPixel(Math.round(fx*(b.getWidth()-1)),Math.round(fy*(b.getHeight()-1)));}
     private static void assertColor(String message,int expected,int actual){
@@ -84,10 +85,9 @@ public class LayerRenderingTest {
         File audio=new File(context.getFilesDir(),"visualizer-music.wav");
         try(InputStream in=inst.getContext().getAssets().open("music.wav");OutputStream out=new FileOutputStream(audio)){in.transferTo(out);}
         EditProject.Clip sound=new EditProject.Clip();sound.id="visualizer-source";sound.uri=Uri.fromFile(audio).toString();sound.name="Music";
-        sound.track=EditProject.AUDIO_FIRST;sound.sourceDurationMs=sound.outMs=2000;p.clips.add(sound);
-        EditProject.Overlay visualizer=new EditProject.Overlay();visualizer.visualizerClipId=sound.id;visualizer.startMs=0;visualizer.endMs=2000;
-        visualizer.color=0xFF3EE0A4;visualizer.scale=1;p.overlays.add(visualizer);p.validate();
-        Bitmap frame=frame(p,false);int colored=0;
+        sound.track=EditProject.AUDIO_FIRST;sound.sourceDurationMs=sound.outMs=1000;p.clips.add(sound);
+        EditProject.Overlay visualizer=AudioVisualizer.create(sound.id,0,1000,0xFF3EE0A4);p.overlays.add(visualizer);p.validate();
+        Bitmap frame=frame(p,false,500_000);int colored=0;
         for(int y=frame.getHeight()/4;y<frame.getHeight()*3/4;y+=2)for(int x=frame.getWidth()/6;x<frame.getWidth()*5/6;x+=2){
             int color=frame.getPixel(x,y);if(Color.green(color)>90&&Color.green(color)>Color.red(color)*1.3f)colored++;
         }

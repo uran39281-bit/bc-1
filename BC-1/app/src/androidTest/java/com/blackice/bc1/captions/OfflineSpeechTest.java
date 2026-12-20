@@ -34,10 +34,11 @@ public class OfflineSpeechTest {
    assertTrue(words.toString(),words.toString().toLowerCase(java.util.Locale.ROOT).contains("country"));
   }
  }
- @Test public void disabledVisualizerDoesNotReadSourceOrDraw()throws Exception{
+ @Test public void missingVisualizerSourceIsRejectedWithoutDrawing()throws Exception{
   Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();Bitmap b=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888);b.eraseColor(Color.BLACK);
   EditProject.Overlay o=new EditProject.Overlay();o.visualizerClipId="missing-source";o.imageUri="file:///does-not-exist";
-  new OverlayPainter(c).draw(new Canvas(b),32,32,o,0);
+  try{new OverlayPainter(c).draw(new Canvas(b),32,32,o,0);fail("Missing source must not fabricate a waveform");}
+  catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("source is missing"));}
   int[] pixels=new int[1024];b.getPixels(pixels,0,32,0,0,32,32);for(int p:pixels)assertEquals(Color.BLACK,p);b.recycle();
  }
 }
