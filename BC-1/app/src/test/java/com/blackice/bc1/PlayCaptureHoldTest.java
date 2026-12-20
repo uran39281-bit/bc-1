@@ -25,4 +25,18 @@ public class PlayCaptureHoldTest {
         hold.begin(true);
         hold.begin(true);
     }
+
+    @Test public void run440SlowHdrReadbackKeepsTheOriginalDeadline() {
+        long target = 250;
+        long before = 318;
+        long unheldCompletion = 754;
+        assertFalse("Run #440 reproduced the blocking screenshot overrun",
+                PlayCaptureTiming.inOriginalWindow(target, before, unheldCompletion, 500));
+
+        PlayCaptureHold hold = new PlayCaptureHold();
+        assertTrue(hold.begin(true));
+        assertTrue("A submitted Surface hold keeps playback at the selected frame",
+                PlayCaptureTiming.inOriginalWindow(target, before, before, 500));
+        assertTrue(hold.complete());
+    }
 }

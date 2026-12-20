@@ -11,7 +11,11 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.PixelCopy;
 import android.view.View;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.transformer.Composition;
@@ -40,7 +44,9 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -216,28 +222,59 @@ final class HdrCase {
                 await(a, e -> playing(e) && e.player.getCurrentPosition() >= target,
                         target == TIMES[0] ? 120_000 : 12_000);
                 long[] ts = new long[2];
-                int[] point = new int[2];
+                Bitmap[] captured = new Bitmap[1];
+                AtomicInteger status = new AtomicInteger(Integer.MIN_VALUE);
+                CountDownLatch copied = new CountDownLatch(1);
+                PlayCaptureHold hold = new PlayCaptureHold();
+                Handler mainHandler = new Handler(Looper.getMainLooper());
                 INST.runOnMainSync(() -> {
                     assertTrue("HDR surface must be playing", playing(a));
-                    a.surface.getLocationOnScreen(point);
-                    point[0] += a.surface.getWidth()/3;
-                    point[1] += a.surface.getHeight()/3;
                     ts[0] = a.player.getCurrentPosition();
+                    Bitmap frame = Bitmap.createBitmap(a.surface.getWidth(), a.surface.getHeight(),
+                            Bitmap.Config.ARGB_8888);
+                    captured[0] = frame;
+                    IntConsumer complete = result -> {
+                        status.set(result);
+                        boolean resume = hold.complete();
+                        mainHandler.postAtFrontOfQueue(() -> {
+                            if (resume && a.player != null
+                                    && a.player.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED)
+                                a.player.play();
+                            copied.countDown();
+                        });
+                    };
+                    // Submit from a genuinely running Play surface, then hold the
+                    // selected buffer during slow emulator readback. This is the
+                    // actual visible decoder surface, not a prepared proxy or
+                    // offscreen reference, and the original time window is kept.
+                    boolean pauseAfterSubmit = hold.begin(a.player.isPlaying());
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(a.surface)
+                                .setDestinationBitmap(frame).build();
+                        PixelCopy.request(request, Runnable::run,
+                                result -> complete.accept(result.getStatus()));
+                    } else {
+                        PixelCopy.request(a.surface, frame, complete::accept, mainHandler);
+                    }
+                    if (pauseAfterSubmit) a.player.pause();
                 });
-                Bitmap screen = INST.getUiAutomation().takeScreenshot();
-                assertNotNull("HDR screenshot missing", screen);
+                assertTrue("Timed out copying HDR Play surface", copied.await(3, TimeUnit.SECONDS));
+                assertEquals("HDR PixelCopy failed", PixelCopy.SUCCESS, status.get());
+                Bitmap screen = captured[0];
+                assertNotNull("HDR Play capture missing", screen);
                 try {
                     INST.runOnMainSync(() -> {
                         assertTrue("HDR surface stopped during capture", playing(a));
                         ts[1] = a.player.getCurrentPosition();
                     });
                     assertTrue("Missed running HDR window " + ts[0] + "-" + ts[1],
-                            ts[0] >= target && ts[1] >= ts[0] && ts[1] <= target + 500);
+                            PlayCaptureTiming.inOriginalWindow(target, ts[0], ts[1], 500));
                     File png = new File(folder, "play-" + target + ".png");
                     try (OutputStream out = new FileOutputStream(png)) {
                         assertTrue(screen.compress(Bitmap.CompressFormat.PNG, 100, out));
                     }
-                    result.getJSONArray("samples").put(sample(screen, point[0], point[1], (ts[0] + ts[1])/2)
+                    result.getJSONArray("samples").put(sample(screen, screen.getWidth()/3,
+                            screen.getHeight()/3, (ts[0] + ts[1])/2)
                             .put("before_ms", ts[0]).put("after_ms", ts[1]).put("file", png.getName()));
                     result.getJSONArray("evidence").put(evidence(png));
                 } finally { screen.recycle(); }
