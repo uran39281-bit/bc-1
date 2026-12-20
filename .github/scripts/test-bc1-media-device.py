@@ -19,7 +19,13 @@ case "$*" in
       echo '12-20 22:03:20.341  2512  2512 W MessageQueue: Handler sending message to a Handler on a dead thread'
       echo '12-20 22:03:20.341  2512  2512 W MessageQueue:   at com.blackice.bc1.engine.bc.LivePreview.onSurfaceTextureDestroyed(LivePreview.java:111)'
     fi
-    exit 0 ;;
+    # Real logcat is a long-lived stream. Simulate premature clean exit and
+    # transport error separately from intentional runner shutdown.
+    case "$SCENARIO" in
+      logger_eof) exit 0 ;;
+      logger_error) exit 1 ;;
+    esac
+    exec sleep 60 ;;
   'get-state')
     if [ -f offline ]; then echo offline; exit 1; fi
     echo device; exit 0 ;;
@@ -77,6 +83,8 @@ class MediaDeviceTest(unittest.TestCase):
             calls = (root / 'calls').read_text().splitlines()
             self.assertEqual(0 if scenario == 'normal' else 1, run.returncode,
                              run.stdout + run.stderr)
+            if scenario.startswith('logger_'):
+                self.assertIn('crash evidence incomplete', run.stderr)
             for batch in range(3):
                 self.assertEqual(1, sum('FullMediaTest' in c and f'mediaBatch {batch} ' in c
                                         for c in calls), calls)
@@ -93,6 +101,15 @@ class MediaDeviceTest(unittest.TestCase):
         calls = self.run_scenario('late_destroy')
         self.assertIn('collect-qa', calls)
         self.assertNotIn('adb wait-for-device', calls)
+
+    def test_logcat_eof_fails_without_losing_evidence(self):
+        calls = self.run_scenario('logger_eof', shard=0)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+
+    def test_logcat_transport_error_fails_without_losing_evidence(self):
+        calls = self.run_scenario('logger_error')
+        self.assertIn('collect-qa', calls)
 
     def test_transient_offline_does_not_abandon_batches(self):
         calls = self.run_scenario('transient')

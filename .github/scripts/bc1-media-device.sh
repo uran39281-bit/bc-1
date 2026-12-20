@@ -57,8 +57,20 @@ if [ "$MEDIA_SHARD" = 0 ]; then
     failed=1
   fi
 fi
-kill "$logger_pid" 2>/dev/null || true
-wait "$logger_pid" || true
+# A disconnected or prematurely terminated log stream cannot prove the
+# absence of crashes, ANRs or late renderer teardown warnings. Preserve all
+# batch/evidence collection but fail the shard even if instrumentation passed.
+if ! kill "$logger_pid" 2>/dev/null; then
+  echo "Media logcat exited before runner shutdown; crash evidence incomplete" >&2
+  failed=1
+fi
+logger_status=0
+wait "$logger_pid" || logger_status=$?
+# A normal shutdown is either SIGTERM (128+15) or a graceful exit.
+if [ "$logger_status" -ne 143 ] && [ "$logger_status" -ne 0 ]; then
+  echo "Media logcat failed (exit $logger_status); crash evidence incomplete" >&2
+  failed=1
+fi
 trap - EXIT
 grep -F MediaQC "$out/media-log.txt" || true
 # Instrumentation can report success even when a late TextureView destroy
