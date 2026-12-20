@@ -159,8 +159,25 @@ final class PlayFrameReceipt {
         if (settleDelay < releaseDelay) {
             long checkNs = nowNs + settleDelay * 1_000_000L;
             Frame previous = frameAt(checkNs);
-            if (previous != null && copyStartReady(previous.pts, checkNs))
-                return new long[] {settleDelay, releaseDelay};
+            if (previous != null && copyStartReady(previous.pts, checkNs)) {
+                Frame copied = queuedAt(checkNs);
+                if (copied != null && checkNs - copied.queuedNs >= QUEUE_SETTLE_NS)
+                    return new long[] {settleDelay, releaseDelay};
+                // Planning is deferred: a newer metadata callback can already be
+                // in the history when this earlier callback's planner runs.
+                // Its buffer must settle too, within the same age/slack limits.
+                if (copied != null) {
+                    long delayedSettle = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
+                    long delayedNs = nowNs + delayedSettle * 1_000_000L;
+                    Frame settled = queuedAt(delayedNs);
+                    if (delayedSettle < releaseDelay && frameAt(delayedNs) == previous
+                            && settled != null && delayedNs - settled.queuedNs >= QUEUE_SETTLE_NS
+                            && copyStartReady(previous.pts, delayedNs))
+                        return new long[] {delayedSettle, releaseDelay};
+                }
+                // Otherwise the earlier settle wake cannot start a copy; look
+                // for an eligible intermediate release below instead.
+            }
             // The prior callback may have arrived before this capture attempt was
             // armed (for example, during an ambiguous-copy retry). If that frame
             // releases after settlement but before the new release, recover its
