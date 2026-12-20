@@ -100,6 +100,24 @@ final class PlayFrameReceipt {
         return copied.pts;
     }
 
+    /** One fresh snapshot after native-copy preparation, including both frame identities. */
+    static final class CopyStart {
+        final long requestNs, pts, releasedPts;
+        CopyStart(long requestNs, long pts, long releasedPts) {
+            this.requestNs = requestNs;
+            this.pts = pts;
+            this.releasedPts = releasedPts;
+        }
+    }
+
+    synchronized CopyStart captureStart(long clockMs, long startMs, long limitMs,
+            java.util.function.LongSupplier clock) {
+        // Read time after acquiring the monitor, not before a potentially delayed lock.
+        long nowNs = clock.getAsLong();
+        long pts = captureReadyResult(clockMs, startMs, limitMs, nowNs);
+        return new CopyStart(nowNs, pts, pts >= 0 ? releasedAt(nowNs) : -1);
+    }
+
     /** Select and validate the receipt atomically at the native request site. */
     synchronized long captureReadyPts(long clockMs, long startMs, long limitMs, long nowNs) {
         long result = captureReadyResult(clockMs, startMs, limitMs, nowNs);
