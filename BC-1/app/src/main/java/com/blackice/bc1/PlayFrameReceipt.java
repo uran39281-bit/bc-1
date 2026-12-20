@@ -268,8 +268,25 @@ final class PlayFrameReceipt {
                 // not a new frame or a wider native copy-start budget.
                 long primaryNs = nowNs + delay * 1_000_000L;
                 Frame primaryQueue = queuedAt(primaryNs);
-                if (primaryFrame == null || primaryQueue == null
-                        || primaryNs - primaryQueue.queuedNs >= QUEUE_SETTLE_NS) continue;
+                if (primaryFrame == null || primaryQueue == null) continue;
+                if (primaryNs - primaryQueue.queuedNs >= QUEUE_SETTLE_NS) {
+                    // A late but eligible primary can have less than 4 ms of
+                    // budget left. Keep one earlier recovery if the same
+                    // released and queued frames still pass the original gates.
+                    if (!copyStartReady(primaryFrame.pts, primaryNs)) continue;
+                    long shortened = delay;
+                    for (long candidate = delay + 3; candidate > delay; candidate--) {
+                        if (i + 1 < primary.length && candidate >= primary[i + 1]) continue;
+                        long candidateNs = nowNs + candidate * 1_000_000L;
+                        if (frameAt(candidateNs) == primaryFrame && queuedAt(candidateNs) == primaryQueue
+                                && copyStartReady(primaryFrame.pts, candidateNs)) {
+                            shortened = candidate;
+                            break;
+                        }
+                    }
+                    if (shortened > delay) result[count++] = shortened;
+                    continue;
+                }
                 long settleDelay = armDelayMs(primaryQueue.queuedNs + QUEUE_SETTLE_NS, nowNs);
                 if (settleDelay <= delay || settleDelay >= recoveryDelay
                         || (i + 1 < primary.length && settleDelay >= primary[i + 1])) continue;
