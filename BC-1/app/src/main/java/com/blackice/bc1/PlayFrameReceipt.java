@@ -161,6 +161,22 @@ final class PlayFrameReceipt {
             Frame previous = frameAt(checkNs);
             if (previous != null && copyStartReady(previous.pts, checkNs))
                 return new long[] {settleDelay, releaseDelay};
+            // The prior callback may have arrived before this capture attempt was
+            // armed (for example, during an ambiguous-copy retry). If that frame
+            // releases after settlement but before the new release, recover its
+            // still-valid opportunity rather than waiting for the new release.
+            long earlierDelay = releaseDelay;
+            for (Frame pending : frames) {
+                if (pending.releaseNs <= checkNs) continue;
+                long delay = armDelayMs(pending.releaseNs, nowNs);
+                if (delay >= earlierDelay) continue;
+                long candidateNs = nowNs + delay * 1_000_000L;
+                Frame released = frameAt(candidateNs), copied = queuedAt(candidateNs);
+                if (released == pending && copied != null
+                        && candidateNs - copied.queuedNs >= QUEUE_SETTLE_NS
+                        && copyStartReady(released.pts, candidateNs)) earlierDelay = delay;
+            }
+            if (earlierDelay < releaseDelay) return new long[] {earlierDelay, releaseDelay};
         }
         return new long[] {releaseDelay};
     }
