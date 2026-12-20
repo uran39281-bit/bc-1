@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
+    private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
     // PixelCopy's native source acquisition can trail the Java request by more
     // than one display interval under emulator GPU load. Run #411 captured the
     // 700 ms Shake buffer for a request made at 634 ms even though the earlier
@@ -52,13 +53,16 @@ final class PlayFrameReceipt {
         return frame == null ? -1 : frame.pts;
     }
 
-    /** Start only when the released frame is also the newest Surface buffer.
-     * Media3 may queue the next buffer tens of milliseconds before presenting
-     * it; PixelCopy reads that queued buffer, not the older displayed frame. */
+    /** Name the newest Surface buffer after the metadata-to-Surface handoff.
+     * Media3 normally keeps a future buffer queued throughout playback, so
+     * waiting for released and queued identity deadlocks. PixelCopy reads the
+     * newest queued buffer; the short settle guard avoids the callback race
+     * reproduced in Run #403. */
     synchronized boolean copyStartReady(long pts, long nowNs) {
         Frame visible = frameAt(nowNs);
         Frame queued = queuedAt(nowNs);
-        return visible != null && queued == visible && visible.pts == pts;
+        return visible != null && queued != null && queued.pts == pts
+                && (queued == visible || nowNs - queued.queuedNs >= MIN_QUEUE_SETTLE_NS);
     }
 
     // Reasons a capture may not start, reported by the media QC harness. The final
@@ -69,19 +73,15 @@ final class PlayFrameReceipt {
 
     /**
      * Return the ready PTS or a negative reason, atomically at the native request site.
-     * Same decision as {@link #captureReadyPts}; the returned PTS identifies a
-     * buffer that is both released and newest on the Surface.
+     * Same decision as {@link #captureReadyPts}; the returned PTS identifies the
+     * newest settled Surface buffer, which may be scheduled for future display.
      */
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
         Frame visible = frameAt(nowNs);
         Frame queued = queuedAt(nowNs);
-        if (visible == null || queued == null || visible.pts < 0) return NO_RELEASED_FRAME;
-        // Run #427 Film Grain: aging a future callback from 2 to 12 ms created
-        // only a narrow polling slot, then labelled a buffer that was not yet
-        // presented. Wait for its release; the held buffer remains capturable.
-        if (queued != visible) return QUEUED_AHEAD;
-        if (!inWindow(visible.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
-        return visible.pts;
+        if (visible == null || queued == null || queued.pts < 0) return NO_RELEASED_FRAME;
+        if (!inWindow(queued.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        return copyStartReady(queued.pts, nowNs) ? queued.pts : QUEUED_AHEAD;
     }
 
     /** Select and validate the receipt atomically at the native request site. */
@@ -90,17 +90,13 @@ final class PlayFrameReceipt {
         return result < 0 ? -1 : result;
     }
 
-    /** Only accept a copy whose complete interval belongs to one released buffer.
-     * Any frame queued after the request, or still awaiting release when it
-     * starts, can replace PixelCopy's source before native acquisition. */
+    /** Only accept an exact copy whose complete interval belongs to one queued
+     * Surface buffer. This labels PixelCopy with its actual source while still
+     * rejecting a later queue during Film Grain readback. */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
-        Frame first = frameAt(beginNs);
-        if (first == null || first.pts != pts || first != frameAt(endNs)) return false;
-        for (Frame f : frames) {
-            if (f.queuedNs > beginNs || f.releaseNs > beginNs) return false;
-        }
-        return true;
+        Frame first = queuedAt(beginNs);
+        return first != null && first.pts == pts && first == queuedAt(endNs);
     }
 
     /** Reject a queue race while native readback normally selects its source.
