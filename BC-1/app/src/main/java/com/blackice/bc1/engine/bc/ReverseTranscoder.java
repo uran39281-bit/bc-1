@@ -276,9 +276,20 @@ public final class ReverseTranscoder {
                     reader = new MediaMetadataRetriever();
                     reader.setDataSource(context, Uri.parse(uri));
                 }
-                if (android.os.Build.VERSION.SDK_INT >= 28 && FrameReadRetry.indexed(attempt, indexed)) {
-                    List<Bitmap> exact = reader.getFramesAtIndex(frameIndex, 1);
-                    if (exact != null && !exact.isEmpty()) return exact.get(0);
+                if (android.os.Build.VERSION.SDK_INT >= 28
+                        && (FrameReadRetry.indexed(attempt, indexed) || FrameReadRetry.overlap(attempt, indexed))) {
+                    boolean overlap = FrameReadRetry.overlap(attempt, indexed);
+                    int start = overlap ? FrameReadRetry.overlapStart(frameIndex) : frameIndex;
+                    int count = overlap ? FrameReadRetry.overlapCount(frameIndex) : 1;
+                    int selected = overlap ? FrameReadRetry.overlapSelection(frameIndex) : 0;
+                    List<Bitmap> exact = reader.getFramesAtIndex(start, count);
+                    if (exact != null && exact.size() > selected) {
+                        Bitmap frame = exact.get(selected);
+                        for (int i = 0; i < exact.size(); i++)
+                            if (i != selected && exact.get(i) != null) exact.get(i).recycle();
+                        return frame;
+                    }
+                    if (exact != null) for (Bitmap frame : exact) if (frame != null) frame.recycle();
                 } else {
                     Bitmap frame = reader.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST);
                     if (frame != null) return frame;

@@ -24,6 +24,15 @@ public final class ReverseTranscoderFrameIndexTest {
         assertEquals(false, FrameReadRetry.indexed(2, true));
         assertEquals(true, FrameReadRetry.fresh(3, true));
         assertEquals(true, FrameReadRetry.indexed(3, true));
+        assertEquals(true, FrameReadRetry.fresh(4, true));
+        assertEquals(false, FrameReadRetry.indexed(4, true));
+        assertEquals(true, FrameReadRetry.overlap(4, true));
+        assertEquals(10, FrameReadRetry.overlapStart(11));
+        assertEquals(2, FrameReadRetry.overlapCount(11));
+        assertEquals(1, FrameReadRetry.overlapSelection(11));
+        assertEquals(0, FrameReadRetry.overlapStart(0));
+        assertEquals(1, FrameReadRetry.overlapCount(0));
+        assertEquals(0, FrameReadRetry.overlapSelection(0));
         assertEquals(2, FrameReadRetry.attempts(false));
         assertEquals(true, FrameReadRetry.fresh(1, false));
         assertEquals(false, FrameReadRetry.indexed(1, false));
