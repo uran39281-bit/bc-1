@@ -215,7 +215,7 @@ public final class PreviewProxy implements AutoCloseable {
             timeoutRecoveries++;
             android.util.Log.w("BC1Preview","Recovering stalled playback proxy with ICE Lite");
             listener.onProgress(-1);
-            try{partial=new File(directory,new PreviewIdentity(snapshot).whole()+"."+java.util.UUID.randomUUID()+".part.mp4");prepareWithIceLite(snapshot,completed,request,listener,true);}
+            try{partial=new File(directory,completed.getName()+"."+java.util.UUID.randomUUID()+".part.mp4");prepareWithIceLite(snapshot,completed,request,listener,true);}
             catch(RuntimeException recoveryError){android.util.Log.e("BC1Preview","Could not start playback recovery",recoveryError);fail(request,listener,recoveryError.getMessage());}
             return;
         }
