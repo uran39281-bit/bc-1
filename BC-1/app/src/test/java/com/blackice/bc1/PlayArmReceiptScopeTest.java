@@ -63,4 +63,33 @@ public final class PlayArmReceiptScopeTest {
         f.sample.requestPriority(f.scope(f.oldReceipt), f.queue::offer);
         assertTrue(f.queue.isEmpty());
     }
+
+    @Test public void replacementDuringSampleReadCannotBindOldReceiptToNewSample() {
+        Fixture f = new Fixture();
+        PlayArmWindow replacement = new PlayArmWindow(900, 1500, () -> f.checks++);
+        Supplier<PlayArmWindow> scope = PlayArmWindow.receiptScope(() -> {
+            f.current = f.newReceipt;
+            f.active = replacement;
+            return f.active;
+        }, () -> f.current, f.oldReceipt);
+        assertNull(scope.get());
+        assertSame(replacement, f.scope(f.newReceipt).get());
+    }
+
+    @Test public void replacementDuringPriorityDispatchCannotRunRetiredCheck() {
+        Fixture f = new Fixture();
+        boolean[] replace = {false};
+        Supplier<PlayArmWindow> scope = PlayArmWindow.receiptScope(() -> {
+            PlayArmWindow snapshot = f.active;
+            if (replace[0]) {
+                f.current = f.newReceipt;
+                f.active = new PlayArmWindow(900, 1500, () -> {});
+            }
+            return snapshot;
+        }, () -> f.current, f.oldReceipt);
+        f.sample.requestPriority(f.oldReceipt, scope, f.queue::offer);
+        replace[0] = true;
+        f.queue.remove().run();
+        assertEquals(0, f.checks);
+    }
 }

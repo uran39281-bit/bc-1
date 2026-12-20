@@ -23,7 +23,13 @@ final class PlayArmWindow {
     static java.util.function.Supplier<PlayArmWindow> receiptScope(
             java.util.function.Supplier<PlayArmWindow> active,
             java.util.function.Supplier<?> currentReceipt, Object receipt) {
-        return () -> currentReceipt.get() == receipt ? active.get() : null;
+        return () -> {
+            if (currentReceipt.get() != receipt) return null;
+            PlayArmWindow sample = active.get();
+            // Replacement may occur between the receipt and sample reads. Do not
+            // let an old decoder observe or dispatch against the new sample.
+            return currentReceipt.get() == receipt ? sample : null;
+        };
     }
 
     /** Keep timer planning off Media3's playback thread, which still has to queue the buffer. */
