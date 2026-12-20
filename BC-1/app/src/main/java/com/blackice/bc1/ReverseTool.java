@@ -147,11 +147,17 @@ final class ReverseTool {
         cancelled = new AtomicBoolean();
         final AtomicBoolean flag = cancelled;
         running = true; progress = 0;
+        // Reverse opens its own audio decoder and video frame reader. Do not let the
+        // live preview retain decoders for the same source while that work starts.
+        // The actual wait happens on the worker so the editor UI never blocks.
+        a.main.removeCallbacks(a.warmPreview);
+        a.releasePreview();
         a.tell("Reversing…");
         a.renderInspector();
         worker.execute(() -> {
             long duration = 0; String failure = null; boolean wasCancelled = false;
             try {
+                if (a.live != null) a.live.releaseDecodersAndWait();
                 file.getParentFile().mkdirs();
                 duration = cachedDuration(file);
                 if (duration <= 0) {
@@ -180,8 +186,8 @@ final class ReverseTool {
     private void finish(String id, String uri, long in, long out, String projectId, File file, long duration, String error, boolean stopped) {
         running = false;
         if (a.isDestroyed()) return;
-        if (stopped) { a.tell("Reverse cancelled. The footage is unchanged."); a.renderInspector(); return; }
-        if (error != null || duration <= 0) { a.tell(error == null ? "Reversing failed." : error); a.renderInspector(); return; }
+        if (stopped) { a.tell("Reverse cancelled. The footage is unchanged."); a.renderInspector(); a.renderLive(); return; }
+        if (error != null || duration <= 0) { a.tell(error == null ? "Reversing failed." : error); a.renderInspector(); a.renderLive(); return; }
         EditProject.Clip c = a.project != null && projectId.equals(a.project.id) ? find(id) : null;
         if (c == null || c.reversed || !uri.equals(c.uri) || c.inMs != in || c.outMs != out) {
             a.tell("The footage changed while it was being reversed, so the result was not applied.");
@@ -195,6 +201,7 @@ final class ReverseTool {
             ReverseOps.reverse(target, derivative, duration);
         });
         a.renderInspector();
+        a.renderLive();
     }
 
     private EditProject.Clip find(String id) {

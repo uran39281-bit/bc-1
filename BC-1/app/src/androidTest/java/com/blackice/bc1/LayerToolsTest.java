@@ -197,6 +197,11 @@ public class LayerToolsTest {
             new ProjectStore(context).save(project);context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id).putString("mode","AUTO").putBoolean("ui-locked",false).putInt("panel-width",360).putInt("timeline-height",0).commit();
             h.shell("wm size 1920x900");h.shell("wm density 160");
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){h.waitLoaded(scene);Thread.sleep(800);
+                // Reproduce the production race: Reverse must begin while ICE Lite has
+                // this same source open, then take decoder ownership without stalling.
+                final long[] liveFrame={-1};
+                for(int i=0;i<150&&liveFrame[0]<0;i++){scene.onActivity(a->liveFrame[0]=a.live.lastFrameMs());if(liveFrame[0]<0)Thread.sleep(100);}
+                assertTrue("Live preview opened the source before Reverse",liveFrame[0]>=0);
                 final int[] undo=new int[1];
                 scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.renderInspector();a.layerTools.open();
                     for(String label:new String[]{"Speed, selected tab","Reverse tab","Screenshot tab","Joint Movement tab","Copy style tab"})

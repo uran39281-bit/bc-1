@@ -175,6 +175,16 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
     /** Closes decoders (frees hardware for playback or export); the next frame reopens what it needs. */
     public void releaseDecoders() { gl.post(this::releaseSources); }
 
+    /**
+     * Closes the live-preview decoders before another codec-heavy operation starts.
+     *
+     * <p>{@link #releaseDecoders()} is intentionally asynchronous for playback, but a transcoder cannot
+     * safely race the queued release: software codecs share buffer pools on emulator-class and low-memory
+     * devices. This method is for background workers only; it waits until every live source has released its
+     * codec before returning.</p>
+     */
+    public void releaseDecodersAndWait() { runOnGl(this::releaseSources); }
+
     /** Stops the render thread. */
     public void release() { runOnGl(this::unbind); thread.quitSafely(); }
 
