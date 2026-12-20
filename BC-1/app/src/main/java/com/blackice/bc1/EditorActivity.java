@@ -177,8 +177,12 @@ public final class EditorActivity extends Activity {
         boolean captioning=captions.getBoolean("running",false)&&com.blackice.bc1.captions.CaptionService.isRunning();
         if(status!=null){String label=running?export.getString("status","Exporting…"):captioning?captions.getString("status","Captioning…"):message;if(!label.contentEquals(status.getText()))status.setText(label);}
         if(++captionPolls%10==0)collectCaptions(captions);
-        main.postDelayed(this,player!=null&&player.isPlaying()?33:100);
+        main.postDelayed(this,EditorPulseSchedule.nextDelayMs(player!=null&&player.isPlaying()));
     }};
+    void schedulePulseStart(){
+        main.removeCallbacks(pulse);
+        if(active&&!loading)main.postDelayed(pulse,EditorPulseSchedule.START_DELAY_MS);
+    }
     // Retain the requested identity through configuration changes while disk loading is in flight.
     private String openingProjectId,restoredPanel;
     @Override public void onCreate(Bundle state) {
@@ -223,9 +227,9 @@ public final class EditorActivity extends Activity {
             if(retained!=null){useSession(retained.model,retained.savedHash);return;}
             if(recovery!=null&&!recovery.fingerprint.equals(ordinaryHash)){offerRecovery(ordinary,ordinaryHash,recovery);return;}
             if(ordinary!=null){useSession(ordinary,ordinaryHash);if(error!=null)tell(error);}
-            else{openTrace.end("failure");loading=false;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Could not open project").setMessage(error==null?"Project storage is unavailable.":error).setPositiveButton("Back to Projects",(d,w)->returnHome()).setCancelable(false).show();}
+            else{openTrace.end("failure");loading=false;schedulePulseStart();new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Could not open project").setMessage(error==null?"Project storage is unavailable.":error).setPositiveButton("Back to Projects",(d,w)->returnHome()).setCancelable(false).show();}
         });});}
-    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}MediaPoolImport.attach(this);}
+    void useSession(EditProject loaded,String ordinaryHash){if(projectSession!=null)projectSession.listener=null;projectSession=ProjectSession.attach(this,loaded,ordinaryHash);project=projectSession.model;loading=false;schedulePulseStart();projectSession.listener=this::saveStateChanged;saveStateChanged();refreshProject();if(restoredPanel!=null){String panel=restoredPanel;restoredPanel=null;panels.category(panel);}showLive();if(mediaImportWindow.restoreOpen)openMediaBrowser();if(restoreExportForm&&!exportPickerPending){restoreExportForm=false;ExportWorkspace.show(this);}if(restoreSettingsForm){restoreSettingsForm=false;showSettingsWindow();}if(restoredNewProjectDraft!=null){Bundle draft=restoredNewProjectDraft;restoredNewProjectDraft=null;NewProjectDialog.show(this,this::createFromDialog,draft);}if(getIntent().getBooleanExtra("show-settings",false))showSettingsWindow();if(pendingOpenTrace!=null){pendingOpenTrace.end("success");pendingOpenTrace=null;}MediaPoolImport.attach(this);}
     void offerRecovery(EditProject ordinary,String ordinaryHash,RecoveryStore.Candidate candidate){
         String text=candidate.project.name+"\n"+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(candidate.captured))+"\n\nYour previous editing session ended unexpectedly.\nRestore the last recovery checkpoint? Edits made after this checkpoint may be unavailable.";
         if(!candidate.base.equals(ordinaryHash))text+="\n\nThe saved project also changed. Both versions will remain intact until you explicitly save or discard the recovered edits.";
@@ -248,7 +252,7 @@ public final class EditorActivity extends Activity {
     @Override protected void onResume(){super.onResume();workClock.resume();mediaImportWindow.resume();effectCatalog.setForeground(true);}
     @Override protected void onPause(){voiceOver.discard();mappedInput.reset();phoneDrawerDismiss.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused)phoneDrawerDismiss.reset();}
-    @Override protected void onStart(){super.onStart();active=true;main.post(pulse);if(!loading)showLive();}
+    @Override protected void onStart(){super.onStart();active=true;schedulePulseStart();if(!loading)showLive();}
     @Override protected void onStop(){if(audioAnalysis!=null)audioAnalysis.dismiss();cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
     @Override protected void onDestroy(){IceExchange.clear(this);ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();MediaPoolImport.detach(this,isChangingConfigurations());if(mediaImportWindow!=null)mediaImportWindow.destroy(isChangingConfigurations());main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
     @Override public void onTrimMemory(int level){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)effectCatalog.trimMemory();super.onTrimMemory(level);}
