@@ -26,7 +26,8 @@ def plan():
     # Balance still, live-video and proxy cases across workers.
     # Append the Part 2 cases so the existing device rows keep their batch slots.
     ids = sorted(required - {OPACITY},
-                 key=lambda x: (x in GATE['EXPOSURE_CASES'], x.startswith('effect/'), x.split('/')[-1], x))
+                 key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
+                                x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
     for n, case in enumerate(ids):
         shards[n % SHARDS].append(case)
@@ -129,6 +130,14 @@ def verify_row(folder, row, case):
                       'Missing or out-of-tolerance border comparison')
                 if n == 2 or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if case in GATE['RGB_SPLIT_CASES']:
+                    target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
+                    angle = s.get('reference_angle')
+                    other = s.get('other_reference_error')
+                    check(type(angle) in (int, float) and abs(angle - target) < 1e-6,
+                          'Missing or incorrect RGB Split angle reference')
+                    check(type(other) in (int, float) and s['actual'] < other <= 255,
+                          'Missing or ambiguous RGB Split frame')
                 if case in GATE['EXPOSURE_CASES']:
                     target = .125 + .75 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     exposure = s.get('reference_exposure')

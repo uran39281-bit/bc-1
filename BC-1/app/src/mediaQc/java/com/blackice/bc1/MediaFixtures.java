@@ -46,6 +46,10 @@ final class MediaFixtures {
                 || "effect/66/video/parameter-keys".equals(id);
     }
 
+    static boolean rgbSplitCase(String id) {
+        return "effect/46/image/parameter-keys".equals(id) || "effect/46/video/parameter-keys".equals(id);
+    }
+
     private MediaFixtures() {}
 
     static List<String> ids() {
@@ -57,10 +61,8 @@ final class MediaFixtures {
                 String prefix = "effect/" + type + "/" + media + "/";
                 ids.add(prefix + "static");
                 ids.add(prefix + "intensity-keys");
-                if (type == 66) {
-                    ids.add(prefix + "parameter-keys");
-                    ids.add(prefix + "preset-keys");
-                }
+                if (type == 46 || type == 66) ids.add(prefix + "parameter-keys");
+                if (type == 66) ids.add(prefix + "preset-keys");
             }
         }
         ids.addAll(VARIANTS);
@@ -85,7 +87,9 @@ final class MediaFixtures {
         project.frameRate = 30;
         project.setCanvasRatio("16:9");
         project.clips.add(clip);
-        if (presetCase(id)) {
+        if (rgbSplitCase(id)) {
+            applyRgbSplit(clip);
+        } else if (presetCase(id)) {
             pasteLight(clip);
         } else if (catalog) {
             int type = Integer.parseInt(match.group(1));
@@ -108,6 +112,23 @@ final class MediaFixtures {
         }
         project.validate();
         return project;
+    }
+
+    // Keep the RGB Split curve while Digital and VHS are selected in turn.
+    // A late edit from the old Digital view must not reach the live slot.
+    private static void applyRgbSplit(EditProject.Clip clip) {
+        String slot = clip.addEffect(46);
+        EffectInstance split = clip.effect(slot);
+        split.intensity = 1f;
+        split.params = new float[]{.75f};
+        split.parameterMotion().put(0, new Motion.Key(START_MS, 0f));
+        split.parameterMotion().put(0, new Motion.Key(END_MS, .5f));
+        clip.updateEffect(split);
+        clip.switchMode(slot, 44);
+        EffectInstance digital = clip.effect(slot);
+        clip.switchMode(slot, 45);
+        digital.editParameter(46, 0, (START_MS + END_MS) / 2, 0, .9f);
+        clip.switchMode(slot, 46);
     }
 
     // A 2x trimmed donor has a strength key before its visible start. Exercise
@@ -273,7 +294,14 @@ final class MediaFixtures {
         EditProject reference = animated.copy();
         EditProject.Clip clip = reference.clips.get(0);
         double u = Math.max(0d, Math.min(1d, (timelineMs - START_MS) / (double)(END_MS - START_MS)));
-        if (exposureCase(animated.name)) {
+        if (rgbSplitCase(animated.name)) {
+            // Rebuild the expected half-turn without the saved modes or their keys.
+            clear(clip);
+            EffectInstance split = clip.effect(clip.addEffect(46));
+            split.intensity = 1f;
+            split.params = new float[]{(float)(.5 * u)};
+            clip.updateEffect(split);
+        } else if (exposureCase(animated.name)) {
             // Rebuild a static Light effect without copying or evaluating the curve under test.
             clear(clip);
             EffectInstance light = clip.effect(clip.addEffect(66));

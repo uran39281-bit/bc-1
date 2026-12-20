@@ -463,11 +463,13 @@ final class VisualMediaCase {
         assertEquals(4000, p.durationMs());
         ProjectStore store = new ProjectStore(context);
         store.save(p);
-        if (MediaFixtures.exposureCase(id)) {
+        boolean rgbSplit = MediaFixtures.rgbSplitCase(id);
+        boolean parameterCase = rgbSplit || MediaFixtures.exposureCase(id);
+        if (parameterCase) {
             // Both the editor and the exported snapshot must use the persisted curve.
             p = store.load(p.id);
             assertEquals(id, p.name);
-            assertEquals(2, p.clips.get(0).effectType(66).parameterMotion().keys(0).size());
+            assertEquals(2, p.clips.get(0).effectType(rgbSplit ? 46 : 66).parameterMotion().keys(0).size());
             if (MediaFixtures.presetCase(id)) {
                 java.util.List<Motion.Key> strength = p.clips.get(0).motion.curves.get(Motion.INTENSITY);
                 assertEquals(2, strength.size());
@@ -514,14 +516,14 @@ final class VisualMediaCase {
                         0, new File(dir, "bypass.png"), playFiles);
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
-                float[] exposure = new float[3], strength = new float[3];
+                float[] parameter = new float[3], strength = new float[3];
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
                     long ms = frameTimeUs[i] / 1000;
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
-                    if (MediaFixtures.exposureCase(id)) {
-                        exposure[i] = frozen.clips.get(0).fx[0];
+                    if (parameterCase) {
+                        parameter[i] = frozen.clips.get(0).fx[0];
                         strength[i] = frozen.clips.get(0).intensity;
                     }
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
@@ -537,9 +539,10 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
-                    if (MediaFixtures.exposureCase(id)) {
-                        checkExposure(live.getJSONObject(i), exposure[i], i, actual[i], expected);
-                        checkExposure(encoded.getJSONObject(i), exposure[i], i, decoded[i], expected);
+                    if (parameterCase) {
+                        String field = rgbSplit ? "reference_angle" : "reference_exposure";
+                        checkParameter(live.getJSONObject(i), field, parameter[i], i, actual[i], expected);
+                        checkParameter(encoded.getJSONObject(i), field, parameter[i], i, decoded[i], expected);
                         if (MediaFixtures.presetCase(id)) {
                             live.getJSONObject(i).put("reference_strength", strength[i]);
                             encoded.getJSONObject(i).put("reference_strength", strength[i]);
@@ -580,12 +583,12 @@ final class VisualMediaCase {
 
     // Require every sampled image, including the interpolated middle, to select
     // its own reference over both alternatives. A two-state jump must fail.
-    private static void checkExposure(JSONObject sample, float exposure, int index,
-                                      int[] observed, int[][] expected) throws Exception {
+    private static void checkParameter(JSONObject sample, String field, float value, int index,
+                                       int[] observed, int[][] expected) throws Exception {
         double other = Math.min(distance(observed, expected[(index + 1) % 3]),
                                 distance(observed, expected[(index + 2) % 3]));
-        assertTrue("Ambiguous Light exposure at sample " + index, sample.getDouble("actual") < other);
-        sample.put("reference_exposure", exposure).put("other_reference_error", other);
+        assertTrue("Ambiguous " + field + " at sample " + index, sample.getDouble("actual") < other);
+        sample.put(field, value).put("other_reference_error", other);
     }
 
     private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,

@@ -112,6 +112,33 @@ public class ParameterTimingTest {
         assertNotEquals(saved.whole(),new PreviewIdentity(p).whole());
     }
 
+    @Test public void switchingBetweenOtherModesDetachesSavedRgbSplitKeys() throws Exception {
+        EditProject project=video(0,1);
+        EditProject.Clip clip=project.clips.get(0);
+        String id=clip.addEffect(46);
+        EffectInstance split=clip.effect(id);
+        split.parameterMotion().put(0,new Motion.Key(900,0f));
+        split.parameterMotion().put(0,new Motion.Key(2800,.5f));
+        clip.switchMode(id,44);
+        EffectInstance oldView=clip.effect(id);
+        clip.switchMode(id,45);
+
+        // A delayed edit on the previous view must not alter the saved RGB Split mode.
+        oldView.editParameter(46,0,1850,0,.9f);
+        assertEquals(.9f,oldView.modeParamsAt(46,1850)[0],0f);
+        assertEquals(.25f,clip.effect(id).modeParamsAt(46,1850)[0],1e-6);
+        project=ProjectStore.decode(ProjectStore.encode(project));
+        project.clips.get(0).switchMode(id,46);
+        for(boolean preview:new boolean[]{true,false}){
+            RenderPlan plan=new RenderPlan(project,preview);
+            for(int frame=0;frame<120;frame++){
+                int ms=frame*1000/30;
+                double angle=.5*Math.max(0,Math.min(1,(ms-900)/1900d));
+                assertEquals(angle,plan.layersAt(ms).get(0).params[0],1e-6);
+            }
+        }
+    }
+
     @Test public void resetDetachesPreservedSiblingParameterCurves() {
         EffectInstance active=new EffectInstance(13).switched(14);
         EffectInstance sibling=active.savedModes().iterator().next();

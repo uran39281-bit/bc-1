@@ -9,6 +9,7 @@ import sys
 ROOT = Path("BC-1/app/src/main/java/com/blackice/bc1")
 PRESET_CASES = frozenset(f"effect/66/{layer}/preset-keys" for layer in ("image", "video"))
 EXPOSURE_CASES = PRESET_CASES | frozenset(f"effect/66/{layer}/parameter-keys" for layer in ("image", "video"))
+RGB_SPLIT_CASES = frozenset(f"effect/46/{layer}/parameter-keys" for layer in ("image", "video"))
 def require(condition, message):
     if not condition:
         raise SystemExit("RELEASE BLOCKED: " + message)
@@ -41,7 +42,7 @@ def inventory():
                     "picker-multiple-samples", "stack-order", "stack-mix-bypass",
                     "opacity-0-to-100-3883ms", "opacity-hdr-compat", "audio-volume"):
         cases.add(f"scenario/{variant}")
-    return cases | EXPOSURE_CASES, entries, properties
+    return cases | EXPOSURE_CASES | RGB_SPLIT_CASES, entries, properties
 
 def verify_sample(sample):
     require(isinstance(sample, dict), "invalid measurement")

@@ -11,6 +11,15 @@ media = runpy.run_path(str(Path(__file__).with_name('bc1-media-cases.py')))
 
 
 class CoverageTests(unittest.TestCase):
+    def test_rgb_split_angles_extend_existing_batches(self):
+        plan = media['plan']()
+        rows = [case for shard in plan for batch in shard for case in batch]
+        for n, layer in enumerate(('image', 'video')):
+            case = f'effect/46/{layer}/parameter-keys'
+            self.assertEqual(rows.count(case), 1)
+            self.assertEqual(plan[4+n][7][-1], case)
+        self.assertGreaterEqual(len(set(rows)), 374)
+
     def test_named_exposure_is_additive(self):
         rows = [case for shard in media['plan']() for batch in shard for case in batch] + [media['OPACITY']]
         named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
@@ -109,6 +118,22 @@ class CoverageTests(unittest.TestCase):
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
             for layer in ('image', 'video'):
+                rgb = copy.deepcopy(original)
+                rgb['id'] = f'effect/46/{layer}/parameter-keys'
+                with self.assertRaises(ValueError):
+                    media['verify_row'](folder, rgb, rgb['id'])
+                for key in ('playback', 'export'):
+                    for sample, value in zip(rgb[key]['samples'], (0., .5 * 600 / 1900, .5)):
+                        sample.update(reference_angle=value, other_reference_error=30)
+                media['verify_row'](folder, rgb, rgb['id'])
+                for key in ('playback', 'export'):
+                    for field, wrong in [('reference_angle', 0.), ('reference_angle', None),
+                                         ('reference_angle', float('nan')), ('other_reference_error', 1),
+                                         ('other_reference_error', float('inf'))]:
+                        bad = copy.deepcopy(rgb)
+                        bad[key]['samples'][1][field] = wrong
+                        with self.assertRaises(ValueError):
+                            media['verify_row'](folder, bad, bad['id'])
                 exposure = copy.deepcopy(original)
                 exposure['id'] = f'effect/66/{layer}/parameter-keys'
                 # A renamed intensity or static result cannot qualify as a parameter ramp.

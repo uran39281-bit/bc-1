@@ -164,36 +164,37 @@ public final class EffectInstance {
         catch(JSONException bad){throw new IllegalArgumentException("Invalid effect settings",bad);}
         return out;
     }
+    private Map<Integer,EffectInstance> copyModes(String identity){
+        Map<Integer,EffectInstance> result=new TreeMap<>();
+        for(EffectInstance saved:modes.values())result.put(saved.type,saved.modeCopy(identity));
+        return result;
+    }
     public EffectInstance copy(boolean newIdentity){
         String identity=newIdentity?UUID.randomUUID().toString():id;
         EffectInstance out=modeCopy(identity);
         out.mix=mix;out.enabled=enabled;
-        if(!modes.isEmpty()){
-            out.modes=new TreeMap<>();
-            for(EffectInstance saved:modes.values())out.modes.put(saved.type,saved.modeCopy(identity));
-        }
+        if(!modes.isEmpty())out.modes=copyModes(identity);
         return out;
     }
     EffectInstance switched(int mode){
         if(mode==type)return this;
         requireSibling(mode);
-        Map<Integer,EffectInstance> next=new TreeMap<>(modes);
+        // An earlier editor view may still hold siblings other than the chosen
+        // mode. Detach their mutable keys and settings on every mode switch.
+        Map<Integer,EffectInstance> next=copyModes(id);
         next.put(type,modeCopy(id));
         EffectInstance chosen=next.remove(mode);
         if(chosen==null){
             chosen=new EffectInstance(mode);
             MixerShader.neutralizeNewMode(chosen);
-        }else chosen=chosen.modeCopy(id);
+        }
         chosen.id=id;chosen.modes=next;chosen.mix=mix;chosen.enabled=enabled;
         return chosen;
     }
     EffectInstance reset(){
         EffectInstance fresh=new EffectInstance(type);
         fresh.id=id;fresh.enabled=enabled;
-        if(type!=67 && type!=68&&!modes.isEmpty()){
-            fresh.modes=new TreeMap<>();
-            for(EffectInstance saved:modes.values())fresh.modes.put(saved.type,saved.modeCopy(id));
-        }
+        if(type!=67 && type!=68&&!modes.isEmpty())fresh.modes=copyModes(id);
         return fresh;
     }
 
