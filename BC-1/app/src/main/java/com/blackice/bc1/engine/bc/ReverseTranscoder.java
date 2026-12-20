@@ -63,7 +63,7 @@ public final class ReverseTranscoder {
             long spanUs = times.get(frames - 1) - times.get(0);
             long frameUs = frames > 1 ? Math.max(1, spanUs / (frames - 1)) : 33_333;
             progress.accept(AUDIO_SHARE);
-            writeVideo(context, uri, times, frameUs, audio, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
+            writeVideo(context, uri, times, frameUs, audio, true, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
             if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the reversed footage.");
             done = true;
             progress.accept(100);
@@ -100,6 +100,30 @@ public final class ReverseTranscoder {
             if (mime != null && mime.startsWith(prefix)) return i;
         }
         return -1;
+    }
+
+    /** Decodes real source frames to Bitmaps and writes an SDR H.264 proxy in source order.
+     * Used only when an emulator's Main10 decoder cannot tone-map or expose P010 correctly. */
+    public static Result transcodeSdr(Context context, String uri, long inMs, long outMs, File output,
+                                      BooleanSupplier cancelled, IntConsumer progress) throws Exception {
+        if (outMs <= inMs) throw new IllegalArgumentException("Nothing to transcode.");
+        List<Long> times = framesIn(context, uri, inMs * 1000, outMs * 1000);
+        if (times.isEmpty()) throw new IllegalStateException("No video frames in the trimmed range.");
+        if (times.size() > MAX_FRAMES) throw new IllegalArgumentException(
+                "The software HDR fallback supports up to " + MAX_FRAMES + " frames. Trim the clip or use a physical HDR device.");
+        File temp = new File(output.getParentFile(), output.getName() + ".part");
+        boolean done = false;
+        try {
+            long spanUs = times.get(times.size() - 1) - times.get(0);
+            long frameUs = times.size() > 1 ? Math.max(1, spanUs / (times.size() - 1)) : 33_333;
+            writeVideo(context, uri, times, frameUs, null, false, temp, cancelled, progress);
+            if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the SDR proxy.");
+            done = true;
+            progress.accept(100);
+            return new Result((spanUs + frameUs) / 1000, times.size(), false);
+        } finally {
+            if (!done) { temp.delete(); output.delete(); }
+        }
     }
 
     // ---- Audio ----------------------------------------------------------------------------------------
@@ -229,16 +253,16 @@ public final class ReverseTranscoder {
 
     // ---- Video ----------------------------------------------------------------------------------------
 
-    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, File output,
+    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, File output,
                                    BooleanSupplier cancelled, IntConsumer progress) throws Exception {
         int frames = times.size();
-        long lastUs = times.get(frames - 1);
+        long firstUs = times.get(0), lastUs = times.get(frames - 1);
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
         MediaCodec encoder = null; Surface input = null; EglCore egl = null; Compositor compositor = null; MediaMuxer muxer = null;
         Bitmap first = null; boolean succeeded = false;
         try {
             retriever.setDataSource(context, Uri.parse(uri));
-            first = retriever.getFrameAtTime(lastUs, MediaMetadataRetriever.OPTION_CLOSEST);
+            first = retriever.getFrameAtTime(reverse ? lastUs : firstUs, MediaMetadataRetriever.OPTION_CLOSEST);
             if (first == null) throw new IllegalStateException("The video frames cannot be read on this device.");
             int width = first.getWidth() & ~1, height = first.getHeight() & ~1;
             if (width < 16 || height < 16) throw new IllegalStateException("Unsupported video size.");
@@ -248,6 +272,9 @@ public final class ReverseTranscoder {
             format.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.max(2_000_000L, Math.min(60_000_000L, (long) (width * (double) height * fps * 0.2))));
             format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+            format.setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709);
+            format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
+            format.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED);
             encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
             encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             input = encoder.createInputSurface();
@@ -260,7 +287,7 @@ public final class ReverseTranscoder {
             Matrix flip = new Matrix();
             for (int i = 0; i < frames; i++) {
                 if (cancelled.getAsBoolean()) throw new CancellationException("Reverse cancelled");
-                long sourceTime = times.get(frames - 1 - i);
+                long sourceTime = times.get(reverse ? frames - 1 - i : i);
                 Bitmap frame = i == 0 ? first : retriever.getFrameAtTime(sourceTime, MediaMetadataRetriever.OPTION_CLOSEST);
                 if (frame == null) throw new IllegalStateException("A video frame could not be read (" + (i + 1) + " of " + frames + ").");
                 // GL's origin is the bottom-left; flip so the picture ends up upright in the encoder.
@@ -272,7 +299,8 @@ public final class ReverseTranscoder {
                 upright.recycle();
                 compositor.beginFrame(false);
                 compositor.drawPlain(texture);
-                egl.setPresentationTime((lastUs - sourceTime) * 1000L);
+                long outputTimeUs = reverse ? lastUs - sourceTime : sourceTime - firstUs;
+                egl.setPresentationTime(outputTimeUs * 1000L);
                 egl.swap();
                 drain(encoder, mux, false);
                 progress.accept((int) ((i + 1L) * 100 / frames));

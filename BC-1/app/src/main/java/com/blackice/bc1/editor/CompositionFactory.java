@@ -95,6 +95,10 @@ public final class CompositionFactory {
         return buildAtHeight(context,project,shortEdge,preview,true);
     }
     private static Composition buildAtHeight(Context context,EditProject project,int shortEdge,boolean preview,boolean frameDrop) {
+        // Goldfish/ranchu cannot sample decoded P010 correctly and their AV1 decoder rejects
+        // color-transfer-request. Prepare a real frame-decoded SDR proxy before building the
+        // unchanged preview/export graph; physical devices retain their native HDR route.
+        project=HdrSoftwareProxy.prepare(context,project);
         project.validate(); if(project.clips.isEmpty()) throw new IllegalArgumentException("Import a video or image first.");
         int[] size=project.canvasSize(shortEdge);
         int w=size[0],h=size[1];

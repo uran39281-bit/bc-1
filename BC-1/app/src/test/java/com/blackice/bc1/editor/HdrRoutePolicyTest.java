@@ -14,6 +14,13 @@ public final class HdrRoutePolicyTest {
         assertTrue(HdrRoutePolicy.externalYuvUsable(36, true, "qcom"));
     }
 
+    @Test public void emulatorUsesFrameDecodedSdrProxyInsteadOfUnsupportedDecoderToneMapping() {
+        assertTrue(HdrRoutePolicy.softwareSdrProxyUsable(36, "ranchu"));
+        assertTrue(HdrRoutePolicy.softwareSdrProxyUsable(36, "goldfish"));
+        assertFalse(HdrRoutePolicy.softwareSdrProxyUsable(23, "ranchu"));
+        assertFalse(HdrRoutePolicy.softwareSdrProxyUsable(36, "qcom"));
+    }
+
     @Test public void emulatorToneMapsBeforeTheCorruptP010SurfaceBridge() {
         assertFalse(HdrRoutePolicy.explicitPqAfterDecodeUsable("ranchu"));
         assertFalse(HdrRoutePolicy.explicitPqAfterDecodeUsable("goldfish"));

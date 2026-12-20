@@ -15,6 +15,12 @@ public final class HdrRoutePolicy {
         return !name.contains("goldfish") && !name.contains("ranchu");
     }
 
+    static boolean softwareSdrProxyUsable(int sdk, String hardware) {
+        if (sdk < 24) return false;
+        String name = normalized(hardware);
+        return name.contains("goldfish") || name.contains("ranchu");
+    }
+
     static boolean explicitPqAfterDecodeUsable(String hardware) {
         String name = normalized(hardware);
         // On these emulator bridges the decoded P010 rows are already corrupt before
