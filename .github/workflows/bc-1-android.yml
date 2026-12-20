@@ -83,6 +83,8 @@ jobs:
         run: python3 .github/scripts/test-bc1-publish-qa.py
       - name: Test bounded external launcher ANR recovery
         run: bash .github/scripts/test-bc1-recover-launcher.sh
+      - name: Test editor suite external ANR monitoring without replay
+        run: bash .github/scripts/test-bc1-editor-window-monitor.sh
       - name: Test media runner transport failure containment
         run: python3 .github/scripts/test-bc1-media-device.py
       - name: Install media test tools
