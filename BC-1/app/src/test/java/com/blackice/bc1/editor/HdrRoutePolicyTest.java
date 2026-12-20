@@ -1,0 +1,16 @@
+package com.blackice.bc1.editor;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public final class HdrRoutePolicyTest {
+    @Test public void emulatorCannotSelectTheCorruptExternalP010Route() {
+        assertFalse(HdrRoutePolicy.externalYuvUsable(36, true, "ranchu"));
+        assertFalse(HdrRoutePolicy.externalYuvUsable(36, true, "goldfish"));
+        assertFalse(HdrRoutePolicy.externalYuvUsable(30, true, "qcom"));
+        assertFalse(HdrRoutePolicy.externalYuvUsable(36, false, "qcom"));
+        assertTrue(HdrRoutePolicy.externalYuvUsable(36, true, "qcom"));
+    }
+}

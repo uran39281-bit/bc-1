@@ -32,7 +32,8 @@ public final class CompositionFactory {
     @Composition.HdrMode
     private static int toneMapMode(Context context, EditProject project) {
         int sdk = android.os.Build.VERSION.SDK_INT;
-        boolean supportsYuv = sdk >= 31 && YuvSampling.SUPPORTED;
+        boolean supportsYuv = HdrRoutePolicy.externalYuvUsable(
+                sdk, YuvSampling.SUPPORTED, android.os.Build.HARDWARE);
         // Limit MediaCodec tone mapping to HDR on devices without GL sampling.
         // Media3 verifies the decoder accepted the request or reports an error.
         boolean hdr = sdk >= 31 && !supportsYuv &&
