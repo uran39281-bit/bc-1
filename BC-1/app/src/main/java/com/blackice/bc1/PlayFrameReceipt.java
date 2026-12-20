@@ -166,13 +166,14 @@ final class PlayFrameReceipt {
                 // Planning is deferred: a newer metadata callback can already be
                 // in the history when this earlier callback's planner runs.
                 // Its buffer must settle too, within the same age/slack limits.
-                if (copied != null) {
+                long delayedNs = checkNs;
+                while (copied != null && delayedNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                     long delayedSettle = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
-                    long delayedNs = nowNs + delayedSettle * 1_000_000L;
-                    Frame settled = queuedAt(delayedNs);
-                    if (delayedSettle < releaseDelay && frameAt(delayedNs) == previous
-                            && settled != null && delayedNs - settled.queuedNs >= QUEUE_SETTLE_NS
-                            && copyStartReady(previous.pts, delayedNs))
+                    if (delayedSettle >= releaseDelay) break;
+                    delayedNs = nowNs + delayedSettle * 1_000_000L;
+                    if (frameAt(delayedNs) != previous || !copyStartReady(previous.pts, delayedNs)) break;
+                    copied = queuedAt(delayedNs);
+                    if (copied != null && delayedNs - copied.queuedNs >= QUEUE_SETTLE_NS)
                         return new long[] {delayedSettle, releaseDelay};
                 }
                 // Otherwise the earlier settle wake cannot start a copy; look
@@ -183,7 +184,7 @@ final class PlayFrameReceipt {
             // releases after settlement but before the new release, recover its
             // still-valid opportunity rather than waiting for the new release.
             long earlierDelay = releaseDelay;
-            for (Frame pending : frames) {
+            intermediate: for (Frame pending : frames) {
                 if (pending.releaseNs <= checkNs) continue;
                 long delay = armDelayMs(pending.releaseNs, nowNs);
                 if (delay >= earlierDelay) continue;
@@ -192,10 +193,12 @@ final class PlayFrameReceipt {
                 // A deferred planner can know about a buffer that has not yet
                 // settled at this intermediate release. Try its settlement
                 // within the same release's original age and slack budgets.
-                if (copied != null && candidateNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+                while (copied != null && candidateNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                     delay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
-                    if (delay >= earlierDelay) continue;
+                    if (delay >= earlierDelay) continue intermediate;
                     candidateNs = nowNs + delay * 1_000_000L;
+                    if (frameAt(candidateNs) != pending || !copyStartReady(pending.pts, candidateNs))
+                        continue intermediate;
                     copied = queuedAt(candidateNs);
                 }
                 Frame released = frameAt(candidateNs);
