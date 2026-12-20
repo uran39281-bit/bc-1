@@ -309,13 +309,28 @@ public final class ReverseTranscoder {
         long firstUs = times.get(0), lastUs = times.get(frames - 1);
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
         MediaCodec encoder = null; Surface input = null; EglCore egl = null; Compositor compositor = null; MediaMuxer muxer = null;
-        Bitmap first = null; boolean succeeded = false;
+        Bitmap first = null; List<Bitmap> sequence = null; boolean succeeded = false;
         try {
             retriever.setDataSource(context, Uri.parse(uri));
             first = decodedFrame(context, uri, retriever, reverse ? lastUs : firstUs, reverse ? -1 : sourceFrameOffset);
             if (first == null) throw new IllegalStateException("The video frames cannot be read on this device.");
             int width = first.getWidth() & ~1, height = first.getHeight() & ~1;
             if (width < 16 || height < 16) throw new IllegalStateException("Unsupported video size.");
+            if (!reverse && sourceFrameOffset >= 0 && android.os.Build.VERSION.SDK_INT >= 28
+                    && FrameReadRetry.sequentialBatchFits(frames, width, height)) {
+                try {
+                    List<Bitmap> candidate = retriever.getFramesAtIndex(sourceFrameOffset, frames);
+                    if (candidate != null && candidate.size() == frames) {
+                        sequence = candidate;
+                        first.recycle();
+                        first = null;
+                    } else {
+                        recycle(candidate);
+                    }
+                } catch (RuntimeException ignored) {
+                    // The exact per-frame routes below remain available.
+                }
+            }
             int fps = (int) Math.max(1, Math.min(120, Math.round(1_000_000.0 / frameUs)));
             MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height);
             format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
@@ -338,12 +353,13 @@ public final class ReverseTranscoder {
             for (int i = 0; i < frames; i++) {
                 if (cancelled.getAsBoolean()) throw new CancellationException("Reverse cancelled");
                 long sourceTime = times.get(reverse ? frames - 1 - i : i);
-                Bitmap frame = i == 0 ? first : decodedFrame(context, uri, retriever, sourceTime, reverse ? -1 : sourceFrameOffset + i);
+                Bitmap frame = sequence != null ? sequence.get(i)
+                        : i == 0 ? first : decodedFrame(context, uri, retriever, sourceTime, reverse ? -1 : sourceFrameOffset + i);
                 if (frame == null) throw new IllegalStateException("A video frame could not be read (" + (i + 1) + " of " + frames + ").");
                 // GL's origin is the bottom-left; flip so the picture ends up upright in the encoder.
                 flip.reset(); flip.setScale(1, -1, frame.getWidth() / 2f, frame.getHeight() / 2f);
                 Bitmap upright = Bitmap.createBitmap(frame, 0, 0, Math.min(frame.getWidth(), width), Math.min(frame.getHeight(), height), flip, false);
-                if (frame != first) frame.recycle();
+                if (sequence != null || frame != first) frame.recycle();
                 GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
                 GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, upright, 0);
                 upright.recycle();
@@ -361,6 +377,8 @@ public final class ReverseTranscoder {
             muxer.stop();
             succeeded = true;
         } finally {
+            if (first != null && !first.isRecycled()) first.recycle();
+            recycle(sequence);
             retriever.release();
             if (compositor != null) try { compositor.release(); } catch (Exception ignored) { }
             if (egl != null) try { egl.close(); } catch (Exception ignored) { }
@@ -369,6 +387,11 @@ public final class ReverseTranscoder {
             if (muxer != null) try { muxer.release(); } catch (Exception ignored) { }
             if (!succeeded) output.delete();
         }
+    }
+
+    private static void recycle(List<Bitmap> frames) {
+        if (frames == null) return;
+        for (Bitmap frame : frames) if (frame != null && !frame.isRecycled()) frame.recycle();
     }
 
     private static void drain(MediaCodec encoder, Mux mux, boolean endOfStream) throws Exception {

@@ -12,4 +12,9 @@ final class FrameReadRetry {
     static int overlapStart(int frameIndex) { return Math.max(0, frameIndex - 1); }
     static int overlapCount(int frameIndex) { return frameIndex - overlapStart(frameIndex) + 1; }
     static int overlapSelection(int frameIndex) { return frameIndex - overlapStart(frameIndex); }
+    static boolean sequentialBatchFits(int frameCount, int width, int height) {
+        if (frameCount <= 0 || width <= 0 || height <= 0) return false;
+        long bytesPerFrame = (long) width * height * 4;
+        return bytesPerFrame > 0 && frameCount <= (32L * 1024 * 1024) / bytesPerFrame;
+    }
 }

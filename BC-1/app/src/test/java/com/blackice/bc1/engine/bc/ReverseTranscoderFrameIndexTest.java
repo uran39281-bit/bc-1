@@ -38,4 +38,14 @@ public final class ReverseTranscoderFrameIndexTest {
         assertEquals(false, FrameReadRetry.indexed(1, false));
     }
 
+    @Test public void smallHdrProxyUsesOneBoundedExactSequence() {
+        assertEquals(true, FrameReadRetry.sequentialBatchFits(135, 320, 180));
+        assertEquals(true, FrameReadRetry.sequentialBatchFits(145, 320, 180));
+        assertEquals(false, FrameReadRetry.sequentialBatchFits(146, 320, 180));
+        assertEquals(true, FrameReadRetry.sequentialBatchFits(4, 1920, 1080));
+        assertEquals(false, FrameReadRetry.sequentialBatchFits(5, 1920, 1080));
+        assertEquals(false, FrameReadRetry.sequentialBatchFits(0, 320, 180));
+        assertEquals(false, FrameReadRetry.sequentialBatchFits(135, 0, 180));
+    }
+
 }
