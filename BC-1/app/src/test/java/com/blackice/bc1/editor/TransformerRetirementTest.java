@@ -22,7 +22,19 @@ public final class TransformerRetirementTest {
         queue.replace("obsolete");
         queue.abandonReplacement();
         assertTrue("The native session retires through its callback",queue.active());
+        assertFalse("A request cannot join a generation whose listener was cancelled",queue.canJoin("active"));
         assertNull(queue.retired());
         assertFalse(queue.active());
+    }
+
+    /** A same-project prepare immediately after cancel used to join an invalid generation forever. */
+    @Test public void cancelledGenerationQueuesSameIdentityInsteadOfJoining(){
+        TransformerRetirement<String> queue=new TransformerRetirement<>();
+        queue.begin("same project");
+        assertTrue(queue.canJoin("same project"));
+        queue.abandonReplacement();
+        assertFalse(queue.canJoin("same project"));
+        queue.replace("fresh request");
+        assertEquals("fresh request",queue.retired());
     }
 }

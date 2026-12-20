@@ -13,14 +13,16 @@ import java.util.Objects;
 final class TransformerRetirement<T> {
     private String activeKey;
     private T replacement;
+    private boolean acceptsJoin;
 
     void begin(String key) {
         if (activeKey != null) throw new IllegalStateException("A Transformer is already active");
         activeKey = Objects.requireNonNull(key);
+        acceptsJoin = true;
     }
 
     boolean canJoin(String key) {
-        return activeKey != null && replacement == null && activeKey.equals(key);
+        return activeKey != null && acceptsJoin && replacement == null && activeKey.equals(key);
     }
 
     void replace(T latest) {
@@ -28,16 +30,21 @@ final class TransformerRetirement<T> {
         replacement = Objects.requireNonNull(latest);
     }
 
-    /** Drops a queued replacement without interrupting the active native codec session. */
-    void abandonReplacement() { replacement = null; }
+    /**
+     * Drops a queued replacement without interrupting the active native codec session.
+     * The abandoned generation may still encode to normal retirement, but no later request may
+     * join it because its listener and generation have already been invalidated.
+     */
+    void abandonReplacement() { replacement = null; acceptsJoin = false; }
 
     /** Clears construction state when Transformer.start failed before a native session existed. */
-    void abortBeforeStart() { activeKey = null; replacement = null; }
+    void abortBeforeStart() { activeKey = null; replacement = null; acceptsJoin = false; }
 
     /** Marks normal codec retirement and returns the newest request, if one superseded it. */
     T retired() {
         if (activeKey == null) throw new IllegalStateException("No Transformer to retire");
         activeKey = null;
+        acceptsJoin = false;
         T next = replacement;
         replacement = null;
         return next;

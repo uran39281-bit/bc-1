@@ -87,6 +87,43 @@ public final class PreviewProxyTest {
         }finally{inst.runOnMainSync(proxy::close);source.delete();}
     }
 
+    /** Explicit cancel followed by Play on the same project must not join the invalid generation. */
+    @Test public void media3CancellationRequeuesUnchangedProjectAfterRetirement()throws Exception{
+        EditProject project=new EditProject();project.previewHeight=360;
+        File source=new File(inst.getTargetContext().getFilesDir(),"proxy-same-retry-"+project.id+".png");
+        Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);image.eraseColor(0xFF9A54D0);
+        try(OutputStream out=new FileOutputStream(source)){image.compress(Bitmap.CompressFormat.PNG,100,out);}finally{image.recycle();}
+        for(int i=0;i<2;i++){EditProject.Clip clip=new EditProject.Clip();clip.name="Same retry "+i;clip.image=true;clip.uri=Uri.fromFile(source).toString();clip.sourceDurationMs=clip.outMs=2000;project.clips.add(clip);}
+        PreviewProxy proxy=new PreviewProxy(inst.getTargetContext());CountDownLatch done=new CountDownLatch(1);
+        AtomicReference<File> result=new AtomicReference<>();AtomicReference<String> error=new AtomicReference<>();
+        AtomicBoolean cancelled=new AtomicBoolean();AtomicInteger staleTerminal=new AtomicInteger();
+        try{
+            inst.runOnMainSync(()->proxy.prepare(project,new PreviewProxy.Listener(){
+                public void onProgress(int percent){
+                    if(percent<0||percent>=100||!cancelled.compareAndSet(false,true))return;
+                    proxy.cancel();
+                    proxy.prepare(project,new PreviewProxy.Listener(){
+                        public void onProgress(int ignored){}
+                        public void onReady(File file){result.set(file);done.countDown();}
+                        public void onError(String message){error.set(message);done.countDown();}
+                    });
+                }
+                public void onReady(File file){if(cancelled.get())staleTerminal.incrementAndGet();}
+                public void onError(String message){if(cancelled.get())staleTerminal.incrementAndGet();}
+            }));
+            assertTrue("Unchanged project is requeued after normal codec retirement",done.await(120,TimeUnit.SECONDS));
+            assertTrue("The first Media3 generation reached cancellable progress",cancelled.get());assertNull(error.get());assertNotNull(result.get());
+            assertEquals("Cancelled generation must not publish terminal callbacks",0,staleTerminal.get());
+            try(MediaMetadataRetriever retriever=new MediaMetadataRetriever()){
+                retriever.setDataSource(result.get().getAbsolutePath());
+                assertTrue("Fresh retry is a decoded four-second preview",Math.abs(Long.parseLong(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION))-4000)<180);
+                Bitmap frame=retriever.getFrameAtTime(500000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(frame);
+                int pixel=frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);frame.recycle();
+                assertTrue("Fresh retry contains the source frame",android.graphics.Color.red(pixel)>120&&android.graphics.Color.blue(pixel)>150);
+            }
+        }finally{inst.runOnMainSync(proxy::close);source.delete();}
+    }
+
     /** User report: single still on visual track 1, opacity 0 -> 1 at 3883 ms. */
     @Test public void singleImageOpacityFadeSurvivesPreparedPlayback()throws Exception{
         EditProject project=new EditProject();project.previewHeight=360;project.frameRate=30;
