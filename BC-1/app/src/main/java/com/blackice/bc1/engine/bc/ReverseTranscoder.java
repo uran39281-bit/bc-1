@@ -63,7 +63,7 @@ public final class ReverseTranscoder {
             long spanUs = times.get(frames - 1) - times.get(0);
             long frameUs = frames > 1 ? Math.max(1, spanUs / (frames - 1)) : 33_333;
             progress.accept(AUDIO_SHARE);
-            writeVideo(context, uri, times, frameUs, audio, true, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
+            writeVideo(context, uri, times, frameUs, audio, true, -1, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
             if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the reversed footage.");
             done = true;
             progress.accept(100);
@@ -107,7 +107,10 @@ public final class ReverseTranscoder {
     public static Result transcodeSdr(Context context, String uri, long inMs, long outMs, File output,
                                       BooleanSupplier cancelled, IntConsumer progress) throws Exception {
         if (outMs <= inMs) throw new IllegalArgumentException("Nothing to transcode.");
-        List<Long> times = framesIn(context, uri, inMs * 1000, outMs * 1000);
+        long inUs = inMs * 1000, outUs = outMs * 1000;
+        List<Long> allTimes = framesIn(context, uri, 0, outUs);
+        int firstIndex = firstAtOrAfter(allTimes, inUs);
+        List<Long> times = new ArrayList<>(allTimes.subList(firstIndex, allTimes.size()));
         if (times.isEmpty()) throw new IllegalStateException("No video frames in the trimmed range.");
         if (times.size() > MAX_FRAMES) throw new IllegalArgumentException(
                 "The software HDR fallback supports up to " + MAX_FRAMES + " frames. Trim the clip or use a physical HDR device.");
@@ -116,7 +119,7 @@ public final class ReverseTranscoder {
         try {
             long spanUs = times.get(times.size() - 1) - times.get(0);
             long frameUs = times.size() > 1 ? Math.max(1, spanUs / (times.size() - 1)) : 33_333;
-            writeVideo(context, uri, times, frameUs, null, false, temp, cancelled, progress);
+            writeVideo(context, uri, times, frameUs, null, false, firstIndex, temp, cancelled, progress);
             if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the SDR proxy.");
             done = true;
             progress.accept(100);
@@ -124,6 +127,15 @@ public final class ReverseTranscoder {
         } finally {
             if (!done) { temp.delete(); output.delete(); }
         }
+    }
+
+    static int firstAtOrAfter(List<Long> times, long targetUs) {
+        int low = 0, high = times.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (times.get(mid) < targetUs) low = mid + 1; else high = mid;
+        }
+        return low;
     }
 
     // ---- Audio ----------------------------------------------------------------------------------------
@@ -253,7 +265,18 @@ public final class ReverseTranscoder {
 
     // ---- Video ----------------------------------------------------------------------------------------
 
-    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, File output,
+    private static Bitmap decodedFrame(MediaMetadataRetriever retriever, long timeUs, int frameIndex) {
+        Bitmap frame = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST);
+        if (frame != null || frameIndex < 0 || android.os.Build.VERSION.SDK_INT < 28) return frame;
+        try {
+            List<Bitmap> exact = retriever.getFramesAtIndex(frameIndex, 1);
+            return exact == null || exact.isEmpty() ? null : exact.get(0);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, int sourceFrameOffset, File output,
                                    BooleanSupplier cancelled, IntConsumer progress) throws Exception {
         int frames = times.size();
         long firstUs = times.get(0), lastUs = times.get(frames - 1);
@@ -262,7 +285,7 @@ public final class ReverseTranscoder {
         Bitmap first = null; boolean succeeded = false;
         try {
             retriever.setDataSource(context, Uri.parse(uri));
-            first = retriever.getFrameAtTime(reverse ? lastUs : firstUs, MediaMetadataRetriever.OPTION_CLOSEST);
+            first = decodedFrame(retriever, reverse ? lastUs : firstUs, reverse ? -1 : sourceFrameOffset);
             if (first == null) throw new IllegalStateException("The video frames cannot be read on this device.");
             int width = first.getWidth() & ~1, height = first.getHeight() & ~1;
             if (width < 16 || height < 16) throw new IllegalStateException("Unsupported video size.");
@@ -288,7 +311,7 @@ public final class ReverseTranscoder {
             for (int i = 0; i < frames; i++) {
                 if (cancelled.getAsBoolean()) throw new CancellationException("Reverse cancelled");
                 long sourceTime = times.get(reverse ? frames - 1 - i : i);
-                Bitmap frame = i == 0 ? first : retriever.getFrameAtTime(sourceTime, MediaMetadataRetriever.OPTION_CLOSEST);
+                Bitmap frame = i == 0 ? first : decodedFrame(retriever, sourceTime, reverse ? -1 : sourceFrameOffset + i);
                 if (frame == null) throw new IllegalStateException("A video frame could not be read (" + (i + 1) + " of " + frames + ").");
                 // GL's origin is the bottom-left; flip so the picture ends up upright in the encoder.
                 flip.reset(); flip.setScale(1, -1, frame.getWidth() / 2f, frame.getHeight() / 2f);
