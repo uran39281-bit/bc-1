@@ -15,6 +15,30 @@ def command(*args):
     return subprocess.check_output(args, timeout=90)
 
 
+# The fixture overlaps red and blue from 1.5 to 2.0 seconds. Transition 3
+# reveals blue radially (aspect-corrected distance); sample well away from
+# the moving edge and the upper-left source marker, not just its endpoints.
+RADIAL_POINTS = ((.5,.5), (.25,.5), (.75,.5), (.125,.5), (.875,.5), (.5,.1), (.5,.9))
+RADIAL_SAMPLES = (('1.65', 'BRRRRRR'), ('1.75', 'BBBRRBB'), ('1.85', 'BBBBBBB'))
+
+
+def verify_transition_pixels(path, radial):
+    width, height = 1920, 1080
+    samples = RADIAL_SAMPLES if radial else (('1.75', 'MMMMMMM'),)
+    for at, expected in samples:
+        rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
+                      '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
+        require(len(rgb) == width * height * 3, 'missing transition frame at ' + at)
+        for (x, y), color in zip(RADIAL_POINTS, expected):
+            offset = 3 * (int(y * height) * width + int(x * width))
+            r, g, b = rgb[offset:offset+3]
+            matches = (r > 200 and b < 40 if color == 'R' else
+                       b > 200 and r < 40 if color == 'B' else
+                       60 < r < 200 and 60 < b < 200)
+            require(matches and g < 40, f'wrong transition at {at}, ({x},{y}): {(r,g,b)}, expected {color}')
+        print(f'{path}: {at}s transition geometry verified ({expected})')
+
+
 def verify(path):
     command('ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-f', 'null', '-')
     info = json.loads(command('ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path))
@@ -24,6 +48,7 @@ def verify(path):
     require(audio['codec_name'] == 'aac' and 1 <= audio['channels'] <= 2, 'wrong audio format')
     require(abs(float(info['format']['duration']) - 3.5) < .15, 'wrong duration')
     require(abs(float(video['duration']) - float(audio['duration'])) < .15, 'A/V duration mismatch')
+    verify_transition_pixels(path, path.rsplit('/', 1)[-1].startswith('transition3-service-'))
     for at, channel, hz in [('0.5', 0, 440), ('2.8', 2, 660)]:
         rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path, '-frames:v', '1',
                       '-vf', 'crop=32:32,scale=1:1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
