@@ -265,15 +265,31 @@ public final class ReverseTranscoder {
 
     // ---- Video ----------------------------------------------------------------------------------------
 
-    private static Bitmap decodedFrame(MediaMetadataRetriever retriever, long timeUs, int frameIndex) {
-        Bitmap frame = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST);
-        if (frame != null || frameIndex < 0 || android.os.Build.VERSION.SDK_INT < 28) return frame;
-        try {
-            List<Bitmap> exact = retriever.getFramesAtIndex(frameIndex, 1);
-            return exact == null || exact.isEmpty() ? null : exact.get(0);
-        } catch (RuntimeException ignored) {
-            return null;
+    private static Bitmap decodedFrame(Context context, String uri, MediaMetadataRetriever shared,
+                                       long timeUs, int frameIndex) {
+        boolean indexed = FrameReadRetry.indexedAvailable(android.os.Build.VERSION.SDK_INT, frameIndex);
+        for (int attempt = 0; attempt < FrameReadRetry.attempts(indexed); attempt++) {
+            MediaMetadataRetriever reader = shared;
+            boolean fresh = FrameReadRetry.fresh(attempt, indexed);
+            try {
+                if (fresh) {
+                    reader = new MediaMetadataRetriever();
+                    reader.setDataSource(context, Uri.parse(uri));
+                }
+                if (FrameReadRetry.indexed(attempt, indexed)) {
+                    List<Bitmap> exact = reader.getFramesAtIndex(frameIndex, 1);
+                    if (exact != null && !exact.isEmpty()) return exact.get(0);
+                } else {
+                    Bitmap frame = reader.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST);
+                    if (frame != null) return frame;
+                }
+            } catch (RuntimeException ignored) {
+                // Keep the exact timestamp/index and isolate the next attempt from decoder state.
+            } finally {
+                if (fresh) reader.release();
+            }
         }
+        return null;
     }
 
     private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, int sourceFrameOffset, File output,
@@ -285,7 +301,7 @@ public final class ReverseTranscoder {
         Bitmap first = null; boolean succeeded = false;
         try {
             retriever.setDataSource(context, Uri.parse(uri));
-            first = decodedFrame(retriever, reverse ? lastUs : firstUs, reverse ? -1 : sourceFrameOffset);
+            first = decodedFrame(context, uri, retriever, reverse ? lastUs : firstUs, reverse ? -1 : sourceFrameOffset);
             if (first == null) throw new IllegalStateException("The video frames cannot be read on this device.");
             int width = first.getWidth() & ~1, height = first.getHeight() & ~1;
             if (width < 16 || height < 16) throw new IllegalStateException("Unsupported video size.");
@@ -311,7 +327,7 @@ public final class ReverseTranscoder {
             for (int i = 0; i < frames; i++) {
                 if (cancelled.getAsBoolean()) throw new CancellationException("Reverse cancelled");
                 long sourceTime = times.get(reverse ? frames - 1 - i : i);
-                Bitmap frame = i == 0 ? first : decodedFrame(retriever, sourceTime, reverse ? -1 : sourceFrameOffset + i);
+                Bitmap frame = i == 0 ? first : decodedFrame(context, uri, retriever, sourceTime, reverse ? -1 : sourceFrameOffset + i);
                 if (frame == null) throw new IllegalStateException("A video frame could not be read (" + (i + 1) + " of " + frames + ").");
                 // GL's origin is the bottom-left; flip so the picture ends up upright in the encoder.
                 flip.reset(); flip.setScale(1, -1, frame.getWidth() / 2f, frame.getHeight() / 2f);

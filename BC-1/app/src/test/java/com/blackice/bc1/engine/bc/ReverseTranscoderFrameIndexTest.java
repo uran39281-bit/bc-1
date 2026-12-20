@@ -13,4 +13,20 @@ public final class ReverseTranscoderFrameIndexTest {
         assertEquals(3, ReverseTranscoder.firstAtOrAfter(times, 100_000));
         assertEquals(5, ReverseTranscoder.firstAtOrAfter(times, 200_000));
     }
+    @Test public void missingFrameRetriesExactIdentityWithFreshDecoderState() {
+        assertEquals(true, FrameReadRetry.indexedAvailable(35, 11));
+        assertEquals(false, FrameReadRetry.indexedAvailable(27, 11));
+        assertEquals(4, FrameReadRetry.attempts(true));
+        assertEquals(false, FrameReadRetry.fresh(0, true));
+        assertEquals(false, FrameReadRetry.indexed(0, true));
+        assertEquals(true, FrameReadRetry.indexed(1, true));
+        assertEquals(true, FrameReadRetry.fresh(2, true));
+        assertEquals(false, FrameReadRetry.indexed(2, true));
+        assertEquals(true, FrameReadRetry.fresh(3, true));
+        assertEquals(true, FrameReadRetry.indexed(3, true));
+        assertEquals(2, FrameReadRetry.attempts(false));
+        assertEquals(true, FrameReadRetry.fresh(1, false));
+        assertEquals(false, FrameReadRetry.indexed(1, false));
+    }
+
 }
