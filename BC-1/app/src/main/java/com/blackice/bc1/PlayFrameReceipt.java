@@ -237,9 +237,25 @@ final class PlayFrameReceipt {
                 if (frameAt(checkNs) != released) continue;
                 copied = queuedAt(checkNs);
             }
-            if (released == null || released != frameAt(nowNs + delay * 1_000_000L)
+            Frame primaryFrame = frameAt(nowNs + delay * 1_000_000L);
+            if (released == null || released != primaryFrame
                     || copied == null || !copyStartReady(released.pts, checkNs)
-                    || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) continue;
+                    || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+                // A late primary can precede settlement while the nominal recovery
+                // is already too late. Recover only the intervening settlement,
+                // not a new frame or a wider native copy-start budget.
+                long primaryNs = nowNs + delay * 1_000_000L;
+                Frame primaryQueue = queuedAt(primaryNs);
+                if (primaryFrame == null || primaryQueue == null
+                        || primaryNs - primaryQueue.queuedNs >= QUEUE_SETTLE_NS) continue;
+                long settleDelay = armDelayMs(primaryQueue.queuedNs + QUEUE_SETTLE_NS, nowNs);
+                if (settleDelay <= delay || settleDelay >= recoveryDelay
+                        || (i + 1 < primary.length && settleDelay >= primary[i + 1])) continue;
+                long settleNs = nowNs + settleDelay * 1_000_000L;
+                if (frameAt(settleNs) != primaryFrame || queuedAt(settleNs) != primaryQueue
+                        || !copyStartReady(primaryFrame.pts, settleNs)) continue;
+                recoveryDelay = settleDelay;
+            }
             result[count++] = recoveryDelay;
         }
         return java.util.Arrays.copyOf(result, count);
