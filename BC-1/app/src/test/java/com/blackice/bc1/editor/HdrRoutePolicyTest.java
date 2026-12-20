@@ -13,4 +13,10 @@ public final class HdrRoutePolicyTest {
         assertFalse(HdrRoutePolicy.externalYuvUsable(36, false, "qcom"));
         assertTrue(HdrRoutePolicy.externalYuvUsable(36, true, "qcom"));
     }
+
+    @Test public void emulatorToneMapsBeforeTheCorruptP010SurfaceBridge() {
+        assertFalse(HdrRoutePolicy.explicitPqAfterDecodeUsable("ranchu"));
+        assertFalse(HdrRoutePolicy.explicitPqAfterDecodeUsable("goldfish"));
+        assertTrue(HdrRoutePolicy.explicitPqAfterDecodeUsable("qcom"));
+    }
 }

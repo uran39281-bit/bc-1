@@ -108,6 +108,7 @@ public final class CompositionFactory {
         // For transcoding only, carry the original code values to the first shader.
         // It applies ST 2084, BT.2020 to BT.709 mapping and SDR encoding explicitly.
         boolean softwarePq = frameDrop && mode == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+                && HdrRoutePolicy.explicitPqAfterDecodeUsable(android.os.Build.HARDWARE)
                 && PqDisplayEffect.supportedInput(context, project);
         List<EditedMediaItemSequence> sequences=new ArrayList<>();
         List<List<EditProject.Placement>> videoInputs=new ArrayList<>();
