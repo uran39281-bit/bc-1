@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Recover only the confirmed external launcher ANR on a disposable Actions emulator.
+# Recover only confirmed, allowlisted external ANRs on a disposable Actions emulator.
 # Never hide app ANRs or disable Android's error dialogs.
 set -euo pipefail
 log=${1:?window log path required}
-launcher=com.google.android.apps.nexuslauncher
 snapshot() {
   local state
   state=$(adb shell dumpsys window) || return 1
@@ -11,29 +10,35 @@ snapshot() {
 }
 : > "$log"
 state=$(snapshot) || exit 1
-launcher_anr() {
-  grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.nexuslauncher\}' <<< "$1"
+external_anr() {
+  if grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.nexuslauncher\}' <<< "$1"; then
+    printf '%s\n' com.google.android.apps.nexuslauncher
+  elif grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.messaging\}' <<< "$1"; then
+    printf '%s\n' com.google.android.apps.messaging
+  else
+    return 1
+  fi
 }
-if ! launcher_anr "$state"; then
+if ! package=$(external_anr "$state"); then
   # Preserve all other crash/ANR dialogs for failure reporting; do not touch them.
   if grep -Eq 'mCurrentFocus=.*(Application Not Responding:|Application Error:)' <<< "$state"; then exit 1; fi
   exit 0
 fi
 serial=$(adb get-serialno)
 if [[ ${GITHUB_ACTIONS:-} != true || ! $serial =~ ^emulator-[0-9]+$ ]]; then
-  echo 'Refusing launcher recovery outside a disposable CI emulator' >&2
+  echo 'Refusing external ANR recovery outside a disposable CI emulator' >&2
   exit 1
 fi
 for attempt in 1 2 3; do
-  echo "External launcher ANR recovery $attempt on $serial" | tee -a "$log"
-  adb shell am force-stop --user 0 "$launcher"
+  echo "External ANR recovery $attempt for $package on $serial" | tee -a "$log"
+  adb shell am force-stop --user 0 "$package"
   sleep 2
   state=$(snapshot) || exit 1
-  if ! launcher_anr "$state"; then
+  if [[ $(external_anr "$state" || true) != "$package" ]]; then
     # A different ANR or crash dialog is not successful recovery.
     if grep -Eq 'mCurrentFocus=.*(Application Not Responding:|Application Error:)' <<< "$state"; then exit 1; fi
     exit 0
   fi
 done
-echo 'Launcher ANR still visible after three attempts' >&2
+echo 'External ANR still visible after three attempts' >&2
 exit 1
