@@ -218,7 +218,7 @@ final class PlayFrameReceipt {
         long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
         long[] result = new long[primary.length * 2];
         int count = 0;
-        for (int i = 0; i < primary.length; i++) {
+        primaryWake: for (int i = 0; i < primary.length; i++) {
             long delay = primary[i];
             result[count++] = delay;
             long recoveryDelay = delay + 4;
@@ -230,11 +230,15 @@ final class PlayFrameReceipt {
             // The deferred planner can already know that the next buffer will
             // still be settling at the fixed +4ms recovery wake. Move that one
             // wake to settlement, never across another primary or release.
-            if (copied != null && checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+            // More than one callback may already be in the deferred planner's
+            // history. Follow each newer unsettled buffer, but keep only one
+            // recovery wake. Each iteration advances to a later instant and
+            // either settles the current buffer or visits a newer history entry.
+            while (copied != null && checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                 recoveryDelay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
-                if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
+                if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue primaryWake;
                 checkNs = nowNs + recoveryDelay * 1_000_000L;
-                if (frameAt(checkNs) != released) continue;
+                if (frameAt(checkNs) != released) continue primaryWake;
                 copied = queuedAt(checkNs);
             }
             Frame primaryFrame = frameAt(nowNs + delay * 1_000_000L);
