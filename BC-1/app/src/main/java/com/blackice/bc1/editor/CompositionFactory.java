@@ -52,10 +52,10 @@ public final class CompositionFactory {
      * can leave decoded surface buffers waiting while the muxer has no output track. The production
      * service treats an unsupported requested encoder as an error; export tests must exercise that same
      * path instead of silently choosing a different encoder.</p> */
-    public static EncoderFactory encoderFactory(Context context) {
+    public static DefaultEncoderFactory encoderFactory(Context context) {
         return encoderFactory(context,null);
     }
-    public static EncoderFactory encoderFactory(Context context,VideoEncoderSettings settings) {
+    public static DefaultEncoderFactory encoderFactory(Context context,VideoEncoderSettings settings) {
         DefaultEncoderFactory.Builder builder=new DefaultEncoderFactory.Builder(context).setEnableFallback(false);
         if(settings!=null)builder.setRequestedVideoEncoderSettings(settings);
         return builder.build();
