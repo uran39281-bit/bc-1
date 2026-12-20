@@ -364,7 +364,8 @@ public final class ReverseTranscoder {
                 GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, upright, 0);
                 upright.recycle();
                 compositor.beginFrame(false);
-                compositor.drawPlain(texture);
+                if (!reverse && sourceFrameOffset >= 0) compositor.drawSdrProxy(texture);
+                else compositor.drawPlain(texture);
                 long outputTimeUs = reverse ? lastUs - sourceTime : sourceTime - firstUs;
                 egl.setPresentationTime(outputTimeUs * 1000L);
                 egl.swap();

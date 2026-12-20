@@ -52,7 +52,7 @@ final class Compositor {
 
     final int width, height;
     private final GlKit.Quad quad;
-    private final GlKit.Program fitExternal, fit2d, overlay;
+    private final GlKit.Program fitExternal, fit2d, overlay, sdrProxy;
     /**
      * Layer programs, compiled on first use: the shipping shader is large, and a software GL (emulators)
      * takes seconds per compile, so a frame only pays for the variants it draws with.
@@ -87,6 +87,7 @@ final class Compositor {
         quad = new GlKit.Quad();
         fitExternal = new GlKit.Program(FIT_VERTEX, FIT_EXTERNAL);
         fit2d = new GlKit.Program(FIT_VERTEX, FIT_2D);
+        sdrProxy = new GlKit.Program(FIT_VERTEX, HdrNeutralRecovery.FRAGMENT);
         vertex = asset(context, "shaders/video.vert"); fragment = asset(context, "shaders/video.frag");
         overlay = new GlKit.Program(OVERLAY_VERTEX, FIT_2D);
         programs = new EffectPrograms(vertex,fragment,quad);
@@ -230,6 +231,18 @@ final class Compositor {
         fit2d.set("uTex", 0);
         quad.draw();
         GlKit.check("plain");
+    }
+
+    /** Plain full-frame draw with the affected emulator decoder's neutral-axis recovery. */
+    void drawSdrProxy(int texture) {
+        GLES30.glDisable(GLES30.GL_BLEND);
+        sdrProxy.use();
+        sdrProxy.matrix("uSt", IDENTITY); sdrProxy.set("uRotation", 0); sdrProxy.set("uFlipY", 0f);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
+        sdrProxy.set("uTex", 0);
+        quad.draw();
+        GlKit.check("SDR proxy neutral recovery");
     }
 
     /** Keep preview raster resolution independent of a resizable TextureView's native buffer. */
@@ -525,7 +538,7 @@ final class Compositor {
 
     void release() {
         programs.release();
-        fitExternal.release(); fit2d.release();
+        fitExternal.release(); fit2d.release(); sdrProxy.release();
         for (java.util.Map<Integer, GlKit.Program> m : java.util.List.of(layer, layerBlend, layerExternal, layerExternalBlend)) {
             for (GlKit.Program p : m.values()) p.release();
             m.clear();

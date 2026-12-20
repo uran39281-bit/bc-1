@@ -48,4 +48,20 @@ public final class ReverseTranscoderFrameIndexTest {
         assertEquals(false, FrameReadRetry.sequentialBatchFits(135, 0, 180));
     }
 
+    @Test public void emulatorHdrProxyRepairsOnlyBrightPaleNeutralAxisBias() {
+        // Run 470 evidence: Play's ramp sample was (125,107,125), which exceeded the
+        // unchanged 15-level neutrality limit. The full-strength decoded export was
+        // (250,219,250), proving the tint was already present in the prepared proxy.
+        assertEquals(true, 125 - 107 > 15); // reproduce the unchanged QC failure
+        assertEquals(250, HdrNeutralRecovery.correctedGreen(250, 219, 250));
+        assertEquals(true, Math.max(250, HdrNeutralRecovery.correctedGreen(250, 219, 250))
+                - Math.min(250, HdrNeutralRecovery.correctedGreen(250, 219, 250)) <= 15);
+
+        // Do not desaturate actual magenta, dark colour, or a non-neutral asymmetric colour.
+        assertEquals(40, HdrNeutralRecovery.correctedGreen(250, 40, 250));
+        assertEquals(85, HdrNeutralRecovery.correctedGreen(100, 85, 100));
+        assertEquals(210, HdrNeutralRecovery.correctedGreen(245, 210, 190));
+        assertEquals(230, HdrNeutralRecovery.correctedGreen(230, 230, 230));
+    }
+
 }
