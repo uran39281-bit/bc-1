@@ -866,7 +866,7 @@ INSTRUMENTATION_STATUS: test=stageOutputReadsDrawTargetAndKeepsBothBindings
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 802.957
+Time: 749.02
 
 OK (60 tests)
 
@@ -1032,7 +1032,7 @@ INSTRUMENTATION_STATUS: test=emptyProjectShapeSheetPreservesFrameAndPersistsVect
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 872.053
+Time: 869.624
 
 OK (11 tests)
 
@@ -1566,7 +1566,7 @@ INSTRUMENTATION_STATUS: test=doubleSpeedKeepsVoiceFrequencyAndEndsAtTrim
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 735.266
+Time: 518.625
 
 OK (37 tests)
 
@@ -2674,7 +2674,7 @@ INSTRUMENTATION_STATUS: test=cancelledRecoveryCannotAffectReplacementOfTheSamePr
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 836.629
+Time: 719.783
 
 OK (76 tests)
 
