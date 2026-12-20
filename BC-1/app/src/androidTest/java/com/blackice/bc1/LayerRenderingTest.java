@@ -78,4 +78,20 @@ public class LayerRenderingTest {
         int other=at(b,.75f,.5f);assertTrue("Non-soloed layers are isolated away in preview",Color.green(other)<70&&Color.blue(other)<70);
         b.recycle();
     }
+    @Test public void decodedExportRendersRealAudioVisualizerPeaks() throws Exception {
+        EditProject p=new EditProject();p.name="Audio visualizer export";
+        p.clips.add(picture("visualizer-black",Color.BLACK,0));
+        File audio=new File(context.getFilesDir(),"visualizer-music.wav");
+        try(InputStream in=inst.getContext().getAssets().open("music.wav");OutputStream out=new FileOutputStream(audio)){in.transferTo(out);}
+        EditProject.Clip sound=new EditProject.Clip();sound.id="visualizer-source";sound.uri=Uri.fromFile(audio).toString();sound.name="Music";
+        sound.track=EditProject.AUDIO_FIRST;sound.sourceDurationMs=sound.outMs=2000;p.clips.add(sound);
+        EditProject.Overlay visualizer=new EditProject.Overlay();visualizer.visualizerClipId=sound.id;visualizer.startMs=0;visualizer.endMs=2000;
+        visualizer.color=0xFF3EE0A4;visualizer.scale=1;p.overlays.add(visualizer);p.validate();
+        Bitmap frame=frame(p,false);int colored=0;
+        for(int y=frame.getHeight()/4;y<frame.getHeight()*3/4;y+=2)for(int x=frame.getWidth()/6;x<frame.getWidth()*5/6;x+=2){
+            int color=frame.getPixel(x,y);if(Color.green(color)>90&&Color.green(color)>Color.red(color)*1.3f)colored++;
+        }
+        assertTrue("Decoded export must contain bars driven by the real WAV peaks",colored>30);
+        frame.recycle();
+    }
 }

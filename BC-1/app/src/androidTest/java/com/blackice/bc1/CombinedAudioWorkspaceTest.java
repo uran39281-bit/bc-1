@@ -26,11 +26,12 @@ public class CombinedAudioWorkspaceTest {
             try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
                 h.waitLoaded(scenario);
                 scenario.onActivity(a->{a.selectClip(0,false);View audio=WorkspaceV2Test.described(a.inspector,"Media Settings: Audio");assertNotNull(audio);audio.performClick();
-                    for(String name:new String[]{"Noise reduction","Equalizer","Loudness normalization","Record voice-over","Detect beats","Find silence","Music ducking"}){View button=WorkspaceV2Test.text(a.inspector,name);assertNotNull(button);assertTrue(button.isEnabled());}
+                    for(String name:new String[]{"Noise reduction","Equalizer","Loudness normalization","Record voice-over","Detect beats","Find silence","Music ducking","Audio visualizer"}){View button=WorkspaceV2Test.text(a.inspector,name);assertNotNull(button);assertTrue(button.isEnabled());}
                     assertNull(WorkspaceV2Test.text(a.inspector,"Fade In"));assertNull(WorkspaceV2Test.text(a.inspector,"Fade Out"));assertNull(WorkspaceV2Test.text(a.inspector,"Audio visualizer temporarily disabled"));
                     assertEquals(1,a.project.landmarks.size());assertEquals(1,a.clip().motion.curves.get(Motion.VOLUME).size());assertEquals(200,a.clip().fadeInMs);
                 });Thread.sleep(400);h.capture(wide?"combined-landscape-audio":"combined-portrait-audio");
-                scenario.onActivity(a->WorkspaceV2Test.text(a.inspector,"Equalizer").performClick());Thread.sleep(400);h.capture(wide?"combined-landscape-eq":"combined-portrait-eq");WorkflowControlsTest.click(h,"Cancel");
+                scenario.onActivity(a->{a.selectClip(0,false);WorkspaceV2Test.described(a.inspector,"Media Settings: Audio").performClick();WorkspaceV2Test.text(a.inspector,"Audio visualizer").performClick();assertEquals(1,a.project.overlays.size());assertEquals(a.project.clips.get(0).id,a.project.overlays.get(0).visualizerClipId);assertTrue(PreviewProxy.required(a.project));});
+                scenario.onActivity(a->{a.selectClip(0,false);WorkspaceV2Test.described(a.inspector,"Media Settings: Audio").performClick();WorkspaceV2Test.text(a.inspector,"Equalizer").performClick();});Thread.sleep(400);h.capture(wide?"combined-landscape-eq":"combined-portrait-eq");WorkflowControlsTest.click(h,"Cancel");
                 scenario.onActivity(CaptionPanel::show);Thread.sleep(400);h.capture(wide?"combined-landscape-captions":"combined-portrait-captions");WorkflowControlsTest.click(h,"Close");
             }
         }}finally{h.shell("wm size "+size);h.shell("wm density "+density);}

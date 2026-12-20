@@ -166,7 +166,7 @@ public final class CompositionFactory {
         }
         List<Effect> finalEffects=new ArrayList<>();
         List<EditProject.Overlay> overlays=new ArrayList<>();for(EditProject.Overlay o:project.overlays)if(LayerOps.renders(project,o,preview))overlays.add(o);
-        if(!overlays.isEmpty()) finalEffects.add(new OverlayEffect(ImmutableList.of(new ProjectOverlay(context,overlays,links))));
+        if(!overlays.isEmpty()) finalEffects.add(new OverlayEffect(ImmutableList.of(new ProjectOverlay(context,project,overlays,links))));
         finalEffects.add(Presentation.createForWidthAndHeight(w,h,Presentation.LAYOUT_SCALE_TO_FIT));
         if(convertRate)finalEffects.add(FrameDropEffect.createDefaultFrameDropEffect(project.frameRate));
         Composition.Builder composition=new Composition.Builder(sequences)
@@ -243,14 +243,14 @@ public final class CompositionFactory {
         private int[] straightPixels;
         private int width,height,activeMask=-1;
         private final ParentTransforms parents;
-        ProjectOverlay(Context context,List<EditProject.Overlay> overlays,ParentTransforms parents) { painter=new OverlayPainter(context);this.overlays=overlays;this.parents=parents; }
+        ProjectOverlay(Context context,EditProject project,List<EditProject.Overlay> overlays,ParentTransforms parents) { painter=new OverlayPainter(context,project);this.overlays=overlays;this.parents=parents; }
         @Override public void configure(Size size) {super.configure(size);width=size.getWidth();height=size.getHeight();}
         @Override public Bitmap getBitmap(long timeUs) throws VideoFrameProcessingException {
             int mask=0; for(int i=0;i<overlays.size();i++) {EditProject.Overlay o=overlays.get(i); if(timeUs/1000>=o.startMs && timeUs/1000<o.endMs) mask|=1<<i;}
             if(bitmap==null || bitmap.getWidth()!=width || bitmap.getHeight()!=height) {
                 if(bitmap!=null) bitmap.recycle(); bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);straightPixels=new int[width*height];activeMask=-1;
             }
-            boolean animated=false;for(EditProject.Overlay o:overlays)animated|=(o.motion.animated()||o.fill!=null&&o.fill.animated()||parents!=null&&ParentTransforms.linked(o));
+            boolean animated=false;for(EditProject.Overlay o:overlays)animated|=(o.visualizerClipId!=null||o.motion.animated()||o.fill!=null&&o.fill.animated()||parents!=null&&ParentTransforms.linked(o));
             if(activeMask==mask&&!animated) return bitmap;
             bitmap.setPremultiplied(true);bitmap.eraseColor(Color.TRANSPARENT); Canvas canvas=new Canvas(bitmap);
             try {

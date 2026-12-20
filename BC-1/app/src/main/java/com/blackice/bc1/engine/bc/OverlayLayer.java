@@ -27,6 +27,7 @@ final class OverlayLayer {
      * that need a GL pass, preserving the z-order of consecutive unfiltered runs. */
     void draw(Compositor compositor, List<EditProject.Overlay> active, long timeMs,
               com.blackice.bc1.core.RenderPlan plan) throws Exception {
+        painter.project(plan.project());
         int start=0;
         for(int i=0;i<active.size();i++){
             EditProject.Overlay layer=active.get(i);
@@ -70,7 +71,7 @@ final class OverlayLayer {
     private int texture(List<EditProject.Overlay> active, long timeMs, com.blackice.bc1.core.RenderPlan plan,
                         boolean filteredUpload) throws Exception {
         boolean animated = false;
-        for (EditProject.Overlay o : active) animated |= (o.motion.animated()||o.fill!=null&&o.fill.animated()||plan != null && plan.overlayPose(o, timeMs) != null);
+        for (EditProject.Overlay o : active) animated |= (o.visualizerClipId!=null||o.motion.animated()||o.fill!=null&&o.fill.animated()||plan != null && plan.overlayPose(o, timeMs) != null);
         if (animated || filteredUpload!=shownIsolated || !active.equals(shown)) {
             bitmap.eraseColor(Color.TRANSPARENT);
             Canvas canvas = new Canvas(bitmap);

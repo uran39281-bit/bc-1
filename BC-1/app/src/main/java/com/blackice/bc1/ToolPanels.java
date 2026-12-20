@@ -176,6 +176,16 @@ final class ToolPanels {
         a.inspector.addView(a.button("Detect beats",v->a.detectBeats()));
         a.inspector.addView(a.button("Find silence",v->AudioCueTools.silence(a)));
         a.inspector.addView(a.button(c.audio.duckDb==0?"Music ducking":c.audio.duckBypassed?"Music ducking · Bypassed":"Music ducking · −"+c.audio.duckDb+" dB",v->AudioCueTools.duck(a)));
+        a.inspector.addView(a.button("Audio visualizer",v->{
+            if(!a.layerEditable())return;
+            for(int i=0;i<a.project.overlays.size();i++)if(c.id.equals(a.project.overlays.get(i).visualizerClipId)){a.selectOverlay(i);return;}
+            if(a.project.regularOverlayCount()>=20){a.tell("Up to 20 text, shape and image layers.");return;}
+            EditProject.Placement placement=a.project.placements().get(a.selected);
+            a.edit("Audio visualizer added",()->{EditProject.Overlay visualizer=new EditProject.Overlay();visualizer.visualizerClipId=c.id;
+                visualizer.visualizerStyle=0;visualizer.name="Audio visualizer";visualizer.startMs=placement.startMs;visualizer.endMs=placement.endMs;
+                visualizer.color=EditorActivity.CYAN;a.project.overlays.add(visualizer);});
+            a.selectOverlay(a.project.overlays.size()-1);
+        }));
         a.inspector.addView(a.button("Keep pitch in ICE Lite · "+(c.audio.preservePitch?"On":"Off"),
                 v->{if(a.layerEditable())a.edit("Pitch mode changed",()->c.audio.preservePitch=!c.audio.preservePitch);}));
         if(c.track<EditProject.AUDIO_FIRST)a.inspector.addView(a.button("Extract Audio",v->runTool("Extract Audio")));

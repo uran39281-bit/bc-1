@@ -12,7 +12,12 @@ import java.util.Map;
 public final class OverlayPainter {
     private final Context context;
     private final Map<String,Bitmap> images=new HashMap<>();
-    public OverlayPainter(Context context){this.context=context.getApplicationContext();}
+    private final Map<String,float[]> waveforms=new HashMap<>();
+    private EditProject project;
+    public OverlayPainter(Context context){this(context,null);}
+    public OverlayPainter(Context context,EditProject project){this.context=context.getApplicationContext();this.project=project;}
+    /** Live preview supplies a fresh immutable snapshot for each requested frame. */
+    public void project(EditProject project){this.project=project;}
     /** Draws one text, image or shape layer through the same transform as video layers (y-down pixels). */
     private static final int TILE=512,SAMPLES=2,GUTTER=2;
     private Bitmap shapeTile;
@@ -41,7 +46,6 @@ public final class OverlayPainter {
         }
     }
     private void drawDirect(Canvas canvas,int width,int height,EditProject.Overlay o,long local,TransformMath.Transform world) throws IOException {
-        if(o.visualizerClipId!=null)return; // Disabled while retaining old project layers.
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         TransformMath.Transform t=world!=null?world:TransformMath.of(o,local);float opacity=o.motion.value(Motion.OPACITY,local,o.opacity);
         Matrix matrix=LayerGeometry.canvasMatrix(t,width,height);
@@ -50,7 +54,9 @@ public final class OverlayPainter {
         if(o.blend>0) paint.setXfermode(new PorterDuffXfermode(new PorterDuff.Mode[]{PorterDuff.Mode.SRC_OVER,PorterDuff.Mode.MULTIPLY,PorterDuff.Mode.SCREEN,PorterDuff.Mode.OVERLAY,PorterDuff.Mode.ADD,PorterDuff.Mode.DARKEN,PorterDuff.Mode.LIGHTEN}[o.blend]));
         float unit=Math.min(width,height),stroke=o.borderWidth*unit*.05f;
         if(o.shadow>0) paint.setShadowLayer(o.shadow*unit*.04f,0,o.shadow*unit*.015f,Color.argb(Math.round(200*opacity),0,0,0));
-        if(o.imageUri!=null) {
+        if(o.visualizerClipId!=null) {
+            drawVisualizer(canvas,paint,o,o.startMs+local,opacity,unit);
+        } else if(o.imageUri!=null) {
             Bitmap image=images.get(o.imageUri);
             if(image==null) try(java.io.InputStream in=context.getContentResolver().openInputStream(Uri.parse(o.imageUri))) {
                 image=BitmapFactory.decodeStream(in); if(image==null) throw new java.io.IOException("Cannot decode overlay image"); images.put(o.imageUri,image);
@@ -80,11 +86,42 @@ public final class OverlayPainter {
         }
         paint.reset();canvas.restore();
     }
+    private void drawVisualizer(Canvas canvas,Paint paint,EditProject.Overlay o,long timelineMs,float opacity,float unit)throws IOException{
+        EditProject.Placement placement=AudioVisualizer.placement(project,o.visualizerClipId);
+        if(placement==null)throw new IOException("Audio visualizer source is missing.");
+        EditProject.Clip clip=placement.clip;
+        String key=clip.uri+"|"+clip.sourceDurationMs;
+        float[] peaks=waveforms.get(key);
+        if(peaks==null){
+            try{peaks=AudioWaveform.read(context,clip.uri,clip.sourceDurationMs);}
+            catch(Exception failure){throw new IOException("Cannot decode audio visualizer source.",failure);}
+            waveforms.put(key,peaks);
+        }
+        int bars=32;
+        float[] values=AudioVisualizer.window(peaks,AudioVisualizer.sourceTime(placement,timelineMs),clip.sourceDurationMs,bars);
+        fill(paint,o,Math.max(0,timelineMs-o.startMs),opacity,unit*.36f,unit*.18f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeCap(Paint.Cap.ROUND);
+        float left=-unit*.36f,right=unit*.36f,height=unit*.28f;
+        if(o.visualizerStyle==1){
+            paint.setStrokeWidth(Math.max(1,unit*.008f));Path path=new Path();
+            for(int i=0;i<values.length;i++){
+                float x=left+(right-left)*i/(values.length-1),y=-height*values[i];
+                if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+            }
+            canvas.drawPath(path,paint);
+        }else{
+            paint.setStrokeWidth(Math.max(1,(right-left)/bars*.55f));
+            for(int i=0;i<values.length;i++){
+                float x=left+(right-left)*(i+.5f)/values.length,h=Math.max(unit*.008f,height*values[i]);
+                canvas.drawLine(x,-h,x,h,paint);
+            }
+        }
+    }
     private static void fill(Paint paint,EditProject.Overlay o,long time,float opacity,float halfW,float halfH){
         FillStyle f=o.fill;if(f==null||!f.gradient){int color=f==null?o.color:(int)f.solid.at(time);paint.setColor(color);paint.setAlpha(Math.round(opacity*Color.alpha(color)));return;}
         java.util.List<FillStyle.Stop> stops=f.ordered(time);int[] colors=new int[stops.size()];float[] positions=new float[stops.size()];for(int i=0;i<stops.size();i++){colors[i]=(int)stops.get(i).color.at(time);positions[i]=(float)stops.get(i).position.at(time);}
         double angle=Math.toRadians(f.angle.at(time));float dx=(float)Math.cos(angle),dy=(float)Math.sin(angle),extent=Math.abs(dx)*halfW+Math.abs(dy)*halfH;
         paint.setColor(Color.WHITE);paint.setShader(new LinearGradient(-dx*extent,-dy*extent,dx*extent,dy*extent,colors,positions,Shader.TileMode.CLAMP));paint.setAlpha(Math.round(opacity*255));
     }
-    public void release(){for(Bitmap b:images.values())b.recycle();images.clear();if(shapeTile!=null){shapeTile.recycle();shapeTile=null;}}
+    public void release(){for(Bitmap b:images.values())b.recycle();images.clear();waveforms.clear();if(shapeTile!=null){shapeTile.recycle();shapeTile=null;}}
 }

@@ -32,7 +32,6 @@ final class ScreenshotTool {
         if (running) return "Capturing…";
         if (c == null && o == null) return "Select a layer.";
         if (c != null && c.track >= EditProject.AUDIO_FIRST) return "Audio layers have no picture to capture.";
-        if (o != null && o.visualizerClipId != null) return "This layer has no picture to capture.";
         long t = a.project.playheadMs;
         if (c != null) { EditProject.Placement p = a.project.placements().get(a.selected); if (t < p.startMs || t >= p.endMs) return "The playhead is outside the selected layer."; }
         if (o != null && (t < o.startMs || t >= o.endMs)) return "The playhead is outside the selected layer.";

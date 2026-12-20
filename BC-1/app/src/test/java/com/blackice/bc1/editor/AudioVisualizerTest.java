@@ -1,0 +1,30 @@
+package com.blackice.bc1.editor;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class AudioVisualizerTest {
+    @Test public void samplesActualPeaksOnTheTrimmedSpeedAdjustedSourceClock(){
+        EditProject project=new EditProject();
+        EditProject.Clip clip=new EditProject.Clip();
+        clip.id="audio-source";clip.uri="file:///tone.wav";clip.name="Tone";
+        clip.track=EditProject.AUDIO_FIRST;clip.startMs=1000;clip.inMs=2000;clip.outMs=6000;
+        clip.sourceDurationMs=8000;clip.speed=2f;project.clips.add(clip);
+        EditProject.Placement placement=AudioVisualizer.placement(project,clip.id);
+        assertTrue(placement!=null);
+        assertEquals(3000,AudioVisualizer.sourceTime(placement,1500));
+        float[] peaks=new float[80];for(int i=0;i<peaks.length;i++)peaks[i]=i/100f;
+        float[] window=AudioVisualizer.window(peaks,3000,8000,5);
+        float[] expected={.26f,.28f,.30f,.32f,.34f};
+        for(int i=0;i<expected.length;i++)assertTrue(window[i]==expected[i]);
+        assertEquals(-1,AudioVisualizer.sourceTime(placement,999));
+        for(float value:AudioVisualizer.window(peaks,-1,8000,5))assertTrue(value==0f);
+    }
+
+    @Test public void missingOrInvalidSignalNeverFabricatesBars(){
+        EditProject project=new EditProject();
+        assertTrue(AudioVisualizer.placement(project,"missing")==null);
+        try{AudioVisualizer.window(new float[0],0,1000,8);fail("Expected invalid signal rejection");}
+        catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("decoded audio"));}
+    }
+}

@@ -41,7 +41,7 @@ public final class LayerCapture {
         long time = Math.max(0, Math.min(timeMs, Math.max(0, project.durationMs() - 1)));
         for (EditProject.Overlay o : plan.overlaysAt(time)) if (o.id.equals(layerId)) {
             if (o.adjustment) throw new Unavailable("An adjustment affects the layers beneath it. Capture a visible layer instead.");
-            if (!o.hasEffects()) return renderOverlay(context, spec, o, time, plan.overlayPose(o, time));
+            if (!o.hasEffects()) return renderOverlay(context, spec, o, time, plan.overlayPose(o, time),project);
             // Capture receives a private project. A blend needs a backdrop, so temporarily
             // composite the selected overlay normally, retaining its id for linked transforms.
             int blend=o.blend;
@@ -120,10 +120,10 @@ public final class LayerCapture {
         overlays.draw(compositor,active.subList(0,active.indexOf(selected)+1),time,plan);
     }
 
-    private static Bitmap renderOverlay(Context context, OutputSpec spec, EditProject.Overlay source, long time, com.blackice.bc1.editor.TransformMath.Transform world) throws Exception {
+    private static Bitmap renderOverlay(Context context, OutputSpec spec, EditProject.Overlay source, long time, com.blackice.bc1.editor.TransformMath.Transform world,EditProject project) throws Exception {
         EditProject.Overlay layer = source.copy();
         layer.blend = 0; // the blend belongs to compositing with other layers, not to this layer's own pixels
-        OverlayPainter painter = new OverlayPainter(context);
+        OverlayPainter painter = new OverlayPainter(context,project);
         Bitmap bitmap = Bitmap.createBitmap(spec.width, spec.height, Bitmap.Config.ARGB_8888);
         try {
             bitmap.eraseColor(Color.TRANSPARENT);
