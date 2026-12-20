@@ -149,3 +149,11 @@ assert 1.1<float(report['format']['duration'])<1.4,report['format']
 print('Independent three-effect portrait MP4 check passed:',sys.argv[1], '180x320; decoded without errors')
 PYV154
 done
+
+# Foreground-service transition 3 is separate from the direct Transformer test.
+# Require both real output files; also verify channel-preserving gain in the recovery exports.
+python3 .github/scripts/transition_service_evidence.py \
+  BC-1/app/build/reports/androidTests/qa/recovery-1080p.mp4 \
+  BC-1/app/build/reports/androidTests/qa/recovery-media3-1080p.mp4 \
+  BC-1/app/build/reports/androidTests/qa/transition3-service-ice.mp4 \
+  BC-1/app/build/reports/androidTests/qa/transition3-service-media3.mp4

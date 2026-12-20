@@ -211,6 +211,51 @@ public class VideoEditorTest {
             }finally{file.delete();}
         }
     }
+    @Test public void foregroundTransitionThreeExportsBothEngines() throws Exception {
+        android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
+        String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
+        boolean previousTracing=DebugTraceUtil.enableTracing;
+        ExportEngine diagnosticEngine=null;
+        try {
+            DebugTraceUtil.enableTracing=true;
+            for(ExportEngine engine:new ExportEngine[]{ExportEngine.BC_CORE,ExportEngine.MEDIA3}) {
+                diagnosticEngine=engine;
+                DebugTraceUtil.reset();
+                android.content.SharedPreferences.Editor setup=prefs.edit();
+                if(engine==ExportEngine.BC_CORE)setup.remove(ExportEngine.PREF_KEY);
+                else setup.putString(ExportEngine.PREF_KEY,engine.name());
+                assertTrue(setup.commit());
+                assertEquals(engine,ExportEngine.resolve(prefs.getString(ExportEngine.PREF_KEY,null),context.getPackageName()));
+                android.util.Log.i("TransitionQC","Foreground transition 3 "+engine+" start");
+                File file=serviceExport(project(3),false);
+                try {
+                    assertEquals("Unexpected engine substitution", "",prefs.getString("route","missing"));
+                    try(MediaMetadataRetriever r=new MediaMetadataRetriever()) {
+                        r.setDataSource(file.getPath());
+                        int first=pixel(r,500),last=pixel(r,3000);
+                        assertTrue("First source red",Color.red(first)>200&&Color.blue(first)<40);
+                        assertTrue("Last source blue",Color.blue(last)>200&&Color.red(last)<40);
+                        long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                        assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+                        assertEquals("yes",r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+                    }
+                    File qa=new File(context.getFilesDir(),"qa");qa.mkdirs();
+                    java.nio.file.Files.copy(file.toPath(),new File(qa,engine==ExportEngine.BC_CORE
+                            ?"transition3-service-ice.mp4":"transition3-service-media3.mp4").toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } finally {file.delete();}
+            }
+        } catch(Exception|AssertionError failure) {
+            writeRecoveryFailure(diagnosticEngine,"foreground-transition-3",prefs,failure);
+            throw failure;
+        } finally {
+            DebugTraceUtil.enableTracing=previousTracing;
+            android.content.SharedPreferences.Editor restore=prefs.edit();
+            if(previousEngine==null)restore.remove(ExportEngine.PREF_KEY);
+            else restore.putString(ExportEngine.PREF_KEY,previousEngine);
+            assertTrue("Engine preference restored",restore.commit());
+        }
+    }
     @Test public void projectRoundTripEditsMusicTextAnd1080pExport() throws Exception {
         EditProject p=project(0);p.split(0,1000);p.clips.get(0).effect=11;
         EditProject.Overlay title=new EditProject.Overlay();title.text="BLACK ICE";title.startMs=250;title.endMs=2000;p.overlays.add(title);
