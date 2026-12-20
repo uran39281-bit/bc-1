@@ -28,9 +28,11 @@ public class VideoEditorTest {
     private final Instrumentation inst=InstrumentationRegistry.getInstrumentation();
     private final Context context=inst.getTargetContext();
     private String fixture(String name) throws Exception {
-        File file=new File(context.getFilesDir(),name);
-        try(InputStream in=inst.getContext().getAssets().open(name);OutputStream out=new FileOutputStream(file)){byte[] bytes=new byte[8192];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);}
-        return Uri.fromFile(file).toString();
+        // Each call gets a new inode. Earlier tests reused and truncated the
+        // same red.mp4/blue.mp4 paths while Media3 cleanup could still hold
+        // them, producing intermittent H.264 and AAC decoder failures.
+        return Uri.fromFile(TestAssetFiles.copy(inst.getContext().getAssets().open(name),
+                context.getCacheDir(), name)).toString();
     }
     private EditProject project(int transition) throws Exception {
         EditProject p=new EditProject();p.name="BC-1 acceptance";
@@ -38,6 +40,18 @@ public class VideoEditorTest {
             EditProject.Clip c=new MediaImporter(context).importClip(Uri.parse(fixture(name)),false);c.name=name;assertTrue(c.sourceDurationMs>=2990);c.inMs=300;c.outMs=2300;c.transition=transition;c.easing=0;p.clips.add(c);
         }
         return p;
+    }
+    @Test public void fixtureCopiesStayImmutableWhileEarlierMediaIsOpen() throws Exception {
+        File first=new File(Uri.parse(fixture("red.mp4")).getPath());
+        byte[] expected=java.nio.file.Files.readAllBytes(first.toPath());
+        try(RandomAccessFile open=new RandomAccessFile(first,"r")){
+            File second=new File(Uri.parse(fixture("red.mp4")).getPath());
+            assertNotEquals("Every decoder source needs its own inode",first,second);
+            assertArrayEquals(expected,java.nio.file.Files.readAllBytes(second.toPath()));
+            byte[] held=new byte[expected.length];
+            open.seek(0);open.readFully(held);
+            assertArrayEquals("A later fixture copy must not mutate an open source",expected,held);
+        }
     }
     private File export(EditProject project,int height) throws Exception {
         File file=new File(context.getCacheDir(),"qa-"+System.nanoTime()+".mp4");CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();AtomicReference<Transformer> running=new AtomicReference<>();
