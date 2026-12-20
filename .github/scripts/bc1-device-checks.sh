@@ -156,8 +156,8 @@ if [ -n "$shard" ]; then
   filters=(-e class "$classes")
 fi
 bc1_native_failed=0
-if [ "$shard" = catalog ]; then
-  bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/catalog-window-monitor -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
+if [[ "$shard" = catalog || "$shard" = workspace ]]; then
+  bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/"$shard"-window-monitor -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
 else
   adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
 fi
