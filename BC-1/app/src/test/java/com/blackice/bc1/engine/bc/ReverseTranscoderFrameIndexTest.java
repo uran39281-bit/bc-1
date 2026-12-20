@@ -16,7 +16,7 @@ public final class ReverseTranscoderFrameIndexTest {
     @Test public void missingFrameRetriesExactIdentityWithFreshDecoderState() {
         assertEquals(true, FrameReadRetry.indexedAvailable(35, 11));
         assertEquals(false, FrameReadRetry.indexedAvailable(27, 11));
-        assertEquals(4, FrameReadRetry.attempts(true));
+        assertEquals(5, FrameReadRetry.attempts(true));
         assertEquals(false, FrameReadRetry.fresh(0, true));
         assertEquals(false, FrameReadRetry.indexed(0, true));
         assertEquals(true, FrameReadRetry.indexed(1, true));
