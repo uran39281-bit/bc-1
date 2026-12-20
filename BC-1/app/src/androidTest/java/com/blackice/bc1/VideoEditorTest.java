@@ -58,6 +58,7 @@ public class VideoEditorTest {
         inst.runOnMainSync(()->{try{
             Transformer transformer=new Transformer.Builder(context).setAssetLoaderFactory(CompositionFactory.assetLoader(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true).setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
+                    .setEncoderFactory(CompositionFactory.encoderFactory(context))
                     .addListener(new Transformer.Listener(){
                         @Override public void onCompleted(Composition c,ExportResult r){
                             TransformerCleanupBarrier.afterCallback(done::countDown);
@@ -267,3 +268,4 @@ public class VideoEditorTest {
         File file=export(p,180);float[] peaks=AudioWaveform.read(context,Uri.fromFile(file).toString(),2000);float middle=peaks[256],early=peaks[145],before=peaks[50],after=peaks[460];assertTrue("Independent audio begins after offset",before<.005f&&middle>.03f);assertTrue("Fade in attenuates the start",early<middle*.65f);assertTrue("Independent audio ends before base video",after<.005f);file.delete();
     }
 }
+

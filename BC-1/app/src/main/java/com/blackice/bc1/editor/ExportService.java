@@ -116,8 +116,8 @@ public final class ExportService extends Service {
             transformer=new Transformer.Builder(this).setAssetLoaderFactory(CompositionFactory.assetLoader(this)).setVideoMimeType(plan.codec.mime).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true)
                     .setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
-                    .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setEnableFallback(false)
-                            .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(plan.bitrate).build()).build())
+                    .setEncoderFactory(CompositionFactory.encoderFactory(this,
+                            new VideoEncoderSettings.Builder().setBitrate(plan.bitrate).build()))
                     .addListener(new Transformer.Listener(){
                         @Override public void onCompleted(Composition c,ExportResult result) {
                             TransformerCleanupBarrier.afterCallback(()->{
@@ -214,3 +214,4 @@ public final class ExportService extends Service {
     private void releaseWakeLock(){if(wakeLock!=null&&wakeLock.isHeld())wakeLock.release();wakeLock=null;}
     @Override public void onDestroy(){releaseWakeLock();alive=false;main.removeCallbacks(poll);if(transformer!=null&&!finished)transformer.cancel();cancelled.set(true);io.shutdown();super.onDestroy();}
 }
+

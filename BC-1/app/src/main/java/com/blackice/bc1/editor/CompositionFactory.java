@@ -45,6 +45,21 @@ public final class CompositionFactory {
                 .setGlObjectsProvider(new Gles3Provider())
                 .setSdrWorkingColorSpace(DefaultVideoFrameProcessor.WORKING_COLOR_SPACE_ORIGINAL).build();
     }
+    /** Keep every real Media3 export on the same strict encoder policy.
+     *
+     * <p>Media3 enables encoder fallback by default. That makes an ad-hoc Transformer graph probe a
+     * different cold-start path than {@link ExportService}, and on emulator Codec2 the extra negotiation
+     * can leave decoded surface buffers waiting while the muxer has no output track. The production
+     * service treats an unsupported requested encoder as an error; export tests must exercise that same
+     * path instead of silently choosing a different encoder.</p> */
+    public static EncoderFactory encoderFactory(Context context) {
+        return encoderFactory(context,null);
+    }
+    public static EncoderFactory encoderFactory(Context context,VideoEncoderSettings settings) {
+        DefaultEncoderFactory.Builder builder=new DefaultEncoderFactory.Builder(context).setEnableFallback(false);
+        if(settings!=null)builder.setRequestedVideoEncoderSettings(settings);
+        return builder.build();
+    }
     /** Goldfish's host decoder lost buffer-pool handles during repeated CI exports.
      * Prefer Android software decoders on emulators only; physical devices keep hardware ordering. */
     public static AssetLoader.Factory assetLoader(Context context) {
@@ -269,3 +284,4 @@ public final class CompositionFactory {
         @Override public void release() throws VideoFrameProcessingException {super.release();if(bitmap!=null)bitmap.recycle();straightPixels=null;painter.release();}
     }
 }
+
