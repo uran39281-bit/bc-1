@@ -4,8 +4,8 @@ package com.blackice.bc1;
 final class PlayArmWindow {
     final long startMs, limitMs;
     final Runnable check;
-    private final java.util.concurrent.atomic.AtomicBoolean priorityPending =
-            new java.util.concurrent.atomic.AtomicBoolean();
+    private final java.util.IdentityHashMap<Object, java.util.concurrent.atomic.AtomicBoolean> priorityPending =
+            new java.util.IdentityHashMap<>();
 
     PlayArmWindow(long startMs, long limitMs, Runnable check) {
         this.startMs = startMs;
@@ -45,11 +45,22 @@ final class PlayArmWindow {
         };
     }
 
-    /** Scope both the pending flag and the queued callback to this attempt. */
+    /** Existing sample-only callers use the sample itself as the scope. */
     void requestPriority(java.util.function.Supplier<PlayArmWindow> active,
             java.util.function.Predicate<Runnable> post) {
-        if (active.get() != this) return;
-        PlayArmDispatch.request(priorityPending, post, () -> dispatchIfCurrent(active.get(), check));
+        requestPriority(this, active, post);
+    }
+
+    /** A retired decoder must not suppress or clear a replacement decoder's wakeup. */
+    void requestPriority(Object receipt, java.util.function.Supplier<PlayArmWindow> active,
+            java.util.function.Predicate<Runnable> post) {
+        final java.util.concurrent.atomic.AtomicBoolean pending;
+        synchronized (priorityPending) {
+            if (active.get() != this) return;
+            pending = priorityPending.computeIfAbsent(receipt,
+                    ignored -> new java.util.concurrent.atomic.AtomicBoolean());
+        }
+        PlayArmDispatch.request(pending, post, () -> dispatchIfCurrent(active.get(), check));
     }
 
     void dispatchIfCurrent(PlayArmWindow active, Runnable dispatch) {

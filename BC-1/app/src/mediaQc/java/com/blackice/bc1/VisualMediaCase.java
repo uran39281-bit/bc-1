@@ -87,7 +87,7 @@ final class VisualMediaCase {
                 // planner starts late. Every live request gate still applies.
                 PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
                         sample.timerPost(active, releaseHandler::postDelayed),
-                        () -> sample.requestPriority(active, mainHandler::postAtFrontOfQueue));
+                        () -> sample.requestPriority(receipt, active, mainHandler::postAtFrontOfQueue));
             }
         });
     }
