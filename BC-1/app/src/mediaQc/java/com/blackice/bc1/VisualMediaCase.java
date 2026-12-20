@@ -206,6 +206,7 @@ final class VisualMediaCase {
         AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
+        PlayCaptureHold hold = new PlayCaptureHold();
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
         Predicate<EditorActivity> step = a -> {
@@ -247,8 +248,23 @@ final class VisualMediaCase {
                 if (receipt != null && !receipt.sameFrameForReadback(presentationUs[index],
                         requestNs, completedNs, exactCompletionIdentity)) timingRejected.set(true);
                 status.set(result);
-                copied.countDown();
+                boolean resume = hold.complete();
+                // Resume on the player's application thread before the test
+                // inspects visibility or the enclosing clock. Posting also
+                // handles an immediate error callback that can arrive before
+                // the request call returns and performs the matching pause.
+                mainHandler.postAtFrontOfQueue(() -> {
+                    if (resume && editor.player == activePlayer
+                            && activePlayer.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED)
+                        activePlayer.play();
+                    copied.countDown();
+                });
             };
+            // The request is accepted only from a real running Play surface.
+            // Hold after submission so a slow emulator readback cannot replace
+            // that named Surface buffer with later frames. No window, receipt,
+            // pixel, or decoded-export assertion changes.
+            boolean pauseAfterSubmit = hold.begin(activePlayer.isPlaying());
             if (android.os.Build.VERSION.SDK_INT >= 34) {
                 PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(editor.surface)
                         .setDestinationBitmap(buffer).build();
@@ -256,6 +272,7 @@ final class VisualMediaCase {
             } else {
                 PixelCopy.request(editor.surface, buffer, complete::accept, new Handler(Looper.getMainLooper()));
             }
+            if (pauseAfterSubmit) activePlayer.pause();
             // Preserve the exact synthetic proxy on failures, so we can distinguish
             // a render/encode error from the visible decoder/compositor path.
             androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
