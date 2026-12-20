@@ -4,6 +4,8 @@ package com.blackice.bc1;
 final class PlayArmWindow {
     final long startMs, limitMs;
     final Runnable check;
+    private final java.util.concurrent.atomic.AtomicBoolean priorityPending =
+            new java.util.concurrent.atomic.AtomicBoolean();
 
     PlayArmWindow(long startMs, long limitMs, Runnable check) {
         this.startMs = startMs;
@@ -24,6 +26,13 @@ final class PlayArmWindow {
         // The attempt may finish while the planner waits on its own looper.
         // A rejected post is not executed inline; ordinary polling still runs.
         return post.test(() -> dispatchIfCurrent(active.get(), plan));
+    }
+
+    /** Scope both the pending flag and the queued callback to this attempt. */
+    void requestPriority(java.util.function.Supplier<PlayArmWindow> active,
+            java.util.function.Predicate<Runnable> post) {
+        if (active.get() != this) return;
+        PlayArmDispatch.request(priorityPending, post, () -> dispatchIfCurrent(active.get(), check));
     }
 
     void dispatchIfCurrent(PlayArmWindow active, Runnable dispatch) {

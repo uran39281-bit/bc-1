@@ -15,6 +15,10 @@ final class PlayArmDispatch {
     }
 
     void request() {
+        request(pending, post, check);
+    }
+
+    static void request(AtomicBoolean pending, Predicate<Runnable> post, Runnable check) {
         if (!pending.compareAndSet(false, true)) return;
         boolean accepted = false;
         try {

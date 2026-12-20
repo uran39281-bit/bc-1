@@ -63,15 +63,6 @@ final class VisualMediaCase {
     private final Handler releaseHandler = armHandler();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile PlayArmWindow armedSample;
-    private final Runnable runArmedCheck = () -> {
-        PlayArmWindow sample = armedSample;
-        if (sample != null) sample.check.run();
-    };
-    // Multiple release/settle wakeups can arrive while the main thread is busy.
-    // Keep only one queued priority check; it still reads the live receipt and
-    // must pass every native request-time predicate.
-    private final PlayArmDispatch armDispatch =
-            new PlayArmDispatch(mainHandler::postAtFrontOfQueue, runArmedCheck);
 
     private static synchronized Handler armHandler() {
         if (armHandler == null) {
@@ -94,7 +85,7 @@ final class VisualMediaCase {
                 // planner starts late. Every live request gate still applies.
                 PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
                         releaseHandler::postDelayed,
-                        () -> sample.dispatchIfCurrent(armedSample, armDispatch::request));
+                        () -> sample.requestPriority(() -> armedSample, mainHandler::postAtFrontOfQueue));
             }
         });
     }
