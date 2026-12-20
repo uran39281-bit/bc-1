@@ -124,15 +124,24 @@ final class PlayFrameReceipt {
         return result < 0 ? -1 : result;
     }
 
+    enum CopyState { STABLE, RELEASE_CHANGED, QUEUE_CHANGED, BOTH_CHANGED, INVALID }
+
     /**
      * Only accept a copy whose complete request-to-completion interval belongs to one
      * release and one queued buffer, the one named by {@code copiedPts}.
      */
-    synchronized boolean sameFrameDuring(long copiedPts, long beginNs, long endNs) {
-        if (copiedPts < 0 || endNs < beginNs) return false;
+    synchronized CopyState copyState(long copiedPts, long beginNs, long endNs) {
+        if (copiedPts < 0 || endNs < beginNs) return CopyState.INVALID;
         Frame first = frameAt(beginNs), copied = queuedAt(beginNs);
-        return first != null && first == frameAt(endNs)
-                && copied != null && copied.pts == copiedPts && copied == queuedAt(endNs);
+        if (first == null || copied == null || copied.pts != copiedPts) return CopyState.INVALID;
+        boolean releaseChanged = first != frameAt(endNs);
+        boolean queueChanged = copied != queuedAt(endNs);
+        if (releaseChanged) return queueChanged ? CopyState.BOTH_CHANGED : CopyState.RELEASE_CHANGED;
+        return queueChanged ? CopyState.QUEUE_CHANGED : CopyState.STABLE;
+    }
+
+    boolean sameFrameDuring(long copiedPts, long beginNs, long endNs) {
+        return copyState(copiedPts, beginNs, endNs) == CopyState.STABLE;
     }
 
     /**

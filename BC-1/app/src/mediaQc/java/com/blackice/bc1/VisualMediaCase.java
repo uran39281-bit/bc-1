@@ -174,25 +174,45 @@ final class VisualMediaCase {
 
     private void capture(int index) throws Exception {
         java.util.Arrays.fill(readinessRejects, 0);
+        // A retry is allowed only after the preceding native copy and clock
+        // read have completed. Each request overwrites the full destination.
+        // Never expose an in-flight destination to failure cleanup on timeout.
+        Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
         for (int attempt = 0; attempt < 32; attempt++) {
-            // Allocate first, then check the receipt and submit the copy in one
-            // main-thread dispatch. A second dispatch can consume the release budget.
-            if (captureOnce(index, attempt)) return;
+            if (captureOnce(index, attempt, buffer)) {
+                played[index] = buffer;
+                return;
+            }
             Thread.sleep(4);
         }
         fail("No unambiguous running frame within the original sample window " + index);
     }
 
-    private boolean captureOnce(int index, int attempt) throws Exception {
+    // Published to the test thread by the copied latch. Keep formatting and
+    // logging out of both the request and the completion timing interval.
+    private static final class CopyTrace {
+        PlayFrameReceipt.CopyState state;
+        long callbackNs, requestNs, clockNs;
+
+        boolean ambiguous() {
+            return state != null && state != PlayFrameReceipt.CopyState.STABLE;
+        }
+
+        String summary(int status) {
+            return " copyStatus=" + status + " frame=" + (state == null ? "untracked" : state)
+                    + " requestToCallbackUs=" + (callbackNs - requestNs) / 1000
+                    + " callbackToClockUs=" + (clockNs - callbackNs) / 1000;
+        }
+    }
+
+    private boolean captureOnce(int index, int attempt, Bitmap buffer) throws Exception {
         int[] point = new int[2];
         Rect crop = new Rect();
         // PixelCopy reads the buffer actually queued on the visible SurfaceView.
         // Keep a separate compositor screenshot including the overlaid timecode.
         // Never substitute an offscreen render or the cached video for a Play capture.
-        Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
-        played[index] = buffer;
         AtomicInteger status = new AtomicInteger(-1);
-        AtomicBoolean timingRejected = new AtomicBoolean(false);
+        CopyTrace trace = new CopyTrace();
         CountDownLatch copied = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicReference<Throwable> completionFailure =
                 new java.util.concurrent.atomic.AtomicReference<>();
@@ -238,8 +258,10 @@ final class VisualMediaCase {
                 // unrelated main-looper work. Still reject any intervening release.
                 long completedNs = System.nanoTime();
                 PlayFrameReceipt.CopyStart completedStart = stamp.get();
-                if (receipt != null && !receipt.sameFrameDuring(completedStart.pts,
-                        completedStart.requestNs, completedNs)) timingRejected.set(true);
+                trace.requestNs = completedStart.requestNs;
+                trace.callbackNs = completedNs;
+                if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
+                        completedStart.requestNs, completedNs);
                 status.set(result);
                 // Enclose the actual native completion with a real player-clock read.
                 // Do not wait for the test thread to poll and enqueue a second normal UI task.
@@ -247,6 +269,7 @@ final class VisualMediaCase {
                         mainHandler::postAtFrontOfQueue, () -> {
                             if (editor.player == activePlayer && playing(editor))
                                 after[index] = activePlayer.getCurrentPosition();
+                            trace.clockNs = System.nanoTime();
                         }, completionFailure::set, copied::countDown);
             };
             PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34
@@ -338,18 +361,17 @@ final class VisualMediaCase {
             throw new AssertionError("Play completion clock read failed " + index, completionFailure.get());
         // Retry only a missing buffer or a timing ambiguity, before inspecting
         // any pixels. Never select a sample based on its comparison score.
-        boolean retryTiming = timingRejected.get() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
+        String copySummary = trace.summary(status.get());
+        boolean retryTiming = trace.ambiguous() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
         if ((retryTiming && attempt < 31 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
                 before[index] >= START[index] && after[index] >= before[index] && after[index] + 4 < LIMIT[index]) {
             android.util.Log.i("MediaQC", "Retry timing/missing buffer at " + before[index] + ".."
-                    + after[index] + ", pts=" + presentationUs[index]);
-            buffer.recycle();
-            played[index] = null;
+                    + after[index] + ", pts=" + presentationUs[index] + copySummary);
             return false;
         }
         assertFalse("Ambiguous decoder frame at " + before[index] + ".." + after[index]
-                + ", pts=" + presentationUs[index], timingRejected.get());
-        assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
+                + ", pts=" + presentationUs[index] + copySummary, trace.ambiguous());
+        assertEquals("Play surface read failed" + copySummary, PixelCopy.SUCCESS, status.get());
         Bitmap screen = inst.getUiAutomation().takeScreenshot();
         assertNotNull("No compositor capture", screen);
         try {
@@ -361,7 +383,7 @@ final class VisualMediaCase {
             assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
                     new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
             android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]
-                    + readinessSummary());
+                    + readinessSummary() + copySummary);
             times[index] = (before[index] + after[index]) / 2;
             displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
             if (displayed[index] == screen) displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
