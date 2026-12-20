@@ -227,6 +227,16 @@ final class PlayFrameReceipt {
             if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
             long checkNs = nowNs + recoveryDelay * 1_000_000L;
             Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
+            // The deferred planner can already know that the next buffer will
+            // still be settling at the fixed +4ms recovery wake. Move that one
+            // wake to settlement, never across another primary or release.
+            if (copied != null && checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+                recoveryDelay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
+                if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
+                checkNs = nowNs + recoveryDelay * 1_000_000L;
+                if (frameAt(checkNs) != released) continue;
+                copied = queuedAt(checkNs);
+            }
             if (released == null || released != frameAt(nowNs + delay * 1_000_000L)
                     || copied == null || !copyStartReady(released.pts, checkNs)
                     || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) continue;
