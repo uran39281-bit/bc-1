@@ -51,6 +51,42 @@ public final class PreviewProxyTest {
         }finally{inst.runOnMainSync(proxy::close);source.delete();}
     }
 
+    /** Run 50676526637: cancelling a surface encoder with a dequeued frame crashed CodecLooper. */
+    @Test public void media3CancellationRetiresBeforeStartingLatestReplacement()throws Exception{
+        EditProject project=new EditProject();project.previewHeight=360;
+        File source=new File(inst.getTargetContext().getFilesDir(),"proxy-retire-"+project.id+".png");
+        Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);image.eraseColor(0xFF46A0D8);
+        try(OutputStream out=new FileOutputStream(source)){image.compress(Bitmap.CompressFormat.PNG,100,out);}finally{image.recycle();}
+        for(int i=0;i<2;i++){EditProject.Clip clip=new EditProject.Clip();clip.name="Retirement "+i;clip.image=true;clip.uri=Uri.fromFile(source).toString();clip.sourceDurationMs=clip.outMs=3000;project.clips.add(clip);}
+        // Two plain sequential stills use the Media3 prepared-preview route (a single still uses ICE Lite).
+        assertTrue(PreviewProxy.required(project));
+        PreviewProxy proxy=new PreviewProxy(inst.getTargetContext());
+        CountDownLatch done=new CountDownLatch(1);AtomicReference<File> replacement=new AtomicReference<>();AtomicReference<String> error=new AtomicReference<>();AtomicBoolean superseded=new AtomicBoolean();AtomicInteger staleTerminal=new AtomicInteger();
+        try{
+            inst.runOnMainSync(()->proxy.prepare(project,new PreviewProxy.Listener(){
+                public void onProgress(int percent){
+                    if(percent<0||percent>=100||!superseded.compareAndSet(false,true))return;
+                    proxy.cancel();project.clips.get(0).rotation=90;
+                    proxy.prepare(project,new PreviewProxy.Listener(){
+                        public void onProgress(int ignored){}
+                        public void onReady(File file){replacement.set(file);done.countDown();}
+                        public void onError(String message){error.set(message);done.countDown();}
+                    });
+                }
+                public void onReady(File file){if(superseded.get())staleTerminal.incrementAndGet();}
+                public void onError(String message){if(superseded.get())staleTerminal.incrementAndGet();}
+            }));
+            assertTrue("The actual Media3 encoder must reach cancellable progress",done.await(120,TimeUnit.SECONDS));
+            assertTrue("The first encoder was superseded",superseded.get());assertNull(error.get());assertNotNull(replacement.get());
+            assertEquals("The retired generation must not publish a terminal callback",0,staleTerminal.get());
+            try(MediaMetadataRetriever retriever=new MediaMetadataRetriever()){
+                retriever.setDataSource(replacement.get().getAbsolutePath());
+                assertTrue("Replacement is a decoded six-second preview",Math.abs(Long.parseLong(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION))-6000)<180);
+                Bitmap frame=retriever.getFrameAtTime(500000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(frame);frame.recycle();
+            }
+        }finally{inst.runOnMainSync(proxy::close);source.delete();}
+    }
+
     /** User report: single still on visual track 1, opacity 0 -> 1 at 3883 ms. */
     @Test public void singleImageOpacityFadeSurvivesPreparedPlayback()throws Exception{
         EditProject project=new EditProject();project.previewHeight=360;project.frameRate=30;

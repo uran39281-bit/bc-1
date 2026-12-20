@@ -32,9 +32,15 @@ public final class PreviewProxy implements AutoCloseable {
     // Main-thread diagnostics; a recovered request must never loop back into Media3.
     int timeoutRecoveries;
     private Transformer transformer;
+    private boolean media3Started;
     private File partial;
     private int generation;
     private Runnable poll;
+    private final TransformerRetirement<Pending> retirement=new TransformerRetirement<>();
+    private static final class Pending {
+        final EditProject project;final Listener listener;final boolean split;final String identity;
+        Pending(EditProject project,Listener listener,boolean split,String identity){this.project=project;this.listener=listener;this.split=split;this.identity=identity;}
+    }
     /** Cancels an ICE Lite preview render (used for compositions Media3 cannot decode at once). */
     private java.util.concurrent.atomic.AtomicBoolean coreStop;
 
@@ -106,7 +112,16 @@ public final class PreviewProxy implements AutoCloseable {
             String key=new PreviewIdentity(snapshot).whole();
             boolean parts=split&&snapshot.durationMs()>=16000&&assetLoaderFactory==null;
             String identity=(parts?"sections/":"")+key;
-            if(identity.equals(runningKey)&&(transformer!=null||coreStop!=null)){current=listener;return;}
+            if(transformer!=null){
+                if(retirement.canJoin(identity)){current=listener;runningKey=identity;return;}
+                // MediaCodec surface-input cancellation can race a dequeued GraphicBuffer on API
+                // 35. Retire this render normally, keep only the newest replacement, and start it
+                // after Media3's listener callback has drained.
+                generation++;retirement.replace(new Pending(snapshot,listener,split,identity));
+                runningKey=identity;current=listener;if(poll!=null)main.removeCallbacks(poll);poll=null;
+                return;
+            }
+            if(identity.equals(runningKey)&&coreStop!=null){current=listener;return;}
             cancel();final int request=generation;
             directory.mkdirs();
             File completed=new File(directory,key+".mp4");
@@ -141,6 +156,8 @@ public final class PreviewProxy implements AutoCloseable {
             partial=new File(directory,key+"."+java.util.UUID.randomUUID()+".part.mp4");
             // Keep HDR tone mapping on Media3 for the new SDR parity routes.
             if(needsIceLite(snapshot)||(preferIceLiteForSdrVisual(snapshot)&&!com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))){prepareWithIceLite(snapshot,completed,request,out);return;}
+            final File media3Partial=partial;
+            retirement.begin(identity);
             transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(muxerTimeoutMs)
                     .setAssetLoaderFactory(assetLoaderFactory!=null?assetLoaderFactory:CompositionFactory.assetLoader(context))
@@ -151,41 +168,58 @@ public final class PreviewProxy implements AutoCloseable {
                             .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(2_000_000).build()).build())
                     .addListener(new Transformer.Listener(){
                         @Override public void onCompleted(Composition composition,ExportResult result){
-                            if(request!=generation||timeoutRecoveries>0)return;
-                            main.removeCallbacks(poll);transformer=null;
-                            if(partial==null||!partial.renameTo(completed)){fail(request,out,"Could not save the prepared preview.");return;}
-                            partial=null;trimCache(completed);out.onReady(completed);
+                            TransformerCleanupBarrier.afterCallback(()->media3Completed(request,media3Partial,completed,out));
                         }
                         @Override public void onError(Composition composition,ExportResult result,ExportException error){
-                            if(request!=generation||timeoutRecoveries>0)return;
                             android.util.Log.e("BC1Preview", "Playback proxy failed (request="+request+", generation="+generation+")", error);
-                            if(error.errorCode==ExportException.ERROR_CODE_MUXING_TIMEOUT&&timeoutRecoveries==0){
-                                // Transformer has released its codecs before delivering onError. Its watchdog
-                                // can abort a stalled multi-input graph even though the sources are valid.
-                                // Recover this one request using the existing independent ICE Lite renderer.
-                                timeoutRecoveries++;transformer=null;
-                                if(poll!=null)main.removeCallbacks(poll);poll=null;
-                                if(partial!=null)partial.delete();
-                                android.util.Log.w("BC1Preview","Recovering stalled playback proxy with ICE Lite");
-                                out.onProgress(-1);
-                                try{prepareWithIceLite(snapshot,completed,request,out,true);}
-                                catch(RuntimeException recoveryError){android.util.Log.e("BC1Preview","Could not start playback recovery",recoveryError);fail(request,out,recoveryError.getMessage());}
-                                return;
-                            }
-                            fail(request,out,error.getMessage());
+                            TransformerCleanupBarrier.afterCallback(()->media3Failed(request,media3Partial,completed,snapshot,out,error));
                         }
                     }).build();
             ProgressHolder progress=new ProgressHolder();
             poll=new Runnable(){@Override public void run(){
                 if(request!=generation||transformer==null)return;
-                if(partial.length()>BUDGET||directory.getUsableSpace()<16L*1024*1024){fail(request,out,"Preview cache is full. Shorten the project or free storage; the project is preserved.");return;}
+                if(media3Partial.length()>BUDGET||directory.getUsableSpace()<16L*1024*1024){fail(request,out,"Preview cache is full. Shorten the project or free storage; the project is preserved.");return;}
                 int state=transformer.getProgress(progress);
                 out.onProgress(state==Transformer.PROGRESS_STATE_AVAILABLE?progress.progress:-1);
                 main.postDelayed(this,500);
             }};
-            transformer.start(CompositionFactory.build(context,snapshot,false),partial.getAbsolutePath());
+            transformer.start(CompositionFactory.build(context,snapshot,false),media3Partial.getAbsolutePath());
+            media3Started=true;
             main.post(poll);
         }catch(Exception error){runningKey=null;cancel();listener.onError(error.getMessage()==null?"Preview preparation failed.":error.getMessage());}
+    }
+    private Pending finishMedia3(File output){
+        if(poll!=null)main.removeCallbacks(poll);poll=null;
+        transformer=null;media3Started=false;if(partial==output)partial=null;
+        return retirement.retired();
+    }
+    private void startPending(Pending next){
+        runningKey=null;current=null;prepare(next.project,next.listener,next.split);
+    }
+    private void media3Completed(int request,File output,File completed,Listener listener){
+        Pending next=finishMedia3(output);
+        boolean saved=output.isFile()&&output.length()>0&&output.renameTo(completed);
+        if(!saved)output.delete();else trimCache(completed);
+        if(next!=null){startPending(next);return;}
+        if(request!=generation||timeoutRecoveries>0)return;
+        if(!saved){fail(request,listener,"Could not save the prepared preview.");return;}
+        listener.onReady(completed);
+    }
+    private void media3Failed(int request,File output,File completed,EditProject snapshot,Listener listener,ExportException error){
+        Pending next=finishMedia3(output);output.delete();
+        if(next!=null){startPending(next);return;}
+        if(request!=generation||timeoutRecoveries>0)return;
+        if(error.errorCode==ExportException.ERROR_CODE_MUXING_TIMEOUT){
+            // Media3 has retired its codecs and the callback queue is now idle. Recover this one
+            // request using the independent ICE Lite renderer without overlapping codec cleanup.
+            timeoutRecoveries++;
+            android.util.Log.w("BC1Preview","Recovering stalled playback proxy with ICE Lite");
+            listener.onProgress(-1);
+            try{partial=new File(directory,new PreviewIdentity(snapshot).whole()+"."+java.util.UUID.randomUUID()+".part.mp4");prepareWithIceLite(snapshot,completed,request,listener,true);}
+            catch(RuntimeException recoveryError){android.util.Log.e("BC1Preview","Could not start playback recovery",recoveryError);fail(request,listener,recoveryError.getMessage());}
+            return;
+        }
+        fail(request,listener,error.getMessage());
     }
     /** More simultaneous video layers than Media3 can open: ICE Lite renders the preview (in passes if needed). */
     static boolean needsIceLite(EditProject project){
@@ -236,9 +270,14 @@ public final class PreviewProxy implements AutoCloseable {
     }
     public void cancel(){
         generation++;runningKey=null;current=null;if(poll!=null)main.removeCallbacks(poll);poll=null;
-        if(transformer!=null){transformer.cancel();transformer=null;}
+        // Do not call Transformer.cancel() on an active surface encoder. API 35 can release the
+        // GraphicBufferSource while CodecLooper still returns a dequeued frame (run 50676526637).
+        // Its normal callback performs cleanup and may then start the latest queued request.
+        if(transformer!=null&&media3Started)retirement.abandonReplacement();
+        else if(transformer!=null){transformer=null;retirement.abortBeforeStart();}
+        else if(retirement.active())retirement.abortBeforeStart();
         if(coreStop!=null){coreStop.set(true);coreStop=null;}
-        if(partial!=null){partial.delete();partial=null;}
+        if(transformer==null&&partial!=null){partial.delete();partial=null;}
     }
     @Override public void close(){cancel();}
 }
