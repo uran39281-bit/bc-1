@@ -233,8 +233,8 @@ final class HdrCase {
                     Bitmap frame = Bitmap.createBitmap(a.surface.getWidth(), a.surface.getHeight(),
                             Bitmap.Config.ARGB_8888);
                     captured[0] = frame;
-                    IntConsumer complete = result -> {
-                        status.set(result);
+                    IntConsumer complete = copyStatus -> {
+                        status.set(copyStatus);
                         boolean resume = hold.complete();
                         mainHandler.postAtFrontOfQueue(() -> {
                             if (resume && a.player != null
@@ -252,7 +252,7 @@ final class HdrCase {
                         PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(a.surface)
                                 .setDestinationBitmap(frame).build();
                         PixelCopy.request(request, Runnable::run,
-                                result -> complete.accept(result.getStatus()));
+                                copyResult -> complete.accept(copyResult.getStatus()));
                     } else {
                         PixelCopy.request(a.surface, frame, complete::accept, mainHandler);
                     }
