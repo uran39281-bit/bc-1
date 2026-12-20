@@ -22,12 +22,28 @@ def decode(path):
         '-af', 'pan=mono|c0=c0', '-ar', '48000', '-t', '3.2', '-f', 's16le', '-'], timeout=30)
 
 
-def rms(data, center, width=75, rate=48000, channels=1):
+def decode_stereo(path):
+    """Preserve native channel layout; do not synthesize a second mono channel."""
+    count = int(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries',
+        'stream=channels', '-of', 'csv=p=0', str(path)], timeout=30).strip())
+    check(count in (1, 2), 'unexpected export channel count')
+    if count == 1:
+        return None
+    return subprocess.check_output([
+        'ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(path), '-map', '0:a:0',
+        '-ar', '48000', '-t', '3.2', '-f', 's16le', '-'], timeout=30)
+
+
+def rms(data, center, width=75, rate=48000, channels=1, channel=None):
     lo, hi = ((center + delta) * rate // 1000 for delta in (-width, width))
     check(0 <= lo < hi <= len(data) // (2 * channels), 'missing PCM window')
     samples = array.array('h', data[2 * channels * lo:2 * channels * hi])
     if sys.byteorder != 'little':
         samples.byteswap()
+    if channel is not None:
+        check(0 <= channel < channels, 'invalid PCM channel')
+        samples = samples[channel::channels]
     return math.sqrt(sum(v * v for v in samples) / len(samples)) / 32768
 
 
@@ -55,6 +71,9 @@ def verify(folder, row):
     check(abs(len(sink) * 500 / (rate * channels) - 2600) <= 125, 'sink duration mismatch')
     reference = rms(decode(folder / 'sine.mp4'), 1500, 900)
     check(.078 < reference < .099, 'unexpected source signal')
+    stereo = {'Play': sink if channels == 2 else None,
+              'ICE Lite': decode_stereo(folder / 'ice.mp4'),
+              'Media3': decode_stereo(folder / 'media3.mp4')}
     for engine, data, hz, count in [('Play', sink, rate, channels),
                                     ('ICE Lite', decode(folder / 'ice.mp4'), 48000, 1),
                                     ('Media3', decode(folder / 'media3.mp4'), 48000, 1)]:
@@ -75,3 +94,15 @@ def verify(folder, row):
                   sample['half_window_ms'] == 75 and abs(sample['actual'] - u) <= limit
                   and abs(gain - u) <= limit and abs(sample['actual'] - gain) <= limit,
                   f'{case} {engine} at {ms} ms expected gain {u:.4f}, remeasured {gain:.4f}')
+            # The single-tone fixture must follow the gain curve in each channel.
+            # Retain the aggregate/first-channel comparisons above, which can
+            # hide silent or overdriven channels.
+            pair = stereo[engine]
+            if pair is not None:
+                check(len(pair) % 4 == 0 and abs(len(pair) * 250 / hz - 2600) <= 125,
+                      engine + ' stereo duration or frame alignment mismatch')
+                for channel in range(2):
+                    measured = rms(pair, ms, rate=hz, channels=2, channel=channel) / reference
+                    check(abs(measured - u) <= limit,
+                          f'{case} {engine} channel {channel} at {ms} ms '
+                          f'expected gain {u:.4f}, remeasured {measured:.4f}')
