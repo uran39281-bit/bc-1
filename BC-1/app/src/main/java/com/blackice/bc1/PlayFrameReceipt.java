@@ -221,13 +221,13 @@ final class PlayFrameReceipt {
         long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
         long[] result = new long[primary.length * 2];
         int count = 0;
-        primaryWake: for (int i = 0; i < primary.length; i++) {
+        for (int i = 0; i < primary.length; i++) {
             long delay = primary[i];
             result[count++] = delay;
             long recoveryDelay = delay + 4;
             // The earlier queue-settle wake also needs recovery, but do not
             // duplicate or cross the next primary wake or a different release.
-            if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue;
+            boolean crossedBoundary = i + 1 < primary.length && recoveryDelay >= primary[i + 1];
             long checkNs = nowNs + recoveryDelay * 1_000_000L;
             Frame released = frameAt(checkNs), copied = queuedAt(checkNs);
             // The deferred planner can already know that the next buffer will
@@ -237,19 +237,25 @@ final class PlayFrameReceipt {
             // history. Follow each newer unsettled buffer, but keep only one
             // recovery wake. Each iteration advances to a later instant and
             // either settles the current buffer or visits a newer history entry.
-            while (copied != null && checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
+            while (!crossedBoundary && copied != null && checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                 recoveryDelay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
-                if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) continue primaryWake;
+                if (i + 1 < primary.length && recoveryDelay >= primary[i + 1]) {
+                    crossedBoundary = true;
+                    break;
+                }
                 checkNs = nowNs + recoveryDelay * 1_000_000L;
-                if (frameAt(checkNs) != released) continue primaryWake;
+                if (frameAt(checkNs) != released) {
+                    crossedBoundary = true;
+                    break;
+                }
                 copied = queuedAt(checkNs);
             }
             Frame primaryFrame = frameAt(nowNs + delay * 1_000_000L);
-            if (released == null || released != primaryFrame
+            if (crossedBoundary || released == null || released != primaryFrame
                     || copied == null || !copyStartReady(released.pts, checkNs)
                     || checkNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                 // A late primary can precede settlement while the nominal recovery
-                // is already too late. Recover only the intervening settlement,
+                // is already too late or crosses a boundary. Recover only the intervening settlement,
                 // not a new frame or a wider native copy-start budget.
                 long primaryNs = nowNs + delay * 1_000_000L;
                 Frame primaryQueue = queuedAt(primaryNs);
