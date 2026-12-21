@@ -33,16 +33,26 @@ def plan():
 
 def check_batch(path):
     lines = path.read_text()
-    fields, codes = {}, []
-    for line in lines.splitlines():
+    records = lines.splitlines()
+    fields, codes, status_positions = {}, [], []
+    for position, line in enumerate(records):
         if line.startswith('INSTRUMENTATION_STATUS: '):
             key, _, value = line.removeprefix('INSTRUMENTATION_STATUS: ').partition('=')
             fields[key] = value
         if line.startswith('INSTRUMENTATION_STATUS_CODE: '):
             check(fields.get('class') == CLASS and fields.get('test') == METHOD, 'Unexpected instrumentation')
             codes.append(int(line.split(': ')[1]))
+            status_positions.append(position)
             fields = {}
-    check(codes == [1, 0] and re.search(r'^OK \(1 test\)$', lines, re.M)
+    # The per-test success and pretty summary can arrive before a transport
+    # disconnect. Require the runner's terminal result as well, independently
+    # of the shell exit code. A terminal result alone cannot prove a test passed.
+    success = [i for i, line in enumerate(records) if line == 'OK (1 test)']
+    terminal = [i for i, line in enumerate(records) if line.startswith('INSTRUMENTATION_CODE:')]
+    check(codes == [1, 0] and len(success) == len(terminal) == 1
+          and status_positions[-1] < success[0] < terminal[0]
+          and records[terminal[0]] == 'INSTRUMENTATION_CODE: -1'
+          and not any(line.strip() for line in records[terminal[0]+1:])
           and not re.search('FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=', lines),
           f'{path.name} did not execute and pass once')
 

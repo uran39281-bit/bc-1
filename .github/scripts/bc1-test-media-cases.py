@@ -32,7 +32,7 @@ class CoverageTests(unittest.TestCase):
             block = ('INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
                      'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
                      'INSTRUMENTATION_STATUS_CODE: ')
-            success = block + '1\n' + block + '0\nOK (1 test)\n'
+            success = block + '1\n' + block + '0\nINSTRUMENTATION_RESULT: stream=\n\nOK (1 test)\n\nINSTRUMENTATION_CODE: -1\n'
             path.write_text(success)
             media['check_batch'](path)
             for invalid in [success * 2, success.replace('CODE: 0', 'CODE: -3'),
@@ -40,6 +40,47 @@ class CoverageTests(unittest.TestCase):
                 path.write_text(invalid)
                 with self.assertRaises(ValueError):
                     media['check_batch'](path)
+
+    def test_instrumentation_terminal_result(self):
+        # Recorded stdout format from run 483, shard 0, successful batch.
+        success = (
+            'INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
+            'INSTRUMENTATION_STATUS: current=1\n'
+            'INSTRUMENTATION_STATUS: id=AndroidJUnitRunner\n'
+            'INSTRUMENTATION_STATUS: numtests=1\n'
+            'INSTRUMENTATION_STATUS: stream=\n'
+            'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
+            'INSTRUMENTATION_STATUS_CODE: 1\n'
+            'INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
+            'INSTRUMENTATION_STATUS: current=1\n'
+            'INSTRUMENTATION_STATUS: id=AndroidJUnitRunner\n'
+            'INSTRUMENTATION_STATUS: numtests=1\n'
+            'INSTRUMENTATION_STATUS: stream=.\n'
+            'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
+            'INSTRUMENTATION_STATUS_CODE: 0\n'
+            'INSTRUMENTATION_RESULT: stream=\n\nTime: 220.179\n\n'
+            'OK (1 test)\n\n\nINSTRUMENTATION_CODE: -1\n')
+        truncated = success.split('INSTRUMENTATION_CODE:')[0]
+        invalid = {
+            'truncated': truncated,
+            'canceled': success.replace('INSTRUMENTATION_CODE: -1', 'INSTRUMENTATION_CODE: 0'),
+            'duplicate terminal': success + 'INSTRUMENTATION_CODE: -1\n',
+            'early terminal': 'INSTRUMENTATION_CODE: -1\n' + truncated,
+            'duplicate summary': success.replace('OK (1 test)', 'OK (1 test)\nOK (1 test)'),
+            'transport after terminal': success + 'adb: device offline\n',
+            'early summary': 'OK (1 test)\n' + success.replace('OK (1 test)', ''),
+            'failed test with normal terminal': success.replace('STATUS_CODE: 0', 'STATUS_CODE: -2'),
+        }
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'instrumentation.txt'
+            for valid in (success, success + '\n \t\n'):
+                path.write_text(valid)
+                media['check_batch'](path)
+            for name, contents in invalid.items():
+                with self.subTest(name=name):
+                    path.write_text(contents)
+                    with self.assertRaises(ValueError):
+                        media['check_batch'](path)
 
     def test_recheck_existing_aggregate(self):
         import contextlib
