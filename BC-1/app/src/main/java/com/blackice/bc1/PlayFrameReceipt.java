@@ -273,7 +273,15 @@ final class PlayFrameReceipt {
                     // A late but eligible primary can have less than 4 ms of
                     // budget left. Keep one earlier recovery if the same
                     // released and queued frames still pass the original gates.
-                    if (!copyStartReady(primaryFrame.pts, primaryNs)) continue;
+                    // Only compress a wake for the callback's own overdue release.
+                    // Ordinary and intermediate release wakes retain their fixed recovery
+                    // policy. A lone millisecond of remaining release age is not enough
+                    // to justify another timer wake; native slack may still limit an
+                    // otherwise useful recovery to one millisecond.
+                    if (primaryFrame.releaseNs != releaseNs || primaryFrame.queuedNs != nowNs
+                            || nowNs <= releaseNs
+                            || COPY_START_AGE_NS - (primaryNs - primaryFrame.releaseNs) < 2_000_000L
+                            || !copyStartReady(primaryFrame.pts, primaryNs)) continue;
                     long shortened = delay;
                     for (long candidate = delay + 3; candidate > delay; candidate--) {
                         if (i + 1 < primary.length && candidate >= primary[i + 1]) continue;

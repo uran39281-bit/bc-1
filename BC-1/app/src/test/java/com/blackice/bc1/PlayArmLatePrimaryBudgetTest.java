@@ -45,4 +45,20 @@ public final class PlayArmLatePrimaryBudgetTest {
         assertArrayEquals(new long[] {6},
                 q.captureCheckDelaysWithRecoveryMs(100*MS, 104*MS));
     }
+
+    @Test public void onTimeCallbackDoesNotInventCompressedWake() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100*MS, 70*MS);
+        q.record(433333, 116*MS, 90*MS);
+        assertArrayEquals(new long[] {30},
+                q.captureCheckDelaysWithRecoveryMs(100*MS, 70*MS));
+    }
+
+    @Test public void lateCallbackWithOneMillisecondAgeRemainder() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100*MS, 105*MS);
+        q.record(433333, 140*MS, 105*MS);
+        assertArrayEquals(new long[] {6},
+                q.captureCheckDelaysWithRecoveryMs(100*MS, 105*MS));
+    }
 }
