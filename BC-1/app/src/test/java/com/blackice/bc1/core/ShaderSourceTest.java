@@ -111,4 +111,14 @@ public class ShaderSourceTest {
         assertArrayEquals(new float[]{.55f,.08f,.5f,.55f},EffectCatalog.resolve(84,null),0f);
         assertArrayEquals(new float[]{.65f,0f,.5f,.7f},EffectCatalog.resolve(85,null),0f);
     }
+
+    @Test public void echoCopiesRemainVisibleWhenFadeIsAtMinimum() throws Exception {
+        String s=shader();
+        int at=s.indexOf("if(e==84){"),end=s.indexOf("#endif",at);
+        String block=s.substring(at,end);
+        assertTrue("Extra copies must not decay below the device pixel threshold when Fade is zero",
+                block.contains("fade=mix(.55,.92,uParams.w)"));
+        assertTrue("Copies must retain the full two-to-six authored range",
+                block.contains("copies=floor(mix(2.0,6.0,uParams.z)+.5)"));
+    }
 }

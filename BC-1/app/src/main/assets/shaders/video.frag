@@ -309,7 +309,7 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
         if(uParams.w>.5)matte=1.0-matte;a.a*=mix(1.0,matte,k);return a;} // Gradient mask
 #endif
 #if !defined(BC_EFFECT) || BC_EFFECT == 84
-    if(e==84){float an=uParams.y*2.0*BC_PI,copies=floor(mix(2.0,6.0,uParams.z)+.5),fade=mix(.28,.82,uParams.w);
+    if(e==84){float an=uParams.y*2.0*BC_PI,copies=floor(mix(2.0,6.0,uParams.z)+.5),fade=mix(.55,.92,uParams.w);
         vec2 step_=vec2(cos(an)/max(uAspect,.001),sin(an))*mix(.008,.075,uParams.x);vec3 sum=a.rgb;float weight=1.0;
         for(int i=1;i<=6;i++){if(float(i)<=copies){float w=pow(fade,float(i));sum+=texture(uInput,clamp(uv-step_*float(i),vec2(0.0),vec2(1.0))).rgb*w;weight+=w;}}
         a.rgb=mix(a.rgb,sum/weight,k);return a;} // Echo

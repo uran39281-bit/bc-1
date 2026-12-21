@@ -155,6 +155,45 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
             f"{label} expected {expected}, got {list(out)}")
 
 
+def echo_copy_readback(program):
+    """Copies must remain independently visible when Fade is at its minimum."""
+    gl.glUseProgram(program)
+
+    def uniform(name, *values):
+        loc = gl.glGetUniformLocation(program, name.encode())
+        getattr(gl, f"glUniform{len(values)}f")(loc, *(F(x) for x in values))
+
+    pixels = []
+    for y in range(SIZE):
+        for x in range(SIZE):
+            checker = 190 if (x // 3 + y // 3) % 2 else 35
+            pixels.extend((checker, 30 + 12 * x, 20 + 13 * y, 255))
+    gl.glTexImage2D(0x0DE1, 0, 0x1908, SIZE, SIZE, 0, 0x1908, 0x1401,
+                    (C.c_ubyte * len(pixels))(*pixels))
+    gl.glUniform1i(gl.glGetUniformLocation(program, b"uEffect"), 84)
+    uniform("uTransform", 0, 0, 1, 0)
+    uniform("uShape", 1, 1, 0, 0)
+    uniform("uAnchor", 0, 0)
+    uniform("uAspect", 1)
+    uniform("uTexel", 1 / SIZE, 1 / SIZE)
+    uniform("uIntensity", .6)
+    uniform("uOpacity", 1)
+    outputs = []
+    for copies in (0, 1):
+        uniform("uParams", .55, .08, copies, 0)
+        gl.glClearColor(0, 0, 0, 1)
+        gl.glClear(0x4000)
+        gl.glDrawArrays(5, 0, 4)
+        out = (C.c_ubyte * (SIZE * SIZE * 4))()
+        gl.glReadPixels(0, 0, SIZE, SIZE, 0x1908, 0x1401, out)
+        outputs.append(bytes(out))
+    changed = sum(any(abs(outputs[0][p + c] - outputs[1][p + c]) >= 8 for c in range(3))
+                  for p in range(0, len(outputs[0]), 4))
+    require(changed >= 8, f"Echo Copies changed only {changed} pixels at minimum Fade")
+    require(gl.glGetError() == 0, "Echo Copies readback failed")
+    print(f"PASS: Echo Copies changed {changed} pixels at minimum Fade")
+
+
 def pq_readbacks(root, vertex):
     program = link(vertex, (root / "pq-display.frag").read_text(), "PQ to SDR")
     gl.glUseProgram(program)
@@ -216,6 +255,8 @@ def run(root):
                     for bg in ((None,) if single else (None, (20, 70, 180))):
                         render(program, effect, single, pixel, strength, opacity, matte, bg)
                         measured += 1
+            if effect == 84 and not single:
+                echo_copy_readback(program)
             gl.glUseProgram(0)
             gl.glDeleteProgram(program)
     pq_readbacks(root, vertex)

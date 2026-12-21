@@ -16,7 +16,7 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "1e3ff8b799794762c9e42a8116705e06569304ecdf3e82b222fd8dabf0617b3c",
+    "app/src/main/assets/shaders/video.frag": "303b93a74d95716b5faa8ed381819eb38e0de1680c8b85d8468bc28876195a5a",
     "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "8c5aaeac052bbc07b987e08766d039a564993a49f7c2dd1292cdeee856b12bf6",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
@@ -7469,16 +7469,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 26.302807,
-        "maxDifferenceRgb255": 135,
-        "fractionPixelsChangedAtLeast2": 0.984809,
+        "meanAbsoluteDifferenceRgb255": 33.82819,
+        "maxDifferenceRgb255": 165,
+        "fractionPixelsChangedAtLeast2": 0.990355,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 6650,
-      "posterSha256": "8b80b3e2978d793bb0e55035dff22b48d73732bc38783eb21df6100fc1058fae",
+      "posterSizeBytes": 6152,
+      "posterSha256": "78b2c1425aea8371fb13ee0253c7843b520c80fd2d6b9530b83e9ca372ecf07c",
       "alphaDemo": false,
       "frameCount": 17,
       "durationMs": 3000,
@@ -7503,11 +7503,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 59625,
-      "sha256": "0a2c5a17db68bec1befa0230f6663615d8278018d0c85f47d30e83aed8071cf8",
+      "sizeBytes": 59745,
+      "sha256": "3af14f44cd70f3954b48886f617dad87806f1768bb7efbc6b2c333ffa04f771a",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 25.782494,
-        "fractionPixelsChangedAtLeast2": 0.910571
+        "meanAbsoluteDifferenceRgb255": 33.115726,
+        "fractionPixelsChangedAtLeast2": 0.941347
       }
     },
     {
