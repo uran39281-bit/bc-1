@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 54397)
+Total output lines: 1886
+
 package com.blackice.bc1;
 
 import android.app.*;
@@ -691,7 +694,14 @@ public final class EditorActivity extends Activity {
     void jump(boolean end){EditProject.Clip c=clip();EditProject.Overlay o=overlay();long target=o!=null?(end?o.endMs:o.startMs):c==null?(end?project.durationMs():0):(end?project.placements().get(selected).endMs:project.placements().get(selected).startMs);seek(target);}
     void updateJumpLabels(){String noun=clip()==null&&overlay()==null?"project":"selected clip";if(jumpStart!=null&&jumpEnd!=null){jumpStart.setContentDescription("Jump to beginning of "+noun);jumpStart.setTooltipText(jumpStart.getContentDescription());jumpEnd.setContentDescription("Jump to end of "+noun);jumpEnd.setTooltipText(jumpEnd.getContentDescription());}}
     int timelineHeight(Configuration c,boolean wide){int normal=wide?(c.screenHeightDp<450?88:c.screenHeightDp<550?120:Math.min(280,Math.round(c.screenHeightDp*.28f))):(c.screenHeightDp>=780?200:160);return workspaceFocus==1?Math.min(normal+100,Math.round(c.screenHeightDp*.45f)):workspaceFocus==2?100:normal;}
-    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;workspace.useTimelinePreset();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();buildWorkspace();}).setNegativeButton("Back",null).show();}
+    AlertDialog chooseSpace(){final boolean portrait=portraitPhone();return new com.blackice.bc1.TraceDialogBuilder(this).setTitle(portrait?"Portrait workspace space":"Workspace space").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace space",new String[]{"Balanced","Expand timeline","Expand preview"}),portrait?portraitWorkspaceFocus:workspaceFocus,(d,i)->{if(uiLocked){tell("Unlock editing in Settings to change layout");return;}if(portrait)portraitWorkspaceFocus=i;else workspaceFocus=i;workspace.useTimelinePreset();getSharedPreferences(PREFS,MODE_PRIVATE).edit().putInt(portrait?"portrait-workspace-focus":"workspace-focus",i).apply();d.dismiss();
+        // Portrait presets only redistribute the existing preview/timeline budget. Rebuilding
+        // the entire chrome here briefly measured a replacement stage while the choice dialog
+        // was closing, so Expand Preview could become smaller than the Balanced frame and a
+        // later Balanced selection could drift by a few pixels. Keep the measured stage and
+        // render surface, and apply the preset directly to that stable geometry.
+        if(portrait&&mobile!=null)mobile.update();else buildWorkspace();
+    }).setNegativeButton("Back",null).show();}
     /** Display scale only; media timing never changes. The time under the anchor (viewport x, or the
      * playhead when NaN) stays in place. */
     void zoomTimeline(float factor,float anchor){
@@ -889,124 +899,7 @@ public final class EditorActivity extends Activity {
             View swatch=new View(this);android.graphics.drawable.GradientDrawable sw=new android.graphics.drawable.GradientDrawable();sw.setColor(overlayRow?o.color:t.color);sw.setCornerRadius(dp(3));swatch.setBackground(sw);swatch.setContentDescription("Layer color: tap to change");swatch.setFocusable(true);
             swatch.setOnClickListener(v->layerColor(r));row.addView(swatch,new LinearLayout.LayoutParams(dp(10),dp(44)));
             TextView name=label(rowName(r)+(overlayRow?"":"  ·  "+(r[1]==0?"main":audio?"audio":"video")),12,TEXT,true);name.setPadding(dp(8),0,dp(4),0);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setMinHeight(dp(48));name.setGravity(Gravity.CENTER_VERTICAL);
-            name.setContentDescription("Layer "+rowName(r)+": tap to select, long-press to rename");name.setOnClickListener(v->{if(overlayRow)selectOverlay(r[1]);else{for(int i=0;i<project.clips.size();i++)if(project.clips.get(i).track==r[1]){selectClip(i,false);return;}}});
-            name.setOnLongClickListener(v->{renameRow(r);return true;});
-            if(overlayRow&&o.group!=null){boolean collapsed=collapsedGroups.contains(o.group);TextView fold=compactButton(collapsed?"▸":"▾",(collapsed?"Expand":"Collapse")+" group",v->toggleGroupCollapsed(o.group));row.addView(fold,new LinearLayout.LayoutParams(dp(40),dp(48)));}
-            row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            row.addView(rowToggle(audio?"Mute":hidden?"Hidden":"Eye",(audio?(hidden?"Unmute ":"Mute "):(hidden?"Show ":"Hide "))+rowName(r),hidden,v->rowFlag(r,"hide")));
-            row.addView(rowToggle("Solo",(solo?"Stop soloing ":"Solo ")+rowName(r),solo,v->rowFlag(r,"solo")));
-            row.addView(rowToggle(locked?"Lock":"Unlock",(locked?"Unlock ":"Lock ")+rowName(r),locked,v->rowFlag(r,"lock")));
-            TextView up=compactButton("▲","Move "+rowName(r)+" up",v->moveRow(r,true));dim(up,LayerOrderController.canMoveRow(this,r,true));row.addView(up,new LinearLayout.LayoutParams(dp(44),dp(48)));
-            TextView down=compactButton("▼","Move "+rowName(r)+" down",v->moveRow(r,false));dim(down,LayerOrderController.canMoveRow(this,r,false));row.addView(down,new LinearLayout.LayoutParams(dp(44),dp(48)));
-            inspector.addView(row);
-        }
-        if(project.music!=null)inspector.addView(note("Music: "+project.music.name+" (always below the timeline layers)"));
-        inspector.addView(note("Drag a clip up or down to change lanes. Drag a row handle to move the whole layer. Long-press a header for layer options."));
-    }
-    TextView rowToggle(String icon,String description,boolean on,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setPadding(dp(11),0,dp(11),0);BlackIceTheme.styleControl(b,on);b.setMinWidth(dp(44));return b;}
-    void rowFlag(int[] r,String flag){
-        if(!editable())return;
-        edit(flag.equals("solo")?"Solo changed (preview only)":flag.equals("lock")?"Layer lock changed":"Layer visibility changed",()->{
-            if(r[0]==1){EditProject.Overlay o=project.overlays.get(r[1]);if(flag.equals("solo"))o.solo=!o.solo;else if(flag.equals("lock"))o.locked=!o.locked;else o.hidden=!o.hidden;}
-            else{EditProject.Track t=project.tracks[r[1]];if(flag.equals("solo"))t.solo=!t.solo;else if(flag.equals("lock"))t.locked=!t.locked;else if(EditProject.audioTrack(r[1]))t.muted=!t.muted;else t.hidden=!t.hidden;}});
-    }
-    void renameRow(int[] r){if(!editable())return;numberDialog("Layer name",rowName(r),name->{if(name.isBlank()||name.length()>60)throw new IllegalArgumentException("Use a name of 1 to 60 characters.");edit("Layer renamed",()->{if(r[0]==1)project.overlays.get(r[1]).name=name;else project.tracks[r[1]].name=name;});});}
-    static final int[] LAYER_COLORS={0xFF40BFFF,0xFF9FEAFF,0xFF6BE675,0xFFFFC145,0xFFFF4D6D,0xFFB388FF,0xFF8CA3B8};
-    void layerColor(int[] r){if(!editable())return;String[] names={"Ice blue","Frost","Green","Amber","Red","Violet","Slate"};
-        com.blackice.bc1.TraceDialogBuilder colors=new com.blackice.bc1.TraceDialogBuilder(this);
-        if(r[0]!=1){
-            EditProject.Track track=project.tracks[r[1]];
-            colors.setNeutralButton("Pick color",(dlg,button)->UniversalColorPicker.choose(this,track.color,color->{
-                if(editable()&&project.tracks[r[1]]==track)edit("Layer color changed",()->track.color=color);
-            }));
-        }
-        colors.setTitle("Layer color").setItems(names,(d,i)->edit("Layer color changed",()->{if(r[0]==1){EditProject.Overlay o=project.overlays.get(r[1]);if(o.shape>0||o.imageUri==null)tell("Text and shape layers use their own fill color; row color follows it.");}else project.tracks[r[1]].color=LAYER_COLORS[i];})).show();}
-    /** Reorders rows without touching timing: visual layers swap tracks, overlays change stacking order. */
-    void moveRow(int[] r,boolean up){LayerOrderController.moveRow(this,r,up); }
-    // ---- Selection, top bar and contextual helpers --------------------------------------------------
-    int multiCount(){return multiClips.size()+multiOverlays.size();}
-    void pruneSelection(){multiClips.removeIf(i->i>=project.clips.size());multiOverlays.removeIf(i->i>=project.overlays.size());if(multiCount()==1){multiClips.clear();multiOverlays.clear();}}
-    void deselect(){compareSnapshot=null;selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();panels.reset();renderInspector();}
-    void baseline(){try{compareSnapshot=ProjectStore.encode(project);}catch(Exception e){compareSnapshot=null;}}
-    void selectClip(int index,boolean seekToStart){ActionTrace.event("selection","complete","","selected_layer_id",project.clips.get(index).id);if(portraitPhone())mobile.dismissed=false;selectedMediaUri=project.clips.get(index).uri;if(index!=selected)baseline();selected=index;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tab=1;if(seekToStart)seek(project.placements().get(index).startMs);renderInspector();}
-    void selectOverlay(int index){ActionTrace.event("selection","complete","","selected_layer_id",project.overlays.get(index).id);if(portraitPhone())mobile.dismissed=false;if(selected>=0||index!=selectedOverlay)baseline();selected=-1;selectedOverlay=index;multiClips.clear();multiOverlays.clear();tab=1;renderInspector();}
-    /** Ctrl/Shift-click or long-press: add or remove a layer from the multi-selection; groups select together. */
-    void toggleMulti(int clipIndex,int overlayIndex){
-        if(multiCount()==0){if(selected>=0)multiClips.add(selected);if(selectedOverlay>=0)multiOverlays.add(selectedOverlay);}
-        java.util.Set<Integer> set=clipIndex>=0?multiClips:multiOverlays;int index=clipIndex>=0?clipIndex:overlayIndex;
-        if(!set.remove(index)){set.add(index);LayerOps.expandGroups(project,multiClips,multiOverlays);}
-        if(clipIndex>=0){selected=multiClips.contains(clipIndex)?clipIndex:multiClips.isEmpty()?-1:multiClips.first();if(selected>=0)selectedOverlay=-1;}
-        else if(selected<0)selectedOverlay=multiOverlays.contains(overlayIndex)?overlayIndex:multiOverlays.isEmpty()?-1:multiOverlays.first();
-        if(multiCount()==1){selected=multiClips.isEmpty()?-1:multiClips.first();selectedOverlay=multiOverlays.isEmpty()?-1:multiOverlays.first();multiClips.clear();multiOverlays.clear();}
-        tab=1;panels.reset();renderInspector();
-    }
-    java.util.List<Integer> selectedClips(){java.util.List<Integer> l=new ArrayList<>(multiClips);if(l.isEmpty()&&selected>=0)l.add(selected);return l;}
-    java.util.List<Integer> selectedOverlays(){java.util.List<Integer> l=new ArrayList<>(multiOverlays);if(l.isEmpty()&&selectedOverlay>=0&&selected<0)l.add(selectedOverlay);return l;}
-    /** Workspace lock (Settings) and per-layer locks are separate; both block edits. */
-    boolean layerEditable(){if(!editable())return false;for(int i:selectedClips())if(LayerOps.locked(project,i)){tell("Layer locked • unlock it in Layers to edit");return false;}for(int i:selectedOverlays())if(project.overlays.get(i).locked){tell("Layer locked • unlock it in Layers to edit");return false;}return true;}
-    void pausePlayback(){if(player!=null)player.pause();}
-    /** Slider drag start: remember the project for one undo entry and switch to the live preview. */
-    ActionTrace.Span liveTrace;java.util.Map<String,Object> liveValues;
-    void beginLiveAdjust(){if(!layerEditable())return;CrashLogs.operation("Transforms");if(liveBefore!=null)return;liveTrace=ActionTrace.begin("layer_gesture");liveValues=ActionTrace.values(project);try{liveBefore=ProjectStore.encode(project);}catch(Exception e){liveBefore=null;return;}if(player!=null||previewPending)releasePreview();main.removeCallbacks(warmPreview);previewProxy.cancel();}
-    /** During a drag: apply the value and redraw at once, without validation or undo. */
-    void liveAdjust(Runnable apply){if(liveBefore==null)return;String parentTrace=ActionTrace.enter(liveTrace);try{apply.run();if(projectSession!=null)projectSession.edited(project,true);if(timeline!=null)timeline.invalidate();if(previewControls!=null)previewControls.invalidate();renderLive();}catch(RuntimeException ignored){}finally{ActionTrace.leave(parentTrace);}}
-    void cancelLiveAdjust(){transformPanel.clearGesture();String before=liveBefore;liveBefore=null;if(before==null)return;if(liveTrace!=null)liveTrace.end("cancelled");try{project=ProjectStore.decode(before);if(projectSession!=null)projectSession.edited(project,false);}catch(Exception e){throw new IllegalStateException(e);}renderInspector();renderLive();if(previewControls!=null)previewControls.invalidate();}
-    /** Drag end: validate and record a single undo entry from the drag start. */
-    void endLiveAdjust(String message,Runnable apply){
-        String before=liveBefore;liveBefore=null;if(before==null)return;
-        try{apply.run();project.validate();if(liveTrace!=null){ActionTrace.changes("layer_gesture",liveValues,project,liveTrace.id);liveTrace.end("success");}if(!before.equals(ProjectStore.encode(project))){pushUndo(before);changed(message);}else showLive();}
-        catch(Exception e){if(liveTrace!=null)liveTrace.end("failure");CrashLogs.record("Edit rejected",e);try{project=ProjectStore.decode(before);}catch(Exception ignored){}changed(e.getMessage()==null?"Value not applied":e.getMessage());}
-    }
-    /** Rebuilds the top bar: project / Settings / Export normally; layer name / Duplicate / Delete / More when selected. */
-    void renderHeader(){
-        ActionTrace.context(this);
-        if(monitorInfo!=null)monitorInfo.setText(project.name+"  ·  "+project.canvasLabel()+"  ·  "+project.frameRate+" fps");if(header==null)return;if(mobile!=null){mobile.header();return;}EditProject.Clip c=clip();EditProject.Overlay o=overlay();int count=multiCount();
-        String key=count>1?"multi"+count:c!=null?"clip"+selected+c.name:o!=null?"overlay"+selectedOverlay+o.label():"none"+project.name+wideLayout;
-        key+=":"+(projectSession==null?"Loading":projectSession.status())+":"+dirty+":"+tab+":"+addDrawer.category;if(key.equals(headerKey))return;headerKey=key;
-        View focusedHeader=wideLayout?header.findFocus():null;Object focusedHeaderTag=focusedHeader==null?null:focusedHeader.getTag();
-        header.removeAllViews();Configuration cfg=getResources().getConfiguration();
-        if(!wideLayout&&(count>1||c!=null||o!=null)){
-            header.addView(compactButton("✕","Deselect",v->deselect()),new LinearLayout.LayoutParams(dp(48),dp(48)));
-            TextView name=label(count>1?count+" layers selected":(c!=null?c.name:o.label()),14,TEXT,true);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(8),0,dp(4),0);
-            name.setContentDescription(count>1?name.getText():"Selected layer "+name.getText()+". Tap to rename.");name.setMinHeight(dp(48));name.setGravity(Gravity.CENTER_VERTICAL);if(count<=1)name.setOnClickListener(v->renameSelection());
-            header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            header.addView(headerIcon(count>1?"Group":"Duplicate",count>1?"Group selected layers":"Duplicate",v->{if(count>1)multiAction("Group");else duplicateSelected();}));
-            header.addView(headerIcon("Delete","Delete",v->deleteSelection()));
-            header.addView(headerIcon("More","More actions",v->moreMenu()));
-            exportButton=null;projectLabel=null;return;
-        }
-        if(wideLayout){
-            DesktopHeader desktopHeader=new DesktopHeader(this);header.addView(desktopHeader,new LinearLayout.LayoutParams(-1,-2));
-            if(focusedHeaderTag instanceof String){View replacement=desktopHeader.findViewWithTag(focusedHeaderTag);if(replacement!=null)replacement.requestFocus();}
-            return;
-        }
-        header.addView(headerIcon("Back","Back to Projects",v->saveAndProjects()));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
-        LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("BLACK ICE",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);
-        projectLabel=label(project.name+(dirty?" •":""),10,MUTED,false);projectLabel.setMaxLines(1);projectLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.addView(projectLabel);brand.setContentDescription(project.name);brand.setMinimumHeight(dp(52));
-        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        header.addView(labelledIcon("Settings","Settings","Settings",v->showSettingsWindow()));
-        exportButton=button("Export",v->exportMenu());exportButton.setTextSize(14);exportButton.setTextColor(BlackIceTheme.ON_ACCENT);exportButton.setBackground(BlackIceTheme.primary(getResources().getDisplayMetrics().density));LinearLayout.LayoutParams exportLp=new LinearLayout.LayoutParams(-2,dp(48));exportLp.leftMargin=dp(8);exportButton.setPadding(dp(22),0,dp(22),0);header.addView(exportButton,exportLp);
-    }
-    TextView workClockView(){TextView work=button(workClock.label==null?"◷ 00:00:00":workClock.label.getText().toString(),null);work.setOnClickListener(null);work.setClickable(false);work.setLongClickable(false);work.setFocusable(false);work.setTextSize(12);work.setBackgroundColor(android.graphics.Color.TRANSPARENT);work.setTypeface(android.graphics.Typeface.MONOSPACE);work.setSingleLine(true);work.setPadding(dp(6),0,dp(6),0);work.setContentDescription("Project work clock "+work.getText()+". Read only.");work.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));workClock.label=work;if(!getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("show-work-clock",true))work.setVisibility(View.GONE);return work;}
-    /** Top-bar section tabs exist only in roomy wide windows. */
-    boolean topTabs(){return wideLayout&&getResources().getConfiguration().screenWidthDp>=1100;}
-    TextView labelledIcon(String icon,String title,String description,View.OnClickListener l){TextView b=button(title,l);b.setContentDescription(description);b.setTextSize(13);b.setTypeface(Typeface.DEFAULT);b.setCompoundDrawables(icon(icon,BlackIceTheme.ICE),null,null,null);b.setCompoundDrawablePadding(dp(8));b.setPadding(dp(12),0,dp(14),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(BlackIceTheme.CONTROL));lp.leftMargin=dp(BlackIceTheme.SPACE);b.setLayoutParams(lp);return b;}
-    android.graphics.drawable.Drawable panelBackground(){GradientDrawable d=new GradientDrawable();d.setColor(0xF0081320);d.setCornerRadius(dp(8));d.setStroke(dp(1),0xFF132A3D);return d;}
-    /** Thin divider with a grip in the middle, for the resizable panel and timeline edges. */
-    android.graphics.drawable.Drawable splitter(boolean vertical){return new android.graphics.drawable.Drawable(){final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        public void draw(Canvas c){Rect b=getBounds();p.setColor(0xFF0F2131);if(vertical)c.drawRect(b.centerX()-dp(.5f),b.top,b.centerX()+dp(.5f),b.bottom,p);else c.drawRect(b.left,b.centerY()-dp(.5f),b.right,b.centerY()+dp(.5f),p);
-            p.setColor(0xFF3A5A74);if(vertical)c.drawRoundRect(b.centerX()-dp(1.5f),b.centerY()-dp(16),b.centerX()+dp(1.5f),b.centerY()+dp(16),dp(2),dp(2),p);else c.drawRoundRect(b.centerX()-dp(16),b.centerY()-dp(1.5f),b.centerX()+dp(16),b.centerY()+dp(1.5f),dp(2),dp(2),p);}
-        public void setAlpha(int a){}public void setColorFilter(ColorFilter f){}public int getOpacity(){return PixelFormat.TRANSLUCENT;}};}
-    /** Inspector list entry: leading icon, left-aligned label, full width. */
-    TextView menuRow(String icon,String title,View.OnClickListener l){TextView b=button(title,l);b.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);b.setTextSize(13);b.setTypeface(Typeface.DEFAULT);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setCompoundDrawablePadding(dp(14));b.setPadding(dp(16),0,dp(12),0);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(50));lp.topMargin=dp(8);inspector.addView(b,lp);return b;}
-    TextView headerIcon(String icon,String description,View.OnClickListener l){TextView b=compactButton("",description,l);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setPadding(dp(12),0,dp(12),0);b.setMinWidth(dp(48));return b;}
-    android.graphics.drawable.Drawable icon(String name,int color){V1Icon icon=new V1Icon(name,color);icon.setBounds(0,0,dp(22),dp(22));return icon;}
-    /** Two-column (three in wide mode) grid of equal tool buttons. */
-    void gridAction(String title,Runnable action){int columns=wideLayout?3:2;if(gridRow==null||gridCount%columns==0){gridRow=row();LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(5);inspector.addView(gridRow,rp);}
-        TextView b=button(title,v->action.run());b.setTextSize(11);LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,dp(wideLayout?44:54),1);cell.rightMargin=dp(4);gridRow.addView(b,cell);gridCount++;}
-    void flushGrid(){if(gridRow!=null){int columns=wideLayout?3:2;while(gridCount%columns!=0){gridRow.addView(new View(this),new LinearLayout.LayoutParams(0,dp(wideLayout?44:54),1));gridCount++;}}gridRow=null;gridCount=0;}
+            name.setContentDescription("Layer "+rowName(r)+": tap to select, long-press to rename");name.setOnClickListener(v->{if(overlayRow)selectOverlay(r[1…4397 tokens truncated…s),new LinearLayout.LayoutParams(0,dp(wideLayout?44:54),1));gridCount++;}}gridRow=null;gridCount=0;}
     void setStatic(int property,float value){EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         if(c!=null)switch(property){case Motion.X:c.x=value;break;case Motion.Y:c.y=value;break;case Motion.HEIGHT:c.heightScale=value;break;case Motion.SCALE:c.scale=value;break;case Motion.ROTATION:c.rotation=value;break;case Motion.OPACITY:c.opacity=value;break;case Motion.INTENSITY:c.intensity=value;break;case Motion.VOLUME:c.volume=value;c.unmutedVolume=-1;break;case Motion.SKEW_X:c.skewX=value;break;case Motion.SKEW_Y:c.skewY=value;break;case Motion.ANCHOR_X:c.anchorX=value;break;case Motion.ANCHOR_Y:c.anchorY=value;break;}
         else if(o!=null)switch(property){case Motion.X:o.x=value;break;case Motion.Y:o.y=value;break;case Motion.HEIGHT:o.heightScale=value;break;case Motion.SCALE:o.scale=value;break;case Motion.ROTATION:o.rotation=value;break;case Motion.OPACITY:o.opacity=value;break;case Motion.INTENSITY:o.intensity=value;break;case Motion.SKEW_X:o.skewX=value;break;case Motion.SKEW_Y:o.skewY=value;break;case Motion.ANCHOR_X:o.anchorX=value;break;case Motion.ANCHOR_Y:o.anchorY=value;break;}
