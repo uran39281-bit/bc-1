@@ -41,6 +41,7 @@ public final class EditorActivity extends Activity {
     /** Multi-selection (includes the primary selection when non-empty). */
     final java.util.TreeSet<Integer> multiClips=new java.util.TreeSet<>(),multiOverlays=new java.util.TreeSet<>();
     boolean wideLayout;
+    final MappedInputDispatcher mappedInput=new MappedInputDispatcher();
     LinearLayout header,gridRow;
     String headerKey="";
     int gridCount;
@@ -221,13 +222,13 @@ public final class EditorActivity extends Activity {
     TextView saveStatusView(){saveState=label(projectSession==null?"Loading…":projectSession.status(),11,MUTED,false);saveState.setGravity(Gravity.CENTER_VERTICAL);saveState.setMaxLines(2);saveState.setPadding(dp(8),0,dp(8),0);saveState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);saveState.setLayoutParams(new LinearLayout.LayoutParams(dp(112),dp(48)));return saveState;}
 
     @Override protected void onResume(){super.onResume();workClock.resume();mediaImportWindow.resume();effectCatalog.setForeground(true);}
-    @Override protected void onPause(){effectCatalog.setForeground(false);workClock.pause();super.onPause();}
+    @Override protected void onPause(){mappedInput.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
     @Override protected void onStart(){super.onStart();active=true;main.post(pulse);if(!loading)showLive();}
     @Override protected void onStop(){cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
-    @Override protected void onDestroy(){effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();if(mediaImportWindow!=null)mediaImportWindow.close();main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
+    @Override protected void onDestroy(){ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();if(mediaImportWindow!=null)mediaImportWindow.close();main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
     @Override public void onTrimMemory(int level){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)effectCatalog.trimMemory();super.onTrimMemory(level);}
     @Override protected void onSaveInstanceState(Bundle state){if(portraitPhone())mobile.portrait.capture();phoneState.save(state);NewProjectDialog.save(this,state);state.putBoolean("export-form-open",exportFormDialog!=null&&exportFormDialog.isShowing());state.putBoolean("settings-form-open",settingsDialog!=null&&settingsDialog.isShowing());state.putString("export-draft-name",exportDraftName);state.putBoolean("export-picker-pending",exportPickerPending);state.putString("selected-effect-id",transformPanel.menus.selectedEffectId);transformPanel.menus.save(state);if(panels.showing())state.putString("focused-panel",panels.title());easingControls.save(state);fillPanel.save(state);effectCatalog.save(state);mediaImportWindow.save(state);state.putString("selected-media-uri",selectedMediaUri);state.putString("subtitle-export",pendingSubtitleExport);state.putString("project-id",loading?openingProjectId:project.id);cancelLiveAdjust();state.putBoolean("transform-linked",transformPanel.linked);state.putInt("graph-selection",transformPanel.menus.graphSelection());state.putInt("transform-tab",transformPanel.tab);state.putInt("media-sort",mediaSort);state.putBoolean("media-list",mediaList);state.putBoolean("media-favorites",favoritesOnly);state.putInt("timeline-height",customTimelineHeight);state.putInt("selected",selected);state.putInt("selected-overlay",selectedOverlay);state.putFloat("timeline-zoom",pixelsPerSecond);state.putInt("tab",tab);state.putString("media-query",mediaQuery);state.putString("media-kind",mediaKind.name());if(projectSession!=null)projectSession.checkpoint();super.onSaveInstanceState(state);}
-    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);boolean exportOpen=exportFormDialog!=null&&exportFormDialog.isShowing(),settingsOpen=settingsDialog!=null&&settingsDialog.isShowing();if(exportOpen)exportFormDialog.dismiss();if(settingsOpen)settingsDialog.dismiss();cancelLiveAdjust();buildWorkspace();if(exportOpen)ExportWorkspace.show(this);if(settingsOpen)showSettingsWindow();NewProjectDialog.reflow(this);}
+    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);boolean exportOpen=exportFormDialog!=null&&exportFormDialog.isShowing(),settingsOpen=settingsDialog!=null&&settingsDialog.isShowing();if(exportOpen)exportFormDialog.dismiss();if(settingsOpen)settingsDialog.dismiss();cancelLiveAdjust();buildWorkspace();if(exportOpen)ExportWorkspace.show(this);if(settingsOpen)showSettingsWindow();NewProjectDialog.reflow(this);ReleaseNotes.reflow(this);}
     boolean exporting(){return getSharedPreferences(ExportService.PREFS,MODE_PRIVATE).getBoolean("running",false)||exportLaunching;}
     boolean editable(){if(captionApplying){tell("Saving captions…");return false;}if(uiLocked){tell("UI locked • unlock editing in Settings");return false;}if(loading||importing){tell("Wait for the current import to finish.");return false;}if(exporting()){tell("Wait for export to finish, or cancel it to continue editing.");return false;}return true;}
     void releasePreview(){
@@ -332,7 +333,7 @@ public final class EditorActivity extends Activity {
     void undo(boolean forward) {
         if(!editable())return;ArrayDeque<String> from=forward?redo:undo,to=forward?undo:redo;
         if(from.isEmpty()){tell(forward?"Nothing to redo.":"Nothing to undo.");return;}
-        try {to.addLast(ProjectStore.encode(project));project=ProjectStore.decode(from.removeLast());changed(forward?"Edit restored":"Edit undone");}
+        try {LayerOrderController.Selection kept=LayerOrderController.capture(this);to.addLast(ProjectStore.encode(project));project=ProjectStore.decode(from.removeLast());kept.restore(this);changed(forward?"Edit restored":"Edit undone");}
         catch(Exception e){tell(e.getMessage());}
     }
     void refreshProject() {
@@ -383,7 +384,7 @@ public final class EditorActivity extends Activity {
                 String[] names=NAV;
                 for(int i=0;i<names.length;i++){final int index=i;TextView b=iconButton(names[i],v->{tab=index;renderInspector();});navTabs.add(b);rail.addView(b,new LinearLayout.LayoutParams(-1,dp(c.screenHeightDp<550?52:64)));}
                 ScrollView railScroll=new ScrollView(this);railScroll.setFillViewport(false);railScroll.addView(rail);body.addView(railScroll,new LinearLayout.LayoutParams(dp(56),-1));}
-            {int width=Math.min(300,Math.max(196,Math.round(c.screenWidthDp*.20f)));mediaGridColumns=width>=240?2:1;mediaColumns=mediaList?1:mediaGridColumns;ScrollView library=new ScrollView(this);mediaBrowser=column();mediaBrowser.setPadding(dp(8),dp(6),dp(8),dp(6));library.addView(mediaBrowser);library.setBackground(panelBackground());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(width),-1);lp.setMargins(0,0,dp(3),0);body.addView(library,lp);renderMediaBrowser();}
+            {int width=effectCatalog.showing?LayoutPolicy.effectCatalogWidthDp(c.screenWidthDp):LayoutPolicy.mediaPanelWidthDp(c.screenWidthDp);mediaGridColumns=width>=240?2:1;mediaColumns=mediaList?1:mediaGridColumns;ScrollView library=new ScrollView(this);mediaBrowser=column();mediaBrowser.setPadding(dp(8),dp(6),dp(8),dp(6));library.addView(mediaBrowser);library.setBackground(panelBackground());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(width),-1);lp.setMargins(0,0,dp(3),0);body.addView(library,lp);renderMediaBrowser();}
             LinearLayout center=column();center.setPadding(0,0,0,0);body.addView(center,new LinearLayout.LayoutParams(0,-1,1));
             center.addView(buildMonitor(),new LinearLayout.LayoutParams(-1,0,1));center.addView(transport(c.screenHeightDp<550));
             ScrollView tools=new ScrollView(this);tools.setFillViewport(false);inspector=column();inspector.setPadding(dp(10),dp(10),dp(10),dp(12));tools.addView(inspector);tools.setBackground(panelBackground());
@@ -412,6 +413,15 @@ public final class EditorActivity extends Activity {
         status.setPadding(dp(10),0,dp(68),dp(3));FrameLayout chrome=new FrameLayout(this);chrome.addView(root,new FrameLayout.LayoutParams(-1,-1));chrome.addView(version,new FrameLayout.LayoutParams(-2,dp(14),Gravity.BOTTOM|Gravity.END));
         chrome.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
         setContentView(chrome);chrome.requestApplyInsets();if(timelineScroll!=null)timelineScroll.post(()->timeline.syncScroll());if(layerScroll>0&&timelineScroll!=null)timelineScroll.post(()->{if(timelineScroll.getParent() instanceof ScrollView)((ScrollView)timelineScroll.getParent()).scrollTo(0,layerScroll);});if(player!=null)player.setVideoSurfaceView(surface);renderInspector();syncPosition();if(previewPending)previewHint("Preparing preview…\nTap to cancel");mediaImportWindow.reposition();effectCatalog.mount();
+    }
+    /** Resize only the catalog/library column; the right inspector and timeline keep their sizes. */
+    void updateCatalogWidth(){
+        if(!wideLayout||mediaBrowser==null||!(mediaBrowser.getParent() instanceof ScrollView))return;
+        ScrollView library=(ScrollView)mediaBrowser.getParent();
+        int windowWidth=getResources().getConfiguration().screenWidthDp;
+        int width=dp(effectCatalog.showing?LayoutPolicy.effectCatalogWidthDp(windowWidth):LayoutPolicy.mediaPanelWidthDp(windowWidth));
+        ViewGroup.LayoutParams params=library.getLayoutParams();
+        if(params!=null&&params.width!=width){params.width=width;library.setLayoutParams(params);}
     }
     View buildMonitor() {
         if(surface==null){surface=new SurfaceView(this);surface.setContentDescription("Video project preview");}
@@ -490,8 +500,8 @@ public final class EditorActivity extends Activity {
         // Time on the left, playback in the centre; Undo / Redo only where the top bar has none.
         LinearLayout controls=row();controls.setGravity(Gravity.CENTER_VERTICAL);controls.setPadding(dp(6),0,dp(6),0);
         time=label("",singleRow?11:13,TEXT,false);time.setTypeface(Typeface.MONOSPACE);time.setGravity(Gravity.CENTER_VERTICAL);
-        // One line on narrow phones too: shrink rather than wrap.
-        time.setMaxLines(1);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);controls.addView(time,new LinearLayout.LayoutParams(0,dp(48),1));
+        // Keep both timecodes visible when side panels leave a narrow transport row.
+        time.setMaxLines(2);time.setAutoSizeTextTypeUniformWithConfiguration(8,singleRow?11:13,1,android.util.TypedValue.COMPLEX_UNIT_SP);controls.addView(time,new LinearLayout.LayoutParams(0,dp(48),1));
         LinearLayout center=row();center.setGravity(Gravity.CENTER);
         jumpStart=transportIcon("SkipStart","Jump to beginning",v->jump(false));center.addView(jumpStart);
         center.addView(transportIcon("StepBack","Previous frame",v->seek(project.playheadMs-Math.round(1000d/project.frameRate))));
@@ -512,7 +522,20 @@ public final class EditorActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar slider){scrubbing=false;seek(slider.getProgress()*project.durationMs()/1000);}
             });transport.addView(previewScrubber,new LinearLayout.LayoutParams(-1,dp(26)));
         }
-        if(wideLayout){HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));}
+        if(wideLayout){
+            HorizontalScrollView strip=new HorizontalScrollView(this){
+                @Override protected void measureChildWithMargins(View child,int widthSpec,int widthUsed,int heightSpec,int heightUsed){
+                    // The scroller normally passes UNSPECIFIED width, even for MATCH_PARENT children.
+                    // Give the weighted time/control slots the actual viewport instead of intrinsic text width.
+                    // Keep the existing scroll fallback only when the pane is narrower than 360 dp.
+                    ViewGroup.MarginLayoutParams lp=(ViewGroup.MarginLayoutParams)child.getLayoutParams();
+                    int width=Math.max(dp(360),View.MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight()-lp.leftMargin-lp.rightMargin-widthUsed);
+                    int childHeightSpec=getChildMeasureSpec(heightSpec,getPaddingTop()+getPaddingBottom()+lp.topMargin+lp.bottomMargin+heightUsed,lp.height);
+                    child.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),childHeightSpec);
+                }
+            };
+            strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);controls.setMinimumWidth(dp(360));strip.addView(controls,new HorizontalScrollView.LayoutParams(-1,-2));transport.addView(strip,new LinearLayout.LayoutParams(-1,-2));
+        }
         else transport.addView(controls);return transport;
     }
     TextView transportIcon(String icon,String description,View.OnClickListener l){TextView b=compactButton("",description,l);b.setBackground(null);b.setCompoundDrawables(icon(icon,TEXT),null,null,null);b.setPadding(dp(11),0,dp(11),0);b.setMinWidth(dp(44));b.setMinHeight(dp(44));return b;}
@@ -630,16 +653,7 @@ public final class EditorActivity extends Activity {
     String selectedMarkerId;
     void toggleMarkerAt(long time){LandmarkControls.add(this,time);}
     /** Row-handle reordering: moves one row to the target position, one swap at a time, in one undo step. */
-    void reorderRows(int from,int to){
-        java.util.List<int[]> rows=layerRows();if(from<0||to<0||from>=rows.size()||to>=rows.size())return;int[] row=rows.get(from),target=rows.get(to);
-        if(row[0]!=target[0]||(row[0]==0&&(EditProject.audioTrack(row[1])!=EditProject.audioTrack(target[1])||target[1]==0))){tell(row[0]==1?"Text, shape and image layers stay above video layers.":"Reorder within visual layers or audio layers; the main sequence stays at the bottom.");return;}
-        if(!editable())return;
-        edit("Layer order changed",()->{
-            if(row[0]==1){LayerOps.moveOverlay(project,row[1],target[1]);selectedOverlay=-1;}
-            else if(!EditProject.audioTrack(row[1])){int step=target[1]>row[1]?1:-1;for(int t=row[1];t!=target[1];t+=step){if(project.tracks[t].locked||project.tracks[t+step].locked)throw new IllegalArgumentException("Unlock the layers to reorder them.");LayerOps.swapTracks(project,t,t+step);}}
-            else{int step=target[1]>row[1]?1:-1;for(int t=row[1];t!=target[1];t+=step)LayerOps.swapTracks(project,t,t+step);}
-        });
-    }
+    void reorderRows(int from,int to){LayerOrderController.reorderRows(this,from,to);}
     View buildTimeline(){ScrollView vertical=new ScrollView(this);timelineScroll=new HorizontalScrollView(this){@Override public boolean onInterceptTouchEvent(MotionEvent e){return false;}};timelineScroll.setFillViewport(true);timelineScroll.setContentDescription("Timeline scroll");timeline=new TimelineView(this);timelineScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{ActionTrace.event("timeline_scroll","value","","before_x_px",oldX,"after_x_px",x,"coordinate_space","timeline scroll pixels");timeline.invalidate();});vertical.setOnScrollChangeListener((v,x,y,oldX,oldY)->{ActionTrace.event("timeline_scroll","value","","before_y_px",oldY,"after_y_px",y,"coordinate_space","timeline scroll pixels");timeline.invalidate();if(portraitPhone())mobile.portrait.update();});timelineScroll.addView(timeline,new HorizontalScrollView.LayoutParams(-2,Math.round(timeline.contentHeight())));timelineScroll.setHorizontalScrollBarEnabled(false);timelineScroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)timelineScroll.post(()->{if(timeline!=null){timeline.requestLayout();timeline.syncScroll();}});});vertical.addView(timelineScroll);return vertical;}
     EditProject.Clip clip(){return selected<0||selected>=project.clips.size()?null:project.clips.get(selected);}
     /** Reserve the phone's usable space for choosing assets; never recreate the player surface. */
@@ -676,7 +690,7 @@ public final class EditorActivity extends Activity {
     }
     private void renderInspectorContents() {
         if(inspector==null)return;if(portraitPhone())mobile.portrait.capture();sizePhoneDrawer();renderTimelineTools();if(selected>=0)selectedOverlay=-1;pruneSelection();renderHeader();updateMediaSelection();if(timeline!=null)timeline.invalidate();if(previewControls!=null)previewControls.invalidate();updateJumpLabels();inspector.removeAllViews();contextualRow=null;contextualCount=0;gridRow=null;gridCount=0;
-        for(int i=0;i<navTabs.size();i++){navTabs.get(i).setTextColor(i==tab?CYAN:TEXT);navTabs.get(i).setBackground(navBackground(i==tab));navTabs.get(i).setSelected(i==tab);for(android.graphics.drawable.Drawable icon:navTabs.get(i).getCompoundDrawables())if(icon!=null)icon.setTint(i==tab?CYAN:TEXT);}
+        for(int i=0;i<navTabs.size();i++){BlackIceTheme.styleTab(navTabs.get(i),i==tab);for(android.graphics.drawable.Drawable icon:navTabs.get(i).getCompoundDrawables())if(icon!=null)icon.setTint(i==tab?CYAN:TEXT);}
         if(portraitPhone()){mobile.portrait.render(inspector);return;}
         if(panels.showing()&&"Effects".equals(panels.title())){panels.render(inspector);return;}
         if(mobile!=null){mobile.inspectorTitle(inspector);}
@@ -685,7 +699,7 @@ public final class EditorActivity extends Activity {
             TextView close=button("Done",v->{tab=1;renderInspector();});close.setContentDescription("Close media browser and return to timeline");title.addView(close,new LinearLayout.LayoutParams(dp(72),dp(44)));inspector.addView(title);
         }else{
         if(!wideLayout){
-        LinearLayout inspectorTabs=row();inspectorTabs.setGravity(Gravity.CENTER_VERTICAL);for(int i=0;i<2;i++){final boolean settings=i==1;boolean on=settings?tab==4:tab!=4;TextView t=button(settings?"Project":"Inspector",v->{tab=settings?4:1;panels.reset();renderInspector();});t.setTextSize(13);t.setTextColor(on?TEXT:MUTED);t.setBackground(navBackground(on));inspectorTabs.addView(t,new LinearLayout.LayoutParams(0,dp(44),1));}LinearLayout.LayoutParams tabsLp=new LinearLayout.LayoutParams(-1,-2);tabsLp.bottomMargin=dp(10);inspector.addView(inspectorTabs,tabsLp);
+        LinearLayout inspectorTabs=row();inspectorTabs.setGravity(Gravity.CENTER_VERTICAL);for(int i=0;i<2;i++){final boolean settings=i==1;boolean on=settings?tab==4:tab!=4;TextView t=button(settings?"Project":"Inspector",v->{tab=settings?4:1;panels.reset();renderInspector();});t.setTextSize(13);BlackIceTheme.styleTab(t,on);inspectorTabs.addView(t,new LinearLayout.LayoutParams(0,dp(44),1));}LinearLayout.LayoutParams tabsLp=new LinearLayout.LayoutParams(-1,-2);tabsLp.bottomMargin=dp(10);inspector.addView(inspectorTabs,tabsLp);
         }
         }
         if(!reducedMotion&&android.animation.ValueAnimator.areAnimatorsEnabled()){inspector.animate().cancel();inspector.setAlpha(.8f);inspector.animate().alpha(1).setDuration(180).start();}else inspector.setAlpha(1);
@@ -739,7 +753,8 @@ public final class EditorActivity extends Activity {
             addAction("Export project + media bundle",()->{if(!editable())return;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/zip").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"Black-Ice-project.bc1zip");startActivityForResult(i,BACKUP);});
             addAction("Restore project bundle",()->pick(RESTORE,"*/*"));
             addAction("Projects / New / Rename",()->projectsMenu());
-            addAction("Keyboard Shortcuts",()->Shortcuts.show(this));
+            addAction("Keyboard & Mouse Mapping",()->Shortcuts.show(this));
+            addAction("Patch Notes",()->ReleaseNotes.show(this,false));
             inspector.addView(note("Project work clock • read only; tracks active time in this project."));
             addAction("Diagnostics → Crash Logs",()->CrashLogs.show(this));
             addAction("Export diagnostics",()->exportDiagnostics());
@@ -748,7 +763,7 @@ public final class EditorActivity extends Activity {
             addAction("Speech speed test",this::speechBenchmark);
             addAction("Engine benchmark (8 layers × 1080p60)",()->engineBenchmark());
 
-            inspector.addView(note("BC-1 v"+appVersion()+"\nExport: H.264 or HEVC MP4 + AAC, 1080p to 4K, 24 to 120 fps (device permitting); Media3 or ICE Lite engine. Lower-rate sources keep their cadence.\nKeyboard bindings: open Keyboard Shortcuts above to view or customize.\nCtrl+wheel: zoom • Shift+wheel: scroll • right-click: clip menu\n3D Page Curl remains excluded."));
+            inspector.addView(note("BLACK ICE v"+appVersion()+"\nExport: H.264 or HEVC MP4 + AAC, 1080p to 4K, 24 to 120 fps (device permitting); Media3 or ICE Lite engine. Lower-rate sources keep their cadence.\nKeyboard bindings: open Keyboard Shortcuts above to view or customize.\nCtrl+wheel: zoom • Shift+wheel: scroll • right-click: clip menu\n3D Page Curl remains excluded."));
     }
     /** Layer rows, topmost first: text/shape/image layers, video layers (highest first), the main sequence, then audio. */
     java.util.List<int[]> layerRows(){
@@ -789,8 +804,8 @@ public final class EditorActivity extends Activity {
             row.addView(rowToggle(audio?"Mute":hidden?"Hidden":"Eye",(audio?(hidden?"Unmute ":"Mute "):(hidden?"Show ":"Hide "))+rowName(r),hidden,v->rowFlag(r,"hide")));
             row.addView(rowToggle("Solo",(solo?"Stop soloing ":"Solo ")+rowName(r),solo,v->rowFlag(r,"solo")));
             row.addView(rowToggle(locked?"Lock":"Unlock",(locked?"Unlock ":"Lock ")+rowName(r),locked,v->rowFlag(r,"lock")));
-            row.addView(compactButton("▲","Move "+rowName(r)+" up",v->moveRow(r,true)),new LinearLayout.LayoutParams(dp(44),dp(48)));
-            row.addView(compactButton("▼","Move "+rowName(r)+" down",v->moveRow(r,false)),new LinearLayout.LayoutParams(dp(44),dp(48)));
+            TextView up=compactButton("▲","Move "+rowName(r)+" up",v->moveRow(r,true));dim(up,LayerOrderController.canMoveRow(this,r,true));row.addView(up,new LinearLayout.LayoutParams(dp(44),dp(48)));
+            TextView down=compactButton("▼","Move "+rowName(r)+" down",v->moveRow(r,false));dim(down,LayerOrderController.canMoveRow(this,r,false));row.addView(down,new LinearLayout.LayoutParams(dp(44),dp(48)));
             inspector.addView(row);
         }
         if(project.music!=null)inspector.addView(note("Music: "+project.music.name+" (always below the timeline layers)"));
@@ -808,16 +823,7 @@ public final class EditorActivity extends Activity {
     void layerColor(int[] r){if(!editable())return;String[] names={"Ice blue","Frost","Green","Amber","Red","Violet","Slate"};
         new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Layer color").setItems(names,(d,i)->edit("Layer color changed",()->{if(r[0]==1){EditProject.Overlay o=project.overlays.get(r[1]);if(o.shape>0||o.imageUri==null)tell("Text and shape layers use their own fill color; row color follows it.");}else project.tracks[r[1]].color=LAYER_COLORS[i];})).show();}
     /** Reorders rows without touching timing: visual layers swap tracks, overlays change stacking order. */
-    void moveRow(int[] r,boolean up){
-        if(!editable())return;
-        if(r[0]==1){int to=up?r[1]+1:r[1]-1;if(to<0||to>=project.overlays.size()){tell(up?"Already the top layer.":"Text, shape and image layers stay above video layers.");return;}
-            if(project.overlays.get(r[1]).locked){tell("Layer locked • unlock it to reorder");return;}
-            edit("Layer order changed",()->{LayerOps.moveOverlay(project,r[1],to);if(selectedOverlay==r[1])selectedOverlay=to;else if(selectedOverlay==to)selectedOverlay=r[1];});return;}
-        int track=r[1];int target=EditProject.audioTrack(track)?(up?track-1:track+1):(up?track+1:track-1);
-        if(track==0||target<1||target>=EditProject.TRACK_COUNT||EditProject.audioTrack(track)!=EditProject.audioTrack(target)){tell(track==0?"The main sequence stays at the bottom of the visual stack.":"No further layer in that direction.");return;}
-        if(project.tracks[track].locked||project.tracks[target].locked){tell("Unlock both layers to reorder them.");return;}
-        edit("Layer order changed",()->LayerOps.swapTracks(project,track,target));
-    }
+    void moveRow(int[] r,boolean up){LayerOrderController.moveRow(this,r,up); }
     // ---- Selection, top bar and contextual helpers --------------------------------------------------
     int multiCount(){return multiClips.size()+multiOverlays.size();}
     void pruneSelection(){multiClips.removeIf(i->i>=project.clips.size());multiOverlays.removeIf(i->i>=project.overlays.size());if(multiCount()==1){multiClips.clear();multiOverlays.clear();}}
@@ -869,8 +875,8 @@ public final class EditorActivity extends Activity {
             exportButton=null;projectLabel=null;return;
         }
         header.addView(headerIcon("Back","Back to Projects",v->saveAndProjects()));
-        ImageView logo=new ImageView(this);logo.setImageDrawable(new V1Icon("Cube",BlackIceTheme.ICE));logo.setContentDescription("Black Ice cube logo");header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
-        LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("BLACK ICE",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);TextView sub=label("EDITOR",9,MUTED,false);sub.setLetterSpacing(.35f);brand.addView(sub);
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
+        LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("BLACK ICE",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);
         projectLabel=label(project.name+(dirty?" •":"")+"  ▾",10,MUTED,false);projectLabel.setMaxLines(1);projectLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.addView(projectLabel);brand.setOnClickListener(v->projectsMenu());brand.setContentDescription("Project menu");brand.setFocusable(true);brand.setMinimumHeight(dp(52));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         if(wideLayout){
@@ -1046,7 +1052,7 @@ public final class EditorActivity extends Activity {
         LinearLayout f=form();EditText in=field(f,"Loop start (seconds)",seconds(start)),out=field(f,"Loop end (seconds)",seconds(end));f.addView(note("Playback repeats this range in the preview. Export is unaffected."));
         dialog("Loop range",f,()->{long a=parseMs(in.getText().toString().trim()),b=parseMs(out.getText().toString().trim());edit("Loop range set",()->{project.loopInMs=a;project.loopOutMs=b;});},null);
     }
-    void openAppSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null)));}catch(ActivityNotFoundException e){tell("Open Android Settings → Apps → Black Ice to manage media access.");}}
+    void openAppSettings(){try{startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",getPackageName(),null)));}catch(ActivityNotFoundException e){tell("Open Android Settings → Apps → BLACK ICE to manage media access.");}}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==MEDIA_ACCESS){addDrawer.refresh();renderInspector();}}
     /** Replaces media, keeping timing, transforms, effects and animation; explains source-length conflicts. */
     void replaceMedia(Uri uri){
@@ -1244,7 +1250,7 @@ public final class EditorActivity extends Activity {
     }
     void exportDiagnostics(){
         android.content.SharedPreferences prefs=getSharedPreferences(ExportService.PREFS,MODE_PRIVATE);
-        String report="BC-1 v"+appVersion()+" • Android API "+android.os.Build.VERSION.SDK_INT+"\n\n"+
+        String report="BLACK ICE v"+appVersion()+" • Android API "+android.os.Build.VERSION.SDK_INT+"\n\n"+
                 prefs.getString(ExportService.LAST_FAILURE,"No export failure recorded.")+"\n\n"+
                 "Last failure is retained after successful exports. This summary excludes media names, paths and exception messages.";
         new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Export diagnostics").setMessage(report)
@@ -1287,7 +1293,7 @@ public final class EditorActivity extends Activity {
     }
     void createFromDialog(EditProject created){io.execute(()->{try{store.save(created);main.post(()->openProject(created.id));}catch(Exception error){main.post(()->tell(error.getMessage()));}});}
     void projectsMenu() {
-        if(!editable())return;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Black Ice projects").setItems(new String[]{"New project","Recent projects","Rename project","Save project","Undo","Redo"},(d,index)->{
+        if(!editable())return;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE projects").setItems(new String[]{"New project","Recent projects","Rename project","Save project","Undo","Redo"},(d,index)->{
             if(index==0)NewProjectDialog.show(this,this::createFromDialog);
             if(index==1){saveNow();io.execute(()->{java.util.List<ProjectStore.Entry> recent=store.recent();main.post(()->{if(isDestroyed())return;
                 if(recent.isEmpty()){tell("No saved projects yet.");return;}
@@ -1407,6 +1413,9 @@ public final class EditorActivity extends Activity {
         if(tab!=1){tab=1;renderInspector();return;}
         saveAndProjects();
     }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){return mappedInput.key(this,event)||super.dispatchKeyEvent(event);}
+    @Override public boolean dispatchTouchEvent(MotionEvent event){return mappedInput.touch(this,event)||super.dispatchTouchEvent(event);}
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent event){return mappedInput.motion(this,event)||super.dispatchGenericMotionEvent(event);}
     @Override public boolean onKeyDown(int key,KeyEvent event){
         if(key==KeyEvent.KEYCODE_BACK&&mobile!=null){mobile.back();return true;}
         if(key==KeyEvent.KEYCODE_BACK&&!wideLayout&&!fullscreenPreview&&tab==0){tab=1;renderInspector();return true;}
@@ -1507,9 +1516,9 @@ public final class EditorActivity extends Activity {
         if(loading){mediaGrid.addView(note("Loading project media…"));return;}
         for(int i=0;i<mediaFilterButtons.size();i++){
             TextView filter=mediaFilterButtons.get(i);boolean chosen=i==mediaKind.ordinal();
-            filter.setSelected(chosen);filter.setTextColor(chosen?BlackIceTheme.ACCENT:TEXT);filter.setBackground(buttonBackground(chosen));
+            BlackIceTheme.styleTab(filter,chosen);
         }
-        View favorites=mediaBrowser==null?null:mediaBrowser.findViewWithTag("favorites");if(favorites instanceof TextView){((TextView)favorites).setTextColor(favoritesOnly?BlackIceTheme.ACCENT:TEXT);favorites.setBackground(buttonBackground(favoritesOnly));favorites.setSelected(favoritesOnly);}
+        View favorites=mediaBrowser==null?null:mediaBrowser.findViewWithTag("favorites");if(favorites instanceof TextView){BlackIceTheme.styleTab((TextView)favorites,favoritesOnly);}
         ArrayList<EditProject.Clip> matches=new ArrayList<>();
         for(EditProject.Clip asset:project.library)if((!favoritesOnly||favoriteMedia.contains(asset.uri))&&MediaFilter.matches(asset,mediaKind,mediaQuery))matches.add(asset);
         if(mediaSort==1)matches.sort((a,b)->a.name.compareToIgnoreCase(b.name));else if(mediaSort==2)matches.sort((a,b)->Long.compare(a.durationMs(),b.durationMs()));

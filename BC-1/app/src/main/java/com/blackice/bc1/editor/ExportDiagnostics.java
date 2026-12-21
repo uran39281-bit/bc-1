@@ -9,7 +9,7 @@ public final class ExportDiagnostics {
     private ExportDiagnostics() {}
     public static String describe(String stage,Throwable error,int code) {
         String safeStage="encoding".equals(stage)?"encoding":"saving".equals(stage)?"saving":"preparation";
-        StringBuilder report=new StringBuilder("BC-1 export diagnostic v1\nStage: ").append(safeStage)
+        StringBuilder report=new StringBuilder("BLACK ICE export diagnostic v1\nStage: ").append(safeStage)
                 .append("\nMedia3 error code: ").append(code==0?"n/a":Integer.toString(code)).append("\nCauses:");
         Set<Throwable> seen=Collections.newSetFromMap(new IdentityHashMap<Throwable,Boolean>());
         int count=0;

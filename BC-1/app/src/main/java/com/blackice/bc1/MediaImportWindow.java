@@ -68,7 +68,7 @@ final class MediaImportWindow {
         try{if(!gallery.access(false).equals("none"))found.addAll(gallery.query(false,300));if(!gallery.access(true).equals("none"))found.addAll(gallery.query(true,300));}catch(RuntimeException e){error="Device media could not be loaded. Use Browse files to choose a file.";}
         String problem=error;a.main.post(()->{if(a.isDestroyed())return;loading=false;items=found;loadError=problem;if(showing())render();});});}
     boolean matches(DeviceMedia.Item i){return (filter==0||filter==1&&i.video||filter==2&&i.audio||filter==3&&!i.video&&!i.audio)&&i.name.toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT));}
-    void render(){if(!showing())return;for(int i=0;i<filters.getChildCount();i++){TextView tab=(TextView)filters.getChildAt(i);tab.setSelected(filter==i);tab.setBackground(a.buttonBackground(filter==i));tab.setTextColor(filter==i?EditorActivity.CYAN:EditorActivity.TEXT);}
+    void render(){if(!showing())return;for(int i=0;i<filters.getChildCount();i++){TextView tab=(TextView)filters.getChildAt(i);BlackIceTheme.styleTab(tab,filter==i);}
         albums.removeAllViews();List<DeviceMedia.Item> matching=new ArrayList<>();if(items!=null)for(DeviceMedia.Item i:items)if(matches(i))matching.add(i);List<String> names=DeviceMedia.albums(matching);names.add(0,"All albums");
         if(items!=null&&!names.contains(album))album="All albums";
         for(String folder:names){TextView chip=a.button(folder,v->{album=folder;scrollY=0;render();});chip.setBackground(a.buttonBackground(folder.equals(album)));chip.setSelected(folder.equals(album));chip.setTextSize(11);chip.setContentDescription("Browse album: "+folder);albums.addView(chip,new LinearLayout.LayoutParams(-2,a.dp(44)));}renderGrid();}

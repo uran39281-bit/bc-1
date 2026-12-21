@@ -1,0 +1,106 @@
+package com.blackice.bc1;
+
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.LayerOrder;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Shared policy for layer buttons, accessible actions and timeline drag handles. */
+final class LayerOrderController {
+    private LayerOrderController() { }
+
+    static boolean available(EditorActivity a) {
+        return !a.uiLocked && !a.loading && !a.importing && !a.captionApplying && !a.exporting();
+    }
+
+    private static String reason(EditorActivity a, int[] from, int[] to) {
+        if (from == null || to == null || from[0] != to[0] || from[0] == 2)
+            return "Move text, shape and image layers within their visual stack; audio stays on audio tracks.";
+        return from[0] == 1
+                ? LayerOrder.overlayReason(a.project, from[1], to[1], a.collapsedGroups)
+                : LayerOrder.trackReason(a.project, from[1], to[1]);
+    }
+
+    static boolean canReorder(EditorActivity a, int[] from, int[] to) {
+        return available(a) && reason(a, from, to) == null;
+    }
+
+    static boolean canDrag(EditorActivity a, int[] row) {
+        if (!available(a) || row == null) return false;
+        for (int[] target : a.layerRows()) if (canReorder(a, row, target)) return true;
+        return false;
+    }
+
+    private static int[] neighbor(EditorActivity a, int[] row, boolean up) {
+        if (row == null || row[0] == 2) return null;
+        if (row[0] == 0) {
+            int track = row[1];
+            return new int[]{0, track + (EditProject.audioTrack(track) ? (up ? -1 : 1) : (up ? 1 : -1))};
+        }
+        List<int[]> rows = a.layerRows();
+        if (row[1] < 0 || row[1] >= a.project.overlays.size()) return null;
+        String group = a.project.overlays.get(row[1]).group;
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i)[0] == row[0]
+                && (rows.get(i)[1] == row[1] || group != null && a.collapsedGroups.contains(group)
+                && group.equals(a.project.overlays.get(rows.get(i)[1]).group))) {
+            int next = i + (up ? -1 : 1);
+            return next >= 0 && next < rows.size() ? rows.get(next) : null;
+        }
+        return null;
+    }
+
+    static boolean canMoveRow(EditorActivity a, int[] row, boolean up) {
+        return canReorder(a, row, neighbor(a, row, up));
+    }
+
+    static void moveRow(EditorActivity a, int[] row, boolean up) {
+        reorder(a, row, neighbor(a, row, up));
+    }
+
+    static void reorderRows(EditorActivity a, int from, int to) {
+        List<int[]> rows = a.layerRows();
+        if (from < 0 || to < 0 || from >= rows.size() || to >= rows.size()) return;
+        reorder(a, rows.get(from), rows.get(to));
+    }
+
+    static void reorder(EditorActivity a, int[] from, int[] to) {
+        if (!a.editable()) return;
+        String problem = reason(a, from, to);
+        if (problem != null) { a.tell(problem); return; }
+        Selection selection = capture(a);
+        a.edit("Layer order changed", () -> {
+            // Revalidate during the transaction. Every gesture has one undo entry and refreshes the
+            // real preview through EditorActivity.changed, just like all other document edits.
+            if (from[0] == 1) LayerOrder.moveOverlay(a.project, from[1], to[1], a.collapsedGroups);
+            else LayerOrder.moveTrack(a.project, from[1], to[1]);
+            selection.restore(a);
+        });
+    }
+
+    /** Index-based selection must follow stable layer IDs when list order changes, including undo. */
+    static Selection capture(EditorActivity a) { return new Selection(a); }
+    static final class Selection {
+        final String clip, overlay;
+        final Set<String> clips = new HashSet<>(), overlays = new HashSet<>();
+        Selection(EditorActivity a) {
+            clip = a.clip() == null ? null : a.clip().id;
+            overlay = a.overlay() == null ? null : a.overlay().id;
+            for (int i : a.multiClips) if (i >= 0 && i < a.project.clips.size()) clips.add(a.project.clips.get(i).id);
+            for (int i : a.multiOverlays) if (i >= 0 && i < a.project.overlays.size()) overlays.add(a.project.overlays.get(i).id);
+        }
+        void restore(EditorActivity a) {
+            a.selected = -1; a.selectedOverlay = -1; a.multiClips.clear(); a.multiOverlays.clear();
+            for (int i = 0; i < a.project.clips.size(); i++) {
+                String id = a.project.clips.get(i).id;
+                if (id.equals(clip)) a.selected = i;
+                if (clips.contains(id)) a.multiClips.add(i);
+            }
+            for (int i = 0; i < a.project.overlays.size(); i++) {
+                String id = a.project.overlays.get(i).id;
+                if (id.equals(overlay)) a.selectedOverlay = i;
+                if (overlays.contains(id)) a.multiOverlays.add(i);
+            }
+        }
+    }
+}

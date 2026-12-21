@@ -1,4 +1,10 @@
-# BC-1 — Black Ice editor
+# BLACK ICE
+
+**BLACK ICE v1.6.0 (build 51) — qualified test candidate.** The editor adopts the supplied BI branding, initializes ICE Lite automatically, adds a versioned startup patch-notes window, supports compatible shape-layer reordering with Undo/Redo, introduces visual keyboard and mouse mapping, and gives the Effect Catalog two columns and a 10% wider desktop panel. [Changelog](docs/CHANGELOG-v1.6.0.md) · [Qualification record and limitations](v1.6.0/QA.md) · [Implementation PR](https://github.com/uran39281-bit/bc-1/pull/36).
+
+**Automated qualification passed:** 310 JVM tests, 134 Android tests, 31 overlapping preflight checks, and independent decoding of 34 exports. All 14 new-feature screenshots passed review across the recorded layouts. Android lint reports 0 errors and 120 warnings. [Exact successful workflow](https://github.com/uran39281-bit/bc-1/actions/runs/47495307372). No physical Samsung/DeX or battery/thermal qualification is claimed.
+
+**Installation scope:** the 1.6.0 test candidate uses `com.blackice.bc1.candidate`, a separate installation alongside Preview. The original Preview signing key was unavailable, so this candidate is not an in-place Preview upgrade. Import a copied project/media bundle to test existing projects. Android 8.0 or newer, a 64-bit ARM or x86 device, and OpenGL ES 3.0 are required. See the qualification record for the exact APK, certificate and source identity.
 
 **BLACK ICE v1.5.13 (build 57) — clearer control states, an adaptive desktop header and improved accessibility.** **Automated-qualified Preview; physical-device validation pending.** [Download Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.13-run49065033320/BLACK-ICE-v1.5.13-Preview-build57.apk) · [QA and limitations](https://github.com/uran39281-bit/bc-1/blob/test-apk/preview/v1.5.13-run49065033320/QA.md) · [Changelog](https://github.com/uran39281-bit/bc-1/blob/test-apk/preview/v1.5.13-run49065033320/CHANGELOG.md).
 

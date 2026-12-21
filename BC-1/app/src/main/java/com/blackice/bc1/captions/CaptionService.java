@@ -190,7 +190,7 @@ public final class CaptionService extends Service {
         Intent open = new Intent(this, EditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content = PendingIntent.getActivity(this, 2, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent cancel = PendingIntent.getService(this, 3, new Intent(this, CaptionService.class).setAction(ACTION_CANCEL), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, "bc1-captions").setSmallIcon(R.drawable.ic_black_ice).setContentTitle("Black Ice • Auto captions")
+        return new Notification.Builder(this, "bc1-captions").setSmallIcon(R.drawable.ic_black_ice).setContentTitle("BLACK ICE • Auto captions")
                 .setContentText(message).setContentIntent(content).setOngoing(true).setOnlyAlertOnce(true)
                 .setProgress(100, Math.max(0, percent), percent < 0).addAction(new Notification.Action.Builder(null, "Cancel", cancel).build()).build();
     }

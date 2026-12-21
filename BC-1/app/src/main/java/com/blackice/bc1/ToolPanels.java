@@ -25,7 +25,11 @@ final class ToolPanels {
     private static final class Panel{final String title;final Runnable build;Panel(String t,Runnable b){title=t;build=b;}}
     ToolPanels(EditorActivity activity){a=activity;}
 
-    private String selectionKey(){return a.selected+":"+a.selectedOverlay+":"+a.tab;}
+    private String selectionKey(){
+        // Reordering and undo can change list indices while the same layer remains selected.
+        EditProject.Clip clip=a.clip();EditProject.Overlay overlay=a.overlay();
+        return (clip==null?"":clip.id)+":"+(overlay==null?"":overlay.id)+":"+a.tab;
+    }
     /** Move & Transform, Blending & Opacity and Effects draw their own Back and title row. */
     static boolean drawsOwnHeader(String title){return "Move & Transform".equals(title)||"Blending & Opacity".equals(title)||"Effects".equals(title)||LayerToolsPanel.TITLE.equals(title);}
     /** Opens a focused panel; the previous one is kept for Back. */

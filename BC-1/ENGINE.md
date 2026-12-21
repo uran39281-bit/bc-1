@@ -2,9 +2,13 @@
 
 (Developed under the working name "BC Core"; code packages `core/` and `engine/bc/` keep their names.)
 
-ICE Lite is BC-1's own render and export engine. It runs beside the shipping Media3 pipeline and is
-selected in **Setup → Export engine → ICE Lite (experimental)**. Media3 stays the default until ICE Lite
-has passed device QA.
+ICE Lite is BLACK ICE's render and export engine, and is the default in version 1.6.0 for all app
+packages. Existing explicit Media3 choices remain available in **Settings → Export engine**. The
+Application initializes ICE Lite automatically: a background worker creates a GLES 3 context, compiles
+the production compositor's base shader and validates a 16 × 16 frame, then releases its temporary GL
+resources. The home screen does not retain a renderer, decoder or idle animation loop. Initialization
+status appears in diagnostics; a failed check leaves normal rendering able to retry on the next frame.
+Preview and export allocate their own project-sized contexts and targets as needed.
 
 ## Layout
 
@@ -122,13 +126,13 @@ video graph, seek-safe since v1.1.2) and a prepared preview otherwise. Projects 
 ICE Lite prepared preview, since Media3 cannot render blend modes. Slider drags apply while dragging with
 one undo entry per drag; the preview updates when the drag ends.
 
-An ICE Lite paused live preview (`engine/bc/LivePreview`, drawing the playhead frame through the export
-RenderPlan and compositor) exists on the `engine/bc-core` branch but is not part of the app yet: it still
-fails its own device tests there (blank first frame, slow parameter redraws on the emulator).
+The integrated ICE Lite paused live preview (`engine/bc/LivePreview`) draws the playhead frame through
+the export RenderPlan and compositor. Opening an editor initializes that preview automatically; layout
+changes and window recreation preserve the newest requested frame.
 
 ## Engine routing
 
-Each export picks its engine from the setting plus the project: more than four simultaneous video layers
+Each export picks its engine from the setting (ICE Lite by default) plus the project: more than four simultaneous video layers
 or any blend mode → ICE Lite; HDR (PQ/HLG) clips → Media3, which tone-maps them, unless the project needs
 ICE Lite anyway. The saved-export message says when the engine differed from the setting and why.
 

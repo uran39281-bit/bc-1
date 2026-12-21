@@ -263,6 +263,7 @@ final class EffectPreviewPlayer implements AutoCloseable {
             view.poster = image;
             view.movie = animation;
             view.unavailable = image == null && animation == null;
+            view.setTooltipText(view.unavailable ? "Preview unavailable" : "Preview of " + EffectCatalog.name(view.effectId));
             view.startedAt = SystemClock.uptimeMillis();
             view.invalidate();
             if (animation != null) scheduleTick();
@@ -360,9 +361,12 @@ final class EffectPreviewPlayer implements AutoCloseable {
             } else if (poster != null) canvas.drawBitmap(poster, null, destination, paint);
             else {
                 paint.setColor(BlackIceTheme.MUTED);
-                paint.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
+                // Small two-column thumbnails use a compact placeholder; the full effect name
+                // and preview status remain in the card's accessibility description/tooltip.
+                String placeholder=unavailable?"—":"…";
+                paint.setTextSize(Math.min(11 * getResources().getDisplayMetrics().scaledDensity,getHeight()*.5f));
                 paint.setTextAlign(Paint.Align.CENTER);
-                canvas.drawText(unavailable ? "Preview unavailable" : "Preview", getWidth() / 2f,
+                canvas.drawText(placeholder, getWidth() / 2f,
                         getHeight() / 2f - (paint.ascent() + paint.descent()) / 2f, paint);
             }
         }

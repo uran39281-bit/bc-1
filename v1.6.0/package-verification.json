@@ -1,0 +1,91 @@
+{
+  "file": "BLACK-ICE-v1.6.0-Test-build51.apk",
+  "bytes": 72513563,
+  "sha256": "c621ca44d1cd1ce319163545cf58b49d436001d3fc85b75c2f58588706210936",
+  "certificate_sha256": "2f1357fb26bdef181174b77ecd094384a27f46a084138f908e450c20e01aa7cc",
+  "payload_entries_identical_to_ci": 222,
+  "native_libraries_16KiB_aligned": [
+    "lib/arm64-v8a/libbc1whisper.so",
+    "lib/x86_64/libbc1whisper.so"
+  ],
+  "elf_load_segment_alignment_bytes": {
+    "lib/arm64-v8a/libbc1whisper.so": [
+      16384,
+      16384,
+      16384
+    ],
+    "lib/x86_64/libbc1whisper.so": [
+      16384,
+      16384,
+      16384
+    ]
+  },
+  "source_commit": "9f60cfbcb720ae3c28e648947171ffb8f7a4c3b1",
+  "workflow_run": 47495307372,
+  "ci_apk_sha256": "4b04dbaeead585aa297626f4cb9e1d23ec8690bb917d705a13599e4f18f7e1b2",
+  "ci_certificate_sha256": "245e740b79a65740fdd2b5492f3a1c722ac0d526e57abd119916369453c89ad0",
+  "package": "com.blackice.bc1.candidate",
+  "version": "1.6.0",
+  "version_code": 51,
+  "min_sdk": 26,
+  "target_sdk": 35,
+  "label": "BLACK ICE",
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "debuggable": true,
+  "signature_verified_v2": true,
+  "signature_verified_v3": true,
+  "gpu_qualification": "passed",
+  "android_package_under_test": "com.blackice.bc1.preview",
+  "candidate_installed_in_emulator": false,
+  "physical_device_tested": false,
+  "retained_preview_upgrade": false,
+  "build_qualification": {
+    "tests": 310,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_errors": 0,
+    "lint_warnings": 120
+  },
+  "focused_android_tests": 31,
+  "android_tests": 134,
+  "android_failures": 0,
+  "android_errors": 0,
+  "android_skipped": 0,
+  "preflight_overlaps_full_suite": true,
+  "independent_exports_decoded": 34,
+  "reverse_audio_verified": true,
+  "reverse_audio_peak_db": {
+    "first_0_3_seconds": -91,
+    "last_0_3_seconds": -0.2
+  },
+  "screenshots": [
+    "v160-catalog-compact-desktop.png",
+    "v160-catalog-desktop.png",
+    "v160-catalog-landscape.png",
+    "v160-catalog-phone-large-text.png",
+    "v160-catalog-phone.png",
+    "v160-catalog-tablet.png",
+    "v160-input-phone-keyboard.png",
+    "v160-input-phone-mouse.png",
+    "v160-input-wide-keyboard.png",
+    "v160-input-wide-mouse.png",
+    "v160-layer-order-controls.png",
+    "v160-patch-notes.png",
+    "v160-phone-layer-order.png",
+    "v160-wide-layer-order.png"
+  ],
+  "screenshot_review_status": "passed",
+  "screenshots_reviewed": 14,
+  "fatal_logcat_markers": {
+    "preflight": 0,
+    "full_suite": 0
+  },
+  "disposable_preflight_reset": "Success",
+  "publication_status": "passed",
+  "workflow_url": "https://github.com/uran39281-bit/bc-1/actions/runs/47495307372",
+  "ci_publication_commit": "14b8bb1483163b5861b9973464d7260032d17325"
+}
