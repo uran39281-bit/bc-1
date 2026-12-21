@@ -30,7 +30,7 @@ def source_sha():
 def record():
     gradle = Path("BC-1/app/build.gradle").read_text()
     assert re.search(r"versionCode\s+60\b", gradle)
-    assert re.search(r"versionName\s+'1\.5\.15'", gradle)
+    assert re.search(r"versionName\s+'1\.5\.16'", gradle)
     result = {
         "schema_version": 2, "version": "1.5.16", "version_code": 60,
         "package": "com.blackice.bc1.preview60",

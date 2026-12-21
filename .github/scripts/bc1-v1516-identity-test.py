@@ -40,7 +40,10 @@ for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "b
 
 provenance = read(".github/scripts/bc1-v1516-apk-provenance.py")
 contains(provenance, '"version": "1.5.16"', '"version_code": 60',
-         '"package": "com.blackice.bc1.preview60"')
+         '"package": "com.blackice.bc1.preview60"',
+         "versionName\\s+'1\\.5\\.16'")
+assert "versionName\\s+'1\\.5\\.15'" not in provenance, \
+       "Part 1 source assertion leaked into Part 2 provenance"
 
 manifest = json.loads(read(".github/scripts/bc1-v1516-visual-manifest.json"))
 assert manifest["version"] == "1.5.16" and manifest["version_code"] == 60, manifest
