@@ -9,7 +9,7 @@ from transition_service_evidence import verify
 
 
 class DirectTransitionTest(unittest.TestCase):
-    def fixture(self, folder, transition_type, omit_second_tone=False):
+    def fixture(self, folder, transition_type, omit_second_tone=False, frozen=False):
         path = Path(folder) / f'transition-direct-{transition_type}.mp4'
         width, height = 320, 180
         red, blue, mix, black = bytes((255, 0, 0)), bytes((0, 0, 255)), bytes((128, 0, 128)), bytes(3)
@@ -24,9 +24,9 @@ class DirectTransitionTest(unittest.TestCase):
             elif p >= 1:
                 frame = solid[blue]
             elif transition_type in (0, 5):
-                frame = solid[mix]
+                frame = solid[mix] if frozen else bytes((round(255*(1-p)), 0, round(255*p))) * width * height
             elif transition_type == 6:
-                frame = solid[black]
+                frame = solid[black] if frozen else bytes((round(255*max(0, 1-2*p)), 0, round(255*max(0, 2*p-1)))) * width * height
             elif transition_type in (1, 4):
                 left, right = (blue, red) if transition_type == 1 else (red, blue)
                 frame = (left * (width // 2) + right * (width // 2)) * height
@@ -53,6 +53,14 @@ class DirectTransitionTest(unittest.TestCase):
             for transition_type in range(7):
                 with self.subTest(transition_type=transition_type):
                     verify(self.fixture(folder, transition_type), transition_type)
+
+    def test_frozen_fade_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for transition_type in (0, 5, 6):
+                with self.subTest(transition_type=transition_type):
+                    path = self.fixture(folder, transition_type, frozen=True)
+                    with self.assertRaisesRegex(ValueError, 'wrong fade progress'):
+                        verify(path, transition_type)
 
     def test_wrong_midpoint_rejected(self):
         with tempfile.TemporaryDirectory() as folder:

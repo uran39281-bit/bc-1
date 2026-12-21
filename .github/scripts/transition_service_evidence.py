@@ -62,11 +62,33 @@ def verify_overlap_audio(path, channels):
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, both source tones verified')
 
 
+def verify_fade_progress(path, transition_type):
+    # Midpoint-only checks accept a frozen blend or black frame for the whole
+    # overlap. Verify both shoulders, away from codec/transition boundaries.
+    for at, incoming in (('1.60', False), ('1.90', True)):
+        rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
+                      '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
+        require(len(rgb) == 320 * 180 * 3, 'missing fade progress frame at ' + at)
+        for x, y in RADIAL_POINTS:
+            offset = 3 * (int(y * 180) * 320 + int(x * 320))
+            r, g, b = rgb[offset:offset+3]
+            dominant, other = (b, r) if incoming else (r, b)
+            if transition_type == 6:
+                matches = dominant > 100 and other < 40
+            else:
+                matches = dominant - other > 80 and other > 20
+            require(matches and g < 40,
+                    f'wrong fade progress type {transition_type} at {at}, ({x},{y}): {(r,g,b)}')
+        print(f'{path}: {at}s fade progress verified (type {transition_type})')
+
+
 def verify_direct_pixels(path, transition_type):
     # The same source pair and 500 ms overlap as the foreground test, but
     # the direct Transformer uses the 320x180 canvas and each transition type.
     if transition_type in (0, 3, 5):
         verify_transition_pixels(path, transition_type == 3, (320, 180))
+        if transition_type in (0, 5):
+            verify_fade_progress(path, transition_type)
         return
     width, height = 320, 180
     rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', '1.75', '-i', path,
@@ -92,6 +114,7 @@ def verify_direct_pixels(path, transition_type):
         require(red(pixel(.125, .5)) and blue(pixel(.875, .5)), 'wrong slide midpoint')
     elif transition_type == 6:
         require(max(pixel(.5, .5)) < 35, 'wrong dip-to-black midpoint')
+        verify_fade_progress(path, transition_type)
     else:
         raise ValueError('unknown direct transition type')
     print(f'{path}: direct type {transition_type} midpoint geometry verified')
