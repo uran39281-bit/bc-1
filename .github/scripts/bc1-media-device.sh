@@ -14,8 +14,13 @@ adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 python3 .github/scripts/bc1-v1515-apk-provenance.py installed
 adb logcat -b main -b system -b crash -b events -c
-adb logcat -b main -b system -b crash -b events -v threadtime 'MediaQC:I' 'am_anr:I' 'am_crash:I' 'AndroidRuntime:E' '*:W' >"$out/media-log.txt" 2>&1 &
-logger_pid=$!
+# Start one stream, preserving earlier evidence on any bounded restart.
+: >"$out/media-log.txt"
+start_logger() {
+  adb logcat -b main -b system -b crash -b events -v threadtime 'MediaQC:I' 'am_anr:I' 'am_crash:I' 'AndroidRuntime:E' '*:W' >>"$out/media-log.txt" 2>&1 &
+  logger_pid=$!
+}
+start_logger
 trap 'kill "$logger_pid" 2>/dev/null || true' EXIT
 batches=$(python3 .github/scripts/bc1-media-cases.py batches "$MEDIA_SHARD")
 failed=0
@@ -25,6 +30,19 @@ ensure_device_online() {
   if [ "$(timeout 10s adb get-state 2>/dev/null)" = device ]; then return 0; fi
   echo "ADB transport unavailable; waiting for device" >&2
   timeout 45s adb wait-for-device && [ "$(timeout 10s adb get-state 2>/dev/null)" = device ]
+}
+# A lost log stream is still a qualification failure. After reconnecting,
+# resume collection before the next test, not just at final shutdown. Never
+# clear the buffers again: a restart may replay retained entries, and the
+# intervening gap cannot be proven complete. At most one attempt per boundary.
+check_logger() {
+  if kill -0 "$logger_pid" 2>/dev/null; then return 0; fi
+  local status=0
+  wait "$logger_pid" || status=$?
+  echo "Media logcat exited (exit $status); crash evidence incomplete; restarting for diagnostics" >&2
+  failed=1
+  echo "--- Media logcat discontinuity (exit $status); retained buffer entries may repeat ---" >>"$out/media-log.txt"
+  start_logger
 }
 for ((batch=0; batch<batches; batch++)); do
   echo "Running media shard $MEDIA_SHARD batch $batch"
@@ -38,6 +56,7 @@ for ((batch=0; batch<batches; batch++)); do
     echo "Window preparation failed; still execute and retain every planned case" >&2
     failed=1
   fi
+  check_logger
   if ! timeout 850s adb shell am instrument -w -r -e class com.blackice.bc1.FullMediaTest \
       -e mediaShard "$MEDIA_SHARD" -e mediaBatch "$batch" \
       "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/batch-$batch.txt"; then
@@ -49,6 +68,7 @@ for ((batch=0; batch<batches; batch++)); do
 done
 # Extra independent identity probe; no baseline case is replaced or omitted.
 if [ "$MEDIA_SHARD" = 0 ]; then
+  check_logger
   if ! timeout 180s adb shell am instrument -w -r -e class com.blackice.bc1.FrameIdPlaybackTest \
       "$BC1_TEST_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/frame-identity.txt"; then
     failed=1

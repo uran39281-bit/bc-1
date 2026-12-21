@@ -25,6 +25,14 @@ case "$*" in
       logger_eof) exit 0 ;;
       logger_error) exit 1 ;;
     esac
+    if [ "$SCENARIO" = logger_reconnect ]; then
+      if [ ! -f logger_started ]; then
+        echo "$$" > logger_started
+        echo 'MediaQC: before transport loss'
+      else
+        echo 'MediaQC: after transport loss'
+      fi
+    fi
     exec sleep 60 ;;
   'get-state')
     if [ -f offline ]; then echo offline; exit 1; fi
@@ -33,6 +41,13 @@ case "$*" in
     if [ "$SCENARIO" = persistent ]; then exit 1; fi
     rm -f offline; exit 0 ;;
   'shell am instrument '*FullMediaTest*)
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [ "$SCENARIO" = logger_reconnect ]; then
+      for ((i=0; i<100; i++)); do [ -s logger_started ] && break; sleep 0.01; done
+      kill "$(cat logger_started)"
+      sleep 0.1
+      touch offline; echo 'adb: device offline' >&2; exit 1
+    fi
+    if [ "$SCENARIO" = logger_reconnect ]; then sleep 0.1; fi
     if [[ "$*" == *'mediaBatch 0 '* ]] && [[ "$SCENARIO" == transient || "$SCENARIO" == persistent ]]; then
       touch offline; echo 'adb: device offline' >&2; exit 1
     fi
@@ -90,6 +105,11 @@ class MediaDeviceTest(unittest.TestCase):
                                         for c in calls), calls)
                 self.assertTrue((root / f'BC-1/app/build/reports/androidTests/batch-{batch}.txt').is_file())
             self.assertEqual(1, sum('bc1-media-cases.py collect' in c for c in calls), calls)
+            if scenario == 'logger_reconnect':
+                log = (root / 'BC-1/app/build/reports/androidTests/media-log.txt').read_text()
+                self.assertIn('MediaQC: before transport loss', log)
+                self.assertIn('MediaQC: after transport loss', log)
+                self.assertEqual(1, sum(c.endswith(' -c') for c in calls), calls)
             return calls
 
     def test_normal_run(self):
@@ -110,6 +130,13 @@ class MediaDeviceTest(unittest.TestCase):
     def test_logcat_transport_error_fails_without_losing_evidence(self):
         calls = self.run_scenario('logger_error')
         self.assertIn('collect-qa', calls)
+
+    def test_logcat_restarts_after_midrun_disconnect_but_shard_still_fails(self):
+        calls = self.run_scenario('logger_reconnect', shard=0)
+        self.assertEqual(2, sum('logcat ' in c and '-v threadtime' in c for c in calls))
+        self.assertIn('adb wait-for-device', calls)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('FrameIdPlaybackTest' in c for c in calls))
 
     def test_transient_offline_does_not_abandon_batches(self):
         calls = self.run_scenario('transient')
