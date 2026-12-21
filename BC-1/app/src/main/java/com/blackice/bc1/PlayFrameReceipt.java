@@ -98,12 +98,28 @@ final class PlayFrameReceipt {
      * released and the copied frame must lie in the original sample window.
      */
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
-        Frame first = frameAt(nowNs);
+        return captureReadyResult(frames, clockMs, startMs, limitMs, nowNs);
+    }
+
+    // Compute both identities and the future-release slack in one history scan.
+    // The instance caller holds the receipt monitor for the complete decision.
+    static long captureReadyResult(Iterable<Frame> history, long clockMs, long startMs,
+            long limitMs, long nowNs) {
+        Frame first = null, copied = null;
+        boolean nearRelease = false;
+        for (Frame f : history) {
+            if (f.queuedNs > nowNs) continue;
+            copied = f;
+            if (f.releaseNs <= nowNs) {
+                if (first == null || f.releaseNs >= first.releaseNs) first = f;
+            } else if (f.releaseNs - nowNs < COPY_NEXT_SLACK_NS) {
+                nearRelease = true;
+            }
+        }
         if (first == null || first.pts < 0) return NO_RELEASED_FRAME;
         if (!inWindow(first.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
         if (nowNs - first.releaseNs > COPY_START_AGE_NS) return RELEASE_TOO_OLD;
-        if (!copyStartReady(first.pts, nowNs)) return QUEUED_AHEAD;
-        Frame copied = queuedAt(nowNs);
+        if (nearRelease) return QUEUED_AHEAD;
         if (copied == null || nowNs - copied.queuedNs < QUEUE_SETTLE_NS) return QUEUE_IDENTITY_MISMATCH;
         if (!inWindow(copied.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
         return copied.pts;
