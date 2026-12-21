@@ -219,14 +219,24 @@ final class VisualMediaCase {
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
+        // One unused request per attempt. Building it does not copy any pixels;
+        // only the live request gate below can submit it.
+        PlayCaptureRequest<android.view.Surface, PixelCopy.Request> requestSlot =
+                new PlayCaptureRequest<>();
+        java.util.function.Function<android.view.Surface, PixelCopy.Request> buildRequest =
+                source -> PixelCopy.Request.Builder.ofSurface(source).setDestinationBitmap(buffer).build();
         Predicate<EditorActivity> step = a -> {
             androidx.media3.common.Player activePlayer = a.player;
-            if (activePlayer == null) return false;
+            if (activePlayer == null) {
+                requestSlot.clear();
+                return false;
+            }
             long clock = activePlayer.getCurrentPosition();
+            boolean visiblePlaying = playing(a);
             PlayCaptureWindow.State window = PlayCaptureWindow.evaluate(
                     activePlayer.getPlayWhenReady(),
                     activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_ENDED,
-                    playing(a), clock, START[index], LIMIT[index]);
+                    visiblePlaying, clock, START[index], LIMIT[index]);
             if (window == PlayCaptureWindow.State.MISSED) {
                 missedWindow[0] = "Missed playback window " + index + " at " + clock + "ms "
                         + captureDebug(a) + readinessSummary();
@@ -236,7 +246,23 @@ final class VisualMediaCase {
             // Attach the listener before the sample starts, but never accept an
             // unfocused/hidden surface or a frame outside the original window.
             PlayFrameReceipt receipt = observePlayer(activePlayer);
-            if (window != PlayCaptureWindow.State.READY) return false;
+            if (window != PlayCaptureWindow.State.READY) {
+                if (android.os.Build.VERSION.SDK_INT >= 34 && visiblePlaying) {
+                    // Prepare during the wait rather than spending the short release-age
+                    // budget on repeated construction. A changed/invalid surface or player
+                    // discards the unused request. Do not turn early preparation into a
+                    // new failure when the surface is being recreated.
+                    android.view.Surface source = a.surface.getHolder().getSurface();
+                    if (source.isValid()) {
+                        try {
+                            requestSlot.prepare(source, activePlayer, buildRequest);
+                        } catch (IllegalArgumentException invalidSurface) {
+                            requestSlot.clear();
+                        }
+                    } else requestSlot.clear();
+                } else requestSlot.clear();
+                return false;
+            }
             // Reject stale receipt checks before touching surface geometry.
             // The preliminary timestamp is sampled under the receipt monitor.
             clock = activePlayer.getCurrentPosition();
@@ -276,7 +302,7 @@ final class VisualMediaCase {
                         }, completionFailure::set, copied::countDown);
             };
             PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34
-                    ? PixelCopy.Request.Builder.ofSurface(a.surface).setDestinationBitmap(buffer).build()
+                    ? requestSlot.prepare(a.surface.getHolder().getSurface(), activePlayer, buildRequest)
                     : null;
             // Re-read the actual player clock and both frame identities after all
             // request preparation; do not reuse the preliminary eligibility result.
