@@ -260,8 +260,6 @@ final class VisualMediaCase {
                 PlayFrameReceipt.CopyStart completedStart = stamp.get();
                 trace.requestNs = completedStart.requestNs;
                 trace.callbackNs = completedNs;
-                if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
-                        completedStart.requestNs, completedNs);
                 status.set(result);
                 // Enclose the actual native completion with a real player-clock read.
                 // Do not wait for the test thread to poll and enqueue a second normal UI task.
@@ -270,6 +268,11 @@ final class VisualMediaCase {
                             if (editor.player == activePlayer && playing(editor))
                                 after[index] = activePlayer.getCurrentPosition();
                             trace.clockNs = System.nanoTime();
+                        }, () -> {
+                            // Retain the native request/completion interval; moving validation
+                            // after the real clock read cannot accept an ambiguous copy.
+                            if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
+                                    completedStart.requestNs, completedNs);
                         }, completionFailure::set, copied::countDown);
             };
             PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34
