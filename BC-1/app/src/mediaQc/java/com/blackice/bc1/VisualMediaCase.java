@@ -237,18 +237,18 @@ final class VisualMediaCase {
             // unfocused/hidden surface or a frame outside the original window.
             PlayFrameReceipt receipt = observePlayer(activePlayer);
             if (window != PlayCaptureWindow.State.READY) return false;
-            // Do not consume the timed window with a second main-thread round trip.
-            a.surface.getLocationOnScreen(point);
-            crop.set(point[0], point[1], point[0] + a.surface.getWidth(), point[1] + a.surface.getHeight());
+            // Reject stale receipt checks before touching surface geometry.
+            // The preliminary timestamp is sampled under the receipt monitor.
             clock = activePlayer.getCurrentPosition();
             if (clock < START[index] || clock > LIMIT[index]) return false;
-            // Cheap preliminary gate: do not build a native request on every rejected poll.
-            long preliminaryPts = receipt != null
-                    ? receipt.captureReadyResult(clock, START[index], LIMIT[index], System.nanoTime()) : -1;
-            if (receipt != null && preliminaryPts < 0) {
-                readinessRejects[(int)-preliminaryPts]++;
-                return false;
-            }
+            final long preliminaryClock = clock;
+            if (!PlayCapturePreflight.prepare(receipt,
+                    () -> receipt.captureReadyResult(preliminaryClock, START[index], LIMIT[index], System.nanoTime()),
+                    pts -> readinessRejects[(int)-pts]++, () -> {
+                        a.surface.getLocationOnScreen(point);
+                        crop.set(point[0], point[1], point[0] + a.surface.getWidth(),
+                                point[1] + a.surface.getHeight());
+                    })) return false;
             // The callback and API-34 request must be prepared before taking the
             // final receipt; construction can spend the remaining release-age budget.
             java.util.concurrent.atomic.AtomicReference<PlayFrameReceipt.CopyStart> stamp =
