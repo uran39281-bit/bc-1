@@ -14,7 +14,9 @@ final release APK. Keep existing apps, projects, and original media.
 - Preserved existing effect IDs and project decoding while extending the catalog.
   Motion Tile is now a real append-only shader/card with source-time drift,
   keyframeable controls, generated shader preview, Play and export coverage.
-  Shape & Gradient Mask and Echo & Trails remain required before release. Recovered
+  Shape & Gradient Mask now ships as append-only Shape and Gradient modes with
+  source-time controls, alpha-preserving shaders, presets, real preview assets,
+  and image/video Play + decoded-export qualification cases. Echo & Trails remains required before release. Recovered
   effect controls include masks and trails already present in the editor routes,
   Audio Visualizer, Zoom Pulse, Mosaic Brush, Text Along Path, Split Screen,
   Advanced Chroma Key, RGB Split, Dark Mask, B&W Levels, and grain variants.

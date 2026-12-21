@@ -25,7 +25,7 @@ class CoverageTests(unittest.TestCase):
         named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
         self.assertTrue(named <= set(rows))
         self.assertGreaterEqual(len(set(rows) - named), 369)
-        for effect in range(1, 82):
+        for effect in range(1, 84):
             for layer in ('image', 'video'):
                 for scenario in ('static', 'intensity-keys'):
                     self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
@@ -33,7 +33,8 @@ class CoverageTests(unittest.TestCase):
     def test_catalog_growth_appends_without_rotating_existing_slots(self):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
-        growth = {f'effect/81/{layer}/{scenario}'
+        growth = {f'effect/{effect}/{layer}/{scenario}'
+                  for effect in (81, 82, 83)
                   for layer in ('image', 'video') for scenario in ('static', 'intensity-keys')}
         self.assertTrue(growth <= set(rows))
         self.assertTrue(all(rows.count(case) == 1 for case in growth))

@@ -114,7 +114,14 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
     uniform("uShape", 1, 1, 0, 0)
     uniform("uAspect", 1)
     uniform("uTexel", 1 / SIZE, 1 / SIZE)
-    uniform("uParams", 1 / 3 if effect == 69 else .5, .5, .5, 0)
+    if effect == 69:
+        uniform("uParams", 1 / 3, .5, .5, 0)
+    elif effect == 82:
+        uniform("uParams", 0, .55, .5, .5)
+    elif effect == 83:
+        uniform("uParams", 0, .5, .35, 0)
+    else:
+        uniform("uParams", .5, .5, .5, 0)
     uniform("uIntensity", strength)
     uniform("uOpacity", opacity)
     # A nonblack lower layer lets us catch double attenuation and lost alpha.
@@ -175,6 +182,9 @@ def run(root):
     setup_quad()
     # Pixel and independently known alpha factor for each effect.
     color = (200, 120, 60, 255)
+    feather = .01 + (.25 - .01) * .35
+    gradient_t = max(0, min(1, (((SIZE // 2 + .5) / SIZE - .5) + feather) / (2 * feather)))
+    gradient_center = gradient_t * gradient_t * (3 - 2 * gradient_t)
     cases = {
         0: [(color, 0, 1), ((200, 120, 60, 128), 0, 1)],
         3: [((26, 214, 74, 255), 1, 0), (color, 1, 1)],
@@ -182,9 +192,11 @@ def run(root):
         41: [((32, 32, 32, 255), .5, 0), ((225, 225, 225, 255), .5, 1)],
         65: [((18, 69, 217, 255), 1, 0), (color, 1, 1)],
         69: [((0, 255, 0, 255), .5, .5), ((0, 255, 0, 255), 1, 0), (color, 1, 1)],
+        82: [(color, 1, 1)],
+        83: [(color, 0, 1), (color, 1, gradient_center)],
     }
     linked = measured = 0
-    for effect in range(81):
+    for effect in range(84):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body

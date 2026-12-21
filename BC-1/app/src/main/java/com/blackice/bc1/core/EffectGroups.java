@@ -130,9 +130,14 @@ public final class EffectGroups {
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
         new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),
         new Entry("Particles", 3, modes(m("Particles", 62)), NONE, words("dust", "specks")),
-        // Mask & Reveal · 1
+        // Mask & Reveal · 2
         new Entry("Universal Color Picker", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),
                 presets(new Preset("Green", 69, 1f / 3f, .5f, .5f, .5f), new Preset("Blue", 69, 2f / 3f, .5f, .5f, .5f)), words("green screen", "blue screen", "keying", "brightness key", "replace color", "eyedropper", "keep only", "remove color")),
+        new Entry("Shape & Gradient Mask", 4, modes(m("Shape", 82), m("Gradient", 83)),
+                presets(new Preset("Circle", 82, 0f, .55f, .5f, .5f),
+                        new Preset("Rectangle", 82, 1f, .55f, .5f, .5f),
+                        new Preset("Soft Gradient", 83, 0f, .5f, .35f, 0f)),
+                words("mask", "reveal", "circle", "rectangle", "linear", "feather")),
     };
 
     /** Old opacity effects remain editable in-place. New layers use Blending & Opacity. */

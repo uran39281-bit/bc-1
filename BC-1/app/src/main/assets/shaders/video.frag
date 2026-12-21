@@ -298,6 +298,16 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
 #if !defined(BC_EFFECT) || BC_EFFECT == 80
     if(e==80){float l=clamp(bcLuma(a.rgb),0.0,1.0);a.rgb=mix(a.rgb,bcWheel(a.rgb,uParams,l*l),k); return a;} // Highlights wheel
 #endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 82
+    if(e==82){vec2 d=(uv-uParams.zw)*vec2(uAspect,1.0);float radius=mix(.12,.68,uParams.y);
+        float distance=mix(length(d),max(abs(d.x),abs(d.y)),step(.5,uParams.x));
+        float matte=1.0-smoothstep(radius,radius+.025,distance);a.a*=mix(1.0,matte,k);return a;} // Shape mask
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 83
+    if(e==83){float an=uParams.x*2.0*BC_PI;vec2 direction=vec2(cos(an),sin(an));vec2 d=(uv-.5)*vec2(uAspect,1.0);
+        float position=mix(-.6,.6,uParams.y),feather=mix(.01,.25,uParams.z);float matte=smoothstep(position-feather,position+feather,dot(d,direction));
+        if(uParams.w>.5)matte=1.0-matte;a.a*=mix(1.0,matte,k);return a;} // Gradient mask
+#endif
     return a;
 }
 void main() {

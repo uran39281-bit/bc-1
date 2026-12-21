@@ -45,7 +45,7 @@ WIDTH, HEIGHT, RENDER_WIDTH, RENDER_HEIGHT = 192, 108, 384, 216
 FPS, LOGICAL_FRAMES, DURATION_MS = 12, 36, 3000
 PALETTE_COLORS = 128
 ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62, 81}
-ALPHA_DEMOS = {3, 5, 41, 65, 69}
+ALPHA_DEMOS = {3, 5, 41, 65, 69, 82, 83}
 
 SOURCES = {
     "25": ("25_ocean_waves.jpg", (0.5, 0.5)),
@@ -80,7 +80,7 @@ SOURCE_BY_EFFECT = {
     57: "35", 58: "41", 59: "36", 60: "33", 61: "42", 62: "27", 63: "30", 64: "32",
     65: "28", 66: "34", 67: "42", 68: "37", 69: "35", 70: "31", 71: "29", 72: "33",
     73: "28", 74: "25", 75: "26", 76: "30", 77: "43", 78: "36", 79: "35", 80: "34",
-    81: "44",
+    81: "44", 82: "39", 83: "36",
 }
 
 EXPORTER = r'''import com.blackice.bc1.core.EffectCatalog;

@@ -23,6 +23,11 @@ public final class EffectProgramsTest {
         tile.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(1000,.2f));
         tile.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(3000,.8f));
         assertArrayEquals(new float[]{.5f,.65f,.55f,0f},EffectPrograms.resolvedParams(tile,2000),1e-6f);
+
+        EffectInstance mask = new EffectInstance(82);
+        mask.parameterMotion().put(1,new com.blackice.bc1.editor.Motion.Key(1000,.25f));
+        mask.parameterMotion().put(1,new com.blackice.bc1.editor.Motion.Key(3000,.75f));
+        assertArrayEquals(new float[]{0f,.5f,.5f,.5f},EffectPrograms.resolvedParams(mask,2000),1e-6f);
     }
 
     @Test public void bypassSkipsWorkAndSuppressesSinglePassEvenAtFullStrength() {

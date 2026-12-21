@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "9fd29db5e808d7c0c07058247503f16daaddde068c704747967ee25cc837630d",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "36d2e065b7d47b6aaf30f31c410dbbf0b3d4582886d9a1e70ab5371fdf26d2fc",
+    "app/src/main/assets/shaders/video.frag": "c061c071548cb2692add910564c28c7e198b60ef172dcac95b6559ab66f69ede",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "132d0bb6872de0a011e09f67e475cf080ea2e5c5fb5ea43336a02abe9ab47caa",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7223,6 +7223,196 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 44.792496,
         "fractionPixelsChangedAtLeast2": 0.988991
+      }
+    },
+    {
+      "id": 82,
+      "name": "Shape Mask",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.0,
+        0.55,
+        0.5,
+        0.5
+      ],
+      "controls": [
+        {
+          "name": "Shape",
+          "default": 0.0,
+          "angle": false
+        },
+        {
+          "name": "Size",
+          "default": 0.55,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-082.gif",
+      "poster": "effect-082.webp",
+      "source": {
+        "file": "39_geometric_facade.jpg",
+        "sha256": "e9d2c6a910d8f2acd6df28d7ca818e308fe19e49290de3c3442f338e07ad46bd",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 41.42194,
+        "maxDifferenceRgb255": 159,
+        "fractionPixelsChangedAtLeast2": 0.676264,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.672743,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2206,
+      "posterSha256": "c0cdafd4958d2aa3b90194dc7cf6ec038a9231dd82a99bdcc81197c9c0982aed",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 43172,
+      "sha256": "a433d4f4f2aa2ae20bea0007bcdff236bdc313a32108e81bf3aceeafe5c1c620",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 38.297981,
+        "fractionPixelsChangedAtLeast2": 0.634115
+      }
+    },
+    {
+      "id": 83,
+      "name": "Gradient Mask",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.0,
+        0.5,
+        0.35,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Angle",
+          "default": 0.0,
+          "angle": true
+        },
+        {
+          "name": "Position",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Feather",
+          "default": 0.35,
+          "angle": false
+        },
+        {
+          "name": "Reverse",
+          "default": 0.0,
+          "angle": false
+        }
+      ],
+      "gif": "effect-083.gif",
+      "poster": "effect-083.webp",
+      "source": {
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 28.253616,
+        "maxDifferenceRgb255": 201,
+        "fractionPixelsChangedAtLeast2": 0.543403,
+        "alphaMin": 0,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.544271,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3434,
+      "posterSha256": "4ed7e5ac76e5017d90df8aed65f82cd6d701a3ca7ea48018c1c36a9e3fbcc581",
+      "alphaDemo": true,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 34397,
+      "sha256": "0789f8aec5d25de433e971701724ee1d2f2ff317d47ec91ce42ca732a5ec4339",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 26.276358,
+        "fractionPixelsChangedAtLeast2": 0.529593
       }
     }
   ]

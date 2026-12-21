@@ -8,10 +8,11 @@ import static org.junit.Assert.*;
 
 public class EffectCatalogTest {
     @Test public void idsAreStableAndEveryEffectHasACategory() {
-        assertEquals(82, EffectCatalog.count());
+        assertEquals(84, EffectCatalog.count());
         assertEquals("Light", EffectCatalog.name(66)); assertEquals("Chroma Key", EffectCatalog.name(69));
         assertEquals("None", EffectCatalog.name(0)); assertEquals("Ice Grade", EffectCatalog.name(11));
         assertEquals("Box Blur", EffectCatalog.name(12)); assertEquals("Halftone", EffectCatalog.name(47));
+        assertEquals("Shape Mask", EffectCatalog.name(82)); assertEquals("Gradient Mask", EffectCatalog.name(83));
         Set<Integer> seen = new HashSet<>();
         for (int cat = 0; cat < EffectCatalog.CATEGORIES.length; cat++) {
             assertFalse(EffectCatalog.CATEGORIES[cat] + " is empty", EffectCatalog.inCategory(cat).isEmpty());
@@ -21,6 +22,7 @@ public class EffectCatalogTest {
         assertEquals(4, EffectCatalog.category(3)); assertEquals(2, EffectCatalog.category(4)); assertEquals(5, EffectCatalog.category(8));
         assertTrue(EffectCatalog.distortion(29)); assertTrue(EffectCatalog.distortion(37)); assertTrue(EffectCatalog.distortion(81)); assertFalse(EffectCatalog.distortion(38));
         assertTrue(EffectCatalog.centered(17)); assertFalse(EffectCatalog.centered(12));
+        assertEquals(4, EffectCatalog.category(82)); assertEquals(4, EffectCatalog.category(83));
         assertEquals("Unknown ids fall back", "None", EffectCatalog.name(999));
         // The original twelve keep their names and order (EngineSettings is the v0.3 lab's list).
         for (int i = 0; i < com.blackice.bc1.engine.EngineSettings.EFFECTS.length; i++) assertEquals(com.blackice.bc1.engine.EngineSettings.EFFECTS[i], EffectCatalog.name(i));

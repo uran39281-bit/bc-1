@@ -82,4 +82,19 @@ public class ShaderSourceTest {
                 s.substring(at,end).contains("mix(1.0,6.0,k)"));
         assertEquals(.5f,EffectCatalog.resolve(81,null)[0],0f);
     }
+
+    @Test public void shapeAndGradientMasksMultiplyAlphaWithoutReplacingColor() throws Exception {
+        String s=shader();
+        assertTrue(s.contains("if(e==82){") && s.contains("mix(length(d),max(abs(d.x),abs(d.y)),step(.5,uParams.x))"));
+        assertTrue(s.contains("if(e==83){") && s.contains("smoothstep(position-feather,position+feather,dot(d,direction))"));
+        for(int id:new int[]{82,83}) {
+            int at=s.indexOf("if(e=="+id+"){");
+            int end=s.indexOf("#endif",at);
+            String block=s.substring(at,end);
+            assertTrue("Mask " + id + " attenuates source alpha",block.contains("a.a*=mix(1.0,matte,k)"));
+            assertFalse("Mask " + id + " must preserve source RGB",block.contains("a.rgb="));
+        }
+        assertArrayEquals(new float[]{0f,.55f,.5f,.5f},EffectCatalog.resolve(82,null),0f);
+        assertArrayEquals(new float[]{0f,.5f,.35f,0f},EffectCatalog.resolve(83,null),0f);
+    }
 }
