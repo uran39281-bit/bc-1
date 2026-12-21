@@ -34,6 +34,9 @@ public final class ExportService extends Service {
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelled=new AtomicBoolean();
     private static volatile boolean alive;
+    private static final ExportWatchdogEvidence watchdogEvidence=new ExportWatchdogEvidence();
+    /** Instrumentation-only handoff; nothing is written to preferences or public storage. */
+    public static String takeWatchdogTraceForQc(){return watchdogEvidence.take();}
     public static boolean isRunning(){return alive;}
     private Transformer transformer;
     /** Resolution / frame rate chosen for this export. */
@@ -63,6 +66,7 @@ public final class ExportService extends Service {
         if(intent==null){stopSelf();return START_NOT_STICKY;}
         if(ACTION_CANCEL.equals(intent.getAction())) {cancelExport();return START_NOT_STICKY;}
         if(checking || transformer!=null || coreThread!=null || copying)return START_NOT_STICKY;
+        watchdogEvidence.clear();
         com.blackice.bc1.CrashLogs.operation("Export");exportTrace=com.blackice.bc1.ActionTrace.begin("export");exportTrace.started();
         Notification initial=notification("Preparing export…",-1);
         if(wakeLock==null){wakeLock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"BC1:export");wakeLock.setReferenceCounted(false);wakeLock.acquire(6L*60*60*1000);}
@@ -144,6 +148,8 @@ public final class ExportService extends Service {
         coreThread.start();main.post(poll);
     }
     private void recordFailure(String stage,Exception error) {
+        boolean debug=(getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+        watchdogEvidence.record(debug && androidx.media3.effect.DebugTraceUtil.enableTracing,error);
         com.blackice.bc1.CrashLogs.record("Export failed",error);
         // Preserve nested codec/muxer causes for device QA, only in debuggable builds.
         // Do not change encoder policy or mask a failure with an automatic retry.

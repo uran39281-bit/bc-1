@@ -140,6 +140,7 @@ public class VideoEditorTest {
         }
     }
     private void writeRecoveryFailure(ExportEngine engine,String phase,android.content.SharedPreferences prefs,Throwable failure){
+        String originalWatchdog=ExportService.takeWatchdogTraceForQc();
         try{
             File qa=new File(context.getFilesDir(),"qa");
             if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create export recovery evidence directory");
@@ -147,6 +148,7 @@ public class VideoEditorTest {
                     +"\nStatus: "+prefs.getString("status","")+"\nPlan: "+prefs.getString("plan","")
                     +"\nRoute: "+prefs.getString("route","")+"\nLast failure:\n"+prefs.getString(ExportService.LAST_FAILURE,"")
                     +"\nTest failure:\n"+android.util.Log.getStackTraceString(failure)
+                    +"\nOriginal watchdog trace (before teardown):\n"+(originalWatchdog==null?"Not captured":originalWatchdog)
                     +"\nMedia3 trace:\n"+DebugTraceUtil.generateTraceSummary()+"\n";
             java.nio.file.Files.write(new File(qa,"export-recovery-failure.txt").toPath(),evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             android.util.Log.e("ExportRecoveryQC","Recovery evidence saved: engine="+engine+", phase="+phase);
