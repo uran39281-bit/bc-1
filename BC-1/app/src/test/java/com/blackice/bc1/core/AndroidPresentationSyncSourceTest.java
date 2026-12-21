@@ -23,12 +23,17 @@ public class AndroidPresentationSyncSourceTest {
         return source.substring(from,to);
     }
 
-    @Test public void workspaceReadinessIncludesThePresentedFocusedWindow()throws Exception{
-        String wait=method(source("WorkspaceV2Test.java"),"void waitLoaded(","private static void verifyTextAction");
-        assertTrue("Model readiness remains required",wait.contains("!a.loading"));
-        assertTrue("A resumed model is not ready until Android focuses its window",wait.contains("decor.hasWindowFocus()"));
-        assertTrue("The native window must be attached and visible",wait.contains("decor.isAttachedToWindow()")&&wait.contains("decor.isShown()"));
-        assertTrue("Launcher/display transitions may outlive the former 15 second model-only deadline",wait.contains("+45000"));
+    @Test public void modelReadinessAndPixelPresentationUseSeparateGates()throws Exception{
+        String workspace=source("WorkspaceV2Test.java");
+        String loaded=method(workspace,"void waitLoaded(","void waitPresented(");
+        String presented=method(workspace,"void waitPresented(","private static void verifyTextAction");
+        assertTrue("Model readiness remains required",loaded.contains("!a.loading"));
+        assertTrue("The usable native hierarchy must be attached and visible",loaded.contains("decor.isAttachedToWindow()")&&loaded.contains("decor.isShown()"));
+        assertTrue("A chooser or transition may own focus while model-only tests inspect state",loaded.contains("loaded.set(!a.loading&&usable)"));
+        assertTrue("Pixel presentation must require the focused window",presented.contains("decor.hasWindowFocus()"));
+        assertTrue("Both gates retain the system-transition budget",loaded.contains("+45000")&&presented.contains("+45000"));
+        String catalog=source("CatalogLayoutTest.java");
+        assertTrue("Catalog pixel checks wait for presentation before their own deadline",catalog.contains("h.waitPresented(scene);\n                    awaitFixtureFrame(scene,config[0]);"));
     }
 
     @Test public void committedAccessibilityFramesAreNotDelayedByUnrelatedGlobalIdle()throws Exception{

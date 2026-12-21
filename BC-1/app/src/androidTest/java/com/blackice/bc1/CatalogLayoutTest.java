@@ -167,6 +167,7 @@ public final class CatalogLayoutTest {
                         TextView tab=new TextView(a);BlackIceTheme.styleTab(tab,false);assertEquals(BlackIceTheme.TEXT,tab.getCurrentTextColor());
                         BlackIceTheme.styleTab(tab,true);assertEquals(BlackIceTheme.TEXT,tab.getCurrentTextColor());assertTrue(tab.isSelected());tab.setEnabled(false);assertEquals(BlackIceTheme.DISABLED,tab.getCurrentTextColor());
                     });
+                    h.waitPresented(scene);
                     awaitFixtureFrame(scene,config[0]);
                     scene.onActivity(a->{auditFullscreenControl(a,config[0]);if(a.wideLayout)auditTransportTime(a);});
                     }finally{h.capture("v1510-catalog-"+config[0]);}

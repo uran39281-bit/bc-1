@@ -33,16 +33,33 @@ public class WorkspaceV2Test {
         while(!loaded.get()&&SystemClock.elapsedRealtime()<deadline){
             scenario.onActivity(a->{
                 View decor=a.getWindow().getDecorView();
-                boolean presented=decor.isAttachedToWindow()&&decor.isShown()&&decor.hasWindowFocus()
+                boolean usable=decor.isAttachedToWindow()&&decor.isShown()
                         &&decor.getWidth()>0&&decor.getHeight()>0;
-                loaded.set(!a.loading&&presented);
+                loaded.set(!a.loading&&usable);
                 state[0]="loading="+a.loading+" attached="+decor.isAttachedToWindow()+" shown="+decor.isShown()
                         +" windowFocus="+decor.hasWindowFocus()+" size="+decor.getWidth()+"x"+decor.getHeight();
             });
             if(!loaded.get())Thread.sleep(50);
         }
-        assertTrue("Workspace model and focused native window must both be ready: "+state[0],loaded.get());
+        assertTrue("Workspace model and usable native hierarchy must both be ready: "+state[0],loaded.get());
         inst.waitForIdleSync();
+    }
+
+    void waitPresented(ActivityScenario<EditorActivity> scenario)throws Exception{
+        waitLoaded(scenario);
+        AtomicBoolean presented=new AtomicBoolean();String[] state={"EditorActivity not observed"};
+        long deadline=SystemClock.elapsedRealtime()+45000;
+        while(!presented.get()&&SystemClock.elapsedRealtime()<deadline){
+            scenario.onActivity(a->{
+                View decor=a.getWindow().getDecorView();
+                presented.set(decor.isAttachedToWindow()&&decor.isShown()&&decor.hasWindowFocus()
+                        &&decor.getWidth()>0&&decor.getHeight()>0);
+                state[0]="loading="+a.loading+" attached="+decor.isAttachedToWindow()+" shown="+decor.isShown()
+                        +" windowFocus="+decor.hasWindowFocus()+" size="+decor.getWidth()+"x"+decor.getHeight();
+            });
+            if(!presented.get())Thread.sleep(50);
+        }
+        assertTrue("Focused native window must be presented before pixel deadlines start: "+state[0],presented.get());
     }
 
     private static void verifyTextAction(EditorActivity a, View media){
