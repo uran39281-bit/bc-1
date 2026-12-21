@@ -81,7 +81,7 @@ final class VisualMediaCase {
         // The metadata callback is on Media3's playback thread, before codec
         // submission. Only enqueue one planner there; never run timer planning
         // inline and delay the very buffer whose queue-settlement we measure.
-        sample.deferPlan(pts, active, releaseHandler::post, () -> {
+        sample.deferLatestPlan(receipt, pts, nowNs, active, releaseHandler::post, () -> {
             for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
                 // Preserve the original callback-relative deadline even if the
                 // planner starts late. Every live request gate still applies.
@@ -335,6 +335,16 @@ final class VisualMediaCase {
             }
         });
         armedSample = sample;
+        // A callback may have arrived during the preceding native copy, while
+        // its retry was being prepared, or before this sample was published.
+        // Replay the latest eligible callback with its ORIGINAL deadline.
+        PlayFrameReceipt existing = queued;
+        if (existing != null) {
+            PlayFrameReceipt.Frame candidate = existing.latestArmCandidate(
+                    System.nanoTime(), START[index], LIMIT[index]);
+            if (candidate != null)
+                armAtRelease(existing, candidate.pts, candidate.releaseNs, candidate.queuedNs);
+        }
         // A priority decision must not wait for an ordinary synchronous UI poll
         // already queued behind it. Both routes still run the identical check.
         Runnable poll = PlayCaptureDecision.coalescedPoll(mainHandler::post,

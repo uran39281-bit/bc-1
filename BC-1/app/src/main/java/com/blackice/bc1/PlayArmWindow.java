@@ -41,6 +41,20 @@ final class PlayArmWindow {
         return post.test(() -> dispatchIfCurrent(active.get(), plan));
     }
 
+    // A retry seed can race the live metadata listener. Keep one plan per
+    // callback, per receipt and attempt, without preventing later callbacks.
+    private final java.util.IdentityHashMap<Object, Long> latestPlan = new java.util.IdentityHashMap<>();
+
+    synchronized boolean deferLatestPlan(Object receipt, long ptsUs, long callbackNs,
+            java.util.function.Supplier<PlayArmWindow> active,
+            java.util.function.Predicate<Runnable> post, Runnable plan) {
+        Long previous = latestPlan.get(receipt);
+        if (previous != null && callbackNs <= previous) return false;
+        if (!deferPlan(ptsUs, active, post, plan)) return false;
+        latestPlan.put(receipt, callbackNs);
+        return true;
+    }
+
     /** Do not let retired timers re-arm or contend with the next sample's planner. */
     java.util.function.BiConsumer<Runnable, Long> timerPost(
             java.util.function.Supplier<PlayArmWindow> active,

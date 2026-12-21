@@ -19,7 +19,7 @@ final class PlayFrameReceipt {
     private static final long COPY_NEXT_SLACK_NS = 15_000_000;
     /** The metadata callback runs just before the codec queues the buffer: let it land. */
     static final long QUEUE_SETTLE_NS = 6_000_000;
-    private static final class Frame {
+    static final class Frame {
         final long pts, releaseNs, queuedNs;
         Frame(long pts, long releaseNs, long queuedNs) {
             this.pts = pts; this.releaseNs = releaseNs; this.queuedNs = queuedNs;
@@ -51,6 +51,15 @@ final class PlayFrameReceipt {
         Frame selected = null;
         for (Frame f : frames) if (f.queuedNs <= nowNs) selected = f;
         return selected;
+    }
+
+    /** Seed a new capture attempt from a frame queued while no attempt was armed.
+     * This is a scheduling hint only; the actual request still uses every receipt gate. */
+    synchronized Frame latestArmCandidate(long nowNs, long startMs, long limitMs) {
+        Frame latest = queuedAt(nowNs);
+        if (latest == null || latest.pts < startMs * 1000L || latest.pts > limitMs * 1000L
+                || nowNs - latest.releaseNs > COPY_START_AGE_NS) return null;
+        return latest;
     }
 
     synchronized long lastQueuedPts(long nowNs) {
