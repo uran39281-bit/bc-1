@@ -4,6 +4,7 @@ import json
 import math
 import subprocess
 import sys
+from pathlib import Path
 
 
 def require(condition, message):
@@ -22,8 +23,8 @@ RADIAL_POINTS = ((.5,.5), (.25,.5), (.75,.5), (.125,.5), (.875,.5), (.5,.1), (.5
 RADIAL_SAMPLES = (('1.65', 'BRRRRRR'), ('1.75', 'BBBRRBB'), ('1.85', 'BBBBBBB'))
 
 
-def verify_transition_pixels(path, radial):
-    width, height = 1920, 1080
+def verify_transition_pixels(path, radial, size=(1920, 1080)):
+    width, height = size
     samples = RADIAL_SAMPLES if radial else (('1.75', 'MMMMMMM'),)
     for at, expected in samples:
         rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
@@ -61,16 +62,55 @@ def verify_overlap_audio(path, channels):
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, both source tones verified')
 
 
-def verify(path):
+def verify_direct_pixels(path, transition_type):
+    # The same source pair and 500 ms overlap as the foreground test, but
+    # the direct Transformer uses the 320x180 canvas and each transition type.
+    if transition_type in (0, 3, 5):
+        verify_transition_pixels(path, transition_type == 3, (320, 180))
+        return
+    width, height = 320, 180
+    rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', '1.75', '-i', path,
+                  '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
+    require(len(rgb) == width * height * 3, 'missing direct transition midpoint')
+    def pixel(x, y):
+        offset = 3 * (int(y * height) * width + int(x * width))
+        return rgb[offset:offset+3]
+    def red(color):
+        r, g, b = color
+        return r > 200 and g < 40 and b < 40
+    def blue(color):
+        r, g, b = color
+        return b > 200 and r < 40 and g < 40
+    if transition_type == 1:
+        require(blue(pixel(.125, .5)) and red(pixel(.875, .5)), 'wrong wipe midpoint')
+    elif transition_type == 2:
+        # GPU float precision can vary at individual pseudo-random cell boundaries.
+        # Require a substantial mix of both source colors at interior cell centers.
+        cells = [pixel((x + .5)/12, (y + .5)/7) for x in range(2, 10) for y in range(1, 6)]
+        require(sum(map(red, cells)) >= 8 and sum(map(blue, cells)) >= 8, 'wrong dissolve midpoint')
+    elif transition_type == 4:
+        require(red(pixel(.125, .5)) and blue(pixel(.875, .5)), 'wrong slide midpoint')
+    elif transition_type == 6:
+        require(max(pixel(.5, .5)) < 35, 'wrong dip-to-black midpoint')
+    else:
+        raise ValueError('unknown direct transition type')
+    print(f'{path}: direct type {transition_type} midpoint geometry verified')
+
+
+def verify(path, direct_type=None):
     command('ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-f', 'null', '-')
     info = json.loads(command('ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path))
     video = next(s for s in info['streams'] if s['codec_type'] == 'video')
     audio = next(s for s in info['streams'] if s['codec_type'] == 'audio')
-    require((video['codec_name'], video['width'], video['height']) == ('h264', 1920, 1080), 'wrong video format')
+    size = (1920, 1080) if direct_type is None else (320, 180)
+    require((video['codec_name'], video['width'], video['height']) == ('h264', *size), 'wrong video format')
     require(audio['codec_name'] == 'aac' and 1 <= audio['channels'] <= 2, 'wrong audio format')
     require(abs(float(info['format']['duration']) - 3.5) < .15, 'wrong duration')
     require(abs(float(video['duration']) - float(audio['duration'])) < .15, 'A/V duration mismatch')
-    verify_transition_pixels(path, path.rsplit('/', 1)[-1].startswith('transition3-service-'))
+    if direct_type is None:
+        verify_transition_pixels(path, path.rsplit('/', 1)[-1].startswith('transition3-service-'))
+    else:
+        verify_direct_pixels(path, direct_type)
     for at, channel, hz in [('0.5', 0, 440), ('2.8', 2, 660)]:
         rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path, '-frames:v', '1',
                       '-vf', 'crop=32:32,scale=1:1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
@@ -98,5 +138,11 @@ def verify(path):
 
 if __name__ == '__main__':
     require(len(sys.argv) > 1, 'missing exports')
-    for filename in sys.argv[1:]:
-        verify(filename)
+    if sys.argv[1] == '--direct-dir':
+        require(len(sys.argv) == 3, 'expected one direct evidence directory')
+        folder = Path(sys.argv[2])
+        for transition_type in range(7):
+            verify(str(folder / f'transition-direct-{transition_type}.mp4'), transition_type)
+    else:
+        for filename in sys.argv[1:]:
+            verify(filename)

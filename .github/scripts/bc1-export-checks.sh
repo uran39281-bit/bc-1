@@ -157,3 +157,7 @@ python3 .github/scripts/transition_service_evidence.py \
   BC-1/app/build/reports/androidTests/qa/recovery-media3-1080p.mp4 \
   BC-1/app/build/reports/androidTests/qa/transition3-service-ice.mp4 \
   BC-1/app/build/reports/androidTests/qa/transition3-service-media3.mp4
+
+# The direct 180p Transformer sweep is independent of the foreground service.
+# Require all seven original Android outputs and decode every type's video/audio.
+python3 .github/scripts/transition_service_evidence.py --direct-dir BC-1/app/build/reports/androidTests/qa

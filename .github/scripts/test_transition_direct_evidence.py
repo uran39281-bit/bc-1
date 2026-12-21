@@ -1,0 +1,71 @@
+"""Host regression controls for the additional direct-transition decode gate."""
+import math
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from transition_service_evidence import verify
+
+
+class DirectTransitionTest(unittest.TestCase):
+    def fixture(self, folder, transition_type, omit_second_tone=False):
+        path = Path(folder) / f'transition-direct-{transition_type}.mp4'
+        width, height = 320, 180
+        red, blue, mix, black = bytes((255, 0, 0)), bytes((0, 0, 255)), bytes((128, 0, 128)), bytes(3)
+        solid = {c: c * width * height for c in (red, blue, mix, black)}
+        # Independent synthetic controls, not app-rendered evidence. Each frame
+        # contains the expected spatial structure away from transition edges.
+        frames = []
+        for n in range(105):
+            p = (n / 30 - 1.5) * 2
+            if p <= 0:
+                frame = solid[red]
+            elif p >= 1:
+                frame = solid[blue]
+            elif transition_type in (0, 5):
+                frame = solid[mix]
+            elif transition_type == 6:
+                frame = solid[black]
+            elif transition_type in (1, 4):
+                left, right = (blue, red) if transition_type == 1 else (red, blue)
+                frame = (left * (width // 2) + right * (width // 2)) * height
+            elif transition_type == 2:
+                frame = b''.join(blue if (x * 12 // width + y * 7 // height) % 2 else red
+                                 for y in range(height) for x in range(width))
+            else:
+                radius = math.hypot(width / height, 1) * .5 * p
+                frame = b''.join(blue if math.hypot((x / width - .5) * width / height, y / height - .5) < radius else red
+                                 for y in range(height) for x in range(width))
+            frames.append(frame)
+        tone = '0.087*sin(2*PI*440*t)*lt(t\\,2)'
+        if not omit_second_tone:
+            tone += '+0.087*sin(2*PI*660*t)*gte(t\\,1.5)'
+        subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'rawvideo', '-pixel_format', 'rgb24',
+                        '-video_size', '320x180', '-framerate', '30', '-i', '-', '-f', 'lavfi', '-i',
+                        f'aevalsrc={tone}:s=48000:d=3.5', '-c:v', 'libx264', '-threads', '1',
+                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', str(path)],
+                       input=b''.join(frames), check=True, timeout=90)
+        return str(path)
+
+    def test_all_direct_types(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for transition_type in range(7):
+                with self.subTest(transition_type=transition_type):
+                    verify(self.fixture(folder, transition_type), transition_type)
+
+    def test_wrong_midpoint_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.fixture(folder, 1)
+            with self.assertRaisesRegex(ValueError, 'wrong slide midpoint'):
+                verify(path, 4)
+
+    def test_missing_source_audio_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.fixture(folder, 0, omit_second_tone=True)
+            with self.assertRaisesRegex(ValueError, 'wrong endpoint amplitude|wrong overlap'):
+                verify(path, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

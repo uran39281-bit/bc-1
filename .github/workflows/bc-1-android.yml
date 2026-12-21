@@ -97,6 +97,8 @@ jobs:
         run: |
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
+          python3 .github/scripts/test_transition_service_evidence.py
+          python3 .github/scripts/test_transition_direct_evidence.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
         run: gradle --no-daemon -Pbc1Parallel59 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest

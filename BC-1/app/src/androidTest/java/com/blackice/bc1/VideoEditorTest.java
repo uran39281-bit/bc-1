@@ -220,7 +220,12 @@ public class VideoEditorTest {
         }
     }
     @Test public void everyVideoTransitionExportsCorrectEndpointsAndMidpoint() throws Exception {
-        for(int type=0;type<7;type++) {
+        TransitionQcSweep.run(7, type -> {
+            File qa=new File(context.getFilesDir(),"qa");
+            if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create transition evidence directory");
+            File evidenceFile=new File(qa,"transition-direct-"+type+".mp4");
+            java.nio.file.Files.deleteIfExists(evidenceFile.toPath());
+            java.nio.file.Files.deleteIfExists(new File(qa,"transition-"+type+"-failure.txt").toPath());
             // Trace the actual sample flow for each direct Transformer attempt. The
             // watchdog's exception then includes pre-stall events instead of "Tracing disabled".
             // Restore global tracing even if this attempt fails; do not retry or extend the timeout.
@@ -235,8 +240,6 @@ public class VideoEditorTest {
             } catch(Exception|AssertionError failure) {
                 logTransitionFlow(type,failure);
                 try {
-                    File qa=new File(context.getFilesDir(),"qa");
-                    if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create transition evidence directory");
                     String evidence="Direct Media3 transition "+type+"\n"
                             +android.util.Log.getStackTraceString(failure)+"\n"
                             +DebugTraceUtil.generateTraceSummary()+"\n";
@@ -250,15 +253,21 @@ public class VideoEditorTest {
             } finally {
                 DebugTraceUtil.enableTracing=previousTracing;
             }
-            try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
-                r.setDataSource(file.getPath());int first=pixel(r,500),last=pixel(r,3000),middle=pixel(r,1750);
-                assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
-                assertTrue("Last source blue, transition "+type,Color.blue(last)>200&&Color.red(last)<40);
-                if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
-                if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
-                long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+            try {
+                // Preserve the actual output, including a later pixel assertion failure,
+                // for independent host decoding; never substitute a generated fixture.
+                java.nio.file.Files.copy(file.toPath(),evidenceFile.toPath());
+                try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
+                    r.setDataSource(file.getPath());int first=pixel(r,500),last=pixel(r,3000),middle=pixel(r,1750);
+                    assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
+                    assertTrue("Last source blue, transition "+type,Color.blue(last)>200&&Color.red(last)<40);
+                    if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
+                    if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
+                    long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+                }
+                android.util.Log.i("TransitionQC","Direct Media3 transition "+type+" PASS");
             }finally{file.delete();}
-        }
+        });
     }
     @Test public void foregroundTransitionThreeExportsBothEngines() throws Exception {
         android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
