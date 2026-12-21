@@ -217,6 +217,12 @@ final class VisualMediaCase {
         java.util.concurrent.atomic.AtomicReference<Throwable> completionFailure =
                 new java.util.concurrent.atomic.AtomicReference<>();
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
+        PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact =
+                new PlayProxyArtifact<>(item -> {
+                    if (item.localConfiguration == null) return null;
+                    android.net.Uri uri = item.localConfiguration.uri;
+                    return PlayProxyArtifact.proxyFile(uri.getScheme(), uri.getPath(), context.getCacheDir());
+                });
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
         // One unused request per attempt. Building it does not copy any pixels;
@@ -327,16 +333,9 @@ final class VisualMediaCase {
             }
             // Preserve the exact synthetic proxy on failures, so we can distinguish
             // a render/encode error from the visible decoder/compositor path.
-            androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
-            if (item != null && item.localConfiguration != null) {
-                android.net.Uri uri = item.localConfiguration.uri;
-                if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
-                    File candidate = new File(uri.getPath());
-                    if (candidate.getParentFile() != null
-                            && candidate.getParentFile().equals(new File(context.getCacheDir(), "bc1-preview-v12")))
-                        playedProxy = candidate;
-                }
-            }
+            // Snapshot the immutable item here, but resolve its artifact path off
+            // the application thread, after the completion clock has been read.
+            proxyArtifact.remember(activePlayer.getCurrentMediaItem());
             return true;
         };
         // Main thread only: whichever of the poll or a release-armed check
@@ -394,7 +393,15 @@ final class VisualMediaCase {
         }
         if (armedFailure[0] != null)
             throw new AssertionError("Playback capture check failed " + index, armedFailure[0]);
-        assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        boolean copyCompleted;
+        try {
+            copyCompleted = copied.await(4, TimeUnit.SECONDS);
+        } finally {
+            // Keep the exact proxy even when the copy fails or times out.
+            File candidate = proxyArtifact.resolve();
+            if (candidate != null) playedProxy = candidate;
+        }
+        assertTrue("Play surface capture timeout", copyCompleted);
         assertNull(missedWindow[0], missedWindow[0]);
         if (completionFailure.get() != null)
             throw new AssertionError("Play completion clock read failed " + index, completionFailure.get());
