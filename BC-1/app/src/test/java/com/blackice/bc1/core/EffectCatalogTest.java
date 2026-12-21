@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class EffectCatalogTest {
     @Test public void idsAreStableAndEveryEffectHasACategory() {
-        assertEquals(81, EffectCatalog.count());
+        assertEquals(82, EffectCatalog.count());
         assertEquals("Light", EffectCatalog.name(66)); assertEquals("Chroma Key", EffectCatalog.name(69));
         assertEquals("None", EffectCatalog.name(0)); assertEquals("Ice Grade", EffectCatalog.name(11));
         assertEquals("Box Blur", EffectCatalog.name(12)); assertEquals("Halftone", EffectCatalog.name(47));
@@ -19,7 +19,7 @@ public class EffectCatalogTest {
         }
         assertEquals("Every effect appears in exactly one category", EffectCatalog.count(), seen.size());
         assertEquals(4, EffectCatalog.category(3)); assertEquals(2, EffectCatalog.category(4)); assertEquals(5, EffectCatalog.category(8));
-        assertTrue(EffectCatalog.distortion(29)); assertTrue(EffectCatalog.distortion(37)); assertFalse(EffectCatalog.distortion(38));
+        assertTrue(EffectCatalog.distortion(29)); assertTrue(EffectCatalog.distortion(37)); assertTrue(EffectCatalog.distortion(81)); assertFalse(EffectCatalog.distortion(38));
         assertTrue(EffectCatalog.centered(17)); assertFalse(EffectCatalog.centered(12));
         assertEquals("Unknown ids fall back", "None", EffectCatalog.name(999));
         // The original twelve keep their names and order (EngineSettings is the v0.3 lab's list).

@@ -18,6 +18,11 @@ public final class EffectProgramsTest {
         assertArrayEquals(new float[]{.2f,.25f,0,0},EffectPrograms.resolvedParams(blur,500),0f);
         assertArrayEquals(new float[]{.5f,.25f,0,0},EffectPrograms.resolvedParams(blur,2000),1e-6f);
         assertArrayEquals(new float[]{.8f,.25f,0,0},EffectPrograms.resolvedParams(blur,3500),0f);
+
+        EffectInstance tile = new EffectInstance(81);
+        tile.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(1000,.2f));
+        tile.parameterMotion().put(0,new com.blackice.bc1.editor.Motion.Key(3000,.8f));
+        assertArrayEquals(new float[]{.5f,.65f,.55f,0f},EffectPrograms.resolvedParams(tile,2000),1e-6f);
     }
 
     @Test public void bypassSkipsWorkAndSuppressesSinglePassEvenAtFullStrength() {
@@ -58,7 +63,7 @@ public final class EffectProgramsTest {
     }
 
     @Test public void enhancedProgramsDoNotReplaceTheOriginalAlgorithmsOnLegacyEdits() throws Exception {
-        for(int id=1;id<=80;id++) {
+        for(int id=1;id< com.blackice.bc1.core.EffectCatalog.count();id++) {
             EffectInstance old = new EffectInstance(id);
             old.settings = new JSONObject();
             assertEquals("legacy mode "+id,id,EffectPrograms.variant(old));

@@ -31,6 +31,8 @@ public final class EffectCatalog {
             // 70-77: HSL, one colour band each; 78-80: colour wheels (tint by tonal range)
             "HSL Reds", "HSL Oranges", "HSL Yellows", "HSL Greens", "HSL Aquas", "HSL Blues", "HSL Purples", "HSL Magentas",
             "Shadows Wheel", "Midtones Wheel", "Highlights Wheel",
+            // 81+: Part 2 effects. Append only: these ids are persisted in projects.
+            "Motion Tile",
     };
 
     public static final String[] CATEGORIES = {"Basics", "Blur & Sharpen", "Color & Light", "Distortion", "Edges & Keying", "Stylize", "Grade & Detail"};
@@ -49,6 +51,7 @@ public final class EffectCatalog {
         CATEGORY[62] = 5; CATEGORY[63] = 5; CATEGORY[64] = 6; CATEGORY[65] = 4;
         CATEGORY[66] = 2; CATEGORY[67] = 2; CATEGORY[68] = 2; CATEGORY[69] = 4;
         for (int id = 70; id <= 80; id++) CATEGORY[id] = 6;
+        CATEGORY[81] = 3;
     }
 
     /** Effects whose intensity is neutral at 50% (lower reduces, higher increases). */
@@ -126,6 +129,7 @@ public final class EffectCatalog {
         PARAMS[78] = new Param[]{angle("Hue", .55f), p("Amount", .35f), p("Luma", .5f)};
         PARAMS[79] = new Param[]{angle("Hue", .08f), p("Amount", .2f), p("Luma", .5f)};
         PARAMS[80] = new Param[]{angle("Hue", .09f), p("Amount", .35f), p("Luma", .5f)};
+        PARAMS[81] = new Param[]{p("Tile scale", .5f), p("Drift X", .65f), p("Drift Y", .55f), angle("Rotation", 0f)};
     }
 
     /** Strength a newly added effect starts at. Effects 66+ (combined, HSL, wheels) start at full so their controls read as set. */
@@ -166,5 +170,5 @@ public final class EffectCatalog {
     }
 
     /** Effects that move pixels (the shader applies these before sampling). */
-    public static boolean distortion(int id) { return id >= 29 && id <= 37; }
+    public static boolean distortion(int id) { return id >= 29 && id <= 37 || id == 81; }
 }

@@ -7,8 +7,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
-    @Test public void twentyFiveCardsAndLegacyOpacityCoverEveryEffectOnce() {
-        assertEquals(25, EffectGroups.all().size());
+    @Test public void partTwoCardsAndLegacyOpacityCoverEveryEffectOnce() {
+        assertEquals(26, EffectGroups.all().size());
         int[] perCategory = new int[EffectGroups.CATEGORIES.length];
         Set<Integer> ids = new HashSet<>(); Set<String> names = new HashSet<>();
         for (EffectGroups.Entry e : EffectGroups.all()) {
@@ -17,9 +17,9 @@ public class EffectGroupsTest {
             assertFalse(e.name + " offers a mode for new clips", e.allModes().get(0).legacy);
             for (EffectGroups.Mode m : e.allModes()) assertTrue("Effect " + m.id + " is listed once", ids.add(m.id));
         }
-        assertArrayEquals(new int[]{11, 5, 5, 3, 1}, perCategory);
+        assertArrayEquals(new int[]{11, 5, 6, 3, 1}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
-        assertEquals(80, ids.size());
+        assertEquals(81, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
         assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
         assertTrue(EffectGroups.opensLayerOpacity(" transparency "));
@@ -93,7 +93,8 @@ public class EffectGroupsTest {
         assertTrue(EffectGroups.entries(4, "blur").isEmpty());
         assertEquals(Arrays.asList("Color Balance"), names(EffectGroups.entries(-1, "color wheels")));
         assertTrue(names(EffectGroups.entries(-1, "hsl")).contains("Color Mixer"));
-        assertEquals(25, EffectGroups.entries(-1, "  ").size());
+        assertEquals(26, EffectGroups.entries(-1, "  ").size());
+        assertEquals(Arrays.asList("Motion Tile"), names(EffectGroups.entries(-1, "seamless")));
     }
 
     @Test public void sixMergesKeepEachModeAndTheIntendedSearchResult() {

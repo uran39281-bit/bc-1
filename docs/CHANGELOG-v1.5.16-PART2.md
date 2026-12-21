@@ -11,8 +11,11 @@ final release APK. Keep existing apps, projects, and original media.
 
 - Integrated source-time parameter curves through prepared preview, cache identity,
   persistence, trim, split, copy/reset, and export routes.
-- Preserved existing effect IDs and project decoding while extending the 25-card
-  catalog and recovered effect controls, including masks, Motion Tile, trails,
+- Preserved existing effect IDs and project decoding while extending the catalog.
+  Motion Tile is now a real append-only shader/card with source-time drift,
+  keyframeable controls, generated shader preview, Play and export coverage.
+  Shape & Gradient Mask and Echo & Trails remain required before release. Recovered
+  effect controls include masks and trails already present in the editor routes,
   Audio Visualizer, Zoom Pulse, Mosaic Brush, Text Along Path, Split Screen,
   Advanced Chroma Key, RGB Split, Dark Mask, B&W Levels, and grain variants.
 - Kept ICE Lite playback/export parity and UI Guardian coverage for phone, tablet,

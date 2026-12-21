@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "dcfb376f53b5f160dae947e6e2f68ef527430ba78999788b46b91d88705fecb4",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "becd3394f80a55c72bdf0eb4b75241844b063e609388dd2457e450bdd1cccc72",
+    "app/src/main/assets/shaders/video.frag": "2853135436bd4e0d5d13b2f0369ad633c2479d0c6d2ac3f478e4bf8e70e93044",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "36d2e065b7d47b6aaf30f31c410dbbf0b3d4582886d9a1e70ab5371fdf26d2fc",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7115,6 +7115,114 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 9.664792,
         "fractionPixelsChangedAtLeast2": 0.817057
+      }
+    },
+    {
+      "id": 81,
+      "name": "Motion Tile",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.65,
+        0.55,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Tile scale",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Drift X",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Drift Y",
+          "default": 0.55,
+          "angle": false
+        },
+        {
+          "name": "Rotation",
+          "default": 0.0,
+          "angle": true
+        }
+      ],
+      "gif": "effect-081.gif",
+      "poster": "effect-081.webp",
+      "source": {
+        "file": "44_pocket_watch.jpg",
+        "sha256": "8b0314fff6893be22a0a677094812e14d261b3463ab35da2d61a6a2a35fce9f4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 50.183014,
+        "maxDifferenceRgb255": 205,
+        "fractionPixelsChangedAtLeast2": 0.99783,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 9558,
+      "posterSha256": "f11b80de2e3169ecc9502a54a32fcb4604afe8aa058091bff2c0604065752115",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 213634,
+      "sha256": "ad5cd1f5ba3901d8ab4b35fd08669e298c08a97d62607d9a061b9305190ee8cb",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 47.732738,
+        "fractionPixelsChangedAtLeast2": 0.990412
       }
     }
   ]

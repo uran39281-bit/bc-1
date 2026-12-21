@@ -44,7 +44,7 @@ CORE = ROOT / "app/src/main/java/com/blackice/bc1/core"
 WIDTH, HEIGHT, RENDER_WIDTH, RENDER_HEIGHT = 192, 108, 384, 216
 FPS, LOGICAL_FRAMES, DURATION_MS = 12, 36, 3000
 PALETTE_COLORS = 128
-ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62}
+ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62, 81}
 ALPHA_DEMOS = {3, 5, 41, 65, 69}
 
 SOURCES = {
@@ -80,6 +80,7 @@ SOURCE_BY_EFFECT = {
     57: "35", 58: "41", 59: "36", 60: "33", 61: "42", 62: "27", 63: "30", 64: "32",
     65: "28", 66: "34", 67: "42", 68: "37", 69: "35", 70: "31", 71: "29", 72: "33",
     73: "28", 74: "25", 75: "26", 76: "30", 77: "43", 78: "36", 79: "35", 80: "34",
+    81: "44",
 }
 
 EXPORTER = r'''import com.blackice.bc1.core.EffectCatalog;
@@ -438,8 +439,8 @@ def validate(destination: Path) -> dict:
     if manifest["sourceHashes"] != source_hashes():
         raise AssertionError("Preview manifest is stale relative to shipping shaders/catalog")
     ids = [entry["id"] for entry in manifest["effects"]]
-    if ids != list(range(1, 81)):
-        raise AssertionError(f"Expected every effect ID 1..80 exactly once; got {ids}")
+    if ids != list(range(1, max(SOURCE_BY_EFFECT) + 1)):
+        raise AssertionError(f"Expected every mapped effect ID exactly once; got {ids}")
     for entry in manifest["effects"]:
         result = gif_metadata(destination / entry["gif"])
         for key in ["frameCount", "durationMs", "sizeBytes", "sha256"]:
@@ -468,7 +469,7 @@ def generate(artwork: Path, destination: Path):
     with tempfile.TemporaryDirectory(prefix="bc1-effect-previews-") as temp:
         work = Path(temp)
         catalog = export_catalog(work)
-        if len(catalog) != 81 or set(SOURCE_BY_EFFECT) != set(range(1, len(catalog))):
+        if set(SOURCE_BY_EFFECT) != set(range(1, len(catalog))):
             raise AssertionError("Update the explicit source mapping when the effect catalog changes")
         paths = artwork_paths(artwork, work)
         renderer = Renderer()

@@ -76,7 +76,7 @@ public final class PreviewProxy implements AutoCloseable {
                 // Mirror, Color Mixer, and shaders driven by source time.
                 switch (effect.type) {
                     case 28: case 32: case 33: case 35: case 37: case 42: case 44: case 45: case 62:
-                    case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77:
+                    case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77: case 81:
                         return true;
                 }
             }

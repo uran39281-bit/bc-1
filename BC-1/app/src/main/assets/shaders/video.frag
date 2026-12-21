@@ -76,6 +76,17 @@ vec2 bcDistort(int e,vec2 uv,float k){
 #endif
     return d/vec2(uAspect,1.0)+ctr;
 }
+#if !defined(BC_EFFECT) || BC_EFFECT == 81
+bool bcMotionTileEffect(int e){return e==81;}
+vec2 bcMotionTile(vec2 uv,float k){
+    float tiles=mix(1.0,6.0,k)*exp2((uParams.x-.5)*2.0);
+    float an=uParams.w*2.0*BC_PI,cs=cos(an),sn=sin(an);
+    vec2 tile=(uv-.5)*vec2(uAspect,1.0);
+    tile=mat2(cs,-sn,sn,cs)*tile;
+    tile=tile*tiles/vec2(uAspect,1.0)+(uParams.yz-.5)*uTime*.5+.5;
+    return fract(tile);
+}
+#endif
 vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
     vec2 px=uTexel;
 #if !defined(BC_EFFECT) || BC_EFFECT == 12
@@ -305,6 +316,11 @@ void main() {
         if(uEffect==32||uEffect==33||uEffect==36||uEffect==37) uv=clamp(uv,uTexel*.5,1.0-uTexel*.5);
         else inside*=step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0);
     }
+#if !defined(BC_EFFECT) || BC_EFFECT == 81
+    // Repeat after the layer transform so Play, prepared preview and export
+    // share the same source-time drift and seamless wrapped coordinates.
+    if(bcMotionTileEffect(uEffect) && k>0.0){uv=bcMotionTile(uv,k);inside=1.0;}
+#endif
     vec2 coord=uv;
     if(uEffect==8 && k>0.0) { vec2 cells=(1.0/uTexel)/max(1.0,mix(1.0,48.0,k)*exp2((uParams.x-.5)*2.0)); coord=(floor(uv*cells)+.5)/cells; }
     vec4 a=texture(uInput,coord);

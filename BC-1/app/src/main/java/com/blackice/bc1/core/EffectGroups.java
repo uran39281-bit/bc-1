@@ -3,7 +3,7 @@ package com.blackice.bc1.core;
 import java.util.*;
 
 /**
- * The Effect Catalog as people browse it: 25 entries in five categories. Each entry's modes point at existing
+ * The Effect Catalog as people browse it: append-only Part 2 cards in five categories. Each entry's modes point at existing
  * {@link EffectCatalog} ids, so projects keep storing the same ids and nothing is migrated. Legacy modes are
  * ids that older projects still use but new clips no longer get (for example Exposure, now part of Light);
  * they show only on a clip that already has them, next to the mode that replaces them.
@@ -125,6 +125,7 @@ public final class EffectGroups {
         new Entry("Mirror & Kaleidoscope", 2, modes(m("Mirror", 35), m("Kaleidoscope", 36)), NONE, NO_WORDS),
         new Entry("Glitch & CRT", 2, modes(m("Digital", 44), m("VHS", 45), m("RGB Split", 46), m("Scanlines", 43)), NONE, words("tape", "retro", "chromatic aberration", "scan lines")),
         new Entry("Shake", 2, modes(m("Shake", 37)), NONE, words("camera shake", "jitter")),
+        new Entry("Motion Tile", 2, modes(m("Motion Tile", 81)), NONE, words("repeat", "tile", "seamless", "drift")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
         new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),
