@@ -82,6 +82,44 @@ def verify_fade_progress(path, transition_type):
         print(f'{path}: {at}s fade progress verified (type {transition_type})')
 
 
+def verify_spatial_progress(path, transition_type):
+    # A valid midpoint alone cannot distinguish an animated spatial transition
+    # from the midpoint held throughout the overlap. Sample both shoulders.
+    width, height = 320, 180
+    counts = []
+    for at, incoming in (('1.60', False), ('1.90', True)):
+        rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
+                      '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
+        require(len(rgb) == width * height * 3, 'missing spatial progress frame at ' + at)
+        def pixel(x, y):
+            offset = 3 * (int(y * height) * width + int(x * width))
+            return rgb[offset:offset+3]
+        def red(color):
+            r, g, b = color
+            return r > 200 and g < 40 and b < 40
+        def blue(color):
+            r, g, b = color
+            return b > 200 and r < 40 and g < 40
+        if transition_type == 2:
+            cells = [pixel((x + .5)/12, (y + .5)/7)
+                     for x in range(2, 10) for y in range(1, 6)]
+            r, b = sum(map(red, cells)), sum(map(blue, cells))
+            require(r + b >= 32, f'wrong dissolve progress colors at {at}: {r} red, {b} blue')
+            counts.append(b)
+        else:
+            # Both interior columns should still be outgoing early and incoming
+            # late, regardless of whether the edge moves left or right.
+            color = blue if incoming else red
+            for x in (.375, .625):
+                for y in (.25, .5, .75):
+                    require(color(pixel(x, y)),
+                            f'wrong spatial progress type {transition_type} at {at}, ({x},{y})')
+    if transition_type == 2:
+        require(counts[0] <= 20 <= counts[1] and counts[1] - counts[0] >= 8,
+                f'wrong dissolve progress: blue counts {counts}')
+    print(f'{path}: direct type {transition_type} spatial progress verified')
+
+
 def verify_direct_pixels(path, transition_type):
     # The same source pair and 500 ms overlap as the foreground test, but
     # the direct Transformer uses the 320x180 canvas and each transition type.
@@ -117,6 +155,8 @@ def verify_direct_pixels(path, transition_type):
         verify_fade_progress(path, transition_type)
     else:
         raise ValueError('unknown direct transition type')
+    if transition_type in (1, 2, 4):
+        verify_spatial_progress(path, transition_type)
     print(f'{path}: direct type {transition_type} midpoint geometry verified')
 
 

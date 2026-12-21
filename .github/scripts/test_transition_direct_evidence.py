@@ -1,5 +1,6 @@
 """Host regression controls for the additional direct-transition decode gate."""
 import math
+import random
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,6 +17,8 @@ class DirectTransitionTest(unittest.TestCase):
         solid = {c: c * width * height for c in (red, blue, mix, black)}
         # Independent synthetic controls, not app-rendered evidence. Each frame
         # contains the expected spatial structure away from transition edges.
+        cells = list(range(84))
+        random.Random(522).shuffle(cells)
         frames = []
         for n in range(105):
             p = (n / 30 - 1.5) * 2
@@ -28,10 +31,12 @@ class DirectTransitionTest(unittest.TestCase):
             elif transition_type == 6:
                 frame = solid[black] if frozen else bytes((round(255*max(0, 1-2*p)), 0, round(255*max(0, 2*p-1)))) * width * height
             elif transition_type in (1, 4):
-                left, right = (blue, red) if transition_type == 1 else (red, blue)
-                frame = (left * (width // 2) + right * (width // 2)) * height
+                k = round(width * (.5 if frozen else p))
+                row = blue * k + red * (width - k) if transition_type == 1 else red * (width - k) + blue * k
+                frame = row * height
             elif transition_type == 2:
-                frame = b''.join(blue if (x * 12 // width + y * 7 // height) % 2 else red
+                threshold = 84 * (.5 if frozen else p)
+                frame = b''.join(blue if cells[(y * 7 // height) * 12 + x * 12 // width] < threshold else red
                                  for y in range(height) for x in range(width))
             else:
                 radius = math.hypot(width / height, 1) * .5 * p
@@ -60,6 +65,14 @@ class DirectTransitionTest(unittest.TestCase):
                 with self.subTest(transition_type=transition_type):
                     path = self.fixture(folder, transition_type, frozen=True)
                     with self.assertRaisesRegex(ValueError, 'wrong fade progress'):
+                        verify(path, transition_type)
+
+    def test_frozen_spatial_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for transition_type in (1, 2, 4):
+                with self.subTest(transition_type=transition_type):
+                    path = self.fixture(folder, transition_type, frozen=True)
+                    with self.assertRaisesRegex(ValueError, 'wrong (spatial|dissolve) progress'):
                         verify(path, transition_type)
 
     def test_wrong_midpoint_rejected(self):
