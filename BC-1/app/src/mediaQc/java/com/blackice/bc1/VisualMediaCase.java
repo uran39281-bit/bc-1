@@ -178,12 +178,11 @@ final class VisualMediaCase {
         // read have completed. Each request overwrites the full destination.
         // Never expose an in-flight destination to failure cleanup on timeout.
         Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
-        for (int attempt = 0; attempt < 32; attempt++) {
-            if (captureOnce(index, attempt, buffer)) {
-                played[index] = buffer;
-                return;
-            }
-            Thread.sleep(4);
+        if (PlayCaptureRetries.capture(
+                (attempt, diagnostic) -> captureOnce(index, attempt, buffer, diagnostic),
+                message -> android.util.Log.i("MediaQC", message))) {
+            played[index] = buffer;
+            return;
         }
         fail("No unambiguous running frame within the original sample window " + index);
     }
@@ -205,7 +204,8 @@ final class VisualMediaCase {
         }
     }
 
-    private boolean captureOnce(int index, int attempt, Bitmap buffer) throws Exception {
+    private boolean captureOnce(int index, int attempt, Bitmap buffer,
+            java.util.function.Consumer<String> diagnostic) throws Exception {
         int[] point = new int[2];
         Rect crop = new Rect();
         // PixelCopy reads the buffer actually queued on the visible SurfaceView.
@@ -378,7 +378,7 @@ final class VisualMediaCase {
         boolean retryTiming = trace.ambiguous() && (status.get() == -1 || status.get() == PixelCopy.SUCCESS);
         if ((retryTiming && attempt < 31 || status.get() == PixelCopy.ERROR_SOURCE_NO_DATA && attempt < 2) &&
                 before[index] >= START[index] && after[index] >= before[index] && after[index] + 4 < LIMIT[index]) {
-            android.util.Log.i("MediaQC", "Retry timing/missing buffer at " + before[index] + ".."
+            diagnostic.accept("Retry timing/missing buffer at " + before[index] + ".."
                     + after[index] + ", pts=" + presentationUs[index] + copySummary);
             return false;
         }
