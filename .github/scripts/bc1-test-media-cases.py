@@ -25,7 +25,7 @@ class CoverageTests(unittest.TestCase):
         named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
         self.assertTrue(named <= set(rows))
         self.assertGreaterEqual(len(set(rows) - named), 369)
-        for effect in range(1, 84):
+        for effect in range(1, 86):
             for layer in ('image', 'video'):
                 for scenario in ('static', 'intensity-keys'):
                     self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
@@ -34,7 +34,7 @@ class CoverageTests(unittest.TestCase):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
         growth = {f'effect/{effect}/{layer}/{scenario}'
-                  for effect in (81, 82, 83)
+                  for effect in (81, 82, 83, 84, 85)
                   for layer in ('image', 'video') for scenario in ('static', 'intensity-keys')}
         self.assertTrue(growth <= set(rows))
         self.assertTrue(all(rows.count(case) == 1 for case in growth))

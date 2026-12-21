@@ -9,8 +9,8 @@ Separate feature branch from the in-progress Part 1 opacity hotfix snapshot. Par
 - Upgrade effects, advanced parameter keyframes, Motion Lab, performance and QC.
 - Preserve all established effects, saved project compatibility, ICE Lite, and Part 1 fixes.
 
-## First implementation
+## Current implementation
 
-EffectParameterMotion adds independent named-control source-time tracks with existing Motion curves/easing, safe edits, mode-specific copy/reset and optional document serialization. It is intentionally not exposed in the editor yet: renderer routing (including combined modes, prepared preview/cache identity and export), Attributes copy/time remapping, and controls must be wired and validated before enabling the feature. No release qualification is implied. Add real image/video playback and decoded-export tests for each changed effect and maintain the baseline matrix.
+EffectParameterMotion provides independent named-control source-time tracks with existing Motion curves/easing, safe edits, mode-specific copy/reset and project serialization. The editor controls, renderer routing, combined modes, prepared-preview/cache identity, Attributes copy/time remapping, and export route use the same evaluated source-time values. Motion Tile, Shape & Gradient Mask, and Echo & Trails are append-only catalog additions with shipping GLES implementations and generated previews. Every new mode has mandatory real image/video Play and decoded-export cases; no release qualification is implied until those Android cases pass on the exact candidate.
 
 Before Part 2 release: integrate the final qualified Part 1 commit, resolve conflicts and re-run the original and expanded QC on one exact signed candidate. Do not publish unqualified test builds.

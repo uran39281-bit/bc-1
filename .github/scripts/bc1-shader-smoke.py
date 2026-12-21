@@ -120,6 +120,10 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
         uniform("uParams", 0, .55, .5, .5)
     elif effect == 83:
         uniform("uParams", 0, .5, .35, 0)
+    elif effect == 84:
+        uniform("uParams", .55, .08, .5, .55)
+    elif effect == 85:
+        uniform("uParams", .65, 0, .5, .7)
     else:
         uniform("uParams", .5, .5, .5, 0)
     uniform("uIntensity", strength)
@@ -194,9 +198,11 @@ def run(root):
         69: [((0, 255, 0, 255), .5, .5), ((0, 255, 0, 255), 1, 0), (color, 1, 1)],
         82: [(color, 1, 1)],
         83: [(color, 0, 1), (color, 1, gradient_center)],
+        84: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
+        85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
     }
     linked = measured = 0
-    for effect in range(84):
+    for effect in range(86):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body

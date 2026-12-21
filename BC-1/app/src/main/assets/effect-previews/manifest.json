@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "c061c071548cb2692add910564c28c7e198b60ef172dcac95b6559ab66f69ede",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "132d0bb6872de0a011e09f67e475cf080ea2e5c5fb5ea43336a02abe9ab47caa",
+    "app/src/main/assets/shaders/video.frag": "1e3ff8b799794762c9e42a8116705e06569304ecdf3e82b222fd8dabf0617b3c",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "8c5aaeac052bbc07b987e08766d039a564993a49f7c2dd1292cdeee856b12bf6",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7413,6 +7413,196 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 26.276358,
         "fractionPixelsChangedAtLeast2": 0.529593
+      }
+    },
+    {
+      "id": 84,
+      "name": "Echo",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.55,
+        0.08,
+        0.5,
+        0.55
+      ],
+      "controls": [
+        {
+          "name": "Distance",
+          "default": 0.55,
+          "angle": false
+        },
+        {
+          "name": "Angle",
+          "default": 0.08,
+          "angle": true
+        },
+        {
+          "name": "Copies",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Fade",
+          "default": 0.55,
+          "angle": false
+        }
+      ],
+      "gif": "effect-084.gif",
+      "poster": "effect-084.webp",
+      "source": {
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 26.302807,
+        "maxDifferenceRgb255": 135,
+        "fractionPixelsChangedAtLeast2": 0.984809,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 6650,
+      "posterSha256": "8b80b3e2978d793bb0e55035dff22b48d73732bc38783eb21df6100fc1058fae",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 59625,
+      "sha256": "0a2c5a17db68bec1befa0230f6663615d8278018d0c85f47d30e83aed8071cf8",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 25.782494,
+        "fractionPixelsChangedAtLeast2": 0.910571
+      }
+    },
+    {
+      "id": 85,
+      "name": "Trails",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.65,
+        0.0,
+        0.5,
+        0.7
+      ],
+      "controls": [
+        {
+          "name": "Length",
+          "default": 0.65,
+          "angle": false
+        },
+        {
+          "name": "Angle",
+          "default": 0.0,
+          "angle": true
+        },
+        {
+          "name": "Curve",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Fade",
+          "default": 0.7,
+          "angle": false
+        }
+      ],
+      "gif": "effect-085.gif",
+      "poster": "effect-085.webp",
+      "source": {
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 19.404112,
+        "maxDifferenceRgb255": 161,
+        "fractionPixelsChangedAtLeast2": 0.90789,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5392,
+      "posterSha256": "aff00e6474329eafe8f12f6aa591cce74e491e5846fe5f736894103507d02f5c",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 58256,
+      "sha256": "06521a4feda01326641c7dda1ea0a86942fb55224b75de3cde6101409244bc5b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 18.944721,
+        "fractionPixelsChangedAtLeast2": 0.793679
       }
     }
   ]

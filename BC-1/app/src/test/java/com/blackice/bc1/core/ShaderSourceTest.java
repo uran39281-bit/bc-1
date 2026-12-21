@@ -97,4 +97,18 @@ public class ShaderSourceTest {
         assertArrayEquals(new float[]{0f,.55f,.5f,.5f},EffectCatalog.resolve(82,null),0f);
         assertArrayEquals(new float[]{0f,.5f,.35f,0f},EffectCatalog.resolve(83,null),0f);
     }
+
+    @Test public void echoAndTrailsUseBoundedSourceSamplesAndPreserveAlpha() throws Exception {
+        String s=shader();
+        for(int id:new int[]{84,85}) {
+            int at=s.indexOf("if(e=="+id+"){"),end=s.indexOf("#endif",at);
+            assertTrue("Effect " + id + " has a guarded branch",at>=0 && end>at);
+            String block=s.substring(at,end);
+            assertTrue("Effect " + id + " must sample the shipping input",block.contains("texture(uInput,clamp(uv-"));
+            assertTrue("Effect " + id + " must keep samples inside the source",block.contains("vec2(0.0),vec2(1.0)"));
+            assertFalse("Effect " + id + " must preserve source alpha",block.contains("a.a="));
+        }
+        assertArrayEquals(new float[]{.55f,.08f,.5f,.55f},EffectCatalog.resolve(84,null),0f);
+        assertArrayEquals(new float[]{.65f,0f,.5f,.7f},EffectCatalog.resolve(85,null),0f);
+    }
 }

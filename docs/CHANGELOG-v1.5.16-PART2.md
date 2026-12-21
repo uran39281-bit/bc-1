@@ -16,8 +16,11 @@ final release APK. Keep existing apps, projects, and original media.
   keyframeable controls, generated shader preview, Play and export coverage.
   Shape & Gradient Mask now ships as append-only Shape and Gradient modes with
   source-time controls, alpha-preserving shaders, presets, real preview assets,
-  and image/video Play + decoded-export qualification cases. Echo & Trails remains required before release. Recovered
-  effect controls include masks and trails already present in the editor routes,
+  and image/video Play + decoded-export qualification cases. Echo & Trails now
+  ships as append-only Echo and Trails modes with bounded source sampling,
+  source-time controls, presets, generated shader previews, and mandatory
+  image/video Play + decoded-export cases. Recovered
+  effect controls include the existing editor routes for
   Audio Visualizer, Zoom Pulse, Mosaic Brush, Text Along Path, Split Screen,
   Advanced Chroma Key, RGB Split, Dark Mask, B&W Levels, and grain variants.
 - Kept ICE Lite playback/export parity and UI Guardian coverage for phone, tablet,

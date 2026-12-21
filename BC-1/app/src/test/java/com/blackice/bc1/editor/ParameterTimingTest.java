@@ -139,6 +139,43 @@ public class ParameterTimingTest {
         }
     }
 
+    @Test public void echoAndTrailsCurvesSurviveSplitPersistenceAndBothRenderRoutes() throws Exception {
+        EditProject project=video(1000,2);
+        EditProject.Clip clip=project.clips.get(0);
+        String id=clip.addEffect(84);
+        EffectInstance echo=clip.effect(id);
+        echo.parameterMotion().put(0,new Motion.Key(1000,.2f));
+        echo.parameterMotion().put(0,new Motion.Key(4000,.8f));
+        clip.switchMode(id,85);
+        clip.effect(id).parameterMotion().put(0,new Motion.Key(1000,.1f));
+        clip.effect(id).parameterMotion().put(0,new Motion.Key(4000,.9f));
+        clip.switchMode(id,84);
+
+        project.split(0,750);
+        project=ProjectStore.decode(ProjectStore.encode(project));
+        assertEquals(2,project.clips.size());
+        assertNotEquals(project.clips.get(0).effectType(84).id,project.clips.get(1).effectType(84).id);
+        for(EditProject.Clip part:project.clips) {
+            assertEquals(.5f,part.effectType(84).resolvedAt(2500)[0],1e-6);
+            assertEquals(.5f,part.effectType(84).modeParamsAt(85,2500)[0],1e-6);
+        }
+        for(boolean preview:new boolean[]{true,false}) {
+            RenderPlan plan=new RenderPlan(project,preview);
+            for(int timeline:new int[]{0,500,750,1000,1499}) {
+                RenderPlan.LayerDraw draw=plan.layersAt(timeline).get(0);
+                assertEquals(84,draw.effect);
+                assertEquals(.2f+.6f*timeline/1500f,draw.params[0],1e-6);
+            }
+        }
+        String identityBeforeEdit=new PreviewIdentity(project).whole();
+        project.clips.get(1).effectType(84).parameterMotion().put(0,new Motion.Key(2500,.95f));
+        assertEquals(.5f,project.clips.get(0).effectType(84).resolvedAt(2500)[0],1e-6);
+        assertNotEquals(identityBeforeEdit,new PreviewIdentity(project).whole());
+        project.clips.get(1).resetEffect(project.clips.get(1).effectType(84).id);
+        assertFalse(project.clips.get(1).effectType(84).parameterMotion().animated());
+        assertTrue(project.clips.get(0).effectType(84).parameterMotion().animated());
+    }
+
     @Test public void resetDetachesPreservedSiblingParameterCurves() {
         EffectInstance active=new EffectInstance(13).switched(14);
         EffectInstance sibling=active.savedModes().iterator().next();

@@ -119,13 +119,17 @@ public final class EffectGroups {
         new Entry("Edge Stylize", 1, modes(m("Edge Detect", 39), m("Emboss", 40)), NONE, words("outline")),
         new Entry("Posterize", 1, modes(m("Posterize", 24), m("Threshold", 38)), NONE, words("tones", "cutoff")),
         new Entry("Invert", 1, modes(m("Invert", 25)), NONE, words("negative")),
-        // Distortion, Glitch & Motion · 5
+        // Distortion, Glitch & Motion · 7
         new Entry("Lens Warp", 2, modes(m("Bulge", 30), m("Pinch", 31), m("Fisheye", 34), m("Swirl", 29)), NONE, words("twirl", "twist")),
         new Entry("Wave Distortion", 2, modes(m("Ripple", 32), m("Wave", 33)), NONE, NO_WORDS),
         new Entry("Mirror & Kaleidoscope", 2, modes(m("Mirror", 35), m("Kaleidoscope", 36)), NONE, NO_WORDS),
         new Entry("Glitch & CRT", 2, modes(m("Digital", 44), m("VHS", 45), m("RGB Split", 46), m("Scanlines", 43)), NONE, words("tape", "retro", "chromatic aberration", "scan lines")),
         new Entry("Shake", 2, modes(m("Shake", 37)), NONE, words("camera shake", "jitter")),
         new Entry("Motion Tile", 2, modes(m("Motion Tile", 81)), NONE, words("repeat", "tile", "seamless", "drift")),
+        new Entry("Echo & Trails", 2, modes(m("Echo", 84), m("Trails", 85)),
+                presets(new Preset("Soft Echo", 84, .35f, .08f, .35f, .4f),
+                        new Preset("Long Trails", 85, .8f, 0f, .62f, .78f)),
+                words("afterimage", "ghost", "motion trail", "repeat", "streak")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
         new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),

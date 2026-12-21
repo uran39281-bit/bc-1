@@ -32,7 +32,7 @@ public final class EffectCatalog {
             "HSL Reds", "HSL Oranges", "HSL Yellows", "HSL Greens", "HSL Aquas", "HSL Blues", "HSL Purples", "HSL Magentas",
             "Shadows Wheel", "Midtones Wheel", "Highlights Wheel",
             // 81+: Part 2 effects. Append only: these ids are persisted in projects.
-            "Motion Tile", "Shape Mask", "Gradient Mask",
+            "Motion Tile", "Shape Mask", "Gradient Mask", "Echo", "Trails",
     };
 
     public static final String[] CATEGORIES = {"Basics", "Blur & Sharpen", "Color & Light", "Distortion", "Edges & Keying", "Stylize", "Grade & Detail"};
@@ -53,6 +53,7 @@ public final class EffectCatalog {
         for (int id = 70; id <= 80; id++) CATEGORY[id] = 6;
         CATEGORY[81] = 3;
         CATEGORY[82] = 4; CATEGORY[83] = 4;
+        CATEGORY[84] = 3; CATEGORY[85] = 3;
     }
 
     /** Effects whose intensity is neutral at 50% (lower reduces, higher increases). */
@@ -133,6 +134,8 @@ public final class EffectCatalog {
         PARAMS[81] = new Param[]{p("Tile scale", .5f), p("Drift X", .65f), p("Drift Y", .55f), angle("Rotation", 0f)};
         PARAMS[82] = new Param[]{p("Shape", 0f), p("Size", .55f), p("Center X", .5f), p("Center Y", .5f)};
         PARAMS[83] = new Param[]{angle("Angle", 0f), p("Position", .5f), p("Feather", .35f), p("Reverse", 0f)};
+        PARAMS[84] = new Param[]{p("Distance", .55f), angle("Angle", .08f), p("Copies", .5f), p("Fade", .55f)};
+        PARAMS[85] = new Param[]{p("Length", .65f), angle("Angle", 0f), p("Curve", .5f), p("Fade", .7f)};
     }
 
     /** Strength a newly added effect starts at. Effects 66+ (combined, HSL, wheels) start at full so their controls read as set. */
