@@ -10,6 +10,15 @@ final class PlayCaptureDecision {
 
     interface Waiter { boolean await(long millis) throws InterruptedException; }
 
+    /** Called in one application-thread dispatch, after capture resources are ready. */
+    static void startArmed(Runnable arm, Runnable startPlayback, Runnable check) {
+        arm.run();
+        startPlayback.run();
+        // Observe the newly started player before the instrumentation thread
+        // can be descheduled. All ordinary receipt and visibility gates apply.
+        check.run();
+    }
+
     /** Normal polling must not block the waiter behind already queued UI work.
      * Keep at most one ordinary poll queued; a priority decision can wake the
      * waiter even if that poll has not run. Discard polls from ended attempts. */

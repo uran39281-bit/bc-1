@@ -172,7 +172,7 @@ final class VisualMediaCase {
                 + ",queueIdentity=" + readinessRejects[-PlayFrameReceipt.QUEUE_IDENTITY_MISMATCH] + "}";
     }
 
-    private void capture(int index) throws Exception {
+    private void capture(int index, Runnable startPlayback) throws Exception {
         java.util.Arrays.fill(readinessRejects, 0);
         // A retry is allowed only after the preceding native copy and clock
         // read have completed. Each request overwrites the full destination.
@@ -185,7 +185,8 @@ final class VisualMediaCase {
                     return PlayProxyArtifact.proxyFile(uri.getScheme(), uri.getPath(), context.getCacheDir());
                 });
         if (proxyArtifact.capture(
-                (attempt, diagnostic) -> captureOnce(index, attempt, buffer, diagnostic, proxyArtifact),
+                (attempt, diagnostic) -> captureOnce(index, attempt, buffer, diagnostic, proxyArtifact,
+                        attempt == 0 ? startPlayback : null),
                 message -> android.util.Log.i("MediaQC", message),
                 candidate -> playedProxy = candidate)) {
             played[index] = buffer;
@@ -213,7 +214,8 @@ final class VisualMediaCase {
 
     private boolean captureOnce(int index, int attempt, Bitmap buffer,
             java.util.function.Consumer<String> diagnostic,
-            PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact) throws Exception {
+            PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact,
+            Runnable startPlayback) throws Exception {
         int[] point = new int[2];
         Rect crop = new Rect();
         // PixelCopy reads the buffer actually queued on the visible SurfaceView.
@@ -364,22 +366,32 @@ final class VisualMediaCase {
                 decisionReady.countDown();
             }
         });
-        armedSample = sample;
         // A callback may have arrived during the preceding native copy, while
         // its retry was being prepared, or before this sample was published.
         // Replay the latest eligible callback with its ORIGINAL deadline.
-        PlayFrameReceipt existing = queued;
-        if (existing != null) {
-            PlayFrameReceipt.Frame candidate = existing.latestArmCandidate(
-                    System.nanoTime(), START[index], LIMIT[index]);
-            if (candidate != null)
-                armAtRelease(existing, candidate.pts, candidate.releaseNs, candidate.queuedNs);
-        }
+        Runnable arm = () -> {
+            armedSample = sample;
+            PlayFrameReceipt existing = queued;
+            if (existing != null) {
+                PlayFrameReceipt.Frame candidate = existing.latestArmCandidate(
+                        System.nanoTime(), START[index], LIMIT[index]);
+                if (candidate != null)
+                    armAtRelease(existing, candidate.pts, candidate.releaseNs, candidate.queuedNs);
+            }
+        };
         // A priority decision must not wait for an ordinary synchronous UI poll
         // already queued behind it. Both routes still run the identical check.
         Runnable poll = PlayCaptureDecision.coalescedPoll(mainHandler::post,
                 () -> armedSample == sample, sample.check);
         try {
+            if (startPlayback != null) {
+                // Allocate the destination and install the sample before starting
+                // actual Play (also after a paused seek). A retry never starts it again.
+                inst.runOnMainSync(() -> PlayCaptureDecision.startArmed(
+                        arm, startPlayback, sample.check));
+            } else {
+                arm.run();
+            }
             boolean decidedInTime = PlayCaptureDecision.await(
                     index == 0 && attempt == 0 ? 90000 : 20000,
                     SystemClock::elapsedRealtime, () -> decisionReady.getCount() == 0,
@@ -447,22 +459,20 @@ final class VisualMediaCase {
             // showing a different window. The original focus check during Play remains.
             awaitFocusedWindow();
             // Deselect to keep selection handles out of the displayed canvas.
-            inst.runOnMainSync(() -> {
+            capture(0, () -> {
                 editor.selected = -1;
                 editor.previewControls.invalidate();
                 editor.seek(0);
                 editor.togglePlay();
             });
-            capture(0);
             if (seek) {
                 inst.runOnMainSync(() -> { editor.pausePlayback(); editor.seek(1150); });
                 await(a -> a.player == null && a.live.lastFrameMs() == 1150 && a.live.lastError() == null,
                         20000, "Paused seek did not settle");
                 awaitFocusedWindow();
-                inst.runOnMainSync(() -> editor.togglePlay());
             }
-            capture(1);
-            capture(2);
+            capture(1, seek ? () -> editor.togglePlay() : null);
+            capture(2, null);
             inst.runOnMainSync(() -> editor.pausePlayback());
         } finally {
             context.getSharedPreferences(EditorActivity.PREFS, 0).edit().putString("mode", "AUTO").commit();
