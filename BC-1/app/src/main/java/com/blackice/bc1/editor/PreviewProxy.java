@@ -185,6 +185,9 @@ public final class PreviewProxy implements AutoCloseable {
             }};
             transformer.start(CompositionFactory.build(context,snapshot,false),media3Partial.getAbsolutePath());
             media3Started=true;
+            // A short export can finish before Media3 exposes polled progress. Publish a real
+            // start event once start() succeeds so Play/cancel never depends on that race.
+            out.onProgress(PreviewStartSignal.value());
             main.post(poll);
         }catch(Exception error){runningKey=null;cancel();listener.onError(error.getMessage()==null?"Preview preparation failed.":error.getMessage());}
     }
