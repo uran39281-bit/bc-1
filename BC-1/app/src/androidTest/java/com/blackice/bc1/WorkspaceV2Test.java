@@ -27,7 +27,23 @@ public class WorkspaceV2Test {
     String shell(String command)throws Exception{try(ParcelFileDescriptor fd=inst.getUiAutomation().executeShellCommand(command);InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd)){return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}}
     String override(String value){for(String line:value.split("\n"))if(line.startsWith("Override"))return line.substring(line.indexOf(':')+1).trim();return "reset";}
     void capture(String name)throws Exception{ForeignSystemDialog.clearLauncherAnr(inst);inst.waitForIdleSync();Bitmap b=null;long deadline=SystemClock.elapsedRealtime()+5000;do{b=inst.getUiAutomation().takeScreenshot();if(b==null)Thread.sleep(100);}while(b==null&&SystemClock.elapsedRealtime()<deadline);assertNotNull("Android did not provide a screenshot after display changes: "+name,b);File qa=new File(inst.getTargetContext().getFilesDir(),"qa");qa.mkdirs();try(OutputStream out=new FileOutputStream(new File(qa,name+".png"))){assertTrue("Screenshot PNG must be written: "+name,b.compress(Bitmap.CompressFormat.PNG,100,out));}b.recycle();}
-    void waitLoaded(ActivityScenario<EditorActivity> scenario)throws Exception{AtomicBoolean loaded=new AtomicBoolean();long deadline=SystemClock.elapsedRealtime()+15000;while(!loaded.get()&&SystemClock.elapsedRealtime()<deadline){scenario.onActivity(a->loaded.set(!a.loading));Thread.sleep(50);}assertTrue(loaded.get());inst.waitForIdleSync();}
+    void waitLoaded(ActivityScenario<EditorActivity> scenario)throws Exception{
+        AtomicBoolean loaded=new AtomicBoolean();String[] state={"EditorActivity not observed"};
+        long deadline=SystemClock.elapsedRealtime()+45000;
+        while(!loaded.get()&&SystemClock.elapsedRealtime()<deadline){
+            scenario.onActivity(a->{
+                View decor=a.getWindow().getDecorView();
+                boolean presented=decor.isAttachedToWindow()&&decor.isShown()&&decor.hasWindowFocus()
+                        &&decor.getWidth()>0&&decor.getHeight()>0;
+                loaded.set(!a.loading&&presented);
+                state[0]="loading="+a.loading+" attached="+decor.isAttachedToWindow()+" shown="+decor.isShown()
+                        +" windowFocus="+decor.hasWindowFocus()+" size="+decor.getWidth()+"x"+decor.getHeight();
+            });
+            if(!loaded.get())Thread.sleep(50);
+        }
+        assertTrue("Workspace model and focused native window must both be ready: "+state[0],loaded.get());
+        inst.waitForIdleSync();
+    }
 
     private static void verifyTextAction(EditorActivity a, View media){
         int edits=a.undo.size(),overlays=a.project.overlays.size();

@@ -1,0 +1,45 @@
+package com.blackice.bc1.core;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Keeps device QC deadlines behind a genuinely presented BLACK ICE window. */
+public class AndroidPresentationSyncSourceTest {
+    private static String source(String name)throws Exception{
+        for(String root:new String[]{"src/androidTest/java/com/blackice/bc1/","app/src/androidTest/java/com/blackice/bc1/"}){
+            File file=new File(root+name);
+            if(file.isFile())return new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8);
+        }
+        throw new AssertionError(name+" not found from "+new File(".").getAbsolutePath());
+    }
+
+    private static String method(String source,String start,String end){
+        int from=source.indexOf(start),to=source.indexOf(end,from+start.length());
+        assertTrue(start+" must remain in the device test",from>=0);
+        assertTrue(end+" must follow "+start,to>from);
+        return source.substring(from,to);
+    }
+
+    @Test public void workspaceReadinessIncludesThePresentedFocusedWindow()throws Exception{
+        String wait=method(source("WorkspaceV2Test.java"),"void waitLoaded(","private static void verifyTextAction");
+        assertTrue("Model readiness remains required",wait.contains("!a.loading"));
+        assertTrue("A resumed model is not ready until Android focuses its window",wait.contains("decor.hasWindowFocus()"));
+        assertTrue("The native window must be attached and visible",wait.contains("decor.isAttachedToWindow()")&&wait.contains("decor.isShown()"));
+        assertTrue("Launcher/display transitions may outlive the former 15 second model-only deadline",wait.contains("+45000"));
+    }
+
+    @Test public void committedAccessibilityFramesAreNotDelayedByUnrelatedGlobalIdle()throws Exception{
+        String accessibility=source("AccessibilityPolishTest.java");
+        String hit=method(accessibility,"private void activateEdge(","private void activateKeyboard(");
+        String wait=method(accessibility,"private void awaitLayout(","private JSONObject capture(");
+        assertTrue("Native activation still requires two stable committed frames",hit.contains("new NativeHitStability(2)")&&hit.contains("registerFrameCommitCallback"));
+        assertTrue("Native activation still requires focus and completed layout",hit.contains("target.hasWindowFocus()")&&hit.contains("!target.isLayoutRequested()"));
+        assertFalse("Periodic editor accessibility work must not consume the hit-test deadline",hit.contains("getUiAutomation().waitForIdle"));
+        assertTrue("Two committed frames still prove stable presentation",wait.contains("new PresentedLayoutStability(2)")&&wait.contains("registerFrameCommitCallback"));
+        assertTrue("Focus and layout completion assertions remain strict",wait.contains("view.hasWindowFocus()")&&wait.contains("!view.isLayoutRequested()"));
+        assertFalse("Periodic editor accessibility work must not consume the presentation deadline",wait.contains("getUiAutomation().waitForIdle"));
+    }
+}

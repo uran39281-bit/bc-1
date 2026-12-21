@@ -281,7 +281,6 @@ public final class AccessibilityPolishTest {
             });
             if(observed[0]==null){Thread.sleep(16);continue;}
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
-            h.inst.getUiAutomation().waitForIdle(300,5000);
             scene.onActivity(a->{
                 View target=find.apply(a);
                 if(target==null||target!=observed[0]){stability.reset();return;}
@@ -361,7 +360,6 @@ public final class AccessibilityPolishTest {
             });
             if(observed[0]==null){Thread.sleep(50);continue;}
             if(!committed.await(5,TimeUnit.SECONDS)){stability.reset();continue;}
-            h.inst.getUiAutomation().waitForIdle(300,5000);
             scene.onActivity(a->{
                 View view=find.apply(a);Rect current=view==null?null:bounds(view);
                 boolean presented=view==observed[0]&&view.isAttachedToWindow()&&view.isShown()
