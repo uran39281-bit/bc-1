@@ -25,10 +25,24 @@ class CoverageTests(unittest.TestCase):
         named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
         self.assertTrue(named <= set(rows))
         self.assertGreaterEqual(len(set(rows) - named), 369)
-        for effect in range(1, 81):
+        for effect in range(1, 82):
             for layer in ('image', 'video'):
                 for scenario in ('static', 'intensity-keys'):
                     self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
+
+    def test_catalog_growth_appends_without_rotating_existing_slots(self):
+        plan = media['plan']()
+        rows = [case for shard in plan for batch in shard for case in batch]
+        growth = {f'effect/81/{layer}/{scenario}'
+                  for layer in ('image', 'video') for scenario in ('static', 'intensity-keys')}
+        self.assertTrue(growth <= set(rows))
+        self.assertTrue(all(rows.count(case) == 1 for case in growth))
+        # These are the qualified pre-growth slots. Catalog additions must not
+        # rotate them across emulator workers or overwrite prior evidence.
+        for n, layer in enumerate(('image', 'video')):
+            self.assertEqual(plan[n][7][-1], f'effect/66/{layer}/parameter-keys')
+            self.assertEqual(plan[2+n][7][-1], f'effect/66/{layer}/preset-keys')
+            self.assertEqual(plan[4+n][7][-1], f'effect/46/{layer}/parameter-keys')
 
     def test_paste_cases_keep_existing_batch_slots(self):
         plan = media['plan']()

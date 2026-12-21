@@ -8,6 +8,7 @@ import sys
 
 GATE = runpy.run_path(str(Path(__file__).with_name('bc1-full-media-gate.py')))
 SHARDS, BATCH = 8, 6
+STABLE_EFFECT_MAX = 80
 OPACITY = 'scenario/opacity-0-to-100-3883ms'
 HDR = 'scenario/opacity-hdr-compat'
 PLAN = Path('BC-1/app/src/androidTest/assets/qc-plan.json')
@@ -24,14 +25,27 @@ def plan():
     required = GATE['inventory']()[0]
     check(OPACITY in required, 'Missing dedicated opacity regression')
     # Balance still, live-video and proxy cases across workers.
-    # Append the Part 2 cases so the existing device rows keep their batch slots.
-    ids = sorted(required - {OPACITY},
+    # Append catalog growth after the qualified 1-80 inventory so adding an
+    # effect cannot rotate the named parameter/preset cases into other device
+    # shards. This preserves every existing evidence slot while still making
+    # each new image/video Play/export case mandatory.
+    growth = {case for case in required
+              if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX}
+    ids = sorted(required - {OPACITY} - growth,
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
     for n, case in enumerate(ids):
         shards[n % SHARDS].append(case)
-    return [[shard[n:n+BATCH] for n in range(0, len(shard), BATCH)] for shard in shards]
+    batches = [[shard[n:n+BATCH] for n in range(0, len(shard), BATCH)] for shard in shards]
+    growth_shards = [[] for _ in range(SHARDS)]
+    ordered_growth = sorted(growth,
+                            key=lambda x: (int(x.split('/')[1]), x.split('/')[2], x.split('/')[3]))
+    for n, case in enumerate(ordered_growth):
+        growth_shards[n % SHARDS].append(case)
+    for n, shard in enumerate(growth_shards):
+        batches[n].extend(shard[i:i+BATCH] for i in range(0, len(shard), BATCH))
+    return batches
 
 
 def check_batch(path):
