@@ -105,11 +105,12 @@ public final class BcExporter {
         RenderPlan renderPlan = new RenderPlan(project, preview);
         AudioPlan audioPlan = AudioPlan.of(project, preview).range(span);
         File temp = new File(output.getParentFile(), output.getName() + ".aac.tmp");
-        // A stalled codec has consumed PCM. Recreate the mixer and decoder state at the
-        // original range start before retrying. Video and muxing only begin after success.
+        // Startup failures and stalled AAC passes share one retry. Recreate the mixer and
+        // decoder state at the original range start after the previous codec is released.
+        // Video and muxing only begin after success.
         AudioEncoder.Encoded audio = AacRecovery.run(cancelled::get,
                 p -> listener.onProgress(p * AUDIO_SHARE / 100),
-                stall -> android.util.Log.w("BC1Export", "Restarting AAC pass once", stall), progress -> {
+                failure -> android.util.Log.w("BC1Export", "Restarting AAC pass once", failure), progress -> {
             try (AudioMixer mixer = new AudioMixer(audioPlan, new AudioMixer.Opener() {
                 @Override public AudioMixer.Opened open(AudioPlan.Segment s) throws Exception {
                     return AudioDecoderSource.open(context, s);

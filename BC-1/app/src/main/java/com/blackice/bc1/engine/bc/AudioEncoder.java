@@ -65,8 +65,7 @@ final class AudioEncoder {
         MediaFormat outputFormat = null;
         long offset = 0;
         try (FileOutputStream out = new FileOutputStream(temp)) {
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            codec.start();
+            AacRecovery.startCodec(() -> codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE), codec::start);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             float[] block = new float[2 * 1024];
             long framesQueued = 0, total = Math.max(1, mixer.totalFrames() - mixer.position());
