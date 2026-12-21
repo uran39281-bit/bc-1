@@ -11,6 +11,7 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import android.widget.Spinner;
@@ -22,6 +23,8 @@ import com.blackice.bc1.editor.ProjectStore;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.junit.After;
 import org.junit.Before;
@@ -76,7 +79,6 @@ public final class UiGuardianPhoneRegressionTest {
                     document[0]=PortraitWorkspaceTest.document(a.project);undo[0]=a.undo.size();redo[0]=a.redo.size();
                 });
                 awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
-                float[] edge=new float[2];
                 scene.onActivity(a->{
                     View back=a.inspector.findViewWithTag("effects-back");
                     assertTrue("Back keeps a 48dp native target",back.getWidth()>=a.dp(48)&&back.getHeight()>=a.dp(48));
@@ -84,11 +86,9 @@ public final class UiGuardianPhoneRegressionTest {
                     Rect visible=fullyVisible(back,"Effects Back");
                     UiGuardian.Report report=UiGuardian.scan(back);
                     assertEquals("The real Back control clears the generic scan: "+report.summary(),0,report.issues);
-                    // Hit the bottom edge through the window, including the restored touch area.
-                    edge[0]=visible.exactCenterX();edge[1]=visible.bottom-a.dp(1);
                 });
                 h.capture(font==1f?"v1512-guardian-phone-inspector":"v1512-guardian-phone-inspector-large-font");
-                tap(edge[0],edge[1]);
+                tapStableEdge(scene,a->a.inspector.findViewWithTag("effects-back"));
                 scene.onActivity(a->{
                     assertFalse("Bottom-edge tap executes Back",a.panels.showing());
                     assertEquals(0,a.selected);unchanged(a,document[0],undo[0],redo[0]);
@@ -175,6 +175,59 @@ public final class UiGuardianPhoneRegressionTest {
     private static void unchanged(EditorActivity a,String document,int undo,int redo){
         assertEquals("Navigation and preview modes never edit the project",document,PortraitWorkspaceTest.document(a.project));
         assertEquals("Undo history is unchanged",undo,a.undo.size());assertEquals("Redo history is unchanged",redo,a.redo.size());
+    }
+
+    /**
+     * Inject exactly one edge tap after the same native target and hit rectangle have survived two
+     * committed frames. A drawer rebuild or a delayed restored scroll can otherwise replace/move
+     * the button after its coordinates were sampled, causing Pixel/InputDispatcher to hit the
+     * neighboring surface while the assertion labels the Effects Back action as broken.
+     */
+    private void tapStableEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+10000;float[] point=new float[2];boolean[] settled={false};
+        NativeHitStability stability=new NativeHitStability(2);
+        do{
+            Rect[] presented={null};View[] observed={null};CountDownLatch committed=new CountDownLatch(1);
+            scene.onActivity(a->{
+                View target=find.apply(a);
+                if(target==null){stability.reset();return;}
+                observed[0]=target;presented[0]=screenBounds(target);
+                View root=target.getRootView();
+                root.getViewTreeObserver().registerFrameCommitCallback(
+                    ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
+                root.invalidate();
+            });
+            if(observed[0]==null){Thread.sleep(16);continue;}
+            assertTrue("Effects Back did not reach the display",committed.await(5,TimeUnit.SECONDS));
+            h.inst.getUiAutomation().waitForIdle(300,5000);
+            scene.onActivity(a->{
+                View target=find.apply(a);
+                if(target==null||target!=observed[0]){stability.reset();return;}
+                Rect current=screenBounds(target),safe=new Rect();
+                target.getRootView().getWindowVisibleDisplayFrame(safe);
+                WindowInsets insets=target.getRootWindowInsets();
+                if(insets!=null){
+                    android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                    View root=target.getRootView();int[] xy=new int[2];root.getLocationOnScreen(xy);
+                    if(!safe.intersect(xy[0]+bars.left,xy[1]+bars.top,
+                            xy[0]+root.getWidth()-bars.right,xy[1]+root.getHeight()-bars.bottom))safe.setEmpty();
+                }
+                boolean ready=target.isEnabled()&&target.hasWindowFocus()&&target.isShown()
+                    &&!target.isLayoutRequested()&&!target.getRootView().isLayoutRequested()
+                    &&presented[0].equals(current);
+                if(!stability.observe(target,ready,current.left,current.top,current.right,current.bottom,
+                        safe.left,safe.top,safe.right,safe.bottom))return;
+                Rect visible=fullyVisible(target,"Effects Back");
+                point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
+            });
+        }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
+        assertTrue("Effects Back must have stable app-visible native hit bounds",settled[0]);
+        tap(point[0],point[1]);
+    }
+
+    private static Rect screenBounds(View view){
+        int[] location=new int[2];view.getLocationOnScreen(location);
+        return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());
     }
 
     private void tap(float x,float y){
