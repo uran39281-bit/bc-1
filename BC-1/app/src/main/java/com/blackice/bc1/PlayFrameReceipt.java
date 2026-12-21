@@ -7,6 +7,11 @@ final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
     private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
+    // A per-frame stochastic effect cannot recover from naming a metadata
+    // callback before that buffer reaches the Surface: adjacent grain frames
+    // are intentionally unrelated. Keep smooth effects on the short handoff
+    // gate, but give exact-identity captures one display-safe handoff budget.
+    private static final long EXACT_QUEUE_SETTLE_NS = 12_000_000;
     // PixelCopy's native source acquisition can trail the Java request by more
     // than one display interval under emulator GPU load. Run #411 captured the
     // 700 ms Shake buffer for a request made at 634 ms even though the earlier
@@ -59,10 +64,17 @@ final class PlayFrameReceipt {
      * newest queued buffer; the short settle guard avoids the callback race
      * reproduced in Run #403. */
     synchronized boolean copyStartReady(long pts, long nowNs) {
+        return copyStartReady(pts, nowNs, false);
+    }
+
+    synchronized boolean copyStartReady(long pts, long nowNs, boolean exactQueueIdentity) {
         Frame visible = frameAt(nowNs);
         Frame queued = queuedAt(nowNs);
+        long settleNs = exactQueueIdentity ? EXACT_QUEUE_SETTLE_NS : MIN_QUEUE_SETTLE_NS;
         return visible != null && queued != null && queued.pts == pts
-                && (queued == visible || nowNs - queued.queuedNs >= MIN_QUEUE_SETTLE_NS);
+                && (exactQueueIdentity
+                    ? nowNs - queued.queuedNs >= settleNs
+                    : queued == visible || nowNs - queued.queuedNs >= settleNs);
     }
 
     // Reasons a capture may not start, reported by the media QC harness. The final
@@ -77,11 +89,16 @@ final class PlayFrameReceipt {
      * newest settled Surface buffer, which may be scheduled for future display.
      */
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
+        return captureReadyResult(clockMs, startMs, limitMs, nowNs, false);
+    }
+
+    synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs,
+                                          boolean exactQueueIdentity) {
         Frame visible = frameAt(nowNs);
         Frame queued = queuedAt(nowNs);
         if (visible == null || queued == null || queued.pts < 0) return NO_RELEASED_FRAME;
         if (!inWindow(queued.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
-        return copyStartReady(queued.pts, nowNs) ? queued.pts : QUEUED_AHEAD;
+        return copyStartReady(queued.pts, nowNs, exactQueueIdentity) ? queued.pts : QUEUED_AHEAD;
     }
 
     /** Select and validate the receipt atomically at the native request site. */

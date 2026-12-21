@@ -63,6 +63,23 @@ public final class PlayFrameReceiptTest {
         assertEquals(1566667L,
                 q.captureReadyResult(1567, 1500, 2060, 1567 * ms));
     }
+    @Test public void run501FilmGrainWaitsForTheExactSurfaceHandoff() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(300000, 300 * ms, 270 * ms);
+        q.record(333333, 333 * ms, 310 * ms);
+
+        // Run #501 accepted the 333333 metadata receipt three milliseconds
+        // after its callback, but PixelCopy still returned a different grain
+        // frame (13.50 RMS against a 9.69 bypass). Smooth effects retain the
+        // proven short gate; exact per-frame noise waits for the Surface handoff.
+        assertEquals(333333L,
+                q.captureReadyResult(313, 300, 880, 313 * ms, false));
+        assertEquals(PlayFrameReceipt.QUEUED_AHEAD,
+                q.captureReadyResult(313, 300, 880, 313 * ms, true));
+        assertEquals(333333L,
+                q.captureReadyResult(322, 300, 880, 322 * ms, true));
+    }
     @Test public void classifiesRejectionsWithTheRestoredReleaseRule() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();

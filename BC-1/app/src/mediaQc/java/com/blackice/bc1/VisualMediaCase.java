@@ -234,7 +234,8 @@ final class VisualMediaCase {
             clock = activePlayer.getCurrentPosition();
             if (clock < START[index] || clock > LIMIT[index]) return false;
             long requestNs = System.nanoTime();
-            long pts = receipt != null ? receipt.captureReadyResult(clock, START[index], LIMIT[index], requestNs) : -1;
+            long pts = receipt != null ? receipt.captureReadyResult(
+                    clock, START[index], LIMIT[index], requestNs, exactCompletionIdentity) : -1;
             if (receipt != null && pts < 0) {
                 readinessRejects[(int)-pts]++;
                 return false;
