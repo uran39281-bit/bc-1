@@ -178,9 +178,16 @@ final class VisualMediaCase {
         // read have completed. Each request overwrites the full destination.
         // Never expose an in-flight destination to failure cleanup on timeout.
         Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
-        if (PlayCaptureRetries.capture(
-                (attempt, diagnostic) -> captureOnce(index, attempt, buffer, diagnostic),
-                message -> android.util.Log.i("MediaQC", message))) {
+        PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact =
+                new PlayProxyArtifact<>(item -> {
+                    if (item.localConfiguration == null) return null;
+                    android.net.Uri uri = item.localConfiguration.uri;
+                    return PlayProxyArtifact.proxyFile(uri.getScheme(), uri.getPath(), context.getCacheDir());
+                });
+        if (proxyArtifact.capture(
+                (attempt, diagnostic) -> captureOnce(index, attempt, buffer, diagnostic, proxyArtifact),
+                message -> android.util.Log.i("MediaQC", message),
+                candidate -> playedProxy = candidate)) {
             played[index] = buffer;
             return;
         }
@@ -205,7 +212,8 @@ final class VisualMediaCase {
     }
 
     private boolean captureOnce(int index, int attempt, Bitmap buffer,
-            java.util.function.Consumer<String> diagnostic) throws Exception {
+            java.util.function.Consumer<String> diagnostic,
+            PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact) throws Exception {
         int[] point = new int[2];
         Rect crop = new Rect();
         // PixelCopy reads the buffer actually queued on the visible SurfaceView.
@@ -217,12 +225,6 @@ final class VisualMediaCase {
         java.util.concurrent.atomic.AtomicReference<Throwable> completionFailure =
                 new java.util.concurrent.atomic.AtomicReference<>();
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
-        PlayProxyArtifact<androidx.media3.common.MediaItem> proxyArtifact =
-                new PlayProxyArtifact<>(item -> {
-                    if (item.localConfiguration == null) return null;
-                    android.net.Uri uri = item.localConfiguration.uri;
-                    return PlayProxyArtifact.proxyFile(uri.getScheme(), uri.getPath(), context.getCacheDir());
-                });
         before[index] = after[index] = -1;
         String[] missedWindow = new String[1];
         // One unused request per attempt. Building it does not copy any pixels;
@@ -333,8 +335,8 @@ final class VisualMediaCase {
             }
             // Preserve the exact synthetic proxy on failures, so we can distinguish
             // a render/encode error from the visible decoder/compositor path.
-            // Snapshot the immutable item here, but resolve its artifact path off
-            // the application thread, after the completion clock has been read.
+            // Snapshot the immutable item here, but resolve artifact paths only
+            // after all retries for this sample have finished.
             proxyArtifact.remember(activePlayer.getCurrentMediaItem());
             return true;
         };
@@ -393,14 +395,7 @@ final class VisualMediaCase {
         }
         if (armedFailure[0] != null)
             throw new AssertionError("Playback capture check failed " + index, armedFailure[0]);
-        boolean copyCompleted;
-        try {
-            copyCompleted = copied.await(4, TimeUnit.SECONDS);
-        } finally {
-            // Keep the exact proxy even when the copy fails or times out.
-            File candidate = proxyArtifact.resolve();
-            if (candidate != null) playedProxy = candidate;
-        }
+        boolean copyCompleted = copied.await(4, TimeUnit.SECONDS);
         assertTrue("Play surface capture timeout", copyCompleted);
         assertNull(missedWindow[0], missedWindow[0]);
         if (completionFailure.get() != null)
