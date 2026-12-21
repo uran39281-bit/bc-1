@@ -80,6 +80,6 @@ public class ShaderSourceTest {
                 at>=0 && end>at && s.substring(at,end).contains("mix(1.0,3.0,k)"));
         assertFalse("The six-repeat default exceeded the unchanged decoded-export error limit",
                 s.substring(at,end).contains("mix(1.0,6.0,k)"));
-        assertEquals(.5f,EffectCatalog.defaults(81)[0],0f);
+        assertEquals(.5f,EffectCatalog.resolve(81,null)[0],0f);
     }
 }
