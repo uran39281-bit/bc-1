@@ -1714,23 +1714,33 @@ public final class EditorActivity extends Activity {
             float x,y;
             public boolean onTouch(View v,MotionEvent e){
                 int action=e.getActionMasked();
-                if(action==MotionEvent.ACTION_DOWN){x=e.getX();y=e.getY();gesture.down();return false;}
+                if(action==MotionEvent.ACTION_DOWN){
+                    x=e.getX();y=e.getY();gesture.down();
+                    // Preserve the first movement until drag or scroll is identified.
+                    if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(true);
+                    return false;
+                }
                 if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                     boolean consumed=gesture.started();gesture.end();
                     if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);
                     return consumed;
                 }
-                if(action==MotionEvent.ACTION_MOVE&&wideLayout&&gesture.active()){
+                if(action==MotionEvent.ACTION_MOVE&&gesture.active()){
                     if(gesture.started())return true;
                     float dx=e.getX()-x,dy=e.getY()-y;
                     boolean mouse=e.getToolType(0)==MotionEvent.TOOL_TYPE_MOUSE;
-                    if(Math.hypot(dx,dy)>ViewConfiguration.get(EditorActivity.this).getScaledTouchSlop()&&(mouse||Math.abs(dx)>Math.abs(dy))){
-                        v.cancelLongPress();
+                    int slop=ViewConfiguration.get(EditorActivity.this).getScaledTouchSlop();
+                    long heldMs=e.getEventTime()-e.getDownTime();
+                    int timeout=ViewConfiguration.getLongPressTimeout();
+                    if(ShapeDragSession.shouldStartOnMove(wideLayout,mouse,heldMs,timeout,dx,dy,slop)){
                         if(v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(true);
                         boolean accepted=drag.getAsBoolean();
-                        if(!accepted&&v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);
-                        return true;
+                        if(accepted)v.cancelLongPress();
+                        else if(heldMs<timeout&&v.getParent()!=null)v.getParent().requestDisallowInterceptTouchEvent(false);
+                        return accepted||heldMs>=timeout;
                     }
+                    if(Math.hypot(dx,dy)>slop&&v.getParent()!=null)
+                        v.getParent().requestDisallowInterceptTouchEvent(false);
                 }
                 return false;
             }

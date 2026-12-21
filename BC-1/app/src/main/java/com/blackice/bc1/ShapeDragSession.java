@@ -11,6 +11,14 @@ final class ShapeDragSession {
     boolean active() { return active; }
     boolean started() { return started; }
 
+    static boolean shouldStartOnMove(boolean wide, boolean mouse, long heldMs,
+            int longPressTimeout, float dx, float dy, int slop) {
+        if (Math.hypot(dx, dy) <= slop) return false;
+        // If the platform long-click has not dispatched yet, a held touch
+        // must still be able to drag in any direction, including on phones.
+        return heldMs >= longPressTimeout || (wide && (mouse || Math.abs(dx) > Math.abs(dy)));
+    }
+
     boolean start(BooleanSupplier launch) {
         if (starting || (active && started)) return started;
         starting = true;
