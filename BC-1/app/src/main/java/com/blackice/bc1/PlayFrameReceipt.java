@@ -241,7 +241,19 @@ final class PlayFrameReceipt {
      * before the UI becomes available. Never extend the original age/slack
      * budget: this merely asks the same native-request predicate again.
      */
-    synchronized long[] captureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
+    long[] captureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
+        // Timer planning is only a hint. Do not hold the live decoder receipt
+        // monitor while scanning the history for primary and recovery wakes.
+        // The snapshot contains immutable Frame objects; actual native capture
+        // and completion still validate the original live receipt.
+        return PlayReceiptPlanning.compute(this, () -> {
+            PlayFrameReceipt snapshot = new PlayFrameReceipt();
+            snapshot.frames.addAll(frames);
+            return snapshot;
+        }, snapshot -> snapshot.computeCaptureCheckDelaysWithRecoveryMs(releaseNs, nowNs));
+    }
+
+    private long[] computeCaptureCheckDelaysWithRecoveryMs(long releaseNs, long nowNs) {
         long[] primary = captureCheckDelaysMs(releaseNs, nowNs);
         long[] result = new long[primary.length * 2];
         int count = 0;
