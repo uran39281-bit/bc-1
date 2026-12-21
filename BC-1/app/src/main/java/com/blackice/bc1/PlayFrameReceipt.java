@@ -174,13 +174,18 @@ final class PlayFrameReceipt {
         long settledNs = nowNs + QUEUE_SETTLE_NS;
         long releaseDelay = armDelayMs(Math.max(releaseNs < 0 ? nowNs : releaseNs, settledNs), nowNs);
         long settleDelay = armDelayMs(settledNs, nowNs);
+        if (settleDelay >= releaseDelay) return new long[] {releaseDelay};
+        // Each history entry can contribute at most one earlier primary.
+        // Keep all eligible releases, not just the first one after a retry gap.
+        long[] delays = new long[HISTORY + 1];
+        int count = 0;
         if (settleDelay < releaseDelay) {
             long checkNs = nowNs + settleDelay * 1_000_000L;
             Frame previous = frameAt(checkNs);
             if (previous != null && copyStartReady(previous.pts, checkNs)) {
                 Frame copied = queuedAt(checkNs);
                 if (copied != null && checkNs - copied.queuedNs >= QUEUE_SETTLE_NS)
-                    return new long[] {settleDelay, releaseDelay};
+                    delays[count++] = settleDelay;
                 // Planning is deferred: a newer metadata callback can already be
                 // in the history when this earlier callback's planner runs.
                 // Its buffer must settle too, within the same age/slack limits.
@@ -191,21 +196,21 @@ final class PlayFrameReceipt {
                     delayedNs = nowNs + delayedSettle * 1_000_000L;
                     if (frameAt(delayedNs) != previous || !copyStartReady(previous.pts, delayedNs)) break;
                     copied = queuedAt(delayedNs);
-                    if (copied != null && delayedNs - copied.queuedNs >= QUEUE_SETTLE_NS)
-                        return new long[] {delayedSettle, releaseDelay};
+                    if (copied != null && delayedNs - copied.queuedNs >= QUEUE_SETTLE_NS) {
+                        delays[count++] = delayedSettle;
+                        break;
+                    }
                 }
-                // Otherwise the earlier settle wake cannot start a copy; look
-                // for an eligible intermediate release below instead.
+                // Even when settlement is eligible, keep later pending releases.
             }
             // The prior callback may have arrived before this capture attempt was
             // armed (for example, during an ambiguous-copy retry). If that frame
             // releases after settlement but before the new release, recover its
             // still-valid opportunity rather than waiting for the new release.
-            long earlierDelay = releaseDelay;
             intermediate: for (Frame pending : frames) {
                 if (pending.releaseNs <= checkNs) continue;
                 long delay = armDelayMs(pending.releaseNs, nowNs);
-                if (delay >= earlierDelay) continue;
+                if (delay >= releaseDelay) continue;
                 long candidateNs = nowNs + delay * 1_000_000L;
                 Frame copied = queuedAt(candidateNs);
                 // A deferred planner can know about a buffer that has not yet
@@ -213,7 +218,7 @@ final class PlayFrameReceipt {
                 // within the same release's original age and slack budgets.
                 while (copied != null && candidateNs - copied.queuedNs < QUEUE_SETTLE_NS) {
                     delay = armDelayMs(copied.queuedNs + QUEUE_SETTLE_NS, nowNs);
-                    if (delay >= earlierDelay) continue intermediate;
+                    if (delay >= releaseDelay) continue intermediate;
                     candidateNs = nowNs + delay * 1_000_000L;
                     if (frameAt(candidateNs) != pending || !copyStartReady(pending.pts, candidateNs))
                         continue intermediate;
@@ -222,11 +227,12 @@ final class PlayFrameReceipt {
                 Frame released = frameAt(candidateNs);
                 if (released == pending && copied != null
                         && candidateNs - copied.queuedNs >= QUEUE_SETTLE_NS
-                        && copyStartReady(released.pts, candidateNs)) earlierDelay = delay;
+                        && copyStartReady(released.pts, candidateNs)) delays[count++] = delay;
             }
-            if (earlierDelay < releaseDelay) return new long[] {earlierDelay, releaseDelay};
         }
-        return new long[] {releaseDelay};
+        delays[count++] = releaseDelay;
+        java.util.Arrays.sort(delays, 0, count);
+        return java.util.Arrays.copyOf(delays, count);
     }
 
     /**
