@@ -62,6 +62,13 @@ public class ShaderSourceTest {
         assertFalse(LayerShader.separable(11));
         assertTrue(LayerShader.separable(12));
         String basic=LayerShader.effectPass(s,4);assertTrue("Stack passes support the legacy grayscale effect",basic.contains("if(4==4)"));assertFalse(basic.contains("uTransform.w"));
+        String tile=LayerShader.effectPass(s,81);
+        assertTrue("Motion Tile pass keeps its wrapped source-time coordinate transform",
+                tile.contains("if(bcMotionTileEffect(81) && k>0.0)") &&
+                tile.contains("uv=bcMotionTile(uv,k)") && tile.contains("uTime*.5"));
+        assertEquals("Motion Tile pass has one main",1,tile.split("void main\\(\\)",-1).length-1);
+        assertFalse("Motion Tile pass excludes layer transforms and opacity",
+                tile.contains("uTransform.w") || tile.contains("uOpacity)"));
         for(int invalid:new int[]{0,999})try{LayerShader.effectPass(s,invalid);fail("Unsupported pass "+invalid);}catch(IllegalArgumentException expected){}
     }
 }

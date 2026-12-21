@@ -77,7 +77,7 @@ vec2 bcDistort(int e,vec2 uv,float k){
     return d/vec2(uAspect,1.0)+ctr;
 }
 #if !defined(BC_EFFECT) || BC_EFFECT == 81
-bool bcMotionTileEffect(int e){return e==81;}
+bool bcMotionTileEffect(int e){if(e==81){return true;}return false;}
 vec2 bcMotionTile(vec2 uv,float k){
     float tiles=mix(1.0,6.0,k)*exp2((uParams.x-.5)*2.0);
     float an=uParams.w*2.0*BC_PI,cs=cos(an),sn=sin(an);

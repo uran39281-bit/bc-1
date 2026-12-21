@@ -16,7 +16,7 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "2853135436bd4e0d5d13b2f0369ad633c2479d0c6d2ac3f478e4bf8e70e93044",
+    "app/src/main/assets/shaders/video.frag": "af95e91c9b06b56e375428cf549876b07852a3f11de003ed33fa4e0f767942ff",
     "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "36d2e065b7d47b6aaf30f31c410dbbf0b3d4582886d9a1e70ab5371fdf26d2fc",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
