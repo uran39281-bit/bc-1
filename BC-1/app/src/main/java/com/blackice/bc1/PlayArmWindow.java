@@ -4,6 +4,7 @@ package com.blackice.bc1;
 final class PlayArmWindow {
     final long startMs, limitMs;
     final Runnable check;
+    final PlayArmDeadlines deadlines = new PlayArmDeadlines();
     private final java.util.IdentityHashMap<Object, java.util.concurrent.atomic.AtomicBoolean> priorityPending =
             new java.util.IdentityHashMap<>();
 

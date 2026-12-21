@@ -85,8 +85,8 @@ final class VisualMediaCase {
             for (long delay : receipt.captureCheckDelaysWithRecoveryMs(releaseNs, nowNs)) {
                 // Preserve the original callback-relative deadline even if the
                 // planner starts late. Every live request gate still applies.
-                PlayFrameReceipt.scheduleArmCheck(nowNs, delay, System::nanoTime,
-                        sample.timerPost(active, releaseHandler::postDelayed),
+                sample.deadlines.schedule(receipt, nowNs, delay, () -> active.get() == sample,
+                        System::nanoTime, releaseHandler::postDelayed,
                         () -> sample.requestPriority(receipt, active, mainHandler::postAtFrontOfQueue));
             }
         });
