@@ -120,6 +120,83 @@ class FrameCheckTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         check.verify_captures(path)
 
+    def release_gate(self, folder):
+        # Isolate the final gate's additional probe: the baseline/opacity
+        # verification is mocked ONLY in this host-side negative test.
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import runpy
+        scripts = Path(__file__).parent
+        main = runpy.run_path(str(scripts / 'bc1-full-media-gate.py'))['main']
+        media = runpy.run_path(str(scripts / 'bc1-media-cases.py'))
+        media['reports'] = lambda *args: []
+        provenance = dict(source_commit='unit', files=dict(application=dict(sha256='abc')))
+        (folder / 'build').mkdir(exist_ok=True)
+        (folder / 'build/apk-provenance.json').write_text(json.dumps(provenance))
+        opacity = SimpleNamespace(verify=lambda *args: dict(source_commit='unit', apk_sha256='abc', cases=[]))
+        original_run_path = runpy.run_path
+        with patch.dict(main.__globals__, inventory=lambda: (set(), [], [])), \
+                patch.dict(sys.modules, opacity_evidence=opacity), \
+                patch.object(runpy, 'run_path', side_effect=lambda path: media if
+                             Path(path).name == 'bc1-media-cases.py' else original_run_path(path)):
+            main(folder)
+
+    def test_final_gate_requires_frame_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            with self.assertRaisesRegex(ValueError, 'Missing or invalid frame identity evidence'):
+                self.release_gate(path)
+            self.assertFalse((path / 'full-media-qc-summary.json').exists())
+
+    def test_final_gate_redecodes_frame_identity(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            output = path / 'media/BC-1-media-0'
+            probe = output / 'qa/diagnostics/frame-identity'
+            probe.mkdir(parents=True)
+            native = output / 'frame-identity.txt'
+            block = ('INSTRUMENTATION_STATUS: class=com.blackice.bc1.FrameIdPlaybackTest\n'
+                     'INSTRUMENTATION_STATUS: test=preparedPlaybackFrameIdentity\n'
+                     'INSTRUMENTATION_STATUS_CODE: ')
+            success = block + '1\n' + block + '0\n\nOK (1 test)\n\nINSTRUMENTATION_CODE: -1\n'
+            native.write_text(success)
+            self.encode(probe / 'diagnostic-playback-proxy.mp4', range(120))
+            export = probe / 'export.mp4'
+            export.write_bytes((probe / 'diagnostic-playback-proxy.mp4').read_bytes())
+            rows = []
+            for i, index in enumerate((15, 50, 100)):
+                pts = round(index * 1_000_000 / 30)
+                rows.append(dict(sample=i, receipt_us=pts, receipt_index=index,
+                                 released_us=round((index - 1) * 1_000_000 / 30),
+                                 before_ms=pts // 1000, after_ms=pts // 1000 + 5,
+                                 play_index=index, screen_index=index + 1,
+                                 proxy_index=index, export_index=index))
+                for kind in ('play', 'screen', 'proxy', 'export'):
+                    self.png(probe / f'{kind}-{i}.png', index + (kind == 'screen'))
+            (probe / 'frame-identity.json').write_text(json.dumps(dict(status='PASS', samples=rows)))
+            self.release_gate(path)
+            summary = json.loads((path / 'full-media-qc-summary.json').read_text())['frame_identity']
+            self.assertEqual((summary['status'], summary['decoded_frames_per_video'], summary['play_samples']),
+                             ('PASS', 120, 3))
+            self.assertEqual(len(summary['evidence']), 16)
+            for item in summary['evidence']:
+                self.assertEqual(item['sha256'], hashlib.sha256((path / item['path']).read_bytes()).hexdigest())
+            for invalid in (success.split('INSTRUMENTATION_CODE:')[0],
+                            success.replace('FrameIdPlaybackTest', 'FullMediaTest'),
+                            success.replace('STATUS_CODE: 0', 'STATUS_CODE: -2')):
+                native.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    self.release_gate(path)
+            native.write_text(success)
+            self.png(probe / 'play-1.png', 51)
+            with self.assertRaisesRegex(ValueError, 'play pixels identify frame 51'):
+                self.release_gate(path)
+            self.png(probe / 'play-1.png', 50)
+            self.encode(export, [i if i % 3 == 0 else i - 1 for i in range(120)])
+            with self.assertRaisesRegex(ValueError, '80/120 incorrect'):
+                self.release_gate(path)
+
     def png(self, path, index):
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'rawvideo',
                         '-pixel_format', 'rgb24', '-video_size', '160x90', '-i', '-',

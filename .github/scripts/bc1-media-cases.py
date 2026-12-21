@@ -31,7 +31,7 @@ def plan():
     return [[shard[n:n+BATCH] for n in range(0, len(shard), BATCH)] for shard in shards]
 
 
-def check_batch(path):
+def check_batch(path, test_class=CLASS, test_method=METHOD):
     lines = path.read_text()
     records = lines.splitlines()
     fields, codes, status_positions = {}, [], []
@@ -40,7 +40,7 @@ def check_batch(path):
             key, _, value = line.removeprefix('INSTRUMENTATION_STATUS: ').partition('=')
             fields[key] = value
         if line.startswith('INSTRUMENTATION_STATUS_CODE: '):
-            check(fields.get('class') == CLASS and fields.get('test') == METHOD, 'Unexpected instrumentation')
+            check(fields.get('class') == test_class and fields.get('test') == test_method, 'Unexpected instrumentation')
             codes.append(int(line.split(': ')[1]))
             status_positions.append(position)
             fields = {}
@@ -55,6 +55,28 @@ def check_batch(path):
           and not any(line.strip() for line in records[terminal[0]+1:])
           and not re.search('FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=', lines),
           f'{path.name} did not execute and pass once')
+
+
+def check_frame_identity(folder):
+    # Recheck the additional probe from the downloaded shard, not its earlier
+    # exit status. reports() has already verified this shard's installed APK.
+    output = folder / 'media/BC-1-media-0'
+    probe = output / 'qa/diagnostics/frame-identity'
+    native = output / 'frame-identity.txt'
+    videos = [probe / name for name in ('diagnostic-playback-proxy.mp4', 'export.mp4')]
+    files = [native, probe / 'frame-identity.json', *videos]
+    files.extend(probe / f'{kind}-{i}.png' for kind in ('play', 'screen', 'proxy', 'export') for i in range(3))
+    for path in files:
+        check(path.is_file() and not path.is_symlink() and path.stat().st_size > 0
+              and path.resolve().is_relative_to(output.resolve()), f'Missing or invalid frame identity evidence: {path.name}')
+    check_batch(native, 'com.blackice.bc1.FrameIdPlaybackTest', 'preparedPlaybackFrameIdentity')
+    decoder = runpy.run_path(str(Path(__file__).with_name('bc1-frame-id-check.py')))
+    for path in videos:
+        decoder['verify'](path)
+    decoder['verify_captures'](probe)
+    return dict(status='PASS', decoded_frames_per_video=decoder['COUNT'], play_samples=3,
+                evidence=[dict(path=str(path.relative_to(folder)), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+                          for path in files])
 
 
 def verify_row(folder, row, case):
