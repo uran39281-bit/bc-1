@@ -71,4 +71,15 @@ public class ShaderSourceTest {
                 tile.contains("uTransform.w") || tile.contains("uOpacity)"));
         for(int invalid:new int[]{0,999})try{LayerShader.effectPass(s,invalid);fail("Unsupported pass "+invalid);}catch(IllegalArgumentException expected){}
     }
+
+    @Test public void motionTileDefaultStaysInsideEncodedExportBandwidth() throws Exception {
+        String s=shader();
+        int at=s.indexOf("vec2 bcMotionTile(");
+        int end=s.indexOf("#endif",at);
+        assertTrue("Motion Tile must keep its normal-strength density export-safe",
+                at>=0 && end>at && s.substring(at,end).contains("mix(1.0,3.0,k)"));
+        assertFalse("The six-repeat default exceeded the unchanged decoded-export error limit",
+                s.substring(at,end).contains("mix(1.0,6.0,k)"));
+        assertEquals(.5f,EffectCatalog.defaults(81)[0],0f);
+    }
 }

@@ -79,7 +79,9 @@ vec2 bcDistort(int e,vec2 uv,float k){
 #if !defined(BC_EFFECT) || BC_EFFECT == 81
 bool bcMotionTileEffect(int e){if(e==81){return true;}return false;}
 vec2 bcMotionTile(vec2 uv,float k){
-    float tiles=mix(1.0,6.0,k)*exp2((uParams.x-.5)*2.0);
+    // Keep the default near three repeats so 4:2:0 H.264 preserves the hard
+    // chart edges. Tile scale can still reach denser patterns explicitly.
+    float tiles=mix(1.0,3.0,k)*exp2((uParams.x-.5)*2.0);
     float an=uParams.w*2.0*BC_PI,cs=cos(an),sn=sin(an);
     vec2 tile=(uv-.5)*vec2(uAspect,1.0);
     tile=mat2(cs,-sn,sn,cs)*tile;
