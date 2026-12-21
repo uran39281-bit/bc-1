@@ -150,7 +150,7 @@ public class ReleaseNotesTest {
             AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                for (String section : new String[]{"Part 1 · Editing and color", "Tone Copy", "Universal Color Picker",
+                for (String section : new String[]{"Part 2 · Effects and motion", "Tone Copy", "Universal Color Picker",
                         "Color Mixer and wheels", "RGB curves and LUTs", "Effect order and comparison",
                         "Opacity during Play", "Saved settings", "Timeline and workspace", "Effects on every visual layer",
                         "Adjustment layers",
@@ -220,11 +220,11 @@ public class ReleaseNotesTest {
 
     @Test public void officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon() throws Exception {
         assertEquals("BLACK ICE", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
-        if ("com.blackice.bc1.preview59".equals(context.getPackageName())) {
+        if ("com.blackice.bc1.preview60".equals(context.getPackageName())) {
             android.content.pm.PackageManager pm=context.getPackageManager();
             android.content.Intent launcher=pm.getLaunchIntentForPackage(context.getPackageName());
             assertNotNull(launcher);
-            assertEquals("BLACK ICE 59",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
+            assertEquals("BLACK ICE 60",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
         }
         assertTrue(context.getPackageManager().getApplicationIcon(context.getPackageName()) instanceof AdaptiveIconDrawable);
         BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true;

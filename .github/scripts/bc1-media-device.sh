@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export BC1_TEST_PACKAGE=com.blackice.bc1.preview59
+export BC1_TEST_PACKAGE=com.blackice.bc1.preview60
 out=BC-1/app/build/reports/androidTests
 mkdir -p "$out"
 # Isolated worker only. The runner default 320x640 screen yields a 149x84
@@ -12,7 +12,7 @@ adb shell wm density | tee -a "$out/display.txt"
 grep -q '720x1280' "$out/display.txt"
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-python3 .github/scripts/bc1-v1515-apk-provenance.py installed
+python3 .github/scripts/bc1-v1516-apk-provenance.py installed
 adb logcat -b main -b system -b crash -b events -c
 adb logcat -b main -b system -b crash -b events -v threadtime 'MediaQC:I' 'am_anr:I' 'am_crash:I' 'AndroidRuntime:E' '*:W' >"$out/media-log.txt" 2>&1 &
 logger_pid=$!

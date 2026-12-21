@@ -2,7 +2,7 @@
 set -euo pipefail
 export BC1_TEST_PACKAGE=${BC1_TEST_PACKAGE:-com.blackice.bc1.preview}
 case "$BC1_TEST_PACKAGE" in
-  com.blackice.bc1.preview59|com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
+  com.blackice.bc1.preview60|com.blackice.bc1.preview59|com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
   *) echo 'Unsupported test package' >&2; exit 1 ;;
 esac
 bc1_record=.github/scripts/bc1-v1513-release-record.py
@@ -11,10 +11,15 @@ if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview59 ]; then
   bc1_record=.github/scripts/bc1-v1515-checks.py
   bc1_provenance=.github/scripts/bc1-v1515-apk-provenance.py
 fi
+if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview60 ]; then
+  bc1_record=.github/scripts/bc1-v1516-checks.py
+  bc1_provenance=.github/scripts/bc1-v1516-apk-provenance.py
+fi
 if [ "${BC1_USE_PREBUILT:-0}" != 1 ]; then
   bash .github/scripts/bc1-media-fixtures.sh
   bc1_variant=bc1SideBySide
   [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.preview59 ] || bc1_variant=bc1Parallel59
+  [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.preview60 ] || bc1_variant=bc1Parallel60
   [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.candidate ] || bc1_variant=bc1Candidate
   ( cd BC-1; gradle --no-daemon "-P$bc1_variant" assembleDebug assembleDebugAndroidTest )
 fi
@@ -151,7 +156,7 @@ start_logcat
 fi
 filters=()
 if [ -n "$shard" ]; then
-  classes=$(python3 .github/scripts/bc1-v1515-shards.py list "$shard")
+  classes=$(python3 .github/scripts/bc1-v1516-shards.py list "$shard")
   filters=(-e class "$classes")
 fi
 adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
@@ -172,7 +177,7 @@ rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.t
 assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then
-  python3 .github/scripts/bc1-v1515-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt
+  python3 .github/scripts/bc1-v1516-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt
   exit 0
 fi
 bash .github/scripts/bc1-export-checks.sh

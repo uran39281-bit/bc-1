@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# Finish collecting live Android measurements on the opacity branch before its next build.
+# Never cancel a Part 2 device run; each candidate must retain complete evidence.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-media-v1
-  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.15-opacity-hotfix' }}
+  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -83,11 +83,12 @@ jobs:
         run: bash .github/scripts/bc1-media-fixtures.sh
       - name: Check media coverage plan and reject invalid evidence
         run: |
+          python3 .github/scripts/bc1-v1516-identity-test.py
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
-        run: gradle --no-daemon -Pbc1Parallel59 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+        run: gradle --no-daemon -Pbc1Parallel60 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - name: Record JVM and lint qualification
         run: |
           python3 - <<'PY'
@@ -107,13 +108,13 @@ jobs:
           print(json.dumps(counts))
           PY
       - name: Record exact application and test APK hashes
-        run: python3 .github/scripts/bc1-v1515-apk-provenance.py record
+        run: python3 .github/scripts/bc1-v1516-apk-provenance.py record
       - name: Verify signed APKs, package identity, ABIs and alignment
         run: |
-          python3 .github/scripts/bc1-verify-candidate.py "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/apk-provenance.json "$GITHUB_SHA" BC-1/app/build/reports/apk-signatures.json
+          python3 .github/scripts/bc1-v1516-verify-candidate.py "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/apk-provenance.json "$GITHUB_SHA" BC-1/app/build/reports/apk-signatures.json
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-test-bundle
+          name: BLACK-ICE-v1.5.16-test-bundle
           path: |
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -142,14 +143,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-test-bundle
+          name: BLACK-ICE-v1.5.16-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1516-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Enable emulator acceleration
@@ -164,7 +165,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview59 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
+          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview60 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -193,7 +194,7 @@ jobs:
           for shard in catalog effects video workspace; do
             dir="$base-$shard"
             cmp "$base-preflight/installed-apk-check.json" "$dir/installed-apk-check.json"
-            python3 .github/scripts/bc1-v1515-shards.py check "$shard" "$dir/instrumentation.txt"
+            python3 .github/scripts/bc1-v1516-shards.py check "$shard" "$dir/instrumentation.txt"
             cp "$dir/instrumentation.txt" "$output/$shard.txt"
             parts+=("$shard.txt")
             cat "$dir/instrumentation.txt" >> "$output/instrumentation.txt"
@@ -201,8 +202,8 @@ jobs:
             cat "$dir/logcat.txt" >> "$output/logcat.txt"
             cp -R "$dir/qa/." "$output/qa/"
           done
-          python3 .github/scripts/bc1-v1515-checks.py native "${parts[@]}"
-          python3 .github/scripts/bc1-v1515-checks.py matrix
+          python3 .github/scripts/bc1-v1516-checks.py native "${parts[@]}"
+          python3 .github/scripts/bc1-v1516-checks.py matrix
       - name: Decode and verify exported media
         run: |
           bash .github/scripts/bc1-install-media-tools.sh
@@ -257,14 +258,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-test-bundle
+          name: BLACK-ICE-v1.5.16-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1516-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -277,11 +278,11 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash .github/scripts/bc1-v1515-regressions.sh
+          script: bash .github/scripts/bc1-v1516-regressions.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BC-1-v1515-regression-results
+          name: BC-1-v1516-regression-results
           path: BC-1/app/build/reports/androidTests/
   media-playback-export:
     needs: build
@@ -302,14 +303,14 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-test-bundle
+          name: BLACK-ICE-v1.5.16-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
           name: BC-1-build-reports
           path: qualification/build
       - name: Verify the exact downloadable APK before installing it
-        run: python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+        run: python3 .github/scripts/bc1-v1516-apk-provenance.py verify qualification/build/apk-provenance.json
       - name: Install independent audio evidence decoder
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Enable emulator acceleration
@@ -340,7 +341,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-test-bundle
+          name: BLACK-ICE-v1.5.16-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
@@ -352,7 +353,7 @@ jobs:
           path: qualification/device
       - uses: actions/download-artifact@v4
         with:
-          name: BC-1-v1515-regression-results
+          name: BC-1-v1516-regression-results
           path: qualification/regressions
       - uses: actions/download-artifact@v4
         with:
@@ -360,20 +361,20 @@ jobs:
           path: qualification/media
       - name: Verify APK and full playback/export coverage
         run: |
-          python3 .github/scripts/bc1-v1515-apk-provenance.py verify qualification/build/apk-provenance.json
+          python3 .github/scripts/bc1-v1516-apk-provenance.py verify qualification/build/apk-provenance.json
           bash .github/scripts/bc1-install-media-tools.sh
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-full-media-gate.py qualification
       - name: Stage qualified APK and QC evidence
         run: |
           mkdir -p delivery
-          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-1.5.15-build59.apk
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-1.5.16-build60-evaluation.apk
           cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json delivery/
-          cp docs/CHANGELOG-v1.5.15-PART1.md delivery/
+          cp docs/CHANGELOG-v1.5.16-PART2.md delivery/
           cp qualification/full-media-qc-summary.json delivery/
           cp qualification/full-media-qc-cases.json delivery/
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.15-qualified
+          name: BLACK-ICE-v1.5.16-part2-evaluation-qualified
           path: delivery/
           retention-days: 30

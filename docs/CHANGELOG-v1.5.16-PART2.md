@@ -1,0 +1,33 @@
+# BLACK ICE v1.5.16 — Part 2 (build 60)
+
+## Candidate status
+
+This is the separately installable Part 2 evaluation candidate. It uses package
+`com.blackice.bc1.preview60` and launcher label `BLACK ICE 60`, so it does not
+replace the Part 1 preview. The CI artifact is Android debug-signed and is not the
+final release APK. Keep existing apps, projects, and original media.
+
+## Part 2 changes
+
+- Integrated source-time parameter curves through prepared preview, cache identity,
+  persistence, trim, split, copy/reset, and export routes.
+- Preserved existing effect IDs and project decoding while extending the 25-card
+  catalog and recovered effect controls, including masks, Motion Tile, trails,
+  Audio Visualizer, Zoom Pulse, Mosaic Brush, Text Along Path, Split Screen,
+  Advanced Chroma Key, RGB Split, Dark Mask, B&W Levels, and grain variants.
+- Kept ICE Lite playback/export parity and UI Guardian coverage for phone, tablet,
+  DeX, keyboard, mouse, and resized-window layouts.
+- Corrected preview generation cancellation so Media3 retirement completes safely
+  before a replacement transformer starts, including unchanged-project requeue.
+- Bounded and compacted trace-pressure records without discarding failure evidence.
+- Preserved HDR compatibility, prepared-preview identity, and decoded export checks.
+
+## Qualification requirements
+
+The candidate is deliverable only after the same commit and APK pass all JVM,
+lint, native Android, real Play, decoded-export, editor-regression, and media-shard
+checks. Qualification must retain exact source commit, package, version, APK hash,
+signature, ABI, and alignment evidence. A scheduled or compiling job is not a pass.
+
+Run-specific counts, device results, blockers, SHA-256, and signature details are
+recorded in the QC work record and GitHub Actions artifacts for the candidate.
