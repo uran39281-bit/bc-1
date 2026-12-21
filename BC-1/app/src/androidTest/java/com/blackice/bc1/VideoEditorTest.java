@@ -56,7 +56,10 @@ public class VideoEditorTest {
     private File export(EditProject project,int height) throws Exception {
         File file=new File(context.getCacheDir(),"qa-"+System.nanoTime()+".mp4");CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();AtomicReference<Transformer> running=new AtomicReference<>();
         inst.runOnMainSync(()->{try{
-            Transformer transformer=new Transformer.Builder(context).setAssetLoaderFactory(CompositionFactory.assetLoader(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+            Transformer transformer=new Transformer.Builder(context)
+                    .setMaxDelayBetweenMuxerSamplesMs(ExportMuxerWatchdog.maxDelayBetweenSamples(
+                            android.os.Build.HARDWARE,Transformer.DEFAULT_MAX_DELAY_BETWEEN_MUXER_SAMPLES_MS))
+                    .setAssetLoaderFactory(CompositionFactory.assetLoader(context)).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true).setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
                     .setEncoderFactory(CompositionFactory.encoderFactory(context))
                     .addListener(new Transformer.Listener(){

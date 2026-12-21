@@ -113,7 +113,10 @@ public final class ExportService extends Service {
             getSharedPreferences(PREFS,MODE_PRIVATE).edit()
                     .putString("plan",plan.describe()).putString("route",routeNote==null?"":routeNote).apply();
             if (check.ice) { startCore(project, check.span); return; }
-            transformer=new Transformer.Builder(this).setAssetLoaderFactory(CompositionFactory.assetLoader(this)).setVideoMimeType(plan.codec.mime).setAudioMimeType(MimeTypes.AUDIO_AAC)
+            transformer=new Transformer.Builder(this)
+                    .setMaxDelayBetweenMuxerSamplesMs(ExportMuxerWatchdog.maxDelayBetweenSamples(
+                            Build.HARDWARE,Transformer.DEFAULT_MAX_DELAY_BETWEEN_MUXER_SAMPLES_MS))
+                    .setAssetLoaderFactory(CompositionFactory.assetLoader(this)).setVideoMimeType(plan.codec.mime).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setPortraitEncodingEnabled(true)
                     .setVideoFrameProcessorFactory(CompositionFactory.frameProcessor())
                     .setEncoderFactory(CompositionFactory.encoderFactory(this,
