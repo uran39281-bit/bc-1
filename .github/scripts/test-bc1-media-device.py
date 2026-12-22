@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Exercise the actual media runner with a deterministic, disposable fake ADB."""
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
 SCRIPT = Path(os.environ.get("BC1_MEDIA_RUNNER", Path(__file__).with_name("bc1-media-device.sh"))).resolve()
+
+WAIT = runpy.run_path(str(Path(__file__).with_name("bc1-media-boot.py")))["wait_for_boot"]
 
 ADB = r'''#!/usr/bin/env bash
 set -eu
@@ -72,6 +75,7 @@ set -eu
 printf 'python %s\n' "$*" >> calls
 case "$*" in
   *' batches '*) echo 3 ;;
+  *'bc1-media-boot.py '*) if [ "$SCENARIO" = boot_error ]; then exit 1; fi ;;
 esac
 '''
 
@@ -116,6 +120,16 @@ class MediaDeviceTest(unittest.TestCase):
         calls = self.run_scenario('normal')
         self.assertIn('collect-qa', calls)
         self.assertNotIn('adb wait-for-device', calls)
+
+    def test_startup_wait_is_once_before_first_batch_and_preserves_log(self):
+        calls = self.run_scenario('normal')
+        waits = [i for i, call in enumerate(calls) if 'bc1-media-boot.py' in call]
+        self.assertEqual(1, len(waits))
+        self.assertLess(waits[0], next(i for i, call in enumerate(calls) if 'FullMediaTest' in call))
+        self.assertEqual(1, sum(c.endswith(' -c') for c in calls))
+
+    def test_startup_probe_error_keeps_all_batches_and_fails_run(self):
+        self.run_scenario('boot_error')
 
     def test_late_preview_destroy_fails_without_losing_media_evidence(self):
         calls = self.run_scenario('late_destroy')
@@ -164,6 +178,39 @@ class MediaDeviceTest(unittest.TestCase):
         self.assertIn('collect-qa', calls)
         self.assertTrue(any('test-bc1-frame-id-check.py' in c for c in calls))
         self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+
+
+class MediaBootTest(unittest.TestCase):
+    def check_wait(self, records, expected, quiet=True):
+        class Log:
+            elapsed = 0
+
+            def read(self):
+                return records.get(self.elapsed, b"")
+
+            def sleep(self, seconds):
+                self.elapsed += seconds
+                if self.elapsed > 180:
+                    raise AssertionError("Unbounded startup wait")
+
+        log = Log()
+        self.assertEqual(quiet, WAIT(log, lambda: log.elapsed, log.sleep))
+        self.assertEqual(expected, log.elapsed)
+
+    def test_quiet_and_unrelated_warnings(self):
+        self.check_wait({20: b"12-22 01:22:03.000 10 10 W Other: Slow dispatch\n"}, 25)
+
+    def test_busy_startup_and_split_log_records(self):
+        self.check_wait({
+            3: b"12-22 01:22:03.000 571 571 W ActivityManager: Slow operation: 140ms\n",
+            27: b"12-22 01:22:27.000 571 571 W Looper  : Slow dis",
+            28: b"patch took 120ms main\n",
+            52: b"12-22 01:22:52.000 571 590 W Looper  : Slow delivery took 150ms\n",
+        }, 77)
+
+    def test_persistent_load_does_not_skip_tests(self):
+        self.check_wait({t: b" W Looper  : Slow delivery took 130ms\n"
+                         for t in range(0, 181, 10)}, 180, quiet=False)
 
 
 if __name__ == '__main__':

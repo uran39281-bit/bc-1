@@ -44,6 +44,13 @@ check_logger() {
   echo "--- Media logcat discontinuity (exit $status); retained buffer entries may repeat ---" >>"$out/media-log.txt"
   start_logger
 }
+# In runs 523, 525, 526 and 528, 41 of 79 failures landed in the
+# first six cases per worker. Let Android's startup traffic settle once,
+# before instrumentation. Keep the original clocks and every batch.
+if ! python3 .github/scripts/bc1-media-boot.py "$out/media-log.txt"; then
+  echo "Startup probe failed; retaining failure and running all media cases" >&2
+  failed=1
+fi
 for ((batch=0; batch<batches; batch++)); do
   echo "Running media shard $MEDIA_SHARD batch $batch"
   # This is a disposable synthetic emulator. Ensure it is awake and unlocked

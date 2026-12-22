@@ -89,6 +89,8 @@ jobs:
         run: bash .github/scripts/test-bc1-monitored-instrument.sh
       - name: Test media runner transport failure containment
         run: python3 .github/scripts/test-bc1-media-device.py
+      - name: Test installed APK verification after interrupted transfers
+        run: python3 .github/scripts/bc1-test-apk-provenance.py
       - name: Install media test tools
         run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Generate deterministic video and audio fixtures

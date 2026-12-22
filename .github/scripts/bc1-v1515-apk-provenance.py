@@ -63,6 +63,37 @@ def verify(path):
     print("Exact application and instrumentation APK bytes verified for", result["source_commit"])
 
 
+def pull_blocks(path, destination, size):
+    # A long binary stream can break even when short shell commands still work.
+    # Bound the whole fallback, not each block. Discard partial writes on retry.
+    block = 2 * 1024 * 1024
+    deadline = time.monotonic() + 60
+    retries = 2
+    with destination.open("xb", buffering=0) as stream:
+        # Request one more block at an exact boundary to prove EOF, not just a prefix.
+        for offset in range(0, size + 1, block):
+            cmd = ["adb", "shell", "-T", "dd", "if=" + shlex.quote(path),
+                   f"bs={block}", f"skip={offset // block}", "count=1"]
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(cmd, 60)
+                try:
+                    subprocess.run(cmd, check=True, stdout=stream, stderr=subprocess.PIPE,
+                                   timeout=remaining)
+                    break
+                except subprocess.CalledProcessError as error:
+                    if not retries:
+                        raise
+                    print(f"Interrupted APK read at byte {offset}: {error} {error.stderr!r}",
+                          file=sys.stderr)
+                    retries -= 1
+                    stream.seek(offset)
+                    stream.truncate()
+            if stream.tell() - offset != min(block, size - offset):
+                raise AssertionError(f"Unexpected installed APK length at byte {offset}")
+
+
 def installed():
     package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview59")
     output = ROOT / "reports/androidTests/installed-apk-check.json"
@@ -71,7 +102,8 @@ def installed():
         raise AssertionError("Unexpected test package")
     with tempfile.TemporaryDirectory() as folder:
         pulled = Path(folder) / "installed.apk"
-        for attempt in range(3):
+        methods = ("pull", "pull", "cat", "blocks")
+        for attempt, method in enumerate(methods):
             pulled.unlink(missing_ok=True)
             try:
                 # Refresh the path after an ADB transport failure; never reuse a partial pull.
@@ -81,25 +113,27 @@ def installed():
                          if line.startswith("package:")]
                 if len(paths) != 1 or not paths[0].startswith("/") or not paths[0].endswith(".apk"):
                     raise AssertionError("Expected one installed base APK")
-                if attempt < 2:
+                if method == "pull":
                     subprocess.run(["adb", "pull", paths[0], str(pulled)],
                                    check=True, capture_output=True, text=True, timeout=60)
-                else:
-                    # ADB sync can fail repeatedly mid-pull. Use a non-PTY shell
-                    # for the last attempt so binary output and stderr stay separate.
+                elif method == "cat":
+                    # Use a non-PTY shell so binary output and stderr stay separate.
                     with pulled.open("xb") as stream:
                         subprocess.run(["adb", "shell", "-T", "cat", shlex.quote(paths[0])],
                                        check=True, stdout=stream, stderr=subprocess.PIPE, timeout=60)
+                else:
+                    pull_blocks(paths[0], pulled, APKS["application"].stat().st_size)
                 break
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-                print(f"ADB installed-APK retrieval failed (attempt {attempt + 1}/3): {error}", file=sys.stderr)
+                print(f"ADB installed-APK retrieval failed (attempt {attempt + 1}/{len(methods)}): {error}",
+                      file=sys.stderr)
                 for label in ("stderr", "stdout"):
                     detail = getattr(error, label, None)
                     if isinstance(detail, bytes):
                         detail = detail.decode("utf-8", errors="replace")
                     if detail:
                         print(f"ADB {label}: {detail.rstrip()}", file=sys.stderr)
-                if attempt == 2:
+                if attempt + 1 == len(methods):
                     raise
                 time.sleep(attempt + 1)
         # A completed transfer with different bytes is an integrity failure, never retried.
