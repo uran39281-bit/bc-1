@@ -142,10 +142,70 @@ final class ExportWorkspace {
  static void progress(EditorActivity a){
   SharedPreferences prefs=a.getSharedPreferences(ExportService.PREFS,0);LinearLayout content=a.column();content.setPadding(a.dp(16),a.dp(16),a.dp(16),a.dp(16));TextView status=a.note("");ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);content.addView(status);content.addView(bar);
   LinearLayout actions=a.row();TextView play=a.button("Play Video",v->openResult(a,prefs,false));TextView share=a.button("Share",v->openResult(a,prefs,true));play.setEnabled(false);share.setEnabled(false);actions.addView(play);actions.addView(share);content.addView(actions);
-  AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Export progress").setView(content).setNegativeButton("Close",null).setPositiveButton("Cancel Export",null).create();android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
+  ScrollView scroll=new ScrollView(a);scroll.addView(content);
+  AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Export progress").setView(scroll).setNegativeButton("Close",null).setPositiveButton("Cancel Export",null).create();android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
   Runnable poll=new Runnable(){public void run(){if(!dialog.isShowing())return;boolean running=prefs.getBoolean("running",false);int percent=prefs.getInt("percent",-1);long elapsed=Math.max(0,((running?System.currentTimeMillis():prefs.getLong("finishedAt",System.currentTimeMillis()))-prefs.getLong("startedAt",System.currentTimeMillis()))/1000);String eta=running&&percent>=5&&percent<99&&elapsed>=20?" • About "+(elapsed*(100-percent)/percent)+" s remaining":"";
-   status.setText(prefs.getString("status","Preparing export…")+"\n"+(percent>=0?percent+"% • ":"")+"Elapsed: "+elapsed+" s"+eta+"\nOutput written: "+String.format(java.util.Locale.US,"%.1f MB",prefs.getLong("outputBytes",0)/1e6));bar.setIndeterminate(running&&percent<0);bar.setProgress(Math.max(0,percent));boolean success=!running&&prefs.getBoolean("success",false);play.setEnabled(success);share.setEnabled(success);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(running);if(running)handler.postDelayed(this,500);}};
+   status.setText(prefs.getString("status","Preparing export…")+"\n"+(percent>=0?percent+"% • ":"")+"Elapsed: "+elapsed+" s"+eta+"\nOutput written: "+String.format(java.util.Locale.US,"%.1f MB",prefs.getLong("outputBytes",0)/1e6));bar.setIndeterminate(running&&percent<0);bar.setProgress(Math.max(0,percent));boolean success=!running&&prefs.getBoolean("success",false);play.setEnabled(success);share.setEnabled(success);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(running);
+   if(running)handler.postDelayed(this,500);
+   else if(success)showSyncResult(a,content,status,prefs);
+  }};
   dialog.setOnShowListener(d->{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->a.startService(new Intent(a,ExportService.class).setAction(ExportService.ACTION_CANCEL)));handler.postDelayed(poll,500);});dialog.setOnDismissListener(d->handler.removeCallbacksAndMessages(null));dialog.show();
+ }
+
+ private static void showSyncResult(EditorActivity a,LinearLayout content,TextView status,SharedPreferences prefs){
+  String message=prefs.getString("syncStatus","");
+  if(!message.isEmpty()&&!status.getText().toString().contains(message))status.append("\n"+message);
+  // Bind the marker and the saved document together. Range markers already use the MP4 clock.
+  long at=prefs.getLong("syncReviewMs",-1);
+  String uri=prefs.getString("uri","");
+  if(at<0||uri.isEmpty())return;
+  String time=String.format(java.util.Locale.US,"%02d:%02d.%03d",at/60000,(at/1000)%60,at%1000);
+  add(a,content,a.button("Review audio at "+time,v->reviewSync(a,uri,at,time)),8);
+ }
+
+ private static void reviewSync(EditorActivity a,String uri,long at,String time){
+  a.pausePlayback();
+  FrameLayout frame=new FrameLayout(a);
+  frame.setBackgroundColor(android.graphics.Color.BLACK);
+  VideoView video=new VideoView(a);
+  video.setContentDescription("Saved video near "+time);
+  frame.addView(video,new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER));
+  TextView error=a.note("Cannot preview this file here. Try Play Video.");
+  error.setGravity(android.view.Gravity.CENTER);
+  error.setVisibility(android.view.View.GONE);
+  frame.addView(error,new FrameLayout.LayoutParams(-1,-2,android.view.Gravity.CENTER));
+  LinearLayout body=a.column();
+  int height=Math.max(100,Math.min(440,a.getResources().getConfiguration().screenHeightDp/2));
+  body.addView(frame,new LinearLayout.LayoutParams(-1,a.dp(height)));
+  AlertDialog dialog=new TraceDialogBuilder(a).setTitle("Audio sync • "+time).setView(body)
+    .setNegativeButton("Close",null).setPositiveButton("Replay",null).create();
+  Runnable unavailable=()->{
+   if(!dialog.isShowing())return;
+   video.setVisibility(android.view.View.GONE);
+   error.setVisibility(android.view.View.VISIBLE);
+   dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+  };
+  MediaController controls=new MediaController(a);
+  video.setMediaController(controls);
+  video.setOnErrorListener((player,what,extra)->{unavailable.run();return true;});
+  video.setOnPreparedListener(player->{
+   if(!dialog.isShowing())return;
+   Runnable replay=()->{
+    try{
+     player.seekTo(Math.max(0L,at-1000L),android.media.MediaPlayer.SEEK_CLOSEST);
+     video.start();
+    }catch(IllegalStateException ex){unavailable.run();}
+   };
+   Button button=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+   button.setOnClickListener(v->replay.run());
+   button.setEnabled(true);
+   replay.run();
+  });
+  dialog.setOnDismissListener(d->{controls.hide();video.suspend();});
+  dialog.show();
+  dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+  try{video.setVideoURI(android.net.Uri.parse(uri));}
+  catch(SecurityException|IllegalArgumentException ex){unavailable.run();}
  }
  private static void openResult(EditorActivity a,SharedPreferences prefs,boolean share){String uri=prefs.getString("uri","");if(uri.isEmpty())return;android.net.Uri file=android.net.Uri.parse(uri);Intent intent=share?new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM,file):new Intent(Intent.ACTION_VIEW).setDataAndType(file,"video/mp4");intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{a.startActivity(share?Intent.createChooser(intent,"Share exported video"):intent);}catch(ActivityNotFoundException e){a.tell("No application can open this video.");}}
  interface Choice{void pick(int i);}

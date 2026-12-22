@@ -59,6 +59,18 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         }
     }
 
+    static AudioDecoderSource openWindow(Context context, String uri, long startUs) throws Exception {
+        AudioDecoderSource source = new AudioDecoderSource(context, uri, startUs);
+        try {
+            if (source.codec == null) throw new java.io.IOException("No audio in export");
+            source.prime();
+            return source;
+        } catch (Exception failure) {
+            source.close();
+            throw failure;
+        }
+    }
+
     private AudioDecoderSource(Context context, String uri, long startUs) throws Exception {
         this.startUs = startUs;
         this.extractor.setDataSource(context, Uri.parse(uri), (Map<String, String>) null);

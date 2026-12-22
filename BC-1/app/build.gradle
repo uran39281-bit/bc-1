@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 // Optional smaller package keeps the offline speech code but imports a verified model on demand.
 def litePackage = project.hasProperty('bc1Lite')
-def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate','bc1Parallel59'].findAll { project.hasProperty(it) }
+def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate','bc1Parallel59','bc1SyncPreview'].findAll { project.hasProperty(it) }
 if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
 
 android {
@@ -20,8 +20,10 @@ android {
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // A separately signed evaluation build never overwrites existing Preview installations.
         if (project.hasProperty('bc1Parallel59')) applicationIdSuffix '.preview59'
+        // Review exports without replacing the separately signed Part 1 evaluation app.
+        if (project.hasProperty('bc1SyncPreview')) applicationIdSuffix '.sync59'
         def baseLabel = litePackage ? 'BLACK ICE Lite' : 'BLACK ICE'
-        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Parallel59') ? 'BLACK ICE 59' : baseLabel]
+        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1SyncPreview') ? 'BLACK ICE Sync' : (project.hasProperty('bc1Parallel59') ? 'BLACK ICE 59' : baseLabel)]
         minSdk 26
         targetSdk 35
         versionCode 59

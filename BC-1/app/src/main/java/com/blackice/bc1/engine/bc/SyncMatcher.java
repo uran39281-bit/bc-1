@@ -1,0 +1,133 @@
+package com.blackice.bc1.engine.bc;
+
+/** Match a short stretch of the timeline mix against decoded 48 kHz stereo PCM. */
+final class SyncMatcher {
+    static final int UNKNOWN = Integer.MIN_VALUE;
+    private static final int MAX_FRAMES = 65536;
+    private static final double MIN_POWER = 1e-8; // -80 dBFS
+
+    private SyncMatcher() {}
+
+    /**
+     * Actual has marginFrames extra frames on each side. Positive lag means late audio.
+     * Only a unique, strong match is evidence. In particular, an ambiguous tone or
+     * silence must never be interpreted as zero delay.
+     */
+    static int lag(float[] expected, float[] actual, int marginFrames) {
+        if (expected == null || actual == null || marginFrames < 0 || (expected.length & 1) != 0
+                || expected.length < 128 || actual.length > MAX_FRAMES * 2
+                || actual.length != expected.length + 4L * marginFrames) return UNKNOWN;
+        int frames = expected.length / 2;
+        int size = 1;
+        while (size < actual.length / 2) size <<= 1;
+
+        double left = 0, right = 0;
+        for (int i = 0; i < expected.length; i += 2) {
+            left += expected[i];
+            right += expected[i + 1];
+        }
+        left /= frames;
+        right /= frames;
+        double[] xr = new double[size], xi = new double[size];
+        double referencePower = 0;
+        for (int i = 0; i < frames; i++) {
+            xr[i] = expected[2 * i] - left;
+            xi[i] = expected[2 * i + 1] - right;
+            referencePower += xr[i] * xr[i] + xi[i] * xi[i];
+        }
+        if (!(referencePower > expected.length * MIN_POWER)) return UNKNOWN;
+
+        // Pack left and right into one complex signal. The real part of conj(X)*Y
+        // gives the sum of the channel correlations, even for antiphase stereo.
+        // Only full-overlap positions are read, so circular wraparound is excluded.
+        double[] yr = new double[size], yi = new double[size];
+        for (int i = 0; i < actual.length / 2; i++) {
+            yr[i] = actual[2 * i];
+            yi[i] = actual[2 * i + 1];
+        }
+        fft(xr, xi, false);
+        fft(yr, yi, false);
+        for (int i = 0; i < size; i++) {
+            double real = xr[i] * yr[i] + xi[i] * yi[i];
+            xi[i] = xr[i] * yi[i] - xi[i] * yr[i];
+            xr[i] = real;
+        }
+        fft(xr, xi, true);
+
+        // Rolling, DC-corrected normalization makes gain changes harmless.
+        double power = 0, sumL = 0, sumR = 0, best = -1;
+        int peak = -1;
+        for (int i = 0; i < actual.length / 2; i++) {
+            double l = actual[2 * i], r = actual[2 * i + 1];
+            power += l * l + r * r;
+            sumL += l;
+            sumR += r;
+            if (i >= frames) {
+                l = actual[2 * (i - frames)];
+                r = actual[2 * (i - frames) + 1];
+                power -= l * l + r * r;
+                sumL -= l;
+                sumR -= r;
+            }
+            int start = i + 1 - frames;
+            if (start < 0) continue;
+            double energy = power - (sumL * sumL + sumR * sumR) / frames;
+            double score = energy > expected.length * MIN_POWER
+                    ? xr[start] / (size * Math.sqrt(referencePower * energy)) : -1;
+            xr[start] = score;
+            if (score > best) { best = score; peak = start; }
+        }
+        if (best < .90) return UNKNOWN;
+        int runner = -1;
+        for (int i = 0; i <= 2 * marginFrames; i++) {
+            if (Math.abs(i - peak) >= 48 && (runner < 0 || xr[i] > xr[runner])) runner = i;
+        }
+        if (runner >= 0) {
+            // Demand more separation when compression or noise weakens the match.
+            if (best - xr[runner] < .001 + .2 * (1 - best)) return UNKNOWN;
+            // A padded edge can manufacture a unique peak for a repeating waveform.
+            int shift = 2 * Math.abs(peak - runner);
+            if (shift <= expected.length / 2) {
+                double difference = 0;
+                for (int i = shift; i < expected.length; i++) {
+                    double delta = expected[i] - expected[i - shift];
+                    difference += delta * delta;
+                }
+                if (difference < .001 * referencePower) return UNKNOWN;
+            }
+        }
+        return peak - marginFrames;
+    }
+
+    /** In-place, unscaled radix-2 FFT. The inverse scale is included in the score. */
+    private static void fft(double[] real, double[] imag, boolean inverse) {
+        int n = real.length;
+        for (int i = 1, j = 0; i < n; i++) {
+            int bit = n >> 1;
+            for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) {
+                double r = real[i], s = imag[i];
+                real[i] = real[j]; imag[i] = imag[j];
+                real[j] = r; imag[j] = s;
+            }
+        }
+        for (int width = 2; width <= n; width <<= 1) {
+            double angle = (inverse ? 2 : -2) * Math.PI / width;
+            double cos = Math.cos(angle), sin = Math.sin(angle);
+            for (int first = 0; first < n; first += width) {
+                double wr = 1, wi = 0;
+                for (int i = first; i < first + width / 2; i++) {
+                    int j = i + width / 2;
+                    double r = wr * real[j] - wi * imag[j];
+                    double s = wr * imag[j] + wi * real[j];
+                    real[j] = real[i] - r; imag[j] = imag[i] - s;
+                    real[i] += r; imag[i] += s;
+                    double next = wr * cos - wi * sin;
+                    wi = wr * sin + wi * cos;
+                    wr = next;
+                }
+            }
+        }
+    }
+}

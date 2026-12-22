@@ -55,6 +55,11 @@ final class AudioEncoder {
     private AudioEncoder() {}
 
     static Encoded encode(AudioMixer mixer, File temp, BooleanSupplier cancelled, IntConsumer progress) throws Exception {
+        return encode(mixer, temp, cancelled, progress, null);
+    }
+
+    static Encoded encode(AudioMixer mixer, File temp, BooleanSupplier cancelled, IntConsumer progress,
+                          SyncEvidence timing) throws Exception {
         int rate = OutputSpec.AUDIO_RATE, channels = OutputSpec.AUDIO_CHANNELS;
         MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, channels);
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
@@ -69,6 +74,9 @@ final class AudioEncoder {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             float[] block = new float[2 * 1024];
             long framesQueued = 0, total = Math.max(1, mixer.totalFrames() - mixer.position());
+            // Drain the encoder's overlap state. The preflight discards unused flush packets
+            // before the video mux, retaining only coverage for measured late audio.
+            int flush = timing == null ? 0 : 5 * 1024;
             boolean inputDone = false, outputDone = false;
             long lastOutput = System.nanoTime();
             while (!outputDone) {
@@ -83,6 +91,13 @@ final class AudioEncoder {
                         in.clear();
                         int capacityFrames = Math.min(1024, in.remaining() / (2 * channels));
                         int n = mixer.render(block, capacityFrames);
+                        if (timing != null && n > 0) timing.capture(framesQueued, block, n);
+                        if (n < capacityFrames && flush > 0) {
+                            int padding = Math.min(flush, capacityFrames - n);
+                            java.util.Arrays.fill(block, n * 2, (n + padding) * 2, 0f);
+                            n += padding;
+                            flush -= padding;
+                        }
                         long pts = framesQueued * 1_000_000L / rate;
                         if (n <= 0) {
                             codec.queueInputBuffer(index, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
@@ -91,7 +106,7 @@ final class AudioEncoder {
                             for (int i = 0; i < n * 2; i++) in.putShort((short) Math.round(block[i] * 32767f));
                             codec.queueInputBuffer(index, 0, n * 2 * channels, pts, 0);
                             framesQueued += n;
-                            progress.accept((int) (framesQueued * 100 / total));
+                            progress.accept((int) Math.min(100L, framesQueued * 100 / total));
                         }
                     }
                 }
