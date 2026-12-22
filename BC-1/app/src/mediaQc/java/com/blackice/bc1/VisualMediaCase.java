@@ -303,8 +303,7 @@ final class VisualMediaCase {
                                 }, () -> {
                                     // Retain the native request/completion interval; moving validation
                                     // after the real clock read cannot accept an ambiguous copy.
-                                    if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
-                                            completedStart.requestNs, completedNs);
+                                    if (receipt != null) trace.state = receipt.copyState(completedStart, completedNs);
                                 }, completionFailure::set, copied::countDown);
                     };
                     PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34

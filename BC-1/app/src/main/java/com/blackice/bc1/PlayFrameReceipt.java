@@ -109,7 +109,7 @@ final class PlayFrameReceipt {
     }
 
     private static long captureReadyResult(Iterable<Frame> history, long clockMs, long startMs,
-            long limitMs, long nowNs, long[] releasedPts) {
+            long limitMs, long nowNs, Frame[] identities) {
         Frame first = null, copied = null;
         boolean nearRelease = false;
         for (Frame f : history) {
@@ -127,17 +127,23 @@ final class PlayFrameReceipt {
         if (nearRelease) return QUEUED_AHEAD;
         if (copied == null || nowNs - copied.queuedNs < QUEUE_SETTLE_NS) return QUEUE_IDENTITY_MISMATCH;
         if (!inWindow(copied.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
-        if (releasedPts != null) releasedPts[0] = first.pts;
+        if (identities != null) { identities[0] = first; identities[1] = copied; }
         return copied.pts;
     }
 
     /** One fresh snapshot after native-copy preparation, including both frame identities. */
     static final class CopyStart {
         final long requestNs, pts, releasedPts;
+        final Frame releasedFrame, queuedFrame;
         CopyStart(long requestNs, long pts, long releasedPts) {
+            this(requestNs, pts, releasedPts, null, null);
+        }
+        CopyStart(long requestNs, long pts, long releasedPts, Frame releasedFrame, Frame queuedFrame) {
             this.requestNs = requestNs;
             this.pts = pts;
             this.releasedPts = releasedPts;
+            this.releasedFrame = releasedFrame;
+            this.queuedFrame = queuedFrame;
         }
     }
 
@@ -152,9 +158,10 @@ final class PlayFrameReceipt {
     // the same history again under the decoder monitor after an accepted gate.
     static CopyStart captureStart(Iterable<Frame> history, long clockMs, long startMs,
             long limitMs, long nowNs) {
-        long[] releasedPts = {-1};
-        long pts = captureReadyResult(history, clockMs, startMs, limitMs, nowNs, releasedPts);
-        return new CopyStart(nowNs, pts, releasedPts[0]);
+        Frame[] identities = new Frame[2];
+        long pts = captureReadyResult(history, clockMs, startMs, limitMs, nowNs, identities);
+        return new CopyStart(nowNs, pts, identities[0] == null ? -1 : identities[0].pts,
+                identities[0], identities[1]);
     }
 
     /** Select and validate the receipt atomically at the native request site. */
@@ -173,6 +180,22 @@ final class PlayFrameReceipt {
         if (copiedPts < 0 || endNs < beginNs) return CopyState.INVALID;
         Frame first = frameAt(beginNs), copied = queuedAt(beginNs);
         if (first == null || copied == null || copied.pts != copiedPts) return CopyState.INVALID;
+        boolean releaseChanged = first != frameAt(endNs);
+        boolean queueChanged = copied != queuedAt(endNs);
+        if (releaseChanged) return queueChanged ? CopyState.BOTH_CHANGED : CopyState.RELEASE_CHANGED;
+        return queueChanged ? CopyState.QUEUE_CHANGED : CopyState.STABLE;
+    }
+
+    /** Validate the actual request snapshot, not a retrospectively reconstructed PTS. */
+    synchronized CopyState copyState(CopyStart start, long endNs) {
+        if (start.pts < 0 || endNs < start.requestNs || start.releasedFrame == null
+                || start.queuedFrame == null) return CopyState.INVALID;
+        Frame first = frameAt(start.requestNs), copied = queuedAt(start.requestNs);
+        // A metadata callback may sample nanoTime before acquiring the receipt
+        // monitor. If it records after captureStart, the historical begin state
+        // can change even when the decoder repeats the exact same PTS.
+        if (first != start.releasedFrame || copied != start.queuedFrame)
+            return CopyState.INVALID;
         boolean releaseChanged = first != frameAt(endNs);
         boolean queueChanged = copied != queuedAt(endNs);
         if (releaseChanged) return queueChanged ? CopyState.BOTH_CHANGED : CopyState.RELEASE_CHANGED;

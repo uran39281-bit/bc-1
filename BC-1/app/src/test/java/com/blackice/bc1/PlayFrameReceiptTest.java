@@ -154,6 +154,43 @@ public final class PlayFrameReceiptTest {
         assertFalse(q.sameFrameDuring(333333,134_000_000,142_000_000));
     }
 
+    @Test public void delayedMetadataCannotRewriteActualCopyStartWithRepeatedPts() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 90 * ms);
+        PlayFrameReceipt.CopyStart start = q.captureStart(400, 300, 880, () -> 105 * ms);
+        assertEquals(400000L, start.pts);
+        // The listener sampled its timestamp before the request but could not
+        // publish the frame until after the request acquired the monitor.
+        q.record(400000, 102 * ms, 101 * ms);
+        assertEquals(PlayFrameReceipt.CopyState.INVALID, q.copyState(start, 110 * ms));
+    }
+
+    @Test public void delayedMetadataCannotRewriteQueuedIdentityEvenIfReleaseIsUnchanged() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 90 * ms);
+        q.record(433333, 133 * ms, 96 * ms);
+        PlayFrameReceipt.CopyStart start = q.captureStart(400, 300, 880, () -> 105 * ms);
+        assertEquals(433333L, start.pts);
+        q.record(433333, 134 * ms, 104 * ms);
+        assertEquals(PlayFrameReceipt.CopyState.INVALID, q.copyState(start, 110 * ms));
+    }
+
+    @Test public void actualStartSnapshotStillAcceptsStableAndRejectsChangingFrames() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100 * ms, 90 * ms);
+        PlayFrameReceipt.CopyStart start = q.captureStart(400, 300, 880, () -> 105 * ms);
+        assertEquals(PlayFrameReceipt.CopyState.STABLE, q.copyState(start, 110 * ms));
+        assertEquals(PlayFrameReceipt.CopyState.INVALID, q.copyState(start, 104 * ms));
+        q.record(433333, 133 * ms, 108 * ms);
+        assertEquals(PlayFrameReceipt.CopyState.QUEUE_CHANGED, q.copyState(start, 110 * ms));
+        assertEquals(PlayFrameReceipt.CopyState.STABLE, q.copyState(start, 107 * ms));
+        assertEquals(PlayFrameReceipt.RELEASE_TOO_OLD,
+                q.captureStart(400, 300, 880, () -> 120 * ms).pts);
+    }
+
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {
         assertTrue(PlayFrameReceipt.sameFrame(333333, 333333));
         assertFalse(PlayFrameReceipt.sameFrame(333333, 366666));
