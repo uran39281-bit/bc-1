@@ -166,6 +166,49 @@ public final class SyncEvidenceTest {
         assertFalse(evidence.assess(new int[]{X,X,X,X,X}).aligned());
     }
 
+    @Test public void measuredStereoConflictVetoesGlobalCorrectionEvenWithTwoSharedAnchors() {
+        for (int quiet = 0; quiet < 2; quiet++) {
+            for (float gain : new float[]{.05f, .2f, 1f}) {
+                for (int[] pair : new int[][]{{2048,0},{-1600,0},{0,1600},{2048,2144}}) {
+                    float[] ref = new float[28800];
+                    java.util.Random random = new java.util.Random(23);
+                    for (int i = 0; i < ref.length; i++) ref[i] = random.nextFloat() - .5f;
+                    for (int i = quiet; i < ref.length; i += 2) ref[i] *= gain;
+                    int margin = SyncEvidence.MARGIN;
+                    float[] actual = new float[ref.length + 4 * margin];
+                    for (int i = 0; i < ref.length / 2; i++) {
+                        actual[2 * (margin + pair[quiet] + i)] = ref[2 * i];
+                        actual[2 * (margin + pair[1-quiet] + i) + 1] = ref[2 * i + 1];
+                    }
+                    int value = SyncMatcher.lagDecoded(ref, actual, margin,
+                            actual.length / 2, actual.length / 2, 0);
+                    assertEquals(SyncMatcher.CONFLICT, value);
+                    SyncEvidence.Measurement clean = evidence.assess(new int[]{X,2048,X,2048,X});
+                    SyncEvidence.Measurement late = evidence.assess(new int[]{X,2048,value,2048,X});
+                    assertFalse(late.correctable());
+                    assertFalse(evidence.corroborates(clean, late));
+                    assertFalse(evidence.corroborates(late, clean));
+                    assertEquals(1750L, late.markerMs);
+                    SyncEvidence.Measurement after = evidence.assess(new int[]{X,0,value,0,X});
+                    assertFalse(after.aligned());
+                    assertFalse(after.verifies(clean));
+                }
+            }
+        }
+    }
+
+    @Test public void conflictAtAnyCheckpointMustNotBeTreatedAsMissingOrAligned() {
+        for (int i = 0; i < 5; i++) {
+            int[] late = {2048,2048,2048,2048,2048}, after = {0,0,0,0,0};
+            late[i] = SyncMatcher.CONFLICT;
+            assertFalse(evidence.assess(late).correctable());
+            assertFalse(evidence.assess(after).verifies(evidence.assess(late)));
+            after[i] = SyncMatcher.CONFLICT;
+            assertFalse(evidence.assess(after).aligned());
+            assertEquals(evidence.windows.get(i).atMs, evidence.assess(after).markerMs);
+        }
+    }
+
     @Test public void intentionalSilenceDoesNotCreateAnUncertainReviewMarker() {
         Arrays.fill(evidence.windows.get(1).reference, .1f);
         Arrays.fill(evidence.windows.get(3).reference, .1f);

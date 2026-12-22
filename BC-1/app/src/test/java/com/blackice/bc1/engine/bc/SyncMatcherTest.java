@@ -141,13 +141,13 @@ public final class SyncMatcherTest {
 
     @Test public void louderChannelCannotHideConflictingQuietChannelTiming() {
         for (int quiet = 0; quiet < 2; quiet++) {
-            for (float gain : new float[]{.05f, .1f, .2f, .3f}) {
+            for (float gain : new float[]{.05f, .1f, .2f, .3f, 1f}) {
                 for (int[] pair : new int[][]{{2048,0},{-1600,0},{0,1600},{2048,2144}}) {
                     float[] expected = noise(FRAMES, 23);
                     for (int i = quiet; i < expected.length; i += 2) expected[i] *= gain;
                     int left = quiet == 0 ? pair[1] : pair[0];
                     int right = quiet == 1 ? pair[1] : pair[0];
-                    assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(
+                    assertEquals(SyncMatcher.CONFLICT, SyncMatcher.lag(
                             expected, splitShift(expected, left, right), MARGIN));
                 }
             }

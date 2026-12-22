@@ -227,7 +227,7 @@ public final class ExportSync {
                         decoder.synthesizedFrames());
             }
         }
-        Log.d("BC1Export", "Audio checkpoint offsets in 48 kHz frames (MIN_VALUE means ambiguous) "
+        Log.d("BC1Export", "Audio checkpoint offsets in 48 kHz frames (MIN_VALUE means ambiguous, MAX_VALUE means conflicting channels) "
                 + Arrays.toString(lags));
         return evidence.assess(lags);
     }

@@ -3,6 +3,7 @@ package com.blackice.bc1.engine.bc;
 /** Match a short stretch of the timeline mix against decoded 48 kHz stereo PCM. */
 final class SyncMatcher {
     static final int UNKNOWN = Integer.MIN_VALUE;
+    static final int CONFLICT = Integer.MAX_VALUE;
     private static final int MAX_FRAMES = 65536;
     private static final double MIN_POWER = 1e-8; // -80 dBFS
 
@@ -25,7 +26,6 @@ final class SyncMatcher {
                 || expected.length < 128 || actual.length > MAX_FRAMES * 2
                 || actual.length != expected.length + 4L * marginFrames) return UNKNOWN;
         int combined = lagInternal(expected, actual, marginFrames);
-        if (combined == UNKNOWN) return UNKNOWN;
         // A louder channel can hide a different delay in the quieter channel.
         // A global edit cannot repair conflicting independently measurable lags.
         // An ambiguous or silent channel alone is not contradictory evidence.
@@ -37,8 +37,8 @@ final class SyncMatcher {
             int single = lagInternal(ref, decoded, marginFrames);
             if (single == UNKNOWN) continue;
             // One millisecond at 48 kHz, the same agreement limit used across anchors.
-            if (Math.abs(single - combined) > 48
-                    || (previous != UNKNOWN && Math.abs(single - previous) > 48)) return UNKNOWN;
+            if ((combined != UNKNOWN && Math.abs(single - combined) > 48)
+                    || (previous != UNKNOWN && Math.abs(single - previous) > 48)) return CONFLICT;
             previous = single;
         }
         return combined;

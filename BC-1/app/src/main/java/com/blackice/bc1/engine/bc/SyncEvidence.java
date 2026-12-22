@@ -96,6 +96,7 @@ final class SyncEvidence {
         boolean verifies(Measurement before) {
             if (!aligned() || lags.length != before.lags.length) return false;
             for (int i=0; i<lags.length; i++) {
+                if (before.lags[i] == SyncMatcher.CONFLICT) return false;
                 if (before.lags[i] != SyncMatcher.UNKNOWN &&
                         (lags[i] == SyncMatcher.UNKNOWN || Math.abs(lags[i]) > TOLERANCE)) return false;
             }
@@ -124,10 +125,14 @@ final class SyncEvidence {
     Measurement assess(int[] lags) {
         if (lags.length != windows.size()) throw new IllegalArgumentException("Missing sync checkpoints");
         int[] known = new int[lags.length];
-        long first = -1, last = -1, marker = -1, uncertain = -1;
+        long first = -1, last = -1, marker = -1, uncertain = -1, conflict = -1;
         int n = 0, worst = 0;
         for (int i=0; i<lags.length; i++) {
             Window w = windows.get(i);
+            if (lags[i] == SyncMatcher.CONFLICT) {
+                if (conflict < 0) conflict = w.atMs;
+                continue;
+            }
             if (lags[i] == SyncMatcher.UNKNOWN) {
                 if (uncertain < 0 && w.audible()) uncertain = w.atMs;
                 continue;
@@ -142,10 +147,11 @@ final class SyncEvidence {
         }
         Arrays.sort(known, 0, n);
         // A local slip, progressive drift or a lone peak must never shift the whole soundtrack.
-        boolean reliable = n >= 2 && last - first >= Math.max(300, durationMs / 8)
+        boolean reliable = conflict < 0 && n >= 2 && last - first >= Math.max(300, durationMs / 8)
                 && known[n-1] - known[0] <= PER_MS;
         int lag = n == 0 ? SyncMatcher.UNKNOWN : known[n / 2];
         if (worst <= TOLERANCE && uncertain >= 0) marker = uncertain;
+        if (conflict >= 0) marker = conflict;
         return new Measurement(lags,n,lag,Math.max(0,marker),uncertain,reliable);
     }
 }
