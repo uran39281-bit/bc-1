@@ -68,6 +68,60 @@ public final class SyncEvidenceTest {
         }
     }
 
+    @Test public void measuredCorrectionDoesNotHideOtherAudibleAmbiguousPoints() {
+        int[] beforeLags = waveformLags(2048);
+        int[] afterLags = waveformLags(0);
+        assertArrayEquals(new int[]{X,2048,X,2048,X}, beforeLags);
+        assertArrayEquals(new int[]{X,0,X,0,X}, afterLags);
+        SyncEvidence.Measurement before = evidence.assess(beforeLags);
+        SyncEvidence.Measurement after = evidence.assess(afterLags);
+        assertTrue(before.correctable());
+        assertEquals(2, before.count);
+        assertTrue(after.aligned());
+        assertTrue(after.verifies(before));
+        assertEquals(2, after.count);
+        assertEquals(0L, after.uncertainMs);
+        assertEquals(1750L, evidence.assess(new int[]{0,0,X,0,0}).uncertainMs);
+        assertEquals(-1L, evidence.assess(new int[]{0,0,0,0,0}).uncertainMs);
+        assertFalse(evidence.assess(new int[]{0,X,0,0,X}).verifies(before));
+        assertFalse(evidence.assess(new int[]{0,2048,0,0,0}).correctable());
+        assertFalse(evidence.assess(new int[]{X,X,X,X,X}).aligned());
+    }
+
+    @Test public void intentionalSilenceDoesNotCreateAnUncertainReviewMarker() {
+        Arrays.fill(evidence.windows.get(1).reference, .1f);
+        Arrays.fill(evidence.windows.get(3).reference, .1f);
+        SyncEvidence.Measurement aligned = evidence.assess(new int[]{X,0,X,0,X});
+        assertTrue(aligned.aligned());
+        assertEquals(-1L, aligned.uncertainMs);
+    }
+
+    // Two unique stereo waveforms interspersed with audible periodic tones.
+    private int[] waveformLags(int lag) {
+        int[] values = new int[evidence.windows.size()];
+        for (int j = 0; j < values.length; j++) {
+            float[] ref = evidence.windows.get(j).reference;
+            int margin = SyncEvidence.MARGIN;
+            float[] actual = new float[ref.length + 4 * margin];
+            if (j == 1 || j == 3) {
+                java.util.Random random = new java.util.Random(j);
+                for (int i = 0; i < ref.length; i++) ref[i] = random.nextFloat() - .5f;
+                System.arraycopy(ref, 0, actual, 2 * (margin + lag), ref.length);
+            } else {
+                for (int i = 0; i < ref.length / 2; i++) {
+                    float value = (float)(.08 * Math.sin(2 * Math.PI * 440 * (i - ref.length / 4) / 48000));
+                    ref[2*i] = ref[2*i+1] = value;
+                }
+                for (int i = 0; i < actual.length / 2; i++) {
+                    float value = (float)(.08 * Math.sin(2 * Math.PI * 440 * (i - actual.length / 4 - lag) / 48000));
+                    actual[2*i] = actual[2*i+1] = value;
+                }
+            }
+            values[j] = SyncMatcher.lag(ref, actual, margin);
+        }
+        return values;
+    }
+
     @Test public void checkpointsBoundedForThousandsOfLoopedClips() {
         long[] edits=new long[2000];
         for (int i=0; i<edits.length; i++) edits[i]=(i+1)*1000L;

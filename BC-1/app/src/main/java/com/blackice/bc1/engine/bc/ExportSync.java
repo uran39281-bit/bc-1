@@ -121,6 +121,11 @@ public final class ExportSync {
         reviewMs = marker;
     }
 
+    private void reportVerified(String message, SyncEvidence.Measurement measurement) {
+        reviewMs = measurement.uncertainMs;
+        status = message + (reviewMs >= 0 ? " Some audible checkpoints could not be verified." : "");
+    }
+
     void verify(File output) {
         if (evidence == null) return;
         File candidate = null;
@@ -141,7 +146,7 @@ public final class ExportSync {
             SyncEvidence.Measurement before = measure(output, originUs);
             marker = before.markerMs;
             if (before.aligned()) {
-                status = "Audio matched at " + before.count + " checkpoints.";
+                reportVerified("Audio matched at " + before.count + " checkpoints.", before);
                 return;
             }
             // The private AAC pass and the completed MP4 must independently agree.
@@ -153,7 +158,12 @@ public final class ExportSync {
             }
             candidate = File.createTempFile("bc1-export-review-", ".mp4", output.getParentFile());
             if (!AudioEditList.write(output, candidate, before.lag, evidence.durationMs, cancelled::get)
-                    || videoOrigin(candidate) != originUs || !measure(candidate, originUs).verifies(before)) {
+                    || videoOrigin(candidate) != originUs) {
+                review("Could not verify the audio correction", marker);
+                return;
+            }
+            SyncEvidence.Measurement after = measure(candidate, originUs);
+            if (!after.verifies(before)) {
                 review("Could not verify the audio correction", marker);
                 return;
             }
@@ -162,8 +172,8 @@ public final class ExportSync {
             Files.move(candidate.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
             Log.i("BC1Export", "Audio correction verified on the saved copy: " + before.lag + " frames");
-            status = String.format(Locale.US, "Corrected %.1f ms of audio delay and rechecked %d points.",
-                    before.lag / (double)SyncEvidence.PER_MS, before.count);
+            reportVerified(String.format(Locale.US, "Corrected %.1f ms of audio delay and rechecked %d points.",
+                    before.lag / (double)SyncEvidence.PER_MS, after.count), after);
         } catch (CancellationException stop) {
             throw stop;
         } catch (Exception ex) {

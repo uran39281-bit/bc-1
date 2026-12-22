@@ -64,13 +64,14 @@ final class SyncEvidence {
     static final class Measurement {
         final int[] lags;
         final int count, lag;
-        final long markerMs;
+        final long markerMs, uncertainMs;
         final boolean consistent;
-        Measurement(int[] lags, int count, int lag, long markerMs, boolean consistent) {
+        Measurement(int[] lags, int count, int lag, long markerMs, long uncertainMs, boolean consistent) {
             this.lags = lags.clone();
             this.count = count;
             this.lag = lag;
             this.markerMs = markerMs;
+            this.uncertainMs = uncertainMs;
             this.consistent = consistent;
         }
         boolean aligned() {
@@ -122,6 +123,6 @@ final class SyncEvidence {
                 && known[n-1] - known[0] <= PER_MS;
         int lag = n == 0 ? SyncMatcher.UNKNOWN : known[n / 2];
         if (worst <= TOLERANCE && uncertain >= 0) marker = uncertain;
-        return new Measurement(lags,n,lag,Math.max(0,marker),reliable);
+        return new Measurement(lags,n,lag,Math.max(0,marker),uncertain,reliable);
     }
 }
