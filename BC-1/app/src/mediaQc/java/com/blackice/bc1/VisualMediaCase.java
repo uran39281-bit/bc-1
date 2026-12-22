@@ -278,69 +278,72 @@ final class VisualMediaCase {
             clock = activePlayer.getCurrentPosition();
             if (clock < START[index] || clock > LIMIT[index]) return false;
             final long preliminaryClock = clock;
-            if (!PlayCapturePreflight.prepare(receipt,
+            return PlayCapturePreflight.capture(receipt,
                     () -> receipt.captureReadyResult(preliminaryClock, START[index], LIMIT[index], System.nanoTime()),
                     pts -> readinessRejects[(int)-pts]++, () -> {
+                    // The callback and API-34 request must be prepared before taking the
+                    // final receipt; construction can spend the remaining release-age budget.
+                    java.util.concurrent.atomic.AtomicReference<PlayFrameReceipt.CopyStart> stamp =
+                            new java.util.concurrent.atomic.AtomicReference<>();
+                    IntConsumer complete = result -> {
+                        // API 34+ invokes this directly at copy completion, not after
+                        // unrelated main-looper work. Still reject any intervening release.
+                        long completedNs = System.nanoTime();
+                        PlayFrameReceipt.CopyStart completedStart = stamp.get();
+                        trace.requestNs = completedStart.requestNs;
+                        trace.callbackNs = completedNs;
+                        status.set(result);
+                        // Enclose the actual native completion with a real player-clock read.
+                        // Do not wait for the test thread to poll and enqueue a second normal UI task.
+                        PlayCopyCompletion.finish(Looper.myLooper() == Looper.getMainLooper(),
+                                mainHandler::postAtFrontOfQueue, () -> {
+                                    if (editor.player == activePlayer && playing(editor))
+                                        after[index] = activePlayer.getCurrentPosition();
+                                    trace.clockNs = System.nanoTime();
+                                }, () -> {
+                                    // Retain the native request/completion interval; moving validation
+                                    // after the real clock read cannot accept an ambiguous copy.
+                                    if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
+                                            completedStart.requestNs, completedNs);
+                                }, completionFailure::set, copied::countDown);
+                    };
+                    PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34
+                            ? requestSlot.prepare(a.surface.getHolder().getSurface(), activePlayer, buildRequest)
+                            : null;
+                    // Re-read the actual player clock and both frame identities after all
+                    // request preparation; do not reuse the preliminary eligibility result.
+                    long requestClock = activePlayer.getCurrentPosition();
+                    if (requestClock < START[index] || requestClock > LIMIT[index]) return false;
+                    PlayFrameReceipt.CopyStart start = receipt != null
+                            ? receipt.captureStart(requestClock, START[index], LIMIT[index], System::nanoTime)
+                            : new PlayFrameReceipt.CopyStart(System.nanoTime(), -1, -1);
+                    if (receipt != null && start.pts < 0) {
+                        readinessRejects[(int)-start.pts]++;
+                        return false;
+                    }
+                    before[index] = requestClock;
+                    presentationUs[index] = start.pts;
+                    releasedUs[index] = start.releasedPts;
+                    copyPlayer[0] = activePlayer;
+                    stamp.set(start);
+                    if (android.os.Build.VERSION.SDK_INT >= 34) {
+                        PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
+                    } else {
+                        PixelCopy.request(a.surface, buffer, complete::accept, mainHandler);
+                    }
+                    // Preserve the exact synthetic proxy on failures, so we can distinguish
+                    // a render/encode error from the visible decoder/compositor path.
+                    // Snapshot the immutable item here, but resolve artifact paths only
+                    // after all retries for this sample have finished.
+                    proxyArtifact.remember(activePlayer.getCurrentMediaItem());
+                    return true;
+                    }, () -> {
+                        // The native copy uses the whole surface, not this screen crop.
+                        // Read geometry in the same UI dispatch before publishing the decision.
                         a.surface.getLocationOnScreen(point);
                         crop.set(point[0], point[1], point[0] + a.surface.getWidth(),
                                 point[1] + a.surface.getHeight());
-                    })) return false;
-            // The callback and API-34 request must be prepared before taking the
-            // final receipt; construction can spend the remaining release-age budget.
-            java.util.concurrent.atomic.AtomicReference<PlayFrameReceipt.CopyStart> stamp =
-                    new java.util.concurrent.atomic.AtomicReference<>();
-            IntConsumer complete = result -> {
-                // API 34+ invokes this directly at copy completion, not after
-                // unrelated main-looper work. Still reject any intervening release.
-                long completedNs = System.nanoTime();
-                PlayFrameReceipt.CopyStart completedStart = stamp.get();
-                trace.requestNs = completedStart.requestNs;
-                trace.callbackNs = completedNs;
-                status.set(result);
-                // Enclose the actual native completion with a real player-clock read.
-                // Do not wait for the test thread to poll and enqueue a second normal UI task.
-                PlayCopyCompletion.finish(Looper.myLooper() == Looper.getMainLooper(),
-                        mainHandler::postAtFrontOfQueue, () -> {
-                            if (editor.player == activePlayer && playing(editor))
-                                after[index] = activePlayer.getCurrentPosition();
-                            trace.clockNs = System.nanoTime();
-                        }, () -> {
-                            // Retain the native request/completion interval; moving validation
-                            // after the real clock read cannot accept an ambiguous copy.
-                            if (receipt != null) trace.state = receipt.copyState(completedStart.pts,
-                                    completedStart.requestNs, completedNs);
-                        }, completionFailure::set, copied::countDown);
-            };
-            PixelCopy.Request request = android.os.Build.VERSION.SDK_INT >= 34
-                    ? requestSlot.prepare(a.surface.getHolder().getSurface(), activePlayer, buildRequest)
-                    : null;
-            // Re-read the actual player clock and both frame identities after all
-            // request preparation; do not reuse the preliminary eligibility result.
-            clock = activePlayer.getCurrentPosition();
-            if (clock < START[index] || clock > LIMIT[index]) return false;
-            PlayFrameReceipt.CopyStart start = receipt != null
-                    ? receipt.captureStart(clock, START[index], LIMIT[index], System::nanoTime)
-                    : new PlayFrameReceipt.CopyStart(System.nanoTime(), -1, -1);
-            if (receipt != null && start.pts < 0) {
-                readinessRejects[(int)-start.pts]++;
-                return false;
-            }
-            before[index] = clock;
-            presentationUs[index] = start.pts;
-            releasedUs[index] = start.releasedPts;
-            copyPlayer[0] = activePlayer;
-            stamp.set(start);
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
-            } else {
-                PixelCopy.request(a.surface, buffer, complete::accept, mainHandler);
-            }
-            // Preserve the exact synthetic proxy on failures, so we can distinguish
-            // a render/encode error from the visible decoder/compositor path.
-            // Snapshot the immutable item here, but resolve artifact paths only
-            // after all retries for this sample have finished.
-            proxyArtifact.remember(activePlayer.getCurrentMediaItem());
-            return true;
+                    });
         };
         // Main thread only: whichever of the poll or a release-armed check
         // first sees a decision submits it; the other then only observes it.

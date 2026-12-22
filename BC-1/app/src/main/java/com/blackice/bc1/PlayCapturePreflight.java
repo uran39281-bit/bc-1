@@ -1,14 +1,15 @@
 package com.blackice.bc1;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
-/** Keep geometry work and stale timestamp reads out of rejected capture checks. */
+/** Keep screenshot geometry work and stale timestamp reads out of native copy timing. */
 final class PlayCapturePreflight {
     private PlayCapturePreflight() {}
 
-    static boolean prepare(Object receipt, LongSupplier readiness,
-            LongConsumer rejected, Runnable geometry) {
+    static boolean capture(Object receipt, LongSupplier readiness,
+            LongConsumer rejected, BooleanSupplier submit, Runnable geometry) {
         if (receipt != null) {
             final long result;
             // Sample the monotonic time in readiness only after acquiring the
@@ -21,8 +22,10 @@ final class PlayCapturePreflight {
                 return false;
             }
         }
-        // Surface geometry is needed for an actual candidate, not every poll.
-        // The caller still rechecks the real clock and receipt after preparation.
+        // The final live receipt gate and native submission must precede the
+        // separate compositor screenshot's geometry lookup. Both happen in
+        // the same application-thread dispatch, before signalling the decision.
+        if (!submit.getAsBoolean()) return false;
         geometry.run();
         return true;
     }
