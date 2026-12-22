@@ -60,6 +60,7 @@ final class AudioEncoder {
 
     static Encoded encode(AudioMixer mixer, File temp, BooleanSupplier cancelled, IntConsumer progress,
                           SyncEvidence timing) throws Exception {
+        if (timing != null) timing.resetCapture();
         int rate = OutputSpec.AUDIO_RATE, channels = OutputSpec.AUDIO_CHANNELS;
         MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, channels);
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);

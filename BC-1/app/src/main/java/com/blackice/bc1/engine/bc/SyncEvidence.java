@@ -2,6 +2,7 @@ package com.blackice.bc1.engine.bc;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.TreeSet;
 
@@ -18,12 +19,16 @@ final class SyncEvidence {
     static final class Window {
         final long atMs, startMs;
         final float[] reference;
+        private final BitSet captured = new BitSet();
         Window(long atMs, long durationMs) {
             this.atMs = atMs;
             long width = Math.min(durationMs, 300);
             startMs = Math.max(0, Math.min(durationMs - width, atMs - width / 2));
             reference = new float[(int)width * PER_MS * 2];
         }
+        void markComplete() { captured.set(0, reference.length / 2); }
+        boolean complete() { return captured.nextClearBit(0) >= reference.length / 2; }
+        void reset() { Arrays.fill(reference, 0f); captured.clear(); }
         boolean audible() {
             double energy = 0;
             for (float x : reference) energy += x*x;
@@ -50,14 +55,25 @@ final class SyncEvidence {
         windows.add(next);
     }
 
+    /** A retried AAC pass must not retain any PCM from the abandoned attempt. */
+    void resetCapture() { for (Window w : windows) w.reset(); }
+
+    long firstIncompleteMs() {
+        for (Window w : windows) if (!w.complete()) return w.atMs;
+        return -1;
+    }
+
     // Called on mixer blocks, including any partial blocks at the range edges.
     void capture(long firstFrame, float[] stereo, int frames) {
         for (Window w : windows) {
             long base = w.startMs * PER_MS;
             long from = Math.max(firstFrame, base);
             long to = Math.min(firstFrame + frames, base + w.reference.length / 2);
-            if (from < to) System.arraycopy(stereo, 2 * (int)(from - firstFrame),
-                    w.reference, 2 * (int)(from - base), 2 * (int)(to - from));
+            if (from < to) {
+                System.arraycopy(stereo, 2 * (int)(from - firstFrame),
+                        w.reference, 2 * (int)(from - base), 2 * (int)(to - from));
+                w.captured.set((int)(from - base), (int)(to - base));
+            }
         }
     }
 

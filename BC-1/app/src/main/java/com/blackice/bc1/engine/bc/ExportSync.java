@@ -62,6 +62,7 @@ public final class ExportSync {
         File probe = null;
         try {
             check();
+            if (evidence.firstIncompleteMs() >= 0) return;
             if (audio.file.getUsableSpace() < audio.file.length() + 4_194_304L) return;
             probe = File.createTempFile("bc1-export-sync-", ".mp4", audio.file.getParentFile());
             MediaMuxer mux = new MediaMuxer(probe.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
@@ -106,6 +107,7 @@ public final class ExportSync {
                     mix.seek(span.startMs + window.startMs);
                     int frames = window.reference.length / 2;
                     if (mix.render(window.reference, frames) != frames) throw new IOException("Short reference");
+                    window.markComplete();
                 }
             }
             verify(output);
@@ -132,6 +134,11 @@ public final class ExportSync {
         long marker = 0;
         try {
             check();
+            long incomplete = evidence.firstIncompleteMs();
+            if (incomplete >= 0) {
+                review("Audio reference incomplete", incomplete);
+                return;
+            }
             boolean audible = false;
             for (SyncEvidence.Window window : evidence.windows) if (window.audible()) {
                 audible = true;

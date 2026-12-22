@@ -138,6 +138,49 @@ public final class SyncEvidenceTest {
         assertFalse(shortClip.assess(new int[]{2880}).correctable());
     }
 
+    @Test public void retryCannotUseAbandonedOrUncapturedReferenceFrames() {
+        for (int duration : new int[]{100,300,1000,3500}) {
+            for (int block : new int[]{1,127,1024,4096}) {
+                SyncEvidence s = new SyncEvidence(duration, new long[]{150,500,1500,2000});
+                int frames = duration * 48;
+                assertTrue(s.firstIncompleteMs() >= 0);
+                captureConstant(s, 0, frames, block, .25f);
+                assertEquals(-1L, s.firstIncompleteMs());
+                assertTrue(s.windows.stream().allMatch(w -> w.audible()));
+                s.resetCapture();
+                assertTrue(s.firstIncompleteMs() >= 0);
+                assertTrue(s.windows.stream().noneMatch(w -> w.audible()));
+                SyncEvidence.Window last = s.windows.get(s.windows.size()-1);
+                int gap = (int)(last.startMs * 48 + last.reference.length / 2 - 1);
+                captureConstant(s, 0, gap, block, 0f);
+                assertTrue(s.firstIncompleteMs() >= 0);
+                assertTrue(s.windows.stream().noneMatch(w -> w.audible()));
+                captureConstant(s, gap, gap + 1, block, 0f);
+                assertEquals(-1L, s.firstIncompleteMs());
+                assertTrue(s.windows.stream().noneMatch(w -> w.audible()));
+                s.resetCapture();
+                captureConstant(s, 0, frames, block, -.5f);
+                assertEquals(-1L, s.firstIncompleteMs());
+                assertTrue(s.windows.stream().allMatch(w -> w.reference[0] == -.5f
+                        && w.reference[w.reference.length-1] == -.5f));
+                s.resetCapture();
+                for (SyncEvidence.Window w : s.windows) {
+                    Arrays.fill(w.reference, 0f);
+                    w.markComplete();
+                }
+                assertEquals(-1L, s.firstIncompleteMs());
+            }
+        }
+    }
+
+    private static void captureConstant(SyncEvidence s, int start, int end, int block, float value) {
+        float[] pcm = new float[2*block];
+        Arrays.fill(pcm, value);
+        for (int frame = start; frame < end; frame += block) {
+            s.capture(frame, pcm, Math.min(block, end-frame));
+        }
+    }
+
     @Test public void measuredMixRetainsSilenceRangeAndBlockBoundaries() {
         SyncEvidence s = new SyncEvidence(1000, new long[]{-2000,500,1000,4500});
         float[] block = new float[2048];
