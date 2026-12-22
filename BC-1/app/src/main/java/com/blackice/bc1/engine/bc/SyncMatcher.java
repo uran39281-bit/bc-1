@@ -24,6 +24,27 @@ final class SyncMatcher {
         if (expected == null || actual == null || marginFrames < 0 || (expected.length & 1) != 0
                 || expected.length < 128 || actual.length > MAX_FRAMES * 2
                 || actual.length != expected.length + 4L * marginFrames) return UNKNOWN;
+        int combined = lagInternal(expected, actual, marginFrames);
+        if (combined == UNKNOWN) return UNKNOWN;
+        // A louder channel can hide a different delay in the quieter channel.
+        // A global edit cannot repair conflicting independently measurable lags.
+        // An ambiguous or silent channel alone is not contradictory evidence.
+        int previous = UNKNOWN;
+        for (int channel = 0; channel < 2; channel++) {
+            float[] ref = new float[expected.length], decoded = new float[actual.length];
+            for (int i = channel; i < ref.length; i += 2) ref[i] = expected[i];
+            for (int i = channel; i < decoded.length; i += 2) decoded[i] = actual[i];
+            int single = lagInternal(ref, decoded, marginFrames);
+            if (single == UNKNOWN) continue;
+            // One millisecond at 48 kHz, the same agreement limit used across anchors.
+            if (Math.abs(single - combined) > 48
+                    || (previous != UNKNOWN && Math.abs(single - previous) > 48)) return UNKNOWN;
+            previous = single;
+        }
+        return combined;
+    }
+
+    private static int lagInternal(float[] expected, float[] actual, int marginFrames) {
         int frames = expected.length / 2;
         int size = 1;
         while (size < actual.length / 2) size <<= 1;

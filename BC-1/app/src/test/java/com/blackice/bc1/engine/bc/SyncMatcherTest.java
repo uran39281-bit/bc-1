@@ -130,6 +130,43 @@ public final class SyncMatcherTest {
         assertEquals(0, SyncMatcher.lagDecoded(expected, actual, margin, all, all, 0L));
     }
 
+    private static float[] splitShift(float[] expected, int left, int right) {
+        float[] actual = new float[expected.length + 4 * MARGIN];
+        for (int i = 0; i < expected.length / 2; i++) {
+            actual[2 * (MARGIN + left + i)] = expected[2 * i];
+            actual[2 * (MARGIN + right + i) + 1] = expected[2 * i + 1];
+        }
+        return actual;
+    }
+
+    @Test public void louderChannelCannotHideConflictingQuietChannelTiming() {
+        for (int quiet = 0; quiet < 2; quiet++) {
+            for (float gain : new float[]{.05f, .1f, .2f, .3f}) {
+                for (int[] pair : new int[][]{{2048,0},{-1600,0},{0,1600},{2048,2144}}) {
+                    float[] expected = noise(FRAMES, 23);
+                    for (int i = quiet; i < expected.length; i += 2) expected[i] *= gain;
+                    int left = quiet == 0 ? pair[1] : pair[0];
+                    int right = quiet == 1 ? pair[1] : pair[0];
+                    assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(
+                            expected, splitShift(expected, left, right), MARGIN));
+                }
+            }
+        }
+    }
+
+    @Test public void equalChannelTimingSurvivesUnequalGainOrSilence() {
+        for (int quiet = 0; quiet < 2; quiet++) {
+            for (float gain : new float[]{0, .05f, .2f, 1}) {
+                for (int lag : new int[]{-4800,-1600,0,1,2048,4800}) {
+                    float[] expected = noise(FRAMES, 27);
+                    for (int i = quiet; i < expected.length; i += 2) expected[i] *= gain;
+                    assertEquals(lag, SyncMatcher.lag(
+                            expected, splitShift(expected, lag, lag), MARGIN));
+                }
+            }
+        }
+    }
+
     @Test public void malformedAndIncompleteInputsAreInconclusive() {
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(null, new float[1024], 0));
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(new float[127], new float[127], 0));
