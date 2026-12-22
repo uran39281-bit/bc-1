@@ -105,6 +105,11 @@ final class PlayFrameReceipt {
     // The instance caller holds the receipt monitor for the complete decision.
     static long captureReadyResult(Iterable<Frame> history, long clockMs, long startMs,
             long limitMs, long nowNs) {
+        return captureReadyResult(history, clockMs, startMs, limitMs, nowNs, null);
+    }
+
+    private static long captureReadyResult(Iterable<Frame> history, long clockMs, long startMs,
+            long limitMs, long nowNs, long[] releasedPts) {
         Frame first = null, copied = null;
         boolean nearRelease = false;
         for (Frame f : history) {
@@ -122,6 +127,7 @@ final class PlayFrameReceipt {
         if (nearRelease) return QUEUED_AHEAD;
         if (copied == null || nowNs - copied.queuedNs < QUEUE_SETTLE_NS) return QUEUE_IDENTITY_MISMATCH;
         if (!inWindow(copied.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        if (releasedPts != null) releasedPts[0] = first.pts;
         return copied.pts;
     }
 
@@ -139,8 +145,16 @@ final class PlayFrameReceipt {
             java.util.function.LongSupplier clock) {
         // Read time after acquiring the monitor, not before a potentially delayed lock.
         long nowNs = clock.getAsLong();
-        long pts = captureReadyResult(clockMs, startMs, limitMs, nowNs);
-        return new CopyStart(nowNs, pts, pts >= 0 ? releasedAt(nowNs) : -1);
+        return captureStart(frames, clockMs, startMs, limitMs, nowNs);
+    }
+
+    // The live request must name both identities, but does not need to traverse
+    // the same history again under the decoder monitor after an accepted gate.
+    static CopyStart captureStart(Iterable<Frame> history, long clockMs, long startMs,
+            long limitMs, long nowNs) {
+        long[] releasedPts = {-1};
+        long pts = captureReadyResult(history, clockMs, startMs, limitMs, nowNs, releasedPts);
+        return new CopyStart(nowNs, pts, releasedPts[0]);
     }
 
     /** Select and validate the receipt atomically at the native request site. */
