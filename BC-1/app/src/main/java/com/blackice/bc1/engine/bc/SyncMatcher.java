@@ -34,6 +34,14 @@ final class SyncMatcher {
                     && channelPower(actual, channel) <= MIN_POWER) return CONFLICT;
         }
         int combined = lagInternal(expected, actual, marginFrames);
+        // A dominant channel can also hide a polarity reversal in the other.
+        // A whole-track shift cannot fix inverted PCM. Reject only a strong
+        // negative correlation of an active channel at the measured alignment.
+        if (combined != UNKNOWN) {
+            for (int channel = 0; channel < 2; channel++) {
+                if (invertedAt(expected, actual, marginFrames + combined, channel)) return CONFLICT;
+            }
+        }
         // A louder channel can hide a different delay in the quieter channel.
         // A global edit cannot repair conflicting independently measurable lags.
         // An ambiguous or silent channel alone is not contradictory evidence.
@@ -50,6 +58,18 @@ final class SyncMatcher {
             previous = single;
         }
         return combined;
+    }
+
+    private static boolean invertedAt(float[] expected, float[] actual, int start, int channel) {
+        int frames = expected.length / 2;
+        double sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
+        for (int i = 0; i < frames; i++) {
+            double x = expected[2 * i + channel], y = actual[2 * (start + i) + channel];
+            sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y;
+        }
+        double px = xx - sx * sx / frames, py = yy - sy * sy / frames;
+        return px > frames * 100 * MIN_POWER && py > frames * 100 * MIN_POWER
+                && xy - sx * sy / frames <= -.90 * Math.sqrt(px * py);
     }
 
     private static double channelPower(float[] samples, int channel) {
