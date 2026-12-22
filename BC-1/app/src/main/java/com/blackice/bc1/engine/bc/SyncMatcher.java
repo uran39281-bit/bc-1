@@ -8,6 +8,13 @@ final class SyncMatcher {
 
     private SyncMatcher() {}
 
+    /** Only deliberate padding outside the export range may stand in for PCM. */
+    static int lagDecoded(float[] expected, float[] actual, int marginFrames,
+                          int requiredFrames, int decodedFrames) {
+        if (requiredFrames <= 0 || decodedFrames != requiredFrames) return UNKNOWN;
+        return lag(expected, actual, marginFrames);
+    }
+
     /**
      * Actual has marginFrames extra frames on each side. Positive lag means late audio.
      * Only a unique, strong match is evidence. In particular, an ambiguous tone or

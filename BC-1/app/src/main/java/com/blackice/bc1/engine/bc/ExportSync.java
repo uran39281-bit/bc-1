@@ -220,8 +220,10 @@ public final class ExportSync {
                 int got = resampler.read(read, needed);
                 if (got + offset < window.reference.length / 2) continue;
                 System.arraycopy(read,0,actual,2 * offset,2 * got);
+                // Missing in-range samples are not deliberate boundary padding.
+                // A partial waveform can correlate strongly even after premature EOF.
+                lags[i] = SyncMatcher.lagDecoded(window.reference, actual, margin, needed, got);
             }
-            lags[i] = SyncMatcher.lag(window.reference, actual, margin);
         }
         Log.d("BC1Export", "Audio checkpoint offsets in 48 kHz frames (MIN_VALUE means ambiguous) "
                 + Arrays.toString(lags));

@@ -80,6 +80,34 @@ public final class SyncMatcherTest {
         return samples;
     }
 
+    @Test public void decodedWindowsCannotSubstituteZerosForMissingInRangeAudio() {
+        float[] expected = noise(FRAMES, 234);
+        int margin = 5760, all = FRAMES + 2 * margin;
+        float[] aligned = new float[2 * all];
+        System.arraycopy(expected, 0, aligned, 2 * margin, expected.length);
+        for (int lag : new int[]{0, 2048, -1600}) {
+            float[] actual = new float[2 * all];
+            System.arraycopy(expected, 0, actual, 2 * (margin + lag), expected.length);
+            assertEquals(lag, SyncMatcher.lagDecoded(expected, actual, margin, all, all));
+        }
+        // At either export edge, the required count already excludes deliberate padding.
+        int edge = FRAMES + margin;
+        assertEquals(0, SyncMatcher.lagDecoded(expected, aligned, margin, edge, edge));
+        for (int missing : new int[]{1, 480, 960}) {
+            float[] truncated = aligned.clone();
+            java.util.Arrays.fill(truncated, 2 * (edge - missing), truncated.length, 0);
+            // The old correlation alone mistakes the partial waveform for a match.
+            assertEquals(0, SyncMatcher.lag(expected, truncated, margin));
+            assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(
+                    expected, truncated, margin, edge, edge - missing));
+        }
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, all, edge));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, edge, FRAMES));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, new float[2 * all], margin, all, 0));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(new float[expected.length],
+                new float[2 * all], margin, all, all));
+    }
+
     @Test public void malformedAndIncompleteInputsAreInconclusive() {
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(null, new float[1024], 0));
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(new float[127], new float[127], 0));
