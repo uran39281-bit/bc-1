@@ -167,6 +167,34 @@ public final class SyncMatcherTest {
         }
     }
 
+    @Test public void missingActiveChannelCannotMasqueradeAsVerifiedTiming() {
+        for (int channel = 0; channel < 2; channel++) {
+            for (float gain : new float[]{.05f, .2f, 1f}) {
+                for (int lag : new int[]{-1600, 0, 2048, 4800}) {
+                    float[] expected = noise(FRAMES, 27);
+                    for (int i = channel; i < expected.length; i += 2) expected[i] *= gain;
+                    float[] actual = shifted(expected, lag);
+                    int all = actual.length / 2;
+                    assertEquals(lag, SyncMatcher.lagDecoded(expected, actual, MARGIN, all, all, 0));
+                    for (int i = channel; i < actual.length; i += 2) actual[i] = 0;
+                    assertEquals(SyncMatcher.CONFLICT, SyncMatcher.lagDecoded(expected, actual, MARGIN, all, all, 0));
+                    Random random = new Random(45);
+                    for (int i = channel; i < actual.length; i += 2) actual[i] = (random.nextFloat() - .5f) * .00001f;
+                    assertEquals(SyncMatcher.CONFLICT, SyncMatcher.lagDecoded(expected, actual, MARGIN, all, all, 0));
+                    for (int i = channel; i < expected.length; i += 2) expected[i] = 0;
+                    assertEquals(lag, SyncMatcher.lagDecoded(expected, shifted(expected, lag), MARGIN, all, all, 0));
+                    for (int i = channel; i < expected.length; i += 2) expected[i] = .00001f;
+                    assertEquals(lag, SyncMatcher.lagDecoded(expected, shifted(expected, lag), MARGIN, all, all, 0));
+                    assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, actual, MARGIN, all, all - 1, 0));
+                }
+            }
+        }
+        float[] expected = noise(FRAMES, 27), silent = new float[expected.length + 4 * MARGIN];
+        int all = silent.length / 2;
+        assertEquals(SyncMatcher.CONFLICT, SyncMatcher.lagDecoded(expected, silent, MARGIN, all, all, 0));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(new float[expected.length], silent, MARGIN, all, all, 0));
+    }
+
     @Test public void malformedAndIncompleteInputsAreInconclusive() {
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(null, new float[1024], 0));
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lag(new float[127], new float[127], 0));

@@ -25,6 +25,14 @@ final class SyncMatcher {
         if (expected == null || actual == null || marginFrames < 0 || (expected.length & 1) != 0
                 || expected.length < 128 || actual.length > MAX_FRAMES * 2
                 || actual.length != expected.length + 4L * marginFrames) return UNKNOWN;
+        // A fully missing active channel is measured contradictory evidence, not
+        // an ambiguous correlation. Demand a 20 dB margin above the silence floor
+        // in the reference and silence across the entire decoded search interval.
+        // Intentional silence and low-level reference noise remain inconclusive.
+        for (int channel = 0; channel < 2; channel++) {
+            if (channelPower(expected, channel) > 100 * MIN_POWER
+                    && channelPower(actual, channel) <= MIN_POWER) return CONFLICT;
+        }
         int combined = lagInternal(expected, actual, marginFrames);
         // A louder channel can hide a different delay in the quieter channel.
         // A global edit cannot repair conflicting independently measurable lags.
@@ -42,6 +50,18 @@ final class SyncMatcher {
             previous = single;
         }
         return combined;
+    }
+
+    private static double channelPower(float[] samples, int channel) {
+        double sum = 0, squares = 0;
+        int frames = samples.length / 2;
+        for (int i = channel; i < samples.length; i += 2) {
+            double value = samples[i];
+            sum += value;
+            squares += value * value;
+        }
+        double mean = sum / frames;
+        return squares / frames - mean * mean;
     }
 
     private static int lagInternal(float[] expected, float[] actual, int marginFrames) {
