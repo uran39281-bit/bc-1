@@ -32,6 +32,15 @@ final class AacRecovery {
         catch (IllegalStateException failure) { throw new StartupFailure("start", failure); }
     }
 
+    /** Use with try-with-resources so cleanup cannot replace the primary encode failure. */
+    static AutoCloseable ownCodec(Runnable stop, Runnable release) {
+        return () -> {
+            try { stop.run(); }
+            catch (RuntimeException ignored) { }
+            finally { release.run(); }
+        };
+    }
+
     interface Attempt<T> {
         T encode(IntConsumer progress) throws Exception;
     }
@@ -50,6 +59,8 @@ final class AacRecovery {
             return attempt.encode(report);
         } catch (Stall | StartupFailure first) {
             if (cancelled.getAsBoolean()) throw new CancellationException();
+            // A failed cleanup means the old resources may still be live.
+            if (first.getSuppressed().length != 0) throw first;
             onRetry.accept(first);
             if (cancelled.getAsBoolean()) throw new CancellationException();
             try {

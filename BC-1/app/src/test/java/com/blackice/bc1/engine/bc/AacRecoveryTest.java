@@ -186,4 +186,64 @@ public class AacRecoveryTest {
         } catch (CancellationException failure) { assertSame(cancelled, failure); }
         assertEquals(1, calls.get());
     }
+
+    @Test public void releaseFailureCannotMaskPrimaryFailureOrRetryUnsafeCodec() throws Exception {
+        for (boolean startup : new boolean[]{false, true}) {
+            AtomicInteger attempts = new AtomicInteger(), releases = new AtomicInteger();
+            IllegalStateException primary = startup
+                    ? new AacRecovery.StartupFailure("start", new IllegalStateException("reclaimed"))
+                    : new AacRecovery.Stall(1024, 0, false);
+            IllegalStateException cleanup = new IllegalStateException("release failed");
+            try {
+                AacRecovery.run(() -> false, p -> {}, e -> fail(), p -> {
+                    attempts.incrementAndGet();
+                    try (AutoCloseable owned = AacRecovery.ownCodec(() -> {},
+                            () -> { releases.incrementAndGet(); throw cleanup; })) {
+                        throw primary;
+                    }
+                });
+                fail();
+            } catch (IllegalStateException failure) {
+                assertSame(primary, failure);
+                assertArrayEquals(new Throwable[]{cleanup}, failure.getSuppressed());
+                assertEquals(1, attempts.get());
+                assertEquals(1, releases.get());
+            }
+        }
+    }
+
+    @Test public void codecOwnerReleasesAfterStopFailureAndPropagatesReleaseFailure() throws Exception {
+        AtomicInteger releases = new AtomicInteger();
+        try (AutoCloseable owned = AacRecovery.ownCodec(
+                () -> { throw new IllegalStateException("not started"); }, releases::incrementAndGet)) {
+            assertEquals(0, releases.get());
+        }
+        assertEquals(1, releases.get());
+        IllegalStateException cleanup = new IllegalStateException("release failed");
+        try (AutoCloseable owned = AacRecovery.ownCodec(() -> {}, () -> { throw cleanup; })) {
+            assertEquals(1, releases.get());
+        } catch (IllegalStateException failure) {
+            assertSame(cleanup, failure);
+            return;
+        }
+        fail("release failure must be visible even after successful encoding");
+    }
+
+    @Test public void cancellationWithCleanupFailureNeverRetries() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        try {
+            AacRecovery.run(cancelled::get, p -> {}, e -> fail(), p -> {
+                calls.incrementAndGet();
+                cancelled.set(true);
+                try (AutoCloseable owned = AacRecovery.ownCodec(() -> {},
+                        () -> { throw new IllegalStateException("release failed"); })) {
+                    throw new AacRecovery.Stall(0, 0, false);
+                }
+            });
+            fail();
+        } catch (CancellationException expected) {
+            assertEquals(1, calls.get());
+        }
+    }
 }
