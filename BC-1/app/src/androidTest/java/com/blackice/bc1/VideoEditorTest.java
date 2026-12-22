@@ -99,6 +99,36 @@ public class VideoEditorTest {
         p.clips.remove(1);
         EditProject.Clip clip=p.clips.get(0);
         clip.inMs=0;
+        // Exercise the constructor failure path on a real Android extractor,
+        // then reopen the same URI and check the decoded samples and repeat close.
+        File restored=File.createTempFile("decoder-restore-", ".mp4", context.getCacheDir());
+        assertTrue(restored.delete());
+        java.lang.reflect.Method openWindow=Class.forName("com.blackice.bc1.engine.bc.AudioDecoderSource")
+                .getDeclaredMethod("openWindow",Context.class,String.class,long.class);
+        openWindow.setAccessible(true);
+        String restoredUri=Uri.fromFile(restored).toString();
+        try {
+            for(int attempt=0;attempt<8;attempt++){
+                try {
+                    AutoCloseable unexpected=(AutoCloseable)openWindow.invoke(null,context,restoredUri,300000L);
+                    unexpected.close();
+                    fail("Missing audio source opened");
+                } catch(java.lang.reflect.InvocationTargetException failure) {
+                    assertTrue("Keep original missing-source exception",
+                            failure.getCause() instanceof IOException);
+                }
+            }
+            java.nio.file.Files.copy(new File(Uri.parse(clip.uri).getPath()).toPath(),restored.toPath());
+            AutoCloseable reopened=(AutoCloseable)openWindow.invoke(null,context,restoredUri,300000L);
+            try {
+                float[] pcm=new float[960*2];
+                int got=((com.blackice.bc1.core.Resampler.Source)reopened).read(pcm,960);
+                assertTrue("Restored decoder produces samples",got>0);
+                double energy=0;
+                for(int i=0;i<got*2;i++)energy+=pcm[i]*pcm[i];
+                assertTrue("Restored decoder produces audio",energy/(got*2)>.001);
+            } finally { reopened.close(); reopened.close(); }
+        } finally { restored.delete(); }
         float[] continuous=readTrimmedPcm(p, 48*1100);
         for (long trimMs : new long[]{300,500,1017}) {
             clip.inMs=trimMs;

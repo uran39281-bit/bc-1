@@ -21,6 +21,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     private static final long WAIT_MS = 5000;
     private int channels, channelMask;
     private MediaCodec codec;
+    private boolean closed;
     private boolean inputEos;
     private boolean outputEos;
     private int pendingFrames;
@@ -77,6 +78,16 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
 
     private AudioDecoderSource(Context context, String uri, long startUs, boolean inspectOutput) throws Exception {
         this.startUs = startUs;
+        try {
+            initialize(context, uri, inspectOutput);
+        } catch (Exception | Error failure) {
+            try { close(); }
+            catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    private void initialize(Context context, String uri, boolean inspectOutput) throws Exception {
         this.extractor.setDataSource(context, Uri.parse(uri), (Map<String, String>) null);
         MediaFormat format = null;
         int track = -1;
@@ -119,22 +130,16 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
             }
         }
         this.codec = MediaCodec.createDecoderByType(format.getString("mime"));
-        try {
-            this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);
-            this.codec.start();
-            // AAC uses overlapping transform windows. Starting a fresh decoder at
-            // the packet containing a trim boundary loses its preceding overlap
-            // state, even though AAC packets are marked sync samples. Decode a
-            // bounded preroll, but keep startUs as the PCM timestamp origin:
-            // PcmTimestampCursor discards all preroll before the requested trim.
-            long seekUs = MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))
-                    ? Math.max(0L, startUs - 100_000L) : startUs;
-            this.extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-        } catch (Exception e) {
-            this.codec.release();
-            this.codec = null;
-            throw e;
-        }
+        this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);
+        this.codec.start();
+        // AAC uses overlapping transform windows. Starting a fresh decoder at
+        // the packet containing a trim boundary loses its preceding overlap
+        // state, even though AAC packets are marked sync samples. Decode a
+        // bounded preroll, but keep startUs as the PCM timestamp origin:
+        // PcmTimestampCursor discards all preroll before the requested trim.
+        long seekUs = MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))
+                ? Math.max(0L, startUs - 100_000L) : startUs;
+        this.extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
     }
 
     private void prime() throws Exception {
@@ -233,14 +238,20 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
 
     @Override // java.lang.AutoCloseable
     public void close() {
-        if (this.codec != null) {
-            try {
-                this.codec.stop();
-            } catch (Exception e) {
+        if (closed) return;
+        closed = true;
+        try {
+            if (this.codec != null) {
+                try { this.codec.stop(); }
+                catch (Exception ignored) { }
+                finally {
+                    MediaCodec owned = this.codec;
+                    this.codec = null;
+                    owned.release();
+                }
             }
-            this.codec.release();
-            this.codec = null;
+        } finally {
+            this.extractor.release();
         }
-        this.extractor.release();
     }
 }
