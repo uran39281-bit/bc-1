@@ -150,8 +150,7 @@ public final class ExportSync {
                 return;
             }
             // The private AAC pass and the completed MP4 must independently agree.
-            if (!before.correctable() || preflight == null || !preflight.correctable()
-                    || Math.abs(preflight.lag - before.lag) > SyncEvidence.PER_MS
+            if (!evidence.corroborates(preflight, before)
                     || originUs != 0 || output.getUsableSpace() < output.length() + 4_194_304L) {
                 review("Check audio sync", marker);
                 return;

@@ -8,6 +8,43 @@ public final class SyncEvidenceTest {
     private static final int X = SyncMatcher.UNKNOWN;
     private final SyncEvidence evidence = new SyncEvidence(3500, new long[]{1500, 2000});
 
+    @Test public void correctionNeedsTwoSeparatedSharedCheckpoints() {
+        // Enumerate every combination of measured/missing anchors at a constant delay.
+        for (int a = 0; a < 32; a++) for (int b = 0; b < 32; b++) {
+            int[] first = new int[5], second = new int[5];
+            for (int i = 0; i < 5; i++) {
+                first[i] = (a & (1 << i)) != 0 ? 2048 : X;
+                second[i] = (b & (1 << i)) != 0 ? 2048 : X;
+            }
+            int shared = a & b;
+            boolean expected = false;
+            for (int i = 0; i < 5; i++) for (int j = i + 1; j < 5; j++) {
+                if ((shared & (1 << i)) != 0 && (shared & (1 << j)) != 0
+                        && evidence.windows.get(j).startMs - evidence.windows.get(i).startMs
+                        >= Math.max(300, evidence.durationMs / 8)) expected = true;
+            }
+            assertEquals("anchor masks " + a + "/" + b, expected,
+                    evidence.corroborates(evidence.assess(first), evidence.assess(second)));
+        }
+    }
+
+    @Test public void correctionRejectsConflictingIndependentMeasurements() {
+        SyncEvidence.Measurement completed = evidence.assess(new int[]{X,2048,X,2048,X});
+        int[][] candidates = {
+                {X,2000,X,2000,X}, {X,1999,X,1999,X}, {X,2048,X,2097,X},
+                {X,0,X,0,X}, {X,-2048,X,-2048,X}, {X,2048,X,2049,X},
+                {2000,2048,X,X,2048}
+        };
+        boolean[] expected = {true,false,false,false,false,true,false};
+        for (int i = 0; i < candidates.length; i++) {
+            assertEquals("offset vector " + i, expected[i],
+                    evidence.corroborates(evidence.assess(candidates[i]), completed));
+        }
+        assertFalse(evidence.corroborates(evidence.assess(new int[]{2000,2048,X,X,2048}),
+                evidence.assess(new int[]{2096,2048,X,X,2048})));
+        assertFalse(evidence.corroborates(null, completed));
+    }
+
     @Test public void acrossTwoDistinctCutsOnlyConsistentLateAudioCanMove() {
         SyncEvidence.Measurement delay = evidence.assess(new int[]{X,2048,X,2049,X});
         assertTrue(delay.correctable());

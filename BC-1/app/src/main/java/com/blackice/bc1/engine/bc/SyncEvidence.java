@@ -98,6 +98,24 @@ final class SyncEvidence {
         }
     }
 
+    /** Both independent reads must agree at the same separated timeline checkpoints. */
+    boolean corroborates(Measurement preflight, Measurement completed) {
+        if (preflight == null || completed == null || !preflight.correctable()
+                || !completed.correctable() || preflight.lags.length != windows.size()
+                || completed.lags.length != windows.size()
+                || Math.abs(preflight.lag - completed.lag) > PER_MS) return false;
+        long first = -1, last = -1;
+        int common = 0;
+        for (int i = 0; i < windows.size(); i++) {
+            int a = preflight.lags[i], b = completed.lags[i];
+            if (a == SyncMatcher.UNKNOWN || b == SyncMatcher.UNKNOWN) continue;
+            if (Math.abs(a - b) > PER_MS) return false;
+            if (common++ == 0) first = windows.get(i).startMs;
+            last = windows.get(i).startMs;
+        }
+        return common >= 2 && last - first >= Math.max(300, durationMs / 8);
+    }
+
     Measurement assess(int[] lags) {
         if (lags.length != windows.size()) throw new IllegalArgumentException("Missing sync checkpoints");
         int[] known = new int[lags.length];
