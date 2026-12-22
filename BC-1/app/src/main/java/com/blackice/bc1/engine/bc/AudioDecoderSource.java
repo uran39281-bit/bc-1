@@ -60,7 +60,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     }
 
     static AudioDecoderSource openWindow(Context context, String uri, long startUs) throws Exception {
-        AudioDecoderSource source = new AudioDecoderSource(context, uri, startUs);
+        AudioDecoderSource source = new AudioDecoderSource(context, uri, startUs, true);
         try {
             if (source.codec == null) throw new java.io.IOException("No audio in export");
             source.prime();
@@ -72,6 +72,10 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     }
 
     private AudioDecoderSource(Context context, String uri, long startUs) throws Exception {
+        this(context, uri, startUs, false);
+    }
+
+    private AudioDecoderSource(Context context, String uri, long startUs, boolean inspectOutput) throws Exception {
         this.startUs = startUs;
         this.extractor.setDataSource(context, Uri.parse(uri), (Map<String, String>) null);
         MediaFormat format = null;
@@ -98,6 +102,22 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         this.channels = format.getInteger("channel-count");
         if(format.containsKey(MediaFormat.KEY_CHANNEL_MASK)) channelMask=format.getInteger(MediaFormat.KEY_CHANNEL_MASK);
         this.rate = format.getInteger("sample-rate");
+        if (inspectOutput && MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))) {
+            // A user's source decoder still honors gapless metadata. An inspection window
+            // uses extractor presentation times and discards preroll itself. Holding the
+            // end padding in MediaCodec can report that tail as delay on every seek.
+            int pad = format.containsKey(MediaFormat.KEY_ENCODER_PADDING)
+                    ? format.getInteger(MediaFormat.KEY_ENCODER_PADDING) : 0;
+            int delay = format.containsKey(MediaFormat.KEY_ENCODER_DELAY)
+                    ? format.getInteger(MediaFormat.KEY_ENCODER_DELAY) : 0;
+            if (pad > 0) format.setInteger(MediaFormat.KEY_ENCODER_PADDING, 0);
+            long firstUs = this.extractor.getSampleTime();
+            if (delay > 0 && firstUs < -1 && Math.abs(Math.round(-firstUs * (double)rate / 1_000_000) - delay) <= 1) {
+                // The extractor has already shifted this track by the edit. Do not
+                // trim a second time when decoding a mid-track checkpoint.
+                format.setInteger(MediaFormat.KEY_ENCODER_DELAY, 0);
+            }
+        }
         this.codec = MediaCodec.createDecoderByType(format.getString("mime"));
         try {
             this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);

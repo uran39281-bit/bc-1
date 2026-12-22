@@ -161,6 +161,7 @@ public final class ExportSync {
             // Sibling files on the same filesystem. A failed atomic move keeps the original.
             Files.move(candidate.toPath(), output.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING);
+            Log.i("BC1Export", "Audio correction verified on the saved copy: " + before.lag + " frames");
             status = String.format(Locale.US, "Corrected %.1f ms of audio delay and rechecked %d points.",
                     before.lag / (double)SyncEvidence.PER_MS, before.count);
         } catch (CancellationException stop) {
@@ -201,7 +202,10 @@ public final class ExportSync {
             int offset = (int)Math.max(0, Math.round(-fromUs * .048));
             try (AudioDecoderSource decoder = AudioDecoderSource.openWindow(context, uri, Math.max(0, fromUs))) {
                 Resampler resampler = new Resampler(decoder, decoder.sampleRate(), OutputSpec.AUDIO_RATE, 1);
-                int needed = actual.length / 2 - offset;
+                // Clip the check to this export range. Padding retained internally
+                // by the codec is never a timeline landmark.
+                long remaining = (evidence.durationMs - window.startMs) * SyncEvidence.PER_MS + margin - offset;
+                int needed = (int)Math.min(remaining, actual.length / 2 - offset);
                 float[] read = new float[needed * 2];
                 int got = resampler.read(read, needed);
                 if (got + offset < window.reference.length / 2) continue;

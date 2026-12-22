@@ -97,7 +97,18 @@ jobs:
           disable-animations: true
           script: bash .github/scripts/bc1-sync-review.sh
       - name: Verify the actual exported transitions with FFmpeg
-        run: python3 .github/scripts/transition_service_evidence.py sync-results/transition3-service-{ice,media3}.mp4
+        run: |
+          python3 .github/scripts/transition_service_evidence.py sync-results/transition3-service-{ice,media3}.mp4
+          # Check the audio track end too. Merely finding both tones in a long
+          # overlap window can miss an encoder delay or a retained padding tail.
+          python3 - <<'PY'
+          import json, subprocess
+          probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-of', 'json',
+              '-show_entries', 'stream=codec_type,duration', 'sync-results/transition3-service-ice.mp4']))
+          times = {s['codec_type']: float(s['duration']) for s in probe['streams']}
+          assert abs(times['audio'] - times['video']) < 0.004, times
+          print('Verified final track durations', times)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
