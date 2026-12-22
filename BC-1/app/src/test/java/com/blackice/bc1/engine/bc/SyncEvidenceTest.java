@@ -45,6 +45,22 @@ public final class SyncEvidenceTest {
         assertFalse(evidence.corroborates(null, completed));
     }
 
+    @Test public void allMeasuredAnchorsAcrossBothReadsMustAgree() {
+        for (int base : new int[]{250, 2048, 3700}) {
+            for (int low : new int[]{0,1,12,24,36,47,48}) {
+                for (int high : new int[]{0,1,12,24,36,47,48}) {
+                    SyncEvidence.Measurement first = evidence.assess(new int[]{base-low,base,X,base,X});
+                    SyncEvidence.Measurement second = evidence.assess(new int[]{X,base,X,base,base+high});
+                    assertTrue(first.correctable());
+                    assertTrue(second.correctable());
+                    boolean expected = low + high <= SyncEvidence.PER_MS;
+                    assertEquals(expected, evidence.corroborates(first, second));
+                    assertEquals(expected, evidence.corroborates(second, first));
+                }
+            }
+        }
+    }
+
     @Test public void acrossTwoDistinctCutsOnlyConsistentLateAudioCanMove() {
         SyncEvidence.Measurement delay = evidence.assess(new int[]{X,2048,X,2049,X});
         assertTrue(delay.correctable());

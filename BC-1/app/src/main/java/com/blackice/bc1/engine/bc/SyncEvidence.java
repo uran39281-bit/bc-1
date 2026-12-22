@@ -111,15 +111,18 @@ final class SyncEvidence {
                 || completed.lags.length != windows.size()
                 || Math.abs(preflight.lag - completed.lag) > PER_MS) return false;
         long first = -1, last = -1;
-        int common = 0;
+        int common = 0, min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
         for (int i = 0; i < windows.size(); i++) {
             int a = preflight.lags[i], b = completed.lags[i];
+            // The union must agree, including anchors measured by only one read.
+            if (a != SyncMatcher.UNKNOWN) { min = Math.min(min, a); max = Math.max(max, a); }
+            if (b != SyncMatcher.UNKNOWN) { min = Math.min(min, b); max = Math.max(max, b); }
             if (a == SyncMatcher.UNKNOWN || b == SyncMatcher.UNKNOWN) continue;
             if (Math.abs(a - b) > PER_MS) return false;
             if (common++ == 0) first = windows.get(i).startMs;
             last = windows.get(i).startMs;
         }
-        return common >= 2 && last - first >= Math.max(300, durationMs / 8);
+        return common >= 2 && max - min <= PER_MS && last - first >= Math.max(300, durationMs / 8);
     }
 
     Measurement assess(int[] lags) {
