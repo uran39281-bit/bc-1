@@ -221,7 +221,10 @@ public final class ExportSync {
                 System.arraycopy(read,0,actual,2 * offset,2 * got);
                 // Missing in-range samples are not deliberate boundary padding.
                 // A partial waveform can correlate strongly even after premature EOF.
-                lags[i] = SyncMatcher.lagDecoded(window.reference, actual, margin, needed, got);
+                // A decoder can also return synthetic silence for timestamp gaps.
+                // Never treat that as independently decoded evidence, even if correlation is high.
+                lags[i] = SyncMatcher.lagDecoded(window.reference, actual, margin, needed, got,
+                        decoder.synthesizedFrames());
             }
         }
         Log.d("BC1Export", "Audio checkpoint offsets in 48 kHz frames (MIN_VALUE means ambiguous) "

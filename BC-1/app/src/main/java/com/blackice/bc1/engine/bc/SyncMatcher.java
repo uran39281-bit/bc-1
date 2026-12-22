@@ -10,8 +10,8 @@ final class SyncMatcher {
 
     /** Only deliberate padding outside the export range may stand in for PCM. */
     static int lagDecoded(float[] expected, float[] actual, int marginFrames,
-                          int requiredFrames, int decodedFrames) {
-        if (requiredFrames <= 0 || decodedFrames != requiredFrames) return UNKNOWN;
+                          int requiredFrames, int decodedFrames, long synthesizedFrames) {
+        if (requiredFrames <= 0 || decodedFrames != requiredFrames || synthesizedFrames != 0) return UNKNOWN;
         return lag(expected, actual, marginFrames);
     }
 

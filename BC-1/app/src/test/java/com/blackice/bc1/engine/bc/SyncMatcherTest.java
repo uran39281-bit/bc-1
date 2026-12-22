@@ -88,24 +88,46 @@ public final class SyncMatcherTest {
         for (int lag : new int[]{0, 2048, -1600}) {
             float[] actual = new float[2 * all];
             System.arraycopy(expected, 0, actual, 2 * (margin + lag), expected.length);
-            assertEquals(lag, SyncMatcher.lagDecoded(expected, actual, margin, all, all));
+            assertEquals(lag, SyncMatcher.lagDecoded(expected, actual, margin, all, all, 0L));
         }
         // At either export edge, the required count already excludes deliberate padding.
         int edge = FRAMES + margin;
-        assertEquals(0, SyncMatcher.lagDecoded(expected, aligned, margin, edge, edge));
+        assertEquals(0, SyncMatcher.lagDecoded(expected, aligned, margin, edge, edge, 0L));
         for (int missing : new int[]{1, 480, 960}) {
             float[] truncated = aligned.clone();
             java.util.Arrays.fill(truncated, 2 * (edge - missing), truncated.length, 0);
             // The old correlation alone mistakes the partial waveform for a match.
             assertEquals(0, SyncMatcher.lag(expected, truncated, margin));
             assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(
-                    expected, truncated, margin, edge, edge - missing));
+                    expected, truncated, margin, edge, edge - missing, 0L));
         }
-        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, all, edge));
-        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, edge, FRAMES));
-        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, new float[2 * all], margin, all, 0));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, all, edge, 0L));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, aligned, margin, edge, FRAMES, 0L));
+        assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(expected, new float[2 * all], margin, all, 0, 0L));
         assertEquals(SyncMatcher.UNKNOWN, SyncMatcher.lagDecoded(new float[expected.length],
-                new float[2 * all], margin, all, all));
+                new float[2 * all], margin, all, all, 0L));
+    }
+
+    @Test public void timestampGapFillCannotMasqueradeAsDecodedPcm() {
+        float[] expected = noise(FRAMES, 234);
+        int margin = 5760, all = FRAMES + 2 * margin;
+        for (int lag : new int[]{0, 2048, -1600}) {
+            for (int hole : new int[]{0, 1, 48, 480, 960}) {
+                for (int at : new int[]{1000, 7200, 13000}) {
+                    float[] actual = new float[2 * all];
+                    System.arraycopy(expected, 0, actual, 2 * (margin + lag), expected.length);
+                    java.util.Arrays.fill(actual, 2 * (margin + lag + at),
+                            2 * (margin + lag + at + hole), 0f);
+                    assertEquals(hole == 0 ? lag : SyncMatcher.UNKNOWN,
+                            SyncMatcher.lagDecoded(expected, actual, margin, all, all, hole));
+                }
+            }
+        }
+        // Genuine silent PCM is not a timestamp gap.
+        java.util.Arrays.fill(expected, 2000, 2960, 0f);
+        float[] actual = new float[2 * all];
+        System.arraycopy(expected, 0, actual, 2 * margin, expected.length);
+        assertEquals(0, SyncMatcher.lagDecoded(expected, actual, margin, all, all, 0L));
     }
 
     @Test public void malformedAndIncompleteInputsAreInconclusive() {

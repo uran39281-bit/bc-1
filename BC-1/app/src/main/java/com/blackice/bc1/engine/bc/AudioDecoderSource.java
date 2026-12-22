@@ -27,6 +27,8 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     private int pendingFrames;
     private int pendingOffset;
     private long pendingSilence;
+    // Timestamp gaps repaired for playback/mixing are not decoded PCM evidence.
+    private long synthesizedFrames;
     private int rate;
     private final long startUs;
     private final MediaExtractor extractor = new MediaExtractor();
@@ -168,6 +170,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
             int n = (int) Math.min(maxFrames, this.pendingSilence);
             Arrays.fill(stereo, 0, n * 2, 0.0f);
             this.pendingSilence -= n;
+            this.synthesizedFrames += n;
             return n;
         }
         int n2 = Math.min(maxFrames, this.pendingFrames);
@@ -231,6 +234,8 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         }
         this.codec.releaseOutputBuffer(index2, false);
     }
+
+    long synthesizedFrames() { return synthesizedFrames; }
 
     int sampleRate() {
         return this.rate;
