@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from transition_service_evidence import verify, verify_overlap_audio
+from transition_service_evidence import verify, verify_overlap_audio, verify_recovery_pixels
 
 
 class DirectTransitionTest(unittest.TestCase):
@@ -74,6 +74,20 @@ class DirectTransitionTest(unittest.TestCase):
                     path = self.fixture(folder, transition_type, frozen=True)
                     with self.assertRaisesRegex(ValueError, 'wrong (spatial|dissolve) progress'):
                         verify(path, transition_type)
+
+    def test_recovery_crossfade_progress_at_service_resolution(self):
+        for frozen in (False, True):
+            with self.subTest(frozen=frozen), tempfile.TemporaryDirectory() as folder:
+                source = self.fixture(folder, 0, frozen=frozen)
+                path = str(Path(folder) / 'recovery-1080p.mp4')
+                subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', source,
+                                '-vf', 'scale=1920:1080', '-c:v', 'libx264', '-threads', '2',
+                                '-pix_fmt', 'yuv420p', '-an', path], check=True, timeout=90)
+                if frozen:
+                    with self.assertRaisesRegex(ValueError, 'wrong fade progress'):
+                        verify_recovery_pixels(path)
+                else:
+                    verify_recovery_pixels(path)
 
     def test_wrong_midpoint_rejected(self):
         with tempfile.TemporaryDirectory() as folder:

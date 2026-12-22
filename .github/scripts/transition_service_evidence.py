@@ -63,15 +63,16 @@ def verify_overlap_audio(path, channels):
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, both source tones verified')
 
 
-def verify_fade_progress(path, transition_type):
+def verify_fade_progress(path, transition_type, size=(320, 180)):
+    width, height = size
     # Midpoint-only checks accept a frozen blend or black frame for the whole
     # overlap. Verify both shoulders, away from codec/transition boundaries.
     for at, incoming in (('1.60', False), ('1.90', True)):
         rgb = command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
                       '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
-        require(len(rgb) == 320 * 180 * 3, 'missing fade progress frame at ' + at)
+        require(len(rgb) == width * height * 3, 'missing fade progress frame at ' + at)
         for x, y in RADIAL_POINTS:
-            offset = 3 * (int(y * 180) * 320 + int(x * 320))
+            offset = 3 * (int(y * height) * width + int(x * width))
             r, g, b = rgb[offset:offset+3]
             dominant, other = (b, r) if incoming else (r, b)
             if transition_type == 6:
@@ -161,6 +162,13 @@ def verify_direct_pixels(path, transition_type):
     print(f'{path}: direct type {transition_type} midpoint geometry verified')
 
 
+def verify_recovery_pixels(path):
+    # The recovered service export must animate through the overlap, not
+    # merely contain the correct midpoint. Keep the full-resolution samples.
+    verify_transition_pixels(path, False)
+    verify_fade_progress(path, 0, (1920, 1080))
+
+
 def verify(path, direct_type=None):
     command('ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', path, '-f', 'null', '-')
     info = json.loads(command('ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path))
@@ -172,7 +180,10 @@ def verify(path, direct_type=None):
     require(abs(float(info['format']['duration']) - 3.5) < .15, 'wrong duration')
     require(abs(float(video['duration']) - float(audio['duration'])) < .15, 'A/V duration mismatch')
     if direct_type is None:
-        verify_transition_pixels(path, path.rsplit('/', 1)[-1].startswith('transition3-service-'))
+        if path.rsplit('/', 1)[-1].startswith('transition3-service-'):
+            verify_transition_pixels(path, True)
+        else:
+            verify_recovery_pixels(path)
     else:
         verify_direct_pixels(path, direct_type)
     for at, channel, hz in [('0.5', 0, 440), ('2.8', 2, 660)]:
