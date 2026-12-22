@@ -92,6 +92,56 @@ public class VideoEditorTest {
     @Test public void foregroundExportCanBeCancelledWithoutPublishing() throws Exception {
         File file=serviceExport(project(0),true);assertFalse(file.exists());
     }
+    // Compare PCM at the actual decoder boundary, before the export AAC encoder.
+    // A cold AAC decoder starting on a sync packet can lose the overlap window.
+    @Test public void trimmedAacDecoderPreservesFirstSamples() throws Exception {
+        EditProject p=project(-1);
+        p.clips.remove(1);
+        EditProject.Clip clip=p.clips.get(0);
+        clip.inMs=0;
+        float[] continuous=readTrimmedPcm(p, 48*1100);
+        for (long trimMs : new long[]{300,500,1017}) {
+            clip.inMs=trimMs;
+            float[] trimmed=readTrimmedPcm(p, 48*80);
+            int offset=(int)trimMs*48*2;
+            double error=0, reference=0, later=0;
+            for(int i=0;i<48*20*2;i++){
+                double a=continuous[offset+i], delta=trimmed[i]-a;
+                error+=delta*delta; reference+=a*a;
+            }
+            for(int i=48*50*2;i<48*80*2;i++){
+                double delta=trimmed[i]-continuous[offset+i]; later+=delta*delta;
+            }
+            assertTrue("Expected source tone at "+trimMs, Math.sqrt(reference/(48*20*2))>.065);
+            assertTrue("AAC trim loses initial PCM at "+trimMs+": "+Math.sqrt(error/(48*20*2)),
+                    Math.sqrt(error/(48*20*2))<.025);
+            assertTrue("AAC trim changes later PCM at "+trimMs, Math.sqrt(later/(48*30*2))<.025);
+        }
+    }
+
+    private float[] readTrimmedPcm(EditProject p,int frames) throws Exception {
+        com.blackice.bc1.core.AudioPlan.Segment segment=
+                com.blackice.bc1.core.AudioPlan.of(p,false).segments.get(0);
+        java.lang.reflect.Method open=Class.forName("com.blackice.bc1.engine.bc.AudioDecoderSource")
+                .getDeclaredMethod("open",Context.class,com.blackice.bc1.core.AudioPlan.Segment.class);
+        open.setAccessible(true);
+        com.blackice.bc1.core.AudioMixer.Opened opened=
+                (com.blackice.bc1.core.AudioMixer.Opened)open.invoke(null,context,segment);
+        assertNotNull(opened);
+        try {
+            assertEquals(48000,opened.sampleRate);
+            float[] result=new float[frames*2], block=new float[2048];
+            int position=0;
+            while(position<frames){
+                int n=opened.source.read(block,Math.min(1024,frames-position));
+                assertTrue("Premature decoder EOF at "+position,n>0);
+                System.arraycopy(block,0,result,position*2,n*2);
+                position+=n;
+            }
+            return result;
+        } finally { opened.closer.close(); }
+    }
+
     @Test public void audioProbeRetriesRestoredSourceAtSameUri() throws Exception {
         // Exercise the actual extractor and the same cache used by secondary visual audio.
         File restored=File.createTempFile("audio-probe-restore-",".mp4",context.getCacheDir());

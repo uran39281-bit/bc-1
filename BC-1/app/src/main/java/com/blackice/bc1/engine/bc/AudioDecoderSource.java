@@ -90,7 +90,14 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         try {
             this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);
             this.codec.start();
-            this.extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            // AAC uses overlapping transform windows. Starting a fresh decoder at
+            // the packet containing a trim boundary loses its preceding overlap
+            // state, even though AAC packets are marked sync samples. Decode a
+            // bounded preroll, but keep startUs as the PCM timestamp origin:
+            // PcmTimestampCursor discards all preroll before the requested trim.
+            long seekUs = MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))
+                    ? Math.max(0L, startUs - 100_000L) : startUs;
+            this.extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
         } catch (Exception e) {
             this.codec.release();
             this.codec = null;
