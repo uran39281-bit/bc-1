@@ -204,7 +204,9 @@ public final class CompositionFactory {
     /** Whether a source has an audio track (cached; local files only, so this is quick). */
     static boolean hasAudio(Context context,String uri){
         Boolean known=AUDIO_TRACKS.get(uri);if(known!=null)return known;
-        boolean result;try{result=AudioWaveform.hasAudio(context,uri);}catch(Exception e){result=false;}
+        // A missing or temporarily inaccessible source is not a confirmed silent track.
+        // Keep successful positive/negative probes cached, but retry failures on the next build.
+        boolean result;try{result=AudioWaveform.hasAudio(context,uri);}catch(Exception e){return false;}
         AUDIO_TRACKS.put(uri,result);return result;
     }
     private static GainProcessor clipGain(EditProject.Clip clip,boolean muted){

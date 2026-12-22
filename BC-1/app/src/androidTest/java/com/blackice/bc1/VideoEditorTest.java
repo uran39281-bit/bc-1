@@ -92,6 +92,22 @@ public class VideoEditorTest {
     @Test public void foregroundExportCanBeCancelledWithoutPublishing() throws Exception {
         File file=serviceExport(project(0),true);assertFalse(file.exists());
     }
+    @Test public void audioProbeRetriesRestoredSourceAtSameUri() throws Exception {
+        // Exercise the actual extractor and the same cache used by secondary visual audio.
+        File restored=File.createTempFile("audio-probe-restore-",".mp4",context.getCacheDir());
+        assertTrue(restored.delete());
+        String uri=Uri.fromFile(restored).toString();
+        java.lang.reflect.Method probe=CompositionFactory.class.getDeclaredMethod("hasAudio",Context.class,String.class);
+        probe.setAccessible(true);
+        try {
+            assertEquals("Missing source is not a confirmed audio track",Boolean.FALSE,probe.invoke(null,context,uri));
+            File valid=new File(Uri.parse(fixture("red.mp4")).getPath());
+            assertTrue("Fixture contains actual audio",AudioWaveform.hasAudio(context,Uri.fromFile(valid).toString()));
+            java.nio.file.Files.copy(valid.toPath(),restored.toPath());
+            assertEquals("Restored source must be probed again",Boolean.TRUE,probe.invoke(null,context,uri));
+            assertEquals("Successful probe remains available",Boolean.TRUE,probe.invoke(null,context,uri));
+        } finally { restored.delete(); }
+    }
     @Test public void missingMediaRecordsRedactedCauseAndNextExportRecovers() throws Exception {
         android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
         String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
