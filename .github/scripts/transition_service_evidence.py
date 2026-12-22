@@ -65,6 +65,29 @@ def verify_overlap_audio(path, channels):
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, both source tones verified')
 
 
+def verify_transition_edges(path, channels):
+    # The original endpoints at 0.5s and 2.8s miss an early incoming or
+    # lingering outgoing source close to the overlap. Keep a 20ms guard
+    # at each transition boundary and the original single-source limits.
+    for at, hz in (('1.38', 440), ('2.02', 660)):
+        for ch in range(channels):
+            pcm = array.array('h', command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
+                              '-t', '0.10', '-vn', '-af', f'pan=mono|c0=c{ch}', '-ar', '48000', '-f', 's16le', '-'))
+            if sys.byteorder != 'little':
+                pcm.byteswap()
+            require(len(pcm) == 4800, f'short transition edge audio at {at}, channel {ch}')
+            def tone(f):
+                angle = 2 * math.pi * f / 48000
+                real = sum(x * math.cos(i * angle) for i, x in enumerate(pcm))
+                imag = sum(x * math.sin(i * angle) for i, x in enumerate(pcm))
+                return 2 * math.hypot(real, imag) / len(pcm) / 32768
+            require(tone(hz) > .065 and tone(1100-hz) < .015,
+                    f'wrong transition edge source at {at}, channel {ch}')
+            rms = math.sqrt(sum(x*x for x in pcm) / len(pcm)) / 32768
+            require(.050 < rms < .075, f'wrong transition edge amplitude at {at}, channel {ch}: {rms}')
+            print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, only {hz}Hz source verified')
+
+
 def verify_fade_progress(path, transition_type, size=(320, 180)):
     width, height = size
     # Midpoint-only checks accept a frozen blend or black frame for the whole
@@ -211,6 +234,7 @@ def verify(path, direct_type=None):
             print(f'{path}: {at}s channel {ch}, RMS={rms:.5f}, {hz}Hz verified')
 
     verify_overlap_audio(path, audio['channels'])
+    verify_transition_edges(path, audio['channels'])
 
 
 if __name__ == '__main__':
