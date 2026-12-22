@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from transition_service_evidence import verify
+from transition_service_evidence import verify, verify_overlap_audio
 
 
 class DirectTransitionTest(unittest.TestCase):
@@ -86,6 +86,44 @@ class DirectTransitionTest(unittest.TestCase):
             path = self.fixture(folder, 0, omit_second_tone=True)
             with self.assertRaisesRegex(ValueError, 'wrong endpoint amplitude|wrong overlap'):
                 verify(path, 0)
+
+
+class TransitionOverlapAudioTest(unittest.TestCase):
+    def fixture(self, folder, channels, dropout=None):
+        path = str(Path(folder) / 'overlap.m4a')
+        first = '0.087*sin(2*PI*440*t)*lt(t\\,2)'
+        second = '0.087*sin(2*PI*660*t)*gte(t\\,1.5)'
+        gap = '1-between(t\\,1.712\\,1.788)'
+        good = first + '+' + second
+        if dropout == 'both':
+            bad = f'({good})*({gap})'
+        else:
+            bad = f'{first}+({second})*({gap})'
+        expression = good if not dropout else bad
+        if channels == 2:
+            # A single bad channel must not be hidden by the other channel.
+            expression = good + '|' + expression
+        subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                        f'aevalsrc={expression}:s=48000:d=3.5', '-c:a', 'aac', '-b:a', '192k', path],
+                       check=True, timeout=90)
+        return path
+
+    def test_continuous_overlap_mono_and_stereo(self):
+        for channels in (1, 2):
+            with self.subTest(channels=channels), tempfile.TemporaryDirectory() as folder:
+                verify_overlap_audio(self.fixture(folder, channels), channels)
+
+    def test_both_tones_missing_in_middle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.fixture(folder, 1, 'both')
+            with self.assertRaisesRegex(ValueError, 'wrong overlap amplitude at 1.70'):
+                verify_overlap_audio(path, 1)
+
+    def test_one_source_missing_in_middle_of_one_channel(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.fixture(folder, 2, 'second')
+            with self.assertRaisesRegex(ValueError, 'wrong overlap (amplitude|tone .*Hz) at 1.70, channel 1'):
+                verify_overlap_audio(path, 2)
 
 
 if __name__ == '__main__':
