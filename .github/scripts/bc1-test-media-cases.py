@@ -221,6 +221,13 @@ class InstalledApkTests(unittest.TestCase):
                 target.write_bytes(self.apk[:2048])
                 raise subprocess.CalledProcessError(1, cmd, stderr='[ 15%] interrupted')
             target.write_bytes(self.pull)
+        elif cmd[3] == 'dd':
+            self.assertEqual(cmd[:4], ['adb', 'shell', '-T', 'dd'])
+            self.assertEqual(shlex.split(cmd[4]), ['if=' + self.remote])
+            self.assertEqual(cmd[5:], ['bs=2097152', 'skip=0', 'count=1'])
+            options['stdout'].write(self.apk)
+            if self.fail_blocks:
+                raise subprocess.TimeoutExpired(cmd, 60)
         else:
             self.assertEqual(cmd[:4], ['adb', 'shell', '-T', 'cat'])
             self.assertEqual(shlex.split(cmd[4]), [self.remote])
@@ -232,6 +239,7 @@ class InstalledApkTests(unittest.TestCase):
     pull = None
     stream = apk
     fail_stream = False
+    fail_blocks = False
 
     def test_interrupted_pulls_switch_transport_and_recheck_exact_bytes(self):
         self.check()
@@ -261,9 +269,21 @@ class InstalledApkTests(unittest.TestCase):
 
     def test_transport_failure_even_after_all_bytes_is_fatal(self):
         self.fail_stream = True
+        self.fail_blocks = True
         with self.assertRaises(subprocess.TimeoutExpired):
             self.check()
+        self.assertEqual(self.transfers, ['pull', 'pull', 'shell', 'shell'])
+        self.assertEqual(self.paths, 4)
         self.assertFalse(self.output.exists())
+
+    def test_failed_full_stream_can_recover_with_successful_blocks(self):
+        self.fail_stream = True
+        self.check()
+        self.assertEqual(self.transfers, ['pull', 'pull', 'shell', 'shell'])
+        self.assertEqual(self.paths, 4)
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report['installed_apk_sha256'], hashlib.sha256(self.apk).hexdigest())
+        self.assertEqual(report['result'], 'PASS')
 
 
 if __name__ == '__main__':
