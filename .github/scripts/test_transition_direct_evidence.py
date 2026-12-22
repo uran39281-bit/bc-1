@@ -107,7 +107,9 @@ class TransitionOverlapAudioTest(unittest.TestCase):
         path = str(Path(folder) / 'overlap.m4a')
         first = '0.087*sin(2*PI*440*t)*lt(t\\,2)'
         second = '0.087*sin(2*PI*660*t)*gte(t\\,1.5)'
-        gap = '1-between(t\\,1.712\\,1.788)'
+        bounds = {'early': ('1.512', '1.589'), 'late': ('1.911', '1.988')}
+        start, end = bounds.get(dropout, ('1.712', '1.788'))
+        gap = f'1-between(t\\,{start}\\,{end})'
         good = first + '+' + second
         if dropout == 'both':
             bad = f'({good})*({gap})'
@@ -132,6 +134,13 @@ class TransitionOverlapAudioTest(unittest.TestCase):
             path = self.fixture(folder, 1, 'both')
             with self.assertRaisesRegex(ValueError, 'wrong overlap amplitude at 1.70'):
                 verify_overlap_audio(path, 1)
+
+    def test_one_source_missing_at_overlap_edges_of_one_channel(self):
+        for dropout, at in (('early', '1.52'), ('late', '1.88')):
+            with self.subTest(dropout=dropout), tempfile.TemporaryDirectory() as folder:
+                path = self.fixture(folder, 2, dropout)
+                with self.assertRaisesRegex(ValueError, f'wrong overlap (amplitude|tone .*Hz) at {at}, channel 1'):
+                    verify_overlap_audio(path, 2)
 
     def test_one_source_missing_in_middle_of_one_channel(self):
         with tempfile.TemporaryDirectory() as folder:

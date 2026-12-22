@@ -43,8 +43,10 @@ def verify_transition_pixels(path, radial, size=(1920, 1080)):
 def verify_overlap_audio(path, channels):
     # Both trimmed source clips play at full gain during the 1.5–2.0s
     # overlap. Keep away from codec/track boundaries, and check every channel.
-    # Include the middle window; endpoint shoulders alone miss brief starvation.
-    for at in ('1.60', '1.70', '1.80'):
+    # Include both interior overlap edges as well as the original three windows.
+    # Run 533 ICE service exports lost the incoming tone until ~1.56s;
+    # the original 1.60s first window missed that audio/video timing defect.
+    for at in ('1.52', '1.60', '1.70', '1.80', '1.88'):
         for ch in range(channels):
             pcm = array.array('h', command('ffmpeg', '-nostdin', '-v', 'error', '-ss', at, '-i', path,
                               '-t', '0.10', '-vn', '-af', f'pan=mono|c0=c{ch}', '-ar', '48000', '-f', 's16le', '-'))
