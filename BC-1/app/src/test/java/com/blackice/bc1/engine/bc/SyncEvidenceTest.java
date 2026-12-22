@@ -67,6 +67,47 @@ public final class SyncEvidenceTest {
         assertFalse(evidence.assess(new int[]{0,0,X,400,0}).verifies(before));
     }
 
+    @Test public void correctedCopyRechecksUnionOfPreviouslyMeasuredAnchors() {
+        int cases = 0;
+        for (int a = 0; a < 32; a++) for (int b = 0; b < 32; b++) {
+            SyncEvidence.Measurement first = evidence.assess(checkpointMask(a, 2048));
+            SyncEvidence.Measurement before = evidence.assess(checkpointMask(b, 2048));
+            if (!evidence.corroborates(first, before)) continue;
+            for (int c = 0; c < 32; c++) {
+                boolean expected = (c & (a | b)) == (a | b);
+                assertEquals("anchor masks " + a + "/" + b + "/" + c, expected,
+                        evidence.assess(checkpointMask(c, 0)).verifiesCorrection(first, before));
+                cases++;
+            }
+        }
+        assertEquals(10304, cases);
+    }
+
+    private static int[] checkpointMask(int mask, int lag) {
+        int[] values = new int[5];
+        for (int i = 0; i < values.length; i++) values[i] = (mask & (1 << i)) != 0 ? lag : X;
+        return values;
+    }
+
+    @Test public void correctedCopyRejectsMissingOrConflictingPriorEvidence() {
+        SyncEvidence.Measurement first = evidence.assess(new int[]{2048,2048,X,2048,X});
+        SyncEvidence.Measurement before = evidence.assess(new int[]{X,2048,X,2048,2048});
+        int[][] vectors = {
+                {0,0,X,0,0}, {X,0,X,0,0}, {0,0,X,0,X}, {0,0,0,0,0},
+                {192,192,X,192,192}, {193,193,X,193,193},
+                {-192,-192,X,-192,-192}, {-193,-193,X,-193,-193},
+                {0,0,X,0,49}, {0,0,X,0,48}
+        };
+        boolean[] expected = {true,false,false,true,true,false,true,false,false,true};
+        for (int i = 0; i < vectors.length; i++) {
+            assertEquals("residual vector " + i, expected[i],
+                    evidence.assess(vectors[i]).verifiesCorrection(first, before));
+        }
+        SyncEvidence.Measurement aligned = evidence.assess(vectors[0]);
+        assertFalse(aligned.verifiesCorrection(null, before));
+        assertFalse(aligned.verifiesCorrection(first, null));
+    }
+
     @Test public void localizedErrorKeepsTheTimelineAndMarksOnlyTheProblem() {
         SyncEvidence.Measurement m = evidence.assess(new int[]{0,2880,0,0,0});
         assertFalse(m.correctable());

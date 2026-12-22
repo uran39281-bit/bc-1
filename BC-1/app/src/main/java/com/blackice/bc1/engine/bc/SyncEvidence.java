@@ -88,6 +88,11 @@ final class SyncEvidence {
             }
             return true;
         }
+        /** Recheck the union of all previously measurable anchors, not just the finished MP4. */
+        boolean verifiesCorrection(Measurement preflight, Measurement before) {
+            return preflight != null && before != null && verifies(preflight) && verifies(before);
+        }
+
         boolean verifies(Measurement before) {
             if (!aligned() || lags.length != before.lags.length) return false;
             for (int i=0; i<lags.length; i++) {

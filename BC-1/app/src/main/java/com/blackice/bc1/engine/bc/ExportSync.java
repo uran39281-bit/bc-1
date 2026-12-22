@@ -162,7 +162,7 @@ public final class ExportSync {
                 return;
             }
             SyncEvidence.Measurement after = measure(candidate, originUs);
-            if (!after.verifies(before)) {
+            if (!after.verifiesCorrection(preflight, before)) {
                 review("Could not verify the audio correction", marker);
                 return;
             }
