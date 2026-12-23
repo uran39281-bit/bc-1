@@ -31,7 +31,7 @@ def plan():
     # each new image/video Play/export case mandatory.
     growth = {case for case in required
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX}
-    ids = sorted(required - {OPACITY} - growth,
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -45,6 +45,10 @@ def plan():
         growth_shards[n % SHARDS].append(case)
     for n, shard in enumerate(growth_shards):
         batches[n].extend(shard[i:i+BATCH] for i in range(0, len(shard), BATCH))
+    # Append each new preset route to a separate batch; preserve every
+    # existing case and device evidence slot.
+    for n, case in enumerate(sorted(GATE["MOTION_LAB_CASES"])):
+        batches[n % SHARDS].append([case])
     return batches
 
 
@@ -99,6 +103,7 @@ def check_frame_identity(folder):
 def verify_row(folder, row, case):
     check(row.get('id') == case and row.get('status') == 'PASS', f'{case} missing or failed')
     audio = case.startswith('keyframe/Volume/') or case == 'scenario/audio-volume'
+    pulse = case.startswith('motion-lab/zoom-pulse/')
     for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
         data = row[phase]
         check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
@@ -174,8 +179,22 @@ def verify_row(folder, row, case):
                 border = s.get('border_error')
                 check(type(border) in (int, float) and 0 <= border <= s['tolerance'],
                       'Missing or out-of-tolerance border comparison')
-                if n == 2 or case.endswith('/static') or signal > 12:
+                if (n == 1 if pulse else n == 2) or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if case in GATE["MOTION_LAB_CASES"]:
+                    frame_ms = pts // 1000
+                    def eased(t):
+                        return 2*t*t if t < .5 else 1-2*(1-t)*(1-t)
+                    if pulse:
+                        target = 1 + .4*eased(max(0, 1-abs(frame_ms-2000)/1000))
+                    else:
+                        remaining = 1-eased(max(0, min(1, (frame_ms-1000)/2000)))
+                        name = case.split('/')[1]
+                        target = {"push-in": 1-.35*remaining, "pull-out": 1+.4*remaining,
+                                  "drift-up": .35*remaining}[name]
+                    value = s.get("motion_lab_value")
+                    check(type(value) in (int, float) and abs(value-target) < 1e-6,
+                          "Missing or incorrect Motion Lab reference")
                 if case in GATE['RGB_SPLIT_CASES']:
                     target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     angle = s.get('reference_angle')
@@ -198,7 +217,12 @@ def verify_row(folder, row, case):
                         strength = s.get('reference_strength')
                         check(type(strength) in (int, float) and abs(strength - target) < 1e-6,
                               'Missing or incorrect pasted Light strength')
-            check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
+            if pulse:
+                check(samples[0]['reference_signal'] <= 1 and samples[2]['reference_signal'] <= 1
+                      and samples[1]['reference_signal'] > 12,
+                      'Motion Lab pulse must visibly peak and return to base')
+            else:
+                check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
     if audio:
         from audio_evidence import verify
         verify(folder, row)

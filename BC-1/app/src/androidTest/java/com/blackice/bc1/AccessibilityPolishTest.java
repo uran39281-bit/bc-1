@@ -79,6 +79,39 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void motionLabPanelAppliesEditablePresetAndUndo() throws Exception {
+        configurePhone(1f);EditProject project=fixture(true);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Motion Lab"));
+                for(String title:com.blackice.bc1.editor.Keyframes.MOTION_LAB){
+                    View action=WorkspaceV2Test.text(a.inspector,title);
+                    assertNotNull("Motion Lab button: "+title,action);assertTrue(action.isClickable());
+                }
+                EditProject.Clip c=a.project.clips.get(0);
+                float scale=c.scale,height=c.heightScale<0?c.scale*c.aspect:c.heightScale;
+                assertFalse(c.motion.animated());
+                int history=a.undo.size();
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Zoom Pulse").performClick());
+                c=a.project.clips.get(0);
+                assertEquals(history+1,a.undo.size());
+                int w=com.blackice.bc1.editor.Motion.SCALE, h=com.blackice.bc1.editor.Motion.HEIGHT;
+                assertEquals(5,c.motion.curves.get(w).size());
+                assertEquals(5,c.motion.curves.get(h).size());
+                assertEquals(scale*1.4f,c.motion.value(w,2000,0),1e-5);
+                assertEquals(height*1.4f,c.motion.value(h,2000,0),1e-5);
+                assertEquals(scale,c.motion.value(w,4000,0),1e-5);
+                a.undo(false);
+                assertFalse(a.project.clips.get(0).motion.animated());
+                a.undo(true);
+                assertEquals(5,a.project.clips.get(0).motion.curves.get(w).size());
+            });
+        }
+    }
+
     @Test public void phoneActionsKeepFullTargetsAndNativeActivation()throws Exception{
         JSONArray profiles=new JSONArray(),captures=new JSONArray();
         for(float font:new float[]{.85f,1f,1.3f}){

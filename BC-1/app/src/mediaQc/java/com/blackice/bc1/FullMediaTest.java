@@ -64,7 +64,7 @@ public final class FullMediaTest {
                         else if (id.startsWith("keyframe/Volume/") || id.equals("scenario/audio-volume"))
                             AudioCases.run(id, dir);
                         else {
-                            assertTrue("Unrecognized test " + id, catalog.contains(id) || id.startsWith("keyframe/"));
+                            assertTrue("Unrecognized test " + id, catalog.contains(id) || id.startsWith("keyframe/") || MotionFixtures.labCase(id));
                             new VisualMediaCase(inst).run(id, image, video, dir);
                         }
                         JSONObject result = new JSONObject(new String(

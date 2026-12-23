@@ -80,6 +80,7 @@ public final class ReleaseNotes {
         title.setTextColor(BlackIceTheme.ACCENT);
 
         section(shell, "Part 2 · Effects and motion", "BLACK ICE Part 2 installs beside the accepted BLACK ICE 60 app. Keep both apps and original media. To transfer an edit, export an encrypted .ice project in Part 1 and choose Import project in Part 2. Check the imported project before removing originals. New Part 2 effect controls require Part 2 or later.");
+        section(shell, "Motion Lab", "In Animation, choose Zoom Pulse, Push In, Pull Out or Drift Up. These create editable source-time keys alongside the six existing presets. A new Motion Lab preset replaces only its affected keys in the visible layer interval.");
         section(shell, "Tone Copy", "Open Color Looks and choose a reference image from Project Media or your device. Match the whole image or a region. Adjust color and contrast independently, protect skin and highlights, then animate Strength to fade the grade.");
         section(shell, "Universal Color Picker", "Sample the paused frame or a photo. Remove, keep or recolor a range with up to four samples. Refine edges and spill in the mask preview. Luma Key is available in the same card. Use the eyedropper in fill controls to reuse a color.");
         section(shell, "Color Mixer and wheels", "Edit eight color ranges independently, with separate shadow, midtone and highlight wheels in Color Balance. Color Essentials brings temperature, tint, saturation and vibrance together.");

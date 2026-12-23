@@ -681,7 +681,9 @@ final class VisualMediaCase {
         // can differ by a frame even with a successful readback.
         exactCompletionIdentity = id.startsWith("effect/42/") || id.startsWith("effect/8/")
                 || id.startsWith("effect/37/");
-        boolean motion = id.startsWith("keyframe/");
+        boolean lab = MotionFixtures.labCase(id);
+        boolean pulse = MotionFixtures.labPulse(id);
+        boolean motion = id.startsWith("keyframe/") || lab;
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);
         assertEquals(4000, p.durationMs());
@@ -701,6 +703,11 @@ final class VisualMediaCase {
                 assertEquals(1, strength.get(0).easingToNext);
                 assertEquals(2800, strength.get(1).timeMs);
             }
+        }
+        if(lab){
+            p=store.load(p.id);
+            assertEquals(id,p.name);
+            assertTrue("Motion Lab keys did not survive reload",p.clips.get(0).motion.animated());
         }
         try {
             play(p, id.endsWith("/trim-seek-resume"));
@@ -763,6 +770,11 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if(lab){
+                        double v=MotionFixtures.labValue(id,frameTimeUs[i]/1000);
+                        live.getJSONObject(i).put("motion_lab_value",v);
+                        encoded.getJSONObject(i).put("motion_lab_value",v);
+                    }
                     if (parameterCase) {
                         String field = rgbSplit ? "reference_angle" : "reference_exposure";
                         checkParameter(live.getJSONObject(i), field, parameter[i], i, actual[i], expected);
@@ -773,16 +785,34 @@ final class VisualMediaCase {
                         }
                     }
                 }
-                double response = distance(expected[2], control);
-                assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
-                if (!id.endsWith("/static")) {
-                    for (int[][] frames : new int[][][]{actual, decoded}) {
-                        double change = distance(expected[0], expected[2]);
-                        assertTrue("Reference ramp has no signal " + change, change > 1);
-                        double observed = distance(frames[0], frames[2]);
-                        assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
-                                observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
-                                distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
+                // A pulse intentionally returns to the initial image. Require the
+                // middle frame to differ from both held endpoints on both routes,
+                // rather than applying the monotonic-ramp assertion to a pulse.
+                if(pulse){
+                    double change=distance(expected[1],control);
+                    assertTrue("Pulse did not return to its original state",distance(expected[2],control)<=1.0);
+                    assertTrue("Pulse reference has no visible peak",change>12);
+                    for(int[][] frames:new int[][][]{actual,decoded}){
+                        assertTrue("Frozen pulse",distance(frames[1],frames[0])>.30*change
+                                && distance(frames[1],frames[2])>.30*change);
+                        assertTrue("Pulse did not return to the original size",
+                                distance(frames[0],expected[0])<distance(frames[0],expected[1])
+                                && distance(frames[2],expected[2])<distance(frames[2],expected[1]));
+                        assertTrue("Pulse middle closer to bypass than peak",
+                                distance(frames[1],expected[1])<distance(frames[1],control));
+                    }
+                }else{
+                    double response = distance(expected[2], control);
+                    assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
+                    if (!id.endsWith("/static")) {
+                        for (int[][] frames : new int[][][]{actual, decoded}) {
+                            double change = distance(expected[0], expected[2]);
+                            assertTrue("Reference ramp has no signal " + change, change > 1);
+                            double observed = distance(frames[0], frames[2]);
+                            assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
+                                    observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
+                                    distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
+                        }
                     }
                 }
             }
@@ -826,7 +856,7 @@ final class VisualMediaCase {
         String where = id + (play ? " Play " : " export ") + times[i];
         assertTrue(where + " reference error " + error + " > " + limit, error <= limit);
         assertTrue(where + " border error " + borderError + " > " + limit, borderError <= limit);
-        if (i == 2 || id.endsWith("/static") || signal > 12) {
+        if ((MotionFixtures.labPulse(id) ? i == 1 : i == 2) || id.endsWith("/static") || signal > 12) {
             assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
                     error < bypassError && bypassError - error > .015 * signal);
         }

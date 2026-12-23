@@ -637,6 +637,10 @@ final class ToolPanels {
         long start=toMotion(c!=null?a.project.placements().get(a.selected).startMs:o.startMs),end=toMotion(c!=null?a.project.placements().get(a.selected).endMs:o.endMs);
         for(String preset:Keyframes.PRESETS)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
         a.flushGrid();
+        a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));
+        a.inspector.addView(a.note("Apply editable source-time motion. Replaces keys on affected properties within this layer's visible range."));
+        for(String preset:Keyframes.MOTION_LAB)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
+        a.flushGrid();
         for(PresetStore.Preset saved:a.presets.list(PresetStore.ANIMATION))a.addAction("Saved: "+saved.name,()->{if(!a.layerEditable())return;Attributes attr=Attributes.decode(saved.payload);a.edit("Animation preset applied",()->{if(c!=null)attr.applyTo(c,Attributes.ANIMATION);else attr.applyTo(o,Attributes.ANIMATION);});});
         a.inspector.addView(a.button("Save this animation as a preset",v->a.savePreset(PresetStore.ANIMATION,Attributes.ANIMATION)));
     }

@@ -58,6 +58,18 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(plan[2+n][7][-1], f'effect/66/{layer}/preset-keys')
         self.assertGreaterEqual(len(rows), 372)
 
+    def test_motion_lab_appends_eight_image_video_routes(self):
+        batches = media['plan']()
+        expected = {f'motion-lab/{preset}/{layer}'
+                    for preset in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up')
+                    for layer in ('image', 'video')}
+        actual = [case for shard in batches for batch in shard for case in batch
+                  if case.startswith('motion-lab/')]
+        self.assertEqual(set(actual), expected)
+        self.assertEqual(len(actual), len(expected))
+        self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in batches))
+        self.assertEqual(sum(len(batch) for shard in batches for batch in shard) + 1, 403)
+
     def test_exact_partition(self):
         plan = media['plan']()
         self.assertEqual(len(plan), 8)
@@ -222,6 +234,38 @@ class CoverageTests(unittest.TestCase):
                         bad[key]['samples'][1][field] = invalid
                         with self.assertRaises(ValueError):
                             media['verify_row'](folder, bad, bad['id'])
+            for name in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up'):
+                for layer in ('image', 'video'):
+                    lab = copy.deepcopy(original)
+                    lab['id'] = f'motion-lab/{name}/{layer}'
+                    values = {'zoom-pulse': (1., 1.2, 1.),
+                              'push-in': (.65, .69375, 1.),
+                              'pull-out': (1.4, 1.35, 1.),
+                              'drift-up': (.35, .30625, 0.)}[name]
+                    for phase in ('playback', 'export'):
+                        for n, (sample, value) in enumerate(zip(lab[phase]['samples'], values)):
+                            sample['motion_lab_value'] = value
+                            if name == 'zoom-pulse' and n != 1:
+                                sample.update(reference_signal=0, bypass_error=sample['actual'])
+                    media['verify_row'](folder, lab, lab['id'])
+                    for phase in ('playback', 'export'):
+                        bad = copy.deepcopy(lab)
+                        del bad[phase]['samples'][1]['motion_lab_value']
+                        with self.assertRaisesRegex(ValueError, 'Motion Lab reference'):
+                            media['verify_row'](folder, bad, bad['id'])
+                        bad = copy.deepcopy(lab)
+                        bad[phase]['samples'][1]['motion_lab_value'] += .2
+                        with self.assertRaisesRegex(ValueError, 'Motion Lab reference'):
+                            media['verify_row'](folder, bad, bad['id'])
+                        if name == 'zoom-pulse':
+                            bad = copy.deepcopy(lab)
+                            bad[phase]['samples'][1].update(reference_signal=0, bypass_error=30)
+                            with self.assertRaisesRegex(ValueError, 'visibly peak'):
+                                media['verify_row'](folder, bad, bad['id'])
+                            bad = copy.deepcopy(lab)
+                            bad[phase]['samples'][2].update(reference_signal=5, bypass_error=30)
+                            with self.assertRaisesRegex(ValueError, 'return to base'):
+                                media['verify_row'](folder, bad, bad['id'])
             for phase_key in ('playback', 'export'):
                 for bad in [None, '1', -1, 10, float('nan'), float('inf')]:
                     row = copy.deepcopy(original)

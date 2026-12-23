@@ -26,6 +26,10 @@ projects and verify the imported media before deleting anything.
   effect controls include the existing editor routes for
   Audio Visualizer, Zoom Pulse, Mosaic Brush, Text Along Path, Split Screen,
   Advanced Chroma Key, RGB Split, Dark Mask, B&W Levels, and grain variants.
+- Motion Lab adds Zoom Pulse, Push In, Pull Out and Drift Up beside the six existing
+  Animation presets. Width and height stay proportional; affected visible source-time
+  keys are replaced, unrelated and out-of-trim keys retained. Each new preset has
+  mandatory image/video Play and decoded export cases.
 - Kept ICE Lite playback/export parity and UI Guardian coverage for phone, tablet,
   DeX, keyboard, mouse, and resized-window layouts.
 - Corrected preview generation cancellation so Media3 retirement completes safely

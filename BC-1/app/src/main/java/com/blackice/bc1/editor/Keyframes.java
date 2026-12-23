@@ -94,6 +94,7 @@ public final class Keyframes {
      * Negative keys are retained interval endpoints, never generated baseline keys. */
     public static void splitAt(Motion m,long offset) {shift(m,-offset);}
     public static final String[] PRESETS={"Fade In","Fade Out","Pop In","Slide In Left","Slide In Right","Spin"};
+    public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up"};
     /** Built-in animation in the motion's time base between start and end; current values are the targets. */
     public static void preset(Motion m,String name,long start,long end,float[] current) {
         long length=Math.max(EditProject.MIN_CLIP_MS,end-start),intro=Math.min(600,length/2);
@@ -117,9 +118,46 @@ public final class Keyframes {
             }
             case "Slide In Left":case "Slide In Right":key(check,Motion.X,start,name.endsWith("Left")?-2:2,2);key(check,Motion.X,start+intro,current[Motion.X],2);break;
             case "Spin":key(check,Motion.ROTATION,start,current[Motion.ROTATION],3);key(check,Motion.ROTATION,end,current[Motion.ROTATION]+360,3);break;
+            case "Zoom Pulse":case "Push In":case "Pull Out":case "Drift Up":
+                motionLab(check,name,start,end,current);break;
             default:throw new IllegalArgumentException("Unknown animation preset.");
         }
         check.validate();for(int p=0;p<Motion.COUNT;p++){m.curves.get(p).clear();m.curves.get(p).addAll(check.curves.get(p));}
+    }
+    /** Authored source-time curves with held endpoints. Replace keys only in
+     * the affected channels within the selected source interval, preserving
+     * out-of-trim keys and all other properties. The caller commits after validation. */
+    private static void motionLab(Motion m,String name,long start,long end,float[] current){
+        if(start<0||end<=start||end-start<4)throw new IllegalArgumentException("Layer range is too short.");
+        long span=end-start, first=start+span/4, middle=start+span/2, last=end-span/4;
+        if("Drift Up".equals(name)){
+            float y=current[Motion.Y];
+            if(!Motion.allowed(Motion.Y,y)||y>99999.65f)throw new IllegalArgumentException("Position is outside the motion range.");
+            replaceRange(m,Motion.Y,start,end);
+            key(m,Motion.Y,start,y+.35f,0);key(m,Motion.Y,first,y+.35f,3);
+            key(m,Motion.Y,last,y,0);key(m,Motion.Y,end,y,0);
+            return;
+        }
+        float width=current[Motion.SCALE];
+        float height=current.length>Motion.HEIGHT?current[Motion.HEIGHT]:width;
+        if(!Motion.allowed(Motion.SCALE,width)||!Motion.allowed(Motion.HEIGHT,height))
+            throw new IllegalArgumentException("Invalid layer size.");
+        // Keep both axes proportional even when one reaches its range limit.
+        float large=Math.min(1.4f,Math.min(Motion.MAX_SCALE/width,Motion.MAX_HEIGHT/height));
+        float small=Math.max(.65f,Math.max(.05f/width,.0025f/height));
+        if(("Push In".equals(name)?small>=.999f:large<=1.001f))
+            throw new IllegalArgumentException("Layer size has no room for this preset.");
+        for(int property:new int[]{Motion.SCALE,Motion.HEIGHT}){
+            float target=property==Motion.SCALE?width:height;
+            float from="Zoom Pulse".equals(name)?target:target*("Push In".equals(name)?small:large);
+            replaceRange(m,property,start,end);
+            key(m,property,start,from,0);key(m,property,first,from,3);
+            if("Zoom Pulse".equals(name))key(m,property,middle,target*large,3);
+            key(m,property,last,target,0);key(m,property,end,target,0);
+        }
+    }
+    private static void replaceRange(Motion motion,int property,long start,long end){
+        motion.curves.get(property).removeIf(k->k.timeMs>=start&&k.timeMs<=end);
     }
     private static void key(Motion m,int property,long time,float value,int easing){Motion.Key k=new Motion.Key(Math.max(0,time),value);ease(k,easing);m.put(property,k);}
     /** Keys at the playhead (any property) moved to a new time together. */

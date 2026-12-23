@@ -18,6 +18,7 @@ final class MotionFixtures {
     private static final int[] EASING = {1, 2, 3, -1};
 
     static EditProject create(Context context, String id, File image, File video) throws Exception {
+        if (labCase(id)) return createLab(context,id,image,video);
         String[] parts = id.split("/", -1);
         if (parts.length != 3 || !parts[0].equals("keyframe"))
             throw new IllegalArgumentException(id);
@@ -91,8 +92,77 @@ final class MotionFixtures {
         return project;
     }
 
+    static boolean labCase(String id) { return id.startsWith("motion-lab/"); }
+    static boolean labPulse(String id) { return id.startsWith("motion-lab/zoom-pulse/"); }
+    private static EditProject createLab(Context context,String id,File image,File video) throws Exception {
+        String[] parts=id.split("/");
+        if(parts.length!=3||(!parts[2].equals("image")&&!parts[2].equals("video")))
+            throw new IllegalArgumentException(id);
+        String preset;
+        switch(parts[1]){
+            case "zoom-pulse":preset="Zoom Pulse";break;
+            case "push-in":preset="Push In";break;
+            case "pull-out":preset="Pull Out";break;
+            case "drift-up":preset="Drift Up";break;
+            default:throw new IllegalArgumentException(id);
+        }
+        boolean still=parts[2].equals("image");
+        EditProject project=new EditProject();
+        project.name=id;project.previewHeight=360;project.frameRate=30;project.setCanvasRatio("16:9");
+        EditProject.Clip clip=new MediaImporter(context).importClip(Uri.fromFile(still?image:video),false);
+        if(clip.image!=still||clip.audioOnly||clip.width!=320||clip.height!=180||clip.sourceDurationMs<DURATION)
+            throw new IllegalArgumentException("Wrong input media for "+id);
+        clip.outMs=DURATION;clip.volume=0;clip.scale=.65f;clip.heightScale=clip.scale*clip.aspect;
+        float[] values=new float[Motion.COUNT];
+        values[Motion.SCALE]=clip.scale;values[Motion.HEIGHT]=clip.heightScale;values[Motion.Y]=clip.y;
+        Keyframes.preset(clip.motion,preset,clip.inMs,clip.outMs,values);
+        project.clips.add(clip);project.validate();
+        return project;
+    }
+
+    /** Independent expected template parameter at the actual frame time.
+     * Scale templates return a multiplier; Drift Up returns a Y offset. */
+    static double labValue(String id,long ms) {
+        if(labPulse(id)) {
+            double t=Math.max(0,1-Math.abs(ms-2000)/1000d);
+            return 1+.4*easeInOut(t);
+        }
+        double t=Math.max(0,Math.min(1,(ms-1000)/2000d));
+        double remaining=1-easeInOut(t);
+        if(id.startsWith("motion-lab/push-in/"))return 1-.35*remaining;
+        if(id.startsWith("motion-lab/pull-out/"))return 1+.4*remaining;
+        if(id.startsWith("motion-lab/drift-up/"))return .35*remaining;
+        throw new IllegalArgumentException(id);
+    }
+    private static double easeInOut(double t) { return t<.5?2*t*t:1-2*(1-t)*(1-t); }
+    private static EditProject freezeLab(EditProject animated,long ms) {
+        EditProject reference=animated.copy();
+        EditProject.Clip clip=reference.clips.get(0);
+        boolean drift=animated.name.startsWith("motion-lab/drift-up/");
+        double v=labValue(animated.name,ms);
+        int found=0;
+        for(int property=0;property<Motion.COUNT;property++){
+            List<Motion.Key> keys=clip.motion.curves.get(property);
+            boolean affected=drift?property==Motion.Y:property==Motion.SCALE||property==Motion.HEIGHT;
+            if(!affected){
+                if(!keys.isEmpty())throw new AssertionError("Unexpected Motion Lab key property");
+                continue;
+            }
+            if(keys.size()!=(labPulse(animated.name)?5:4))throw new AssertionError("Missing authored Motion Lab keys");
+            float fixed=property==Motion.Y?(float)(clip.y+v):(float)((property==Motion.SCALE?clip.scale:clip.heightScale)*v);
+            // The expected image uses the independently evaluated fixed property.
+            // Check the persisted animation too, but never use that value for the reference.
+            float authored=clip.motion.value(property,clip.inMs+ms,Float.NaN);
+            if(!(Math.abs(authored-fixed)<1e-5f))throw new AssertionError("Motion Lab curve differs from template");
+            set(clip,property,fixed);keys.clear();found++;
+        }
+        if(found!=(drift?1:2))throw new AssertionError("Incomplete Motion Lab channels");
+        reference.validate();return reference;
+    }
+
     /** Calculate the authored curve without consulting Motion.value/ease or render state. */
     static EditProject freeze(EditProject animated, long timelineMs) {
+        if(labCase(animated.name))return freezeLab(animated,timelineMs);
         if (animated.clips.size() != 1 || timelineMs < 0 || timelineMs > DURATION)
             throw new IllegalArgumentException("Invalid motion reference");
         EditProject reference = animated.copy();

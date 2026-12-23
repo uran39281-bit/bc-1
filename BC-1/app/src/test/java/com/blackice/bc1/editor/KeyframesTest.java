@@ -51,4 +51,66 @@ public class KeyframesTest {
         java.util.List<Long> beats=Beats.detect(peaks,6400,250);assertEquals(7,beats.size());assertEquals(850,(long)beats.get(0));
         assertTrue(Beats.detect(peaks,6400,2000).size()<beats.size());assertTrue(Beats.detect(new float[3],1000,100).isEmpty());
     }
+
+    private static float[] labValues(){
+        float[] values=new float[Motion.COUNT];
+        values[Motion.SCALE]=.6f;values[Motion.HEIGHT]=.3f;values[Motion.Y]=.1f;
+        return values;
+    }
+    @Test public void zoomPulseReturnsToBaseAndPreservesAspectAtSourceTime(){
+        Motion m=new Motion();
+        Keyframes.preset(m,"Zoom Pulse",700,4700,labValues());
+        assertEquals(.6f,m.value(Motion.SCALE,1500,0),1e-6);
+        assertEquals(.72f,m.value(Motion.SCALE,2200,0),1e-6);
+        assertEquals(.84f,m.value(Motion.SCALE,2700,0),1e-6);
+        assertEquals(.42f,m.value(Motion.HEIGHT,2700,0),1e-6);
+        assertEquals(.72f,m.value(Motion.SCALE,3200,0),1e-6);
+        assertEquals(.6f,m.value(Motion.SCALE,3900,0),1e-6);
+        assertEquals(.3f,m.value(Motion.HEIGHT,4700,0),1e-6);
+        m.validate();
+    }
+    @Test public void motionLabPushPullDriftHaveDistinctCurves(){
+        for(String name:new String[]{"Push In","Pull Out","Drift Up"}){
+            Motion m=new Motion();
+            Keyframes.preset(m,name,700,4700,labValues());
+            if(name.equals("Drift Up")){
+                assertEquals(.45f,m.value(Motion.Y,1700,0),1e-6);
+                assertEquals(.275f,m.value(Motion.Y,2700,0),1e-6);
+                assertEquals(.1f,m.value(Motion.Y,3700,0),1e-6);
+                assertTrue(m.curves.get(Motion.SCALE).isEmpty());
+            }else{
+                float start=name.equals("Push In")?.39f:.84f;
+                assertEquals(start,m.value(Motion.SCALE,1700,0),1e-6);
+                assertEquals((start+.6f)/2,m.value(Motion.SCALE,2700,0),1e-6);
+                assertEquals(.6f,m.value(Motion.SCALE,3700,0),1e-6);
+                assertEquals(start/2,m.value(Motion.HEIGHT,700,0),1e-6);
+                assertEquals(.3f,m.value(Motion.HEIGHT,4700,0),1e-6);
+            }
+            m.validate();
+        }
+    }
+    @Test public void motionLabReplacesOnlyAffectedVisibleKeys(){
+        Motion m=new Motion();
+        Motion.Key before=new Motion.Key(100,.4f),after=new Motion.Key(5000,.8f),rotation=new Motion.Key(1600,24);
+        m.put(Motion.SCALE,before);m.put(Motion.SCALE,new Motion.Key(1600,.2f));m.put(Motion.SCALE,after);
+        m.put(Motion.ROTATION,rotation);
+        Keyframes.preset(m,"Zoom Pulse",700,4700,labValues());
+        assertEquals(before.id,m.curves.get(Motion.SCALE).get(0).id);
+        assertEquals(after.id,m.curves.get(Motion.SCALE).get(6).id);
+        assertEquals(rotation.id,m.curves.get(Motion.ROTATION).get(0).id);
+        assertTrue(Keyframes.keyAt(m,Motion.SCALE,1600,0)==null);
+        assertEquals(.6f,m.value(Motion.SCALE,1600,0),1e-6);
+    }
+    @Test public void motionLabClampsProportionallyAndRejectsAtomically(){
+        Motion m=new Motion();
+        float[] values=labValues();values[Motion.SCALE]=80;values[Motion.HEIGHT]=100;
+        Keyframes.preset(m,"Zoom Pulse",0,4000,values);
+        assertEquals(100,m.value(Motion.SCALE,2000,0),1e-6);
+        assertEquals(125,m.value(Motion.HEIGHT,2000,0),1e-6);
+        values[Motion.SCALE]=Motion.MAX_SCALE;
+        String id=m.curves.get(Motion.SCALE).get(2).id;
+        try{Keyframes.preset(m,"Zoom Pulse",0,4000,values);fail();}catch(IllegalArgumentException expected){}
+        assertEquals(id,m.curves.get(Motion.SCALE).get(2).id);
+        assertEquals(100,m.value(Motion.SCALE,2000,0),1e-6);
+    }
 }
