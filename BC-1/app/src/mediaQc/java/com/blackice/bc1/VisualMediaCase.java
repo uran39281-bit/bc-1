@@ -352,7 +352,8 @@ final class VisualMediaCase {
             // Retry only a missing buffer or a timing ambiguity, before inspecting
             // any pixels. Never select a sample based on its comparison score.
             if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
-                    PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index], LIMIT[index])) {
+                    PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index],
+                    presentationUs[index], START[index], LIMIT[index])) {
                 android.util.Log.i("MediaQC", "Retry timing/readback status=" + status.get() + " at "
                         + before[index] + ".." + after[index] + ", pts=" + presentationUs[index]);
                 buffer.recycle();
@@ -365,7 +366,8 @@ final class VisualMediaCase {
             Bitmap screen = inst.getUiAutomation().takeScreenshot();
             assertNotNull("No compositor capture", screen);
             try {
-                assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
+                assertTrue("Missing visible playback at " + before[index] + ".." + after[index]
+                                + ", pts=" + presentationUs[index] + ", released=" + releasedUs[index],
                         PlayCaptureRetry.validCompletedWindow(before[index], after[index],
                                 presentationUs[index], START[index], LIMIT[index]));
                 assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&

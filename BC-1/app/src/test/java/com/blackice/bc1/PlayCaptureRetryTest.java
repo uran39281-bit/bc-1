@@ -8,35 +8,35 @@ public class PlayCaptureRetryTest {
     @Test public void negativeNativeErrorIsCompletedAndRetriedWithinWindow() {
         assertTrue(PlayCaptureRetry.completed(-1));
         assertTrue(PlayCaptureRetry.shouldRetry(false, -1, 0, 3,
-                0, 310, 314, 900));
+                0, 310, 314, -1, 300, 900));
         assertTrue(PlayCaptureRetry.shouldRetry(false, -1, 0, 3,
-                1, 420, 424, 900));
+                1, 420, 424, -1, 300, 900));
         assertFalse(PlayCaptureRetry.shouldRetry(false, -1, 0, 3,
-                2, 520, 524, 900));
+                2, 520, 524, -1, 300, 900));
     }
 
     @Test public void pendingSentinelIsNotACompletedCopyOrTransientError() {
         assertFalse(PlayCaptureRetry.completed(PlayCaptureRetry.PENDING));
         assertFalse(PlayCaptureRetry.shouldRetry(false, PlayCaptureRetry.PENDING,
-                0, 3, 0, 310, 314, 900));
+                0, 3, 0, 310, 314, -1, 300, 900));
     }
 
     @Test public void retryNeverEscapesOriginalSampleWindow() {
         assertFalse(PlayCaptureRetry.shouldRetry(false, -1, 0, 3,
-                0, 310, -1, 900));
+                0, 310, -1, -1, 300, 900));
         assertFalse(PlayCaptureRetry.shouldRetry(false, -1, 0, 3,
-                0, 890, 896, 900));
+                0, 890, 896, -1, 300, 900));
     }
 
     @Test public void documentedMissingBufferAndTimingRulesRemainBounded() {
         assertTrue(PlayCaptureRetry.shouldRetry(false, 3, 0, 3,
-                1, 310, 314, 900));
+                1, 310, 314, -1, 300, 900));
         assertFalse(PlayCaptureRetry.shouldRetry(false, 3, 0, 3,
-                2, 310, 314, 900));
+                2, 310, 314, -1, 300, 900));
         assertTrue(PlayCaptureRetry.shouldRetry(true, 0, 0, 3,
-                30, 310, 314, 900));
+                30, 310, 314, -1, 300, 900));
         assertFalse(PlayCaptureRetry.shouldRetry(true, 0, 0, 3,
-                31, 310, 314, 900));
+                31, 310, 314, -1, 300, 900));
     }
 
     @Test public void run415LateCompletionKeepsTheValidatedInWindowBuffer() {
@@ -60,5 +60,20 @@ public class PlayCaptureRetryTest {
         assertTrue(PlayCaptureRetry.validCompletedWindow(302, 375, -1, 300, 880));
         assertFalse(PlayCaptureRetry.validCompletedWindow(302, 921, -1, 300, 880));
         assertFalse(PlayCaptureRetry.validCompletedWindow(299, 375, -1, 300, 880));
+    }
+
+    @Test public void successfulCopyWithAnOutOfWindowReceiptCanRetryBeforePixelChecks() {
+        // Run 571 aborted after the copy at 1556..1627 ms despite having
+        // time left in the 1500..2060 ms sample window. Model a completion
+        // receipt outside the 100 ms request-clock bound.
+        assertFalse(PlayCaptureRetry.validCompletedWindow(1556, 1627, 1666667, 1500, 2060));
+        assertTrue(PlayCaptureRetry.shouldRetry(false, 0, 0, 3,
+                0, 1556, 1627, 1666667, 1500, 2060));
+        assertFalse(PlayCaptureRetry.shouldRetry(false, 0, 0, 3,
+                0, 1556, 1627, 1633333, 1500, 2060));
+        assertFalse(PlayCaptureRetry.shouldRetry(false, 0, 0, 3,
+                31, 1556, 1627, 1666667, 1500, 2060));
+        assertFalse(PlayCaptureRetry.shouldRetry(false, 0, 0, 3,
+                0, 1556, 2059, 1666667, 1500, 2060));
     }
 }

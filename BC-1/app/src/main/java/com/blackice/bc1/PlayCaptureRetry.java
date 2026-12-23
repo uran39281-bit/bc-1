@@ -13,9 +13,13 @@ final class PlayCaptureRetry {
 
     static boolean shouldRetry(boolean timingRejected, int status, int success,
                                int sourceNoData, int attempt, long before,
-                               long after, long limit) {
+                               long after, long pts, long start, long limit) {
         if (before < 0 || after < before || after + 4 >= limit) return false;
-        if (timingRejected && (status == PENDING || status == success))
+        // A completion receipt can advance beyond the original sample bounds.
+        // Retry while still in the window, before inspecting the copied pixels.
+        boolean invalidReceipt = status == success && pts >= 0
+                && !validCompletedWindow(before, after, pts, start, limit);
+        if (invalidReceipt || timingRejected && (status == PENDING || status == success))
             return attempt < 31;
         // Some emulator graphics stacks have returned the native negative
         // unknown-error value instead of PixelCopy.ERROR_UNKNOWN. It is a
