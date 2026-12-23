@@ -161,7 +161,7 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
     if(e==41){a.a*=smoothstep(k-.12*uParams.x,k+.12*uParams.x,bcLuma(a.rgb)); return a;} // Luma key
 #endif
 #if !defined(BC_EFFECT) || BC_EFFECT == 42
-    if(e==42){float gs=exp2((uParams.x-.5)*4.0),gt=exp2((uParams.y-.5)*2.0);float n=rnd(floor(uv/px/gs)+vec2(fract(uTime*7.13*gt)*97.0,fract(uTime*3.7*gt)*53.0))-.5;a.rgb+=n*k*.35; return a;} // Film grain
+    if(e==42){float gs=2.0*exp2((uParams.x-.5)*4.0),gt=exp2((uParams.y-.5)*2.0);float n=rnd(floor(uv/px/gs)+vec2(fract(uTime*7.13*gt)*97.0,fract(uTime*3.7*gt)*53.0))-.5;a.rgb+=n*k*.35; return a;} // Film grain
 #endif
 #if !defined(BC_EFFECT) || BC_EFFECT == 43
     if(e==43){float l=sin(uv.y/px.y*BC_PI*.5*exp2((uParams.x-.5)*3.0))*.5+.5;a.rgb*=1.0-k*.6*l; return a;} // Scanlines
