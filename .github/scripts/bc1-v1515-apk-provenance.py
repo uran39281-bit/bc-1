@@ -30,11 +30,11 @@ def source_sha():
 
 def record():
     gradle = Path("BC-1/app/build.gradle").read_text()
-    assert re.search(r"versionCode\s+59\b", gradle)
-    assert re.search(r"versionName\s+'1\.5\.15'", gradle)
+    assert re.search(r"versionCode\s+60\b", gradle)
+    assert re.search(r"versionName\s+'1\.5\.16'", gradle)
     result = {
-        "schema_version": 2, "version": "1.5.15", "version_code": 59,
-        "package": "com.blackice.bc1.preview59",
+        "schema_version": 2, "version": "1.5.16", "version_code": 60,
+        "package": "com.blackice.bc1.preview60",
         "foundation_commit": BASE, "source_commit": source_sha(),
         "visual_manifest_sha256": sha256(Path(".github/scripts/bc1-v1515-visual-manifest.json")),
         "files": {key: {"sha256": sha256(path), "size_bytes": path.stat().st_size}
@@ -53,7 +53,7 @@ def verify(path):
     assert result["foundation_commit"] == BASE
     assert result["visual_manifest_sha256"] == sha256(Path(".github/scripts/bc1-v1515-visual-manifest.json"))
     assert (result["version"], result["version_code"], result["package"]) == (
-        "1.5.15", 59, "com.blackice.bc1.preview59")
+        "1.5.16", 60, "com.blackice.bc1.preview60")
     for key, apk in APKS.items():
         assert sha256(apk) == result["files"][key]["sha256"], f"Wrong {key} APK bytes"
         assert apk.stat().st_size == result["files"][key]["size_bytes"]
@@ -95,10 +95,10 @@ def pull_blocks(path, destination, size):
 
 
 def installed():
-    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview59")
+    package = os.environ.get("BC1_TEST_PACKAGE", "com.blackice.bc1.preview60")
     output = ROOT / "reports/androidTests/installed-apk-check.json"
     output.unlink(missing_ok=True)
-    if package not in ("com.blackice.bc1.preview59", "com.blackice.bc1.candidate"):
+    if package not in ("com.blackice.bc1.preview60", "com.blackice.bc1.candidate"):
         raise AssertionError("Unexpected test package")
     with tempfile.TemporaryDirectory() as folder:
         pulled = Path(folder) / "installed.apk"

@@ -195,7 +195,7 @@ class InstalledApkTests(unittest.TestCase):
         self.output = root / 'reports/androidTests/installed-apk-check.json'
         self.output.parent.mkdir(parents=True)
         self.output.write_text('stale report')
-        self.package = 'com.blackice.bc1.preview59'
+        self.package = 'com.blackice.bc1.preview60'
         self.paths = 0
         self.transfers = []
         for change in (patch.dict(self.check.__globals__, ROOT=root, APKS={'application': source}),

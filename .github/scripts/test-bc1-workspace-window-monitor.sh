@@ -17,13 +17,13 @@ case "$*" in
   'shell dumpsys window') cat "$STATE";;
   'shell am force-stop --user 0 com.google.android.apps.nexuslauncher')
     echo stop >> "$CALLS"
-    echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview59/.EditorActivity}' > "$STATE";;
-  'shell am instrument -w -r -e class exact.Suite com.blackice.bc1.preview59.test/androidx.test.runner.AndroidJUnitRunner')
+    echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview60/.EditorActivity}' > "$STATE";;
+  'shell am instrument -w -r -e class exact.Suite com.blackice.bc1.preview60.test/androidx.test.runner.AndroidJUnitRunner')
     echo instrument >> "$CALLS"
     /bin/sleep .1
     case "$MODE" in
       launcher|failure|physical) echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}' > "$STATE";;
-      app) echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview59}' > "$STATE";;
+      app) echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview60}' > "$STATE";;
     esac
     /bin/sleep .5
     if [[ $MODE == failure || ( $MODE == launcher && $(cat "$STATE") == *'Not Responding'* ) ]]; then exit 1; fi
@@ -33,7 +33,7 @@ esac
 MOCK
 printf '#!/bin/bash\nexec /bin/sleep .02\n' > "$work/bin/sleep"
 chmod +x "$work/bin/"*
-export PATH="$work/bin:$PATH" GITHUB_ACTIONS=true STATE="$work/state" CALLS="$work/calls" BC1_TEST_PACKAGE=com.blackice.bc1.preview59
+export PATH="$work/bin:$PATH" GITHUB_ACTIONS=true STATE="$work/state" CALLS="$work/calls" BC1_TEST_PACKAGE=com.blackice.bc1.preview60
 cd "$work"
 failed=0
 run() {
@@ -41,7 +41,7 @@ run() {
   local filters=(-e class exact.Suite)
   rm -rf BC-1; mkdir -p BC-1/app/build/reports/androidTests
   : > "$CALLS"
-  echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview59/.EditorActivity}' > "$STATE"
+  echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview60/.EditorActivity}' > "$STATE"
   source "$work/dispatch" > "$work/run.log" 2>&1
   local stops instruments
   stops=$(grep -c '^stop$' "$CALLS" || true)

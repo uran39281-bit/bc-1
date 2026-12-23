@@ -13,7 +13,7 @@ def check(valid, message):
 def verify(tools, root, provenance, sha):
     check(provenance['source_commit'] == sha and re.fullmatch('[a-f0-9]{40}', sha), 'Wrong commit')
     package, version, code = provenance['package'], provenance['version'], provenance['version_code']
-    check((package, version, code) == ('com.blackice.bc1.preview59', '1.5.15', 59), 'Unexpected target')
+    check((package, version, code) == ('com.blackice.bc1.preview60', '1.5.16', 60), 'Unexpected target')
     record = dict(source_commit=sha, package=package, version=version, version_code=code,
                   distribution='parallel evaluation preview', files={})
     for kind, name in [('application', 'debug/app-debug.apk'),

@@ -155,7 +155,7 @@ class MediaDeviceTest(unittest.TestCase):
     def test_transient_offline_does_not_abandon_batches(self):
         calls = self.run_scenario('transient')
         self.assertIn('adb wait-for-device', calls)
-        self.assertIn('adb shell am force-stop com.blackice.bc1.preview59', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview60', calls)
         self.assertIn('collect-qa', calls)
 
     def test_persistent_offline_still_attempts_every_batch_and_host_checks(self):
@@ -167,7 +167,7 @@ class MediaDeviceTest(unittest.TestCase):
 
     def test_instrumentation_failure_is_not_replayed_or_cleared(self):
         calls = self.run_scenario('instrument')
-        self.assertIn('adb shell am force-stop com.blackice.bc1.preview59', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview60', calls)
         self.assertNotIn('adb wait-for-device', calls)
 
     def test_preparation_failure_retains_failure_and_remaining_batches(self):

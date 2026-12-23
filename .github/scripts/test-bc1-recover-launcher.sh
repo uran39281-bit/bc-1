@@ -19,7 +19,7 @@ case "$*" in
     n=$(cat "$MOCK_COUNT"); echo $((n+1)) > "$MOCK_COUNT"
     if [[ $MOCK_MODE == recover ]]; then echo '  mCurrentFocus=Window{abc u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity}' > "$MOCK_STATE"; fi
     if [[ $MOCK_MODE == different ]]; then echo '  mCurrentFocus=Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}' > "$MOCK_STATE"; fi
-    if [[ $MOCK_MODE == other ]]; then echo '  mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview59}' > "$MOCK_STATE"; fi;;
+    if [[ $MOCK_MODE == other ]]; then echo '  mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview60}' > "$MOCK_STATE"; fi;;
   *) exit 3;;
 esac
 MOCK
@@ -43,8 +43,8 @@ run recover emulator-5554 true "$launcher" 0 1 'recorded run-373 launcher ANR cl
 grep -Fq "$launcher" "$work/log"
 grep -Fq 'NexusLauncherActivity}' "$work/log"
 run persistent emulator-5554 true "$launcher" 1 3 'persistent external ANR fails after bounded attempts'
-run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview59/.EditorActivity}' 0 0 'healthy focus untouched'
-run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview59}' 1 0 'app ANR untouched and fails preparation'
+run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview60/.EditorActivity}' 0 0 'healthy focus untouched'
+run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview60}' 1 0 'app ANR untouched and fails preparation'
 run recover physical-phone true "$launcher" 1 0 'physical phone refused'
 run recover emulator-5554 false "$launcher" 1 0 'non-CI emulator refused'
 run other emulator-5554 true "$launcher" 1 1 'new app ANR not treated as recovered'

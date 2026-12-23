@@ -39,7 +39,7 @@ public final class ReleaseNotes {
 
     private static String versionName(Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.15"; }
+        catch (android.content.pm.PackageManager.NameNotFoundException impossible) { return "1.5.16"; }
     }
 
     public static boolean needsAcknowledgement(Context context) {
@@ -79,7 +79,8 @@ public final class ReleaseNotes {
         TextView title = (TextView) ((ViewGroup) header.getChildAt(1)).getChildAt(0);
         title.setTextColor(BlackIceTheme.ACCENT);
 
-        section(shell, "Part 1 · Editing and color", "This build installs separately. Keep your older app and originals. For build 58, export an encrypted .ice project, then use Import project here. Projects saved with the new color controls require build 59 or later.");
+        section(shell, "Part 1 · Editing and color", "Build 60 installs separately. Keep your older app and projects. To move an edit, export an encrypted .ice project from the previous app and choose Import project here.");
+        section(shell, "Export audio sync", "ICE Lite checks audio against the timeline before saving. It verifies a correction before using it. If timing is uncertain, review the flagged point in the export.");
         section(shell, "Tone Copy", "Open Color Looks and choose a reference image from Project Media or your device. Match the whole image or a region. Adjust color and contrast independently, protect skin and highlights, then animate Strength to fade the grade.");
         section(shell, "Universal Color Picker", "Sample the paused frame or a photo. Remove, keep or recolor a range with up to four samples. Refine edges and spill in the mask preview. Luma Key is available in the same card. Use the eyedropper in fill controls to reuse a color.");
         section(shell, "Color Mixer and wheels", "Edit eight color ranges independently, with separate shadow, midtone and highlight wheels in Color Balance. Color Essentials brings temperature, tint, saturation and vibrance together.");

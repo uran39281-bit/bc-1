@@ -54,12 +54,12 @@ jobs:
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p sync-preview
-          cp BC-1/app/build/outputs/apk/debug/app-debug.apk sync-preview/BLACK-ICE-Sync-1.5.15.apk
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk sync-preview/BLACK-ICE-Sync-1.5.16.apk
           cd sync-preview
-          apk=BLACK-ICE-Sync-1.5.15.apk
+          apk=BLACK-ICE-Sync-1.5.16.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signature.txt
           "$tools/aapt2" dump badging "$apk" > package.txt
-          grep -q "^package: name='com.blackice.bc1.sync59' versionCode='59' versionName='1.5.15'" package.txt
+          grep -q "^package: name='com.blackice.bc1.sync60' versionCode='60' versionName='1.5.16'" package.txt
           grep '^native-code:' package.txt | grep -q arm64-v8a
           "$tools/zipalign" -c -P 16 4 "$apk"
           printf '%s\n' "$GITHUB_SHA" > source.txt

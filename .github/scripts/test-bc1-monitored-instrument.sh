@@ -31,14 +31,14 @@ case "$*" in
     if [[ $state == *'Application Not Responding:'* || $MODE == healthy ]]; then touch "$OBSERVED"; else touch "$INITIAL"; fi;;
   'shell am force-stop --user 0 com.google.android.apps.nexuslauncher')
     echo stop >> "$CALLS"
-    set_state 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview59/.EditorActivity}'
+    set_state 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview60/.EditorActivity}'
     touch "$RECOVERED";;
   'shell am instrument -w -r -e class exact.Suite exact.Runner')
     echo instrument >> "$CALLS"
     if [[ $GITHUB_ACTIONS == true && $SERIAL =~ ^emulator-[0-9]+$ && $MODE != healthy ]]; then wait_for "$INITIAL"; fi
     case "$MODE" in
       launcher|failure|physical) set_state 'mCurrentFocus=Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}';;
-      app) set_state 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview59}';;
+      app) set_state 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.preview60}';;
     esac
     if [[ $GITHUB_ACTIONS == true && $SERIAL =~ ^emulator-[0-9]+$ ]]; then
       wait_for "$OBSERVED"
@@ -58,7 +58,7 @@ run() {
   export MODE=$1 SERIAL=$2 GITHUB_ACTIONS=$3
   : > "$CALLS"
   rm -f "$INITIAL" "$OBSERVED" "$RECOVERED" "$TIMED_OUT"
-  echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview59/.EditorActivity}' > "$STATE"
+  echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.preview60/.EditorActivity}' > "$STATE"
   local rc=0 stops instruments observed=0 expected_observed=0
   bash .github/scripts/bc1-monitored-instrument.sh "logs/$MODE" -w -r -e class exact.Suite exact.Runner > "$work/run.log" 2>&1 || rc=$?
   stops=$(grep -c '^stop$' "$CALLS" || true)

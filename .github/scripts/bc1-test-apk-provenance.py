@@ -37,7 +37,7 @@ class InstalledApkTest(unittest.TestCase):
         self.breaks = 0
         self.pull_ok = False
         self.log = self.enterContext(redirect_stderr(StringIO()))
-        self.enterContext(patch.dict(os.environ, BC1_TEST_PACKAGE="com.blackice.bc1.preview59"))
+        self.enterContext(patch.dict(os.environ, BC1_TEST_PACKAGE="com.blackice.bc1.preview60"))
         self.enterContext(patch.object(provenance, "ROOT", root))
         self.enterContext(patch.dict(provenance.APKS, application=self.expected))
         self.enterContext(patch.object(provenance.time, "sleep"))

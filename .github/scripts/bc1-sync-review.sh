@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install just the separate review variant on the CI emulator. Save proof for that APK.
 set -euo pipefail
-pkg=com.blackice.bc1.sync59
+pkg=com.blackice.bc1.sync60
 base=BC-1/app/build/outputs/apk
 mkdir -p sync-results
 adb install -r -t "$base/debug/app-debug.apk"
