@@ -2,7 +2,9 @@ Performing Streamed Install
 Success
 Performing Streamed Install
 Success
-Installed APK bytes match the tested artifact: bd86117282cde6052339623fefd91071918d07b735a2f621640f5ffacda1f2bd
+ADB installed-APK retrieval failed (attempt 1/4): Command '['adb', 'pull', '/data/app/~~JMZw9vtqnnWE8RibUCxJsQ==/com.blackice.bc1.preview60-lg7V7pozGk_WGKwXkiSpVg==/base.apk', '/tmp/tmpttptnj7v/installed.apk']' returned non-zero exit status 1.
+ADB stderr: [ 74%] /data/app/~~JMZw9vtqnnWE8RibUCxJsQ==/com.blackice.bc1.preview60-lg7V7pozGk_WGKwXkiSpVg==/base.apk
+Installed APK bytes match the tested artifact: 254fe14967ddd96710c6e607be5258571baa833ff1d652459c1f2b1021b54d2d
 INSTRUMENTATION_STATUS: class=com.blackice.bc1.AccessibilityPolishTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -898,37 +900,33 @@ INSTRUMENTATION_STATUS: test=toolbarMarkerDragCreatesOnceAndCancelLeavesProjectU
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 803.477
+Time: 645.4
 
 OK (62 tests)
 
 
 INSTRUMENTATION_CODE: -1
 Preview log: 12 lines (errors and lifecycle first, then the last seeks)
-19360:12-23 11:32:21.476  2590  2590 D BC1Preview: playback render ready
-30002:12-23 11:32:44.281  2590  2590 D BC1Preview: playback render ready
-35675:12-23 11:33:02.956  2590  2590 D BC1Preview: playback render ready
-114829:12-23 11:38:49.290  2590  2590 D BC1Preview: playback render ready
-118652:12-23 11:39:10.004  2590  2590 D BC1Preview: playback render ready
-118755:12-23 11:39:16.397  2590  2590 D BC1Preview: playback render ready
-118761:12-23 11:39:17.099  2590  2590 D BC1Preview: state 2 pos=0 playhead=0
-119036:12-23 11:39:17.755  2590  2590 D BC1Preview: state 3 pos=0 playhead=0
-124954:12-23 11:40:03.981  2590  2590 D BC1Preview: state 2 pos=0 playhead=0
-125217:12-23 11:40:04.325  2590  2590 D BC1Preview: state 3 pos=0 playhead=0
-126397:12-23 11:40:14.631  2590  2590 D BC1Preview: playback render ready
-127133:12-23 11:40:19.770  2590  2590 D BC1Preview: playback render ready
-restarting adbd as root
-[  0%] /data/user/0/com.blackice.bc1.preview60/files/qa/./v1513-accessibility-import-selection.png: 50%
-QA collection attempt 1 failed; no partial evidence published.
-adbd is already running as root
-/data/user/0/com.blackice.bc1.preview60/files/qa/./: 130 files pulled, 0 skipped. 38.1 MB/s (18717881 bytes in 0.469s)
+20492:12-23 16:36:08.358  2908  2908 D BC1Preview: playback render ready
+23533:12-23 16:36:23.180  2908  2908 D BC1Preview: playback render ready
+27827:12-23 16:36:38.218  2908  2908 D BC1Preview: playback render ready
+104476:12-23 16:41:01.780  2908  2908 D BC1Preview: playback render ready
+108591:12-23 16:41:18.752  2908  2908 D BC1Preview: playback render ready
+108732:12-23 16:41:23.728  2908  2908 D BC1Preview: playback render ready
+108749:12-23 16:41:24.367  2908  2908 D BC1Preview: state 2 pos=0 playhead=0
+109033:12-23 16:41:24.991  2908  2908 D BC1Preview: state 3 pos=0 playhead=0
+114984:12-23 16:42:00.793  2908  2908 D BC1Preview: state 2 pos=0 playhead=0
+115251:12-23 16:42:01.122  2908  2908 D BC1Preview: state 3 pos=0 playhead=0
+116238:12-23 16:42:11.361  2908  2908 D BC1Preview: playback render ready
+116996:12-23 16:42:16.224  2908  2908 D BC1Preview: playback render ready
+/data/user/0/com.blackice.bc1.preview60/files/qa/./: 130 files pulled, 0 skipped. 36.7 MB/s (18613722 bytes in 0.484s)
 OK (62 tests)
 catalog 62 native test methods passed once
 Performing Streamed Install
 Success
 Performing Streamed Install
 Success
-Installed APK bytes match the tested artifact: bd86117282cde6052339623fefd91071918d07b735a2f621640f5ffacda1f2bd
+Installed APK bytes match the tested artifact: 254fe14967ddd96710c6e607be5258571baa833ff1d652459c1f2b1021b54d2d
 INSTRUMENTATION_STATUS: class=com.blackice.bc1.EffectParamsTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -1103,7 +1101,7 @@ INSTRUMENTATION_STATUS: test=emptyProjectShapeSheetPreservesFrameAndPersistsVect
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 925.933
+Time: 954.525
 
 OK (12 tests)
 
@@ -1111,14 +1109,14 @@ OK (12 tests)
 INSTRUMENTATION_CODE: -1
 Preview log: 0 lines (errors and lifecycle first, then the last seeks)
 restarting adbd as root
-/data/user/0/com.blackice.bc1.preview60/files/qa/./: 30 files pulled, 0 skipped. 33.2 MB/s (2680178 bytes in 0.077s)
+/data/user/0/com.blackice.bc1.preview60/files/qa/./: 30 files pulled, 0 skipped. 31.6 MB/s (2682708 bytes in 0.081s)
 OK (12 tests)
 effects 12 native test methods passed once
 Performing Streamed Install
 Success
 Performing Streamed Install
 Success
-Installed APK bytes match the tested artifact: bd86117282cde6052339623fefd91071918d07b735a2f621640f5ffacda1f2bd
+Installed APK bytes match the tested artifact: 254fe14967ddd96710c6e607be5258571baa833ff1d652459c1f2b1021b54d2d
 INSTRUMENTATION_STATUS: class=com.blackice.bc1.VideoEditorTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -1690,166 +1688,172 @@ INSTRUMENTATION_STATUS: test=doubleSpeedKeepsVoiceFrequencyAndEndsAtTrim
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 550.663
+Time: 407.713
 
 OK (40 tests)
 
 
 INSTRUMENTATION_CODE: -1
-46308:12-23 11:33:38.683  2708  2708 E BC1Export: Export failed
-46309:12-23 11:33:38.683  2708  2708 E BC1Export: java.io.IOException: Failed to instantiate extractor.
-46310:12-23 11:33:38.683  2708  2708 E BC1Export: 	at android.media.MediaExtractor.nativeSetDataSource(Native Method)
-46311:12-23 11:33:38.683  2708  2708 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:202)
-46312:12-23 11:33:38.683  2708  2708 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:110)
-46313:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.<init>(AudioDecoderSource.java:64)
-46314:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.openAt(AudioDecoderSource.java:43)
-46315:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.open(AudioDecoderSource.java:38)
-46316:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter$1.open(BcExporter.java:115)
-46317:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.core.AudioMixer.render(AudioMixer.java:129)
-46318:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioEncoder.encode(AudioEncoder.java:86)
-46319:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.lambda$export$2(BcExporter.java:123)
-46320:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.$r8$lambda$AGqmQyJuLUdM7BWo986lzy3hJ7g(Unknown Source:0)
-46321:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter$$ExternalSyntheticLambda3.encode(D8$$SyntheticClass:0)
-46322:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.AacRecovery.run(AacRecovery.java:34)
-46323:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.export(BcExporter.java:110)
-46324:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.editor.ExportService.lambda$startCore$7(ExportService.java:144)
-46325:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.editor.ExportService.$r8$lambda$shVTqWUONP0f1qD9R3bf28_1dds(Unknown Source:0)
-46326:12-23 11:33:38.683  2708  2708 E BC1Export: 	at com.blackice.bc1.editor.ExportService$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
-46327:12-23 11:33:38.683  2708  2708 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
-46328-12-23 11:33:38.684  2708  2708 E ActivityThread: Failed to find provider info for 
-46329-12-23 11:33:38.685  2708  2708 W DocumentsContract: Failed to delete document
-46330-12-23 11:33:38.685  2708  2708 W DocumentsContract: java.lang.IllegalArgumentException: Unknown authority 
-46331-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.content.ContentResolver.call(ContentResolver.java:2463)
-46332-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.provider.DocumentsContract.deleteDocument(DocumentsContract.java:1469)
-46333-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.finish(ExportService.java:195)
-46334-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.exportFailed(ExportService.java:167)
-46335-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.lambda$startCore$6(ExportService.java:149)
-46336-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.$r8$lambda$hDQUfLVYv_Sye7yjbZTHohjXYs4(Unknown Source:0)
-46337-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
-46338-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.os.Handler.handleCallback(Handler.java:959)
-46339-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.os.Handler.dispatchMessage(Handler.java:100)
-46340-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.os.Looper.loopOnce(Looper.java:232)
-46341-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.os.Looper.loop(Looper.java:317)
-46342-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-46343-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at java.lang.reflect.Method.invoke(Native Method)
-46344-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-46345-12-23 11:33:38.685  2708  2708 W DocumentsContract: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
-46346-12-23 11:33:38.687   567   652 D ActivityManager: Stop FGS timeout: ServiceRecord{8036b13 u0 com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService c:com.blackice.bc1.preview60}
-46347-12-23 11:33:38.687   567   652 I am_foreground_service_stop: [0,com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService,1,PROC_STATE_TOP,35,35,0,0,112,1,STOP_FOREGROUND,8192]
-46348-12-23 11:33:38.687   567   652 W ForegroundServiceTypeLoggerModule: FGS stop call for: 10209 has no types!
-46349-12-23 11:33:38.694   567  2316 D CompatChangeReporter: Compat change id reported: 151861875; UID 10210; state: ENABLED
-46353-12-23 11:33:38.695   567  2316 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10210, packageName = null, attributionTag = null, token = android.os.Binder@5843873, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-46356-12-23 11:33:38.699   567  2316 I wm_task_created: 9
-46357-12-23 11:33:38.700   567  2316 I wm_task_moved: [9,9,0,1,3]
-46358-12-23 11:33:38.700   567  2316 I wm_task_to_front: [0,9,0]
-46359-12-23 11:33:38.700   567  2316 I wm_create_task: [0,9,9,0]
-46360-12-23 11:33:38.700   567  2316 I wm_create_activity: [0,162127580,9,com.blackice.bc1.preview60.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity,android.intent.action.MAIN,NULL,NULL,268435456]
-46361-12-23 11:33:38.700   567  2316 I wm_task_moved: [9,9,0,1,3]
-46363-12-23 11:33:38.701   567  2316 I wm_pause_activity: [0,83121386,com.blackice.bc1.preview60/com.blackice.bc1.EditorActivity,userLeaving=true,pauseBackTasks]
-46364-12-23 11:33:38.702  2708  2708 I wm_on_top_resumed_lost_called: [83121386,com.blackice.bc1.EditorActivity,topStateChangedWhenResumed]
-46365-12-23 11:33:38.703   567  2316 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 cmp=com.blackice.bc1.preview60.test/androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity} with LAUNCH_MULTIPLE from uid 10209 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
-46367-12-23 11:33:38.703   567   652 D CompatChangeReporter: Compat change id reported: 309578419; UID 10210; state: ENABLED
+47447:12-23 16:37:03.335  3050  3050 E BC1Export: Export failed
+47448:12-23 16:37:03.335  3050  3050 E BC1Export: java.io.IOException: Failed to instantiate extractor.
+47449:12-23 16:37:03.335  3050  3050 E BC1Export: 	at android.media.MediaExtractor.nativeSetDataSource(Native Method)
+47450:12-23 16:37:03.335  3050  3050 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:202)
+47451:12-23 16:37:03.335  3050  3050 E BC1Export: 	at android.media.MediaExtractor.setDataSource(MediaExtractor.java:110)
+47452:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.<init>(AudioDecoderSource.java:64)
+47453:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.openAt(AudioDecoderSource.java:43)
+47454:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioDecoderSource.open(AudioDecoderSource.java:38)
+47455:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter$1.open(BcExporter.java:115)
+47456:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.core.AudioMixer.render(AudioMixer.java:129)
+47457:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.AudioEncoder.encode(AudioEncoder.java:86)
+47458:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.lambda$export$2(BcExporter.java:123)
+47459:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.$r8$lambda$AGqmQyJuLUdM7BWo986lzy3hJ7g(Unknown Source:0)
+47460:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter$$ExternalSyntheticLambda3.encode(D8$$SyntheticClass:0)
+47461:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.AacRecovery.run(AacRecovery.java:34)
+47462:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.engine.bc.BcExporter.export(BcExporter.java:110)
+47463:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.editor.ExportService.lambda$startCore$7(ExportService.java:144)
+47464:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.editor.ExportService.$r8$lambda$shVTqWUONP0f1qD9R3bf28_1dds(Unknown Source:0)
+47465:12-23 16:37:03.335  3050  3050 E BC1Export: 	at com.blackice.bc1.editor.ExportService$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+47466:12-23 16:37:03.335  3050  3050 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
+47467-12-23 16:37:03.336  1222  1222 I wm_on_start_called: [151588971,com.google.android.apps.nexuslauncher.NexusLauncherActivity,handleStartActivity,0]
+47468-12-23 16:37:03.338  3050  3050 E ActivityThread: Failed to find provider info for 
+47469-12-23 16:37:03.339  1222  1222 I wm_on_resume_called: [151588971,com.google.android.apps.nexuslauncher.NexusLauncherActivity,LIFECYCLER_RESUME_ACTIVITY,0]
+47470-12-23 16:37:03.339  1222  1222 W SplitSelectStateCtor: Missing session instanceIds
+47471-12-23 16:37:03.339  3050  3050 W DocumentsContract: Failed to delete document
+47472-12-23 16:37:03.339  3050  3050 W DocumentsContract: java.lang.IllegalArgumentException: Unknown authority 
+47473-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.content.ContentResolver.call(ContentResolver.java:2463)
+47474-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.provider.DocumentsContract.deleteDocument(DocumentsContract.java:1469)
+47475-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.finish(ExportService.java:195)
+47476-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.exportFailed(ExportService.java:167)
+47477-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.lambda$startCore$6(ExportService.java:149)
+47478-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.$r8$lambda$hDQUfLVYv_Sye7yjbZTHohjXYs4(Unknown Source:0)
+47479-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+47480-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.os.Handler.handleCallback(Handler.java:959)
+47481-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+47482-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.os.Looper.loopOnce(Looper.java:232)
+47483-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.os.Looper.loop(Looper.java:317)
+47484-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+47485-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at java.lang.reflect.Method.invoke(Native Method)
+47486-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+47487-12-23 16:37:03.339  3050  3050 W DocumentsContract: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+47488-12-23 16:37:03.340  1222  1222 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+47489-12-23 16:37:03.340  1222  1222 I wm_on_paused_called: [151588971,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performPause,1]
+47490-12-23 16:37:03.341  1222  1258 D InputMonitorCompat: Input event receiver for monitor (minus-one-disp0) created
+47491-12-23 16:37:03.342   557  1431 I wm_set_requested_orientation: [5,com.google.android.apps.nexuslauncher/.NexusLauncherActivity]
+47493-12-23 16:37:03.343  1222  1222 D StateManager: goToState - fromState: Normal, toState: Normal, partial trace:
+47494-12-23 16:37:03.343  1222  1222 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+47495-12-23 16:37:03.343  1222  1222 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:1)
+47496-12-23 16:37:03.343  1222  1222 D StateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:34)
+47497-12-23 16:37:03.343   557  1431 I AppWidgetServiceImpl: setAppWidgetHidden() 0
+47498-12-23 16:37:03.345  3244  3412 D dasx    : Starting download: https://fonts.gstatic.com/s/e/notoemoji/16.0/1f30d/lottie.json
+47499-12-23 16:37:03.345  3244  3412 V dasx    : Is http uri, downloading (uri: https://fonts.gstatic.com/s/e/notoemoji/16.0/1f30d/lottie.json)
+47500-12-23 16:37:03.345  1222  1222 I wm_on_stop_called: [151588971,com.google.android.apps.nexuslauncher.NexusLauncherActivity,STOP_ACTIVITY_ITEM,3]
+47501-12-23 16:37:03.346  1222  1222 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+47502-12-23 16:37:03.347  1222  1222 D OverviewActionsView: updateActionButtonsVisibility() called: showSingleTaskActions = [true], showGroupActions = [false]
+47503-12-23 16:37:03.352  1222  1222 I SsCardPagerAdapter: [rmv] Rendering flag - enabled: false 
+47504-12-23 16:37:03.352   557  1430 D ActivityManager: Stop FGS timeout: ServiceRecord{5e6a8db u0 com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService c:com.blackice.bc1.preview60}
+47505-12-23 16:37:03.352   557  1430 I am_foreground_service_stop: [0,com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService,1,PROC_STATE_TOP,35,35,0,0,60,1,STOP_FOREGROUND,8192]
+47506-12-23 16:37:03.352   557  1430 W ForegroundServiceTypeLoggerModule: FGS stop call for: 10209 has no types!
 --
-48595:12-23 11:33:53.096  2708  2708 E BC1Export: Export failed
-48596:12-23 11:33:53.096  2708  2708 E BC1Export: androidx.media3.transformer.ExportException: Asset loader error
-48597:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.transformer.ExoPlayerAssetLoader$PlayerListener.onPlayerError(ExoPlayerAssetLoader.java:517)
-48598:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$updatePlaybackInfo$21(ExoPlayerImpl.java:2387)
-48599:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda34.invoke(D8$$SyntheticClass:0)
-48600:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
-48601:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
-48602:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
-48603:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
-48604:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.updatePlaybackInfo(ExoPlayerImpl.java:2450)
-48605:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.handlePlaybackInfo(ExoPlayerImpl.java:2273)
-48606:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$new$1$androidx-media3-exoplayer-ExoPlayerImpl(ExoPlayerImpl.java:375)
-48607:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
-48608:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.Handler.handleCallback(Handler.java:959)
-48609:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:100)
-48610:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.Looper.loopOnce(Looper.java:232)
-48611:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.Looper.loop(Looper.java:317)
-48612:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.HandlerThread.run(HandlerThread.java:85)
-48613:12-23 11:33:53.096  2708  2708 E BC1Export: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
-48614:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
-48615:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
-48616:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:103)
-48617:12-23 11:33:53.096  2708  2708 E BC1Export: 	... 3 more
-48618:12-23 11:33:53.096  2708  2708 E BC1Export: Caused by: androidx.media3.datasource.FileDataSource$FileDataSourceException: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
-48619:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:203)
-48620:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.datasource.FileDataSource.open(FileDataSource.java:113)
-48621:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
-48622:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
-48623:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
-48624:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
-48625:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-48626:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-48627:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
-48628:12-23 11:33:53.096  2708  2708 E BC1Export: Caused by: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
-48629:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:574)
-48630:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:307)
-48631:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:237)
-48632:12-23 11:33:53.096  2708  2708 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:154)
-48633:12-23 11:33:53.096  2708  2708 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:183)
-48634:12-23 11:33:53.096  2708  2708 E BC1Export: 	... 8 more
-48635:12-23 11:33:53.096  2708  2708 E BC1Export: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-48636:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.Linux.open(Native Method)
-48637:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-48638:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
-48639:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-48640:12-23 11:33:53.096  2708  2708 E BC1Export: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8591)
-48641:12-23 11:33:53.096  2708  2708 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:560)
-48642:12-23 11:33:53.096  2708  2708 E BC1Export: 	... 12 more
-48643-12-23 11:33:53.101   375   375 D Zygote  : Forked child process 5564
-48644-12-23 11:33:53.101   567   602 I am_proc_start: [0,5564,10151,com.google.android.webview:webview_service,service,{com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}]
-48645-12-23 11:33:53.101   567   602 I ActivityManager: Start proc 5564:com.google.android.webview:webview_service/u0a151 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
-48646-12-23 11:33:53.104  2708  2708 E ActivityThread: Failed to find provider info for 
-48647-12-23 11:33:53.104  2708  2708 W DocumentsContract: Failed to delete document
-48648-12-23 11:33:53.104  2708  2708 W DocumentsContract: java.lang.IllegalArgumentException: Unknown authority 
-48649-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.content.ContentResolver.call(ContentResolver.java:2463)
-48650-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.provider.DocumentsContract.deleteDocument(DocumentsContract.java:1469)
-48651-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.finish(ExportService.java:195)
-48652-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.exportFailed(ExportService.java:167)
-48653-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.-$$Nest$mexportFailed(Unknown Source:0)
-48654-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2.lambda$onError$1(ExportService.java:132)
-48655-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2.$r8$lambda$KLdQRI299DjCTsakzBJqmSbv5nA(Unknown Source:0)
-48656-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
-48657-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier.lambda$defer$0(TransformerCleanupBarrier.java:26)
-48658-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
-48659-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier.lambda$afterCallback$1(TransformerCleanupBarrier.java:34)
-48660-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier$$ExternalSyntheticLambda1.queueIdle(D8$$SyntheticClass:0)
-48661-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.os.MessageQueue.next(MessageQueue.java:424)
-48662-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.os.Looper.loopOnce(Looper.java:189)
-48663-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.os.Looper.loop(Looper.java:317)
-48664-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
-48665-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at java.lang.reflect.Method.invoke(Native Method)
-48666-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
-48667-12-23 11:33:53.104  2708  2708 W DocumentsContract: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
-48668-12-23 11:33:53.109   567  1791 D ActivityManager: Stop FGS timeout: ServiceRecord{8efa5f5 u0 com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService c:com.blackice.bc1.preview60}
-48669-12-23 11:33:53.110   567  1791 I am_foreground_service_stop: [0,com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService,1,PROC_STATE_TOP,35,35,0,0,72,1,STOP_FOREGROUND,8192]
-48670-12-23 11:33:53.110   567  1791 W ForegroundServiceTypeLoggerModule: FGS stop call for: 10209 has no types!
-48671-12-23 11:33:53.115  1503  1503 I cr_LibraryLoader: Successfully loaded native library
-48672-12-23 11:33:53.117  1503  1503 I cr_CachingUmaRecorder: Flushed 7 samples from 7 histograms, 0 samples were dropped.
-48673-12-23 11:33:53.120  1503  1503 I cr_CombinedPProvider: #registerProvider() provider:WV.V7@7961d56 isPolicyCacheEnabled:false policyProvidersSize:0
-48674-12-23 11:33:53.121  1503  1503 I cr_PolicyProvider: #setManagerAndSource() 0
-48675-12-23 11:33:53.124  5564  5564 I webview_service: Using CollectorTypeCMC GC.
-48676-12-23 11:33:53.125  5564  5564 W webview_service: Unexpected CPU variant for x86: x86_64.
-48677-12-23 11:33:53.125  5564  5564 W webview_service: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
-48678-12-23 11:33:53.127  5564  5564 E webview_service: Not starting debugger since process cannot load the jdwp agent.
-48679-12-23 11:33:53.130  1461  1461 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
-48680-12-23 11:33:53.130  1461  1461 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
-48681-12-23 11:33:53.132   567  1791 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99000, packageName = null, attributionTag = null, token = android.os.Binder@5843873, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
-48682-12-23 11:33:53.132   567  1791 I am_uid_running: 99000
+50255:12-23 16:37:14.111  3050  3050 E BC1Export: Export failed
+50256:12-23 16:37:14.111  3050  3050 E BC1Export: androidx.media3.transformer.ExportException: Asset loader error
+50257:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.transformer.ExoPlayerAssetLoader$PlayerListener.onPlayerError(ExoPlayerAssetLoader.java:517)
+50258:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$updatePlaybackInfo$21(ExoPlayerImpl.java:2387)
+50259:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda34.invoke(D8$$SyntheticClass:0)
+50260:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+50261:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+50262:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+50263:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+50264:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.updatePlaybackInfo(ExoPlayerImpl.java:2450)
+50265:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.handlePlaybackInfo(ExoPlayerImpl.java:2273)
+50266:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$new$1$androidx-media3-exoplayer-ExoPlayerImpl(ExoPlayerImpl.java:375)
+50267:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
+50268:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.Handler.handleCallback(Handler.java:959)
+50269:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+50270:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.Looper.loopOnce(Looper.java:232)
+50271:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.Looper.loop(Looper.java:317)
+50272:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+50273:12-23 16:37:14.111  3050  3050 E BC1Export: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
+50274:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+50275:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+50276:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+50277:12-23 16:37:14.111  3050  3050 E BC1Export: 	... 3 more
+50278:12-23 16:37:14.111  3050  3050 E BC1Export: Caused by: androidx.media3.datasource.FileDataSource$FileDataSourceException: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
+50279:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:203)
+50280:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.datasource.FileDataSource.open(FileDataSource.java:113)
+50281:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+50282:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+50283:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+50284:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+50285:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+50286:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+50287:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.lang.Thread.run(Thread.java:1012)
+50288:12-23 16:37:14.111  3050  3050 E BC1Export: Caused by: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/cache/private-missing-video.mp4: open failed: ENOENT (No such file or directory)
+50289:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+50290:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:307)
+50291:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:237)
+50292:12-23 16:37:14.111  3050  3050 E BC1Export: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:154)
+50293:12-23 16:37:14.111  3050  3050 E BC1Export: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:183)
+50294:12-23 16:37:14.111  3050  3050 E BC1Export: 	... 8 more
+50295:12-23 16:37:14.111  3050  3050 E BC1Export: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+50296:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.Linux.open(Native Method)
+50297:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+50298:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+50299:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+50300:12-23 16:37:14.111  3050  3050 E BC1Export: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8591)
+50301:12-23 16:37:14.111  3050  3050 E BC1Export: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+50302:12-23 16:37:14.111  3050  3050 E BC1Export: 	... 12 more
+50303-12-23 16:37:14.112  3050  3050 E ActivityThread: Failed to find provider info for 
+50304-12-23 16:37:14.112  3050  3050 W DocumentsContract: Failed to delete document
+50305-12-23 16:37:14.112  3050  3050 W DocumentsContract: java.lang.IllegalArgumentException: Unknown authority 
+50306-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.content.ContentResolver.call(ContentResolver.java:2463)
+50307-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.provider.DocumentsContract.deleteDocument(DocumentsContract.java:1469)
+50308-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.finish(ExportService.java:195)
+50309-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.exportFailed(ExportService.java:167)
+50310-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService.-$$Nest$mexportFailed(Unknown Source:0)
+50311-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2.lambda$onError$1(ExportService.java:132)
+50312-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2.$r8$lambda$KLdQRI299DjCTsakzBJqmSbv5nA(Unknown Source:0)
+50313-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.ExportService$2$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+50314-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier.lambda$defer$0(TransformerCleanupBarrier.java:26)
+50315-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+50316-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier.lambda$afterCallback$1(TransformerCleanupBarrier.java:34)
+50317-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.blackice.bc1.editor.TransformerCleanupBarrier$$ExternalSyntheticLambda1.queueIdle(D8$$SyntheticClass:0)
+50318-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.os.MessageQueue.next(MessageQueue.java:424)
+50319-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.os.Looper.loopOnce(Looper.java:189)
+50320-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.os.Looper.loop(Looper.java:317)
+50321-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+50322-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at java.lang.reflect.Method.invoke(Native Method)
+50323-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+50324-12-23 16:37:14.112  3050  3050 W DocumentsContract: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+50325-12-23 16:37:14.114   557  1431 D ActivityManager: Stop FGS timeout: ServiceRecord{4901349 u0 com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService c:com.blackice.bc1.preview60}
+50326-12-23 16:37:14.115   557  1431 I am_foreground_service_stop: [0,com.blackice.bc1.preview60/com.blackice.bc1.editor.ExportService,1,PROC_STATE_TOP,35,35,0,0,47,1,STOP_FOREGROUND,8192]
+50327-12-23 16:37:14.115   557  1431 W ForegroundServiceTypeLoggerModule: FGS stop call for: 10209 has no types!
+50328-12-23 16:37:14.118  1616  1938 I cr_WVCFactoryProvider: Loaded version=124.0.6367.219 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+50329-12-23 16:37:14.120  1616  1938 D nativeloader: Load /data/app/~~uKjmYqtZm551AExtv0WmgQ==/com.google.android.trichromelibrary_636771938-8l4oEImz94Ez0QsxvmDung==/TrichromeLibrary.apk!/lib/x86_64/libmonochrome_64.so using ns clns-9 from class loader (caller=/data/app/~~Vo_jChrapSk2QCD1ulzE2Q==/com.google.android.webview-2AowtNqE8XjstIvQzlE6WA==/WebViewGoogle.apk): ok
+50330-12-23 16:37:14.123  1616  1938 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~Vo_jChrapSk2QCD1ulzE2Q==/com.google.android.webview-2AowtNqE8XjstIvQzlE6WA==/WebViewGoogle.apk): ok
+50331-12-23 16:37:14.127  1616  5549 I chromium: [1223/163714.125946:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+50332-12-23 16:37:14.127  1616  5549 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview/variations_seed_new"
+50333-12-23 16:37:14.127  1616  5549 I chromium: [1223/163714.127883:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+50334-12-23 16:37:14.128  1616  5549 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview/variations_seed"
+50335-12-23 16:37:14.128  1616  5547 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
+50336-12-23 16:37:14.130   557  1431 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10152, packageName = null, attributionTag = null, token = android.os.Binder@b79b58f, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+50337-12-23 16:37:14.130   557  1431 I am_uid_running: 10152
+50338-12-23 16:37:14.134  1616  1616 I cr_LibraryLoader: Successfully loaded native library
+50339-12-23 16:37:14.136  1616  1616 I cr_CachingUmaRecorder: Flushed 7 samples from 7 histograms, 0 samples were dropped.
+50340-12-23 16:37:14.136   365   365 D Zygote  : Forked child process 5550
+50341-12-23 16:37:14.138   557   595 I am_proc_start: [0,5550,10152,com.google.android.webview:webview_service,service,{com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}]
+50342-12-23 16:37:14.138   557   595 I ActivityManager: Start proc 5550:com.google.android.webview:webview_service/u0a152 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
 Preview log: 2 lines (errors and lifecycle first, then the last seeks)
-48553:12-23 11:33:53.078  2708  5560 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
-48613:12-23 11:33:53.096  2708  2708 E BC1Export: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
+50220:12-23 16:37:14.104  3050  5544 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+50273:12-23 16:37:14.111  3050  3050 E BC1Export: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
 restarting adbd as root
-/data/user/0/com.blackice.bc1.preview60/files/qa/./: 18 files pulled, 0 skipped. 85.7 MB/s (7459297 bytes in 0.083s)
+/data/user/0/com.blackice.bc1.preview60/files/qa/./: 18 files pulled, 0 skipped. 92.5 MB/s (7386296 bytes in 0.076s)
 OK (40 tests)
 video 40 native test methods passed once
 Performing Streamed Install
 Success
 Performing Streamed Install
 Success
-Installed APK bytes match the tested artifact: bd86117282cde6052339623fefd91071918d07b735a2f621640f5ffacda1f2bd
+Installed APK bytes match the tested artifact: 254fe14967ddd96710c6e607be5258571baa833ff1d652459c1f2b1021b54d2d
 INSTRUMENTATION_STATUS: class=com.blackice.bc1.LandscapeStabilityTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -3023,240 +3027,241 @@ INSTRUMENTATION_STATUS: test=cancelledRecoveryCannotAffectReplacementOfTheSamePr
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 921.991
+Time: 848.296
 
 OK (81 tests)
 
 
 INSTRUMENTATION_CODE: -1
-199611:12-23 11:47:06.300  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-199612-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-199613-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-199614-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-199615-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-199616-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-199617-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-199618-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-199619-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-199620-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-199621-12-23 11:47:06.300  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-199622-12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-199623-12-23 11:47:06.300  2668  2668 E BC1Preview: 	... 8 more
-199624-12-23 11:47:06.301   562   578 V MediaMetricsManagerService: Releasing sessionId QKo4cPo9_2B0Fa8Q for userId 0 [NOP]
-199625-12-23 11:47:06.301  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-199626-12-23 11:47:06.304  2668 18209 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-199627-12-23 11:47:06.305  2668 18210 D CCodec  : allocate(c2.android.aac.encoder)
-199628-12-23 11:47:06.305  2668 18210 I CCodec  : setting up 'default' as default (vendor) store
-199629-12-23 11:47:06.307  2668  3076 D BufferPoolAccessor2.0: bufferpool2 0x7bc4ff17e8c8 : 0(0 size) total buffers - 0(0 size) used buffers - 97/102 (recycle/alloc) - 5/194 (fetch/transfer)
-199630-12-23 11:47:06.307  2668  3076 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7bc4ff17e8c8 cached: 0/0M, 0/0% in use; allocs: 102, 95% recycled; transfers: 194, 97% unfetched
-199631-12-23 11:47:06.307  2668 18210 I CCodec  : Created component [c2.android.aac.encoder]
-199632-12-23 11:47:06.307  2668  3076 D BufferPoolAccessor2.0: bufferpool2 0x7bc4ff153308 : 0(0 size) total buffers - 0(0 size) used buffers - 149/154 (recycle/alloc) - 5/298 (fetch/transfer)
-199633-12-23 11:47:06.307  2668  3076 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7bc4ff153308 cached: 0/0M, 0/0% in use; allocs: 154, 97% recycled; transfers: 298, 98% unfetched
-199634-12-23 11:47:06.307  2668 18210 D CCodecConfig: read media type: audio/mp4a-latm
-199635-12-23 11:47:06.308  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-199636-12-23 11:47:06.309  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-199637-12-23 11:47:06.309  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-199638-12-23 11:47:06.309  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-199639-12-23 11:47:06.310  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-199640-12-23 11:47:06.310  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-199641-12-23 11:47:06.310  2668 18210 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-199642-12-23 11:47:06.311  2668 18210 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
-199643-12-23 11:47:06.311  2668 18210 D CCodecConfig: c2 config diff is Dict {
-199644-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-199645-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 coded.pl.level = 0
-199646-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
-199647-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
-199648-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
-199649-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 input.delay.value = 0
-199650-12-23 11:47:06.311  2668 18210 D CCodecConfig:   string input.media-type.value = "audio/raw"
-199651-12-23 11:47:06.311  2668 18210 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+188482:12-23 16:49:48.555  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+188483-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+188484-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+188485-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+188486-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+188487-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+188488-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+188489-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+188490-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+188491-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+188492-12-23 16:49:48.555  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+188493-12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+188494-12-23 16:49:48.555  2802  2802 E BC1Preview: 	... 8 more
+188495-12-23 16:49:48.556   551  1234 V MediaMetricsManagerService: Releasing sessionId IjCefe6VEsBKNMKz for userId 0 [NOP]
+188496-12-23 16:49:48.556  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+188497-12-23 16:49:48.557  2802 17965 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+188498-12-23 16:49:48.558  2802 17966 D CCodec  : allocate(c2.android.aac.encoder)
+188499-12-23 16:49:48.559  2802 17966 I CCodec  : setting up 'default' as default (vendor) store
+188500-12-23 16:49:48.560  2802  3189 D BufferPoolAccessor2.0: bufferpool2 0x79d0fc41a9b8 : 0(0 size) total buffers - 0(0 size) used buffers - 188/193 (recycle/alloc) - 5/376 (fetch/transfer)
+188501-12-23 16:49:48.560  2802  3189 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79d0fc41a9b8 cached: 0/0M, 0/0% in use; allocs: 193, 97% recycled; transfers: 376, 99% unfetched
+188502-12-23 16:49:48.560  2802  3189 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x79d0fc4143f8 cached: 0/0M, 0/0% in use; allocs: 138, 96% recycled; transfers: 266, 98% unfetched
+188503-12-23 16:49:48.561  2802 17966 I CCodec  : Created component [c2.android.aac.encoder]
+188504-12-23 16:49:48.561  2802 17966 D CCodecConfig: read media type: audio/mp4a-latm
+188505-12-23 16:49:48.562  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+188506-12-23 16:49:48.563  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+188507-12-23 16:49:48.563  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+188508-12-23 16:49:48.563  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+188509-12-23 16:49:48.563  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+188510-12-23 16:49:48.563  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+188511-12-23 16:49:48.564  2802 17966 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+188512-12-23 16:49:48.565  2802 17966 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+188513-12-23 16:49:48.565  2802 17966 D CCodecConfig: c2 config diff is Dict {
+188514-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+188515-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 coded.pl.level = 0
+188516-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+188517-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+188518-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+188519-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 input.delay.value = 0
+188520-12-23 16:49:48.565  2802 17966 D CCodecConfig:   string input.media-type.value = "audio/raw"
+188521-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+188522-12-23 16:49:48.565  2802 17966 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
 --
-200178:12-23 11:47:10.498  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-200179-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-200180-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-200181-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-200182-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-200183-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-200184-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-200185-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-200186-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-200187-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-200188-12-23 11:47:10.498  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-200189-12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-200190-12-23 11:47:10.498  2668  2668 E BC1Preview: 	... 8 more
-200191-12-23 11:47:10.499   562   578 V MediaMetricsManagerService: Releasing sessionId A_LCEGtg5_zzh3Hi for userId 0 [NOP]
-200192-12-23 11:47:10.499  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-200193-12-23 11:47:10.500  2668 18294 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-200194-12-23 11:47:10.501  2668 18295 D CCodec  : allocate(c2.android.aac.encoder)
-200195-12-23 11:47:10.502  2668 18295 I CCodec  : setting up 'default' as default (vendor) store
-200196-12-23 11:47:10.504  2668 18295 I CCodec  : Created component [c2.android.aac.encoder]
-200197-12-23 11:47:10.504  2668 18295 D CCodecConfig: read media type: audio/mp4a-latm
-200198-12-23 11:47:10.506  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-200199-12-23 11:47:10.506  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-200200-12-23 11:47:10.506  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-200201-12-23 11:47:10.506  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-200202-12-23 11:47:10.507  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-200203-12-23 11:47:10.507  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-200204-12-23 11:47:10.507  2668 18295 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-200205-12-23 11:47:10.509  2668 18295 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
-200206-12-23 11:47:10.509  2668 18295 D CCodecConfig: c2 config diff is Dict {
-200207-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-200208-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 coded.pl.level = 0
-200209-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
-200210-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
-200211-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
-200212-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 input.delay.value = 0
-200213-12-23 11:47:10.509  2668 18295 D CCodecConfig:   string input.media-type.value = "audio/raw"
-200214-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
-200215-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
-200216-12-23 11:47:10.509  2668 18295 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
-200217-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
-200218-12-23 11:47:10.509  2668 18295 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+189021:12-23 16:49:52.300  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+189022-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+189023-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+189024-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+189025-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+189026-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+189027-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+189028-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+189029-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+189030-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+189031-12-23 16:49:52.300  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+189032-12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+189033-12-23 16:49:52.300  2802  2802 E BC1Preview: 	... 8 more
+189034-12-23 16:49:52.301   551  1234 V MediaMetricsManagerService: Releasing sessionId aO0zG2sLfjmTLCfb for userId 0 [NOP]
+189035-12-23 16:49:52.302  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+189036-12-23 16:49:52.302  2802 18050 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+189037-12-23 16:49:52.303  2802 18051 D CCodec  : allocate(c2.android.aac.encoder)
+189038-12-23 16:49:52.304  2802 18051 I CCodec  : setting up 'default' as default (vendor) store
+189039-12-23 16:49:52.305  2802 18051 I CCodec  : Created component [c2.android.aac.encoder]
+189040-12-23 16:49:52.305  2802 18051 D CCodecConfig: read media type: audio/mp4a-latm
+189041-12-23 16:49:52.306  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+189042-12-23 16:49:52.306  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+189043-12-23 16:49:52.307  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+189044-12-23 16:49:52.307  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+189045-12-23 16:49:52.307  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+189046-12-23 16:49:52.307  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+189047-12-23 16:49:52.307  2802 18051 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+189048-12-23 16:49:52.308  2802 18051 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+189049-12-23 16:49:52.308  2802 18051 D CCodecConfig: c2 config diff is Dict {
+189050-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+189051-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 coded.pl.level = 0
+189052-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+189053-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+189054-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+189055-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 input.delay.value = 0
+189056-12-23 16:49:52.308  2802 18051 D CCodecConfig:   string input.media-type.value = "audio/raw"
+189057-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+189058-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+189059-12-23 16:49:52.308  2802 18051 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+189060-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+189061-12-23 16:49:52.308  2802 18051 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
 --
-200274:12-23 11:47:11.539  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-200275-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-200276-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-200277-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-200278-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-200279-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-200280-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-200281-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-200282-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-200283-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-200284-12-23 11:47:11.539  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-200285-12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-200286-12-23 11:47:11.539  2668  2668 E BC1Preview: 	... 8 more
-200287-12-23 11:47:11.540   562   578 V MediaMetricsManagerService: Releasing sessionId 6dW2biOr92yd22rX for userId 0 [NOP]
-200288-12-23 11:47:11.540  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-200289-12-23 11:47:11.541  2668 18300 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-200290-12-23 11:47:11.542  2668 18301 D CCodec  : allocate(c2.android.aac.encoder)
-200291-12-23 11:47:11.542  2668 18301 I CCodec  : setting up 'default' as default (vendor) store
-200292-12-23 11:47:11.543  2668  3076 D BufferPoolAccessor2.0: bufferpool2 0x7bc4ff1790e8 : 0(0 size) total buffers - 0(0 size) used buffers - 94/99 (recycle/alloc) - 5/188 (fetch/transfer)
-200293-12-23 11:47:11.543  2668  3076 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7bc4ff1790e8 cached: 0/0M, 0/0% in use; allocs: 99, 95% recycled; transfers: 188, 97% unfetched
-200294-12-23 11:47:11.543  2668 18301 I CCodec  : Created component [c2.android.aac.encoder]
-200295-12-23 11:47:11.544  2668 18301 D CCodecConfig: read media type: audio/mp4a-latm
-200296-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-200297-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-200298-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-200299-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-200300-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-200301-12-23 11:47:11.545  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-200302-12-23 11:47:11.546  2668 18301 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-200303-12-23 11:47:11.547  2668 18301 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
-200304-12-23 11:47:11.547  2668 18301 D CCodecConfig: c2 config diff is Dict {
-200305-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-200306-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 coded.pl.level = 0
-200307-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
-200308-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
-200309-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
-200310-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 input.delay.value = 0
-200311-12-23 11:47:11.547  2668 18301 D CCodecConfig:   string input.media-type.value = "audio/raw"
-200312-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
-200313-12-23 11:47:11.547  2668 18301 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
-200314-12-23 11:47:11.547  2668 18301 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
-Preview log: 101 lines (errors and lifecycle first, then the last seeks)
-142665:12-23 11:40:30.644  2668  2830 I BC1Preview: test: last scrub target 2029
-162157:12-23 11:43:20.879  2668 15461 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
-162243:12-23 11:43:21.490  2668  2668 E BC1Preview: Playback proxy failed (request=1, generation=2)
-162244:12-23 11:43:21.490  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Asset loader error
-162245:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.transformer.ExoPlayerAssetLoader$PlayerListener.onPlayerError(ExoPlayerAssetLoader.java:517)
-162246:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$updatePlaybackInfo$21(ExoPlayerImpl.java:2387)
-162247:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda34.invoke(D8$$SyntheticClass:0)
-162248:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
-162249:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
-162250:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
-162251:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
-162252:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.updatePlaybackInfo(ExoPlayerImpl.java:2450)
-162253:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.handlePlaybackInfo(ExoPlayerImpl.java:2273)
-162254:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$new$1$androidx-media3-exoplayer-ExoPlayerImpl(ExoPlayerImpl.java:375)
-162255:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
-162256:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.Handler.handleCallback(Handler.java:959)
-162257:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.Handler.dispatchMessage(Handler.java:100)
-162258:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.Looper.loopOnce(Looper.java:232)
-162259:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.Looper.loop(Looper.java:317)
-162260:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.HandlerThread.run(HandlerThread.java:85)
-162261:12-23 11:43:21.490  2668  2668 E BC1Preview: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
-162262:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
-162263:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
-162264:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.os.Handler.dispatchMessage(Handler.java:103)
-162265:12-23 11:43:21.490  2668  2668 E BC1Preview: 	... 3 more
-162266:12-23 11:43:21.490  2668  2668 E BC1Preview: Caused by: androidx.media3.datasource.FileDataSource$FileDataSourceException: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/files/media/bfae5690-7d36-4eb4-a1fc-a06b88b42619.source: open failed: ENOENT (No such file or directory)
-162267:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:203)
-162268:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.open(FileDataSource.java:113)
-162269:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
-162270:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
-162271:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
-162272:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
-162273:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-162274:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-162275:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-162276:12-23 11:43:21.490  2668  2668 E BC1Preview: Caused by: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/files/media/bfae5690-7d36-4eb4-a1fc-a06b88b42619.source: open failed: ENOENT (No such file or directory)
-162277:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.IoBridge.open(IoBridge.java:574)
-162278:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:307)
-162279:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:237)
-162280:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:154)
-162281:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:183)
-162282:12-23 11:43:21.490  2668  2668 E BC1Preview: 	... 8 more
-162283:12-23 11:43:21.490  2668  2668 E BC1Preview: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
-162284:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.Linux.open(Native Method)
-162285:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-162286:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
-162287:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
-162288:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8591)
-162289:12-23 11:43:21.490  2668  2668 E BC1Preview: 	at libcore.io.IoBridge.open(IoBridge.java:560)
-162290:12-23 11:43:21.490  2668  2668 E BC1Preview: 	... 12 more
-199610:12-23 11:47:06.300  2668  2668 E BC1Preview: Playback proxy failed (request=1, generation=1)
-199611:12-23 11:47:06.300  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-199612:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-199613:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-199614:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-199615:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-199616:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-199617:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-199618:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-199619:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-199620:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-199621:12-23 11:47:06.300  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-199622:12-23 11:47:06.300  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-199623:12-23 11:47:06.300  2668  2668 E BC1Preview: 	... 8 more
-199625:12-23 11:47:06.301  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-200177:12-23 11:47:10.498  2668  2668 E BC1Preview: Playback proxy failed (request=1, generation=1)
-200178:12-23 11:47:10.498  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-200179:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-200180:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-200181:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-200182:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-200183:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-200184:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-200185:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-200186:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-200187:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-200188:12-23 11:47:10.498  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-200189:12-23 11:47:10.498  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-200190:12-23 11:47:10.498  2668  2668 E BC1Preview: 	... 8 more
-200192:12-23 11:47:10.499  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-200273:12-23 11:47:11.539  2668  2668 E BC1Preview: Playback proxy failed (request=3, generation=3)
-200274:12-23 11:47:11.539  2668  2668 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
-200275:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
-200276:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
-200277:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-200278:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
-200279:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
-200280:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
-200281:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-200282:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-200283:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
-200284:12-23 11:47:11.539  2668  2668 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
-200285:12-23 11:47:11.539  2668  2668 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
-200286:12-23 11:47:11.539  2668  2668 E BC1Preview: 	... 8 more
-200288:12-23 11:47:11.540  2668  2668 W BC1Preview: Recovering stalled playback proxy with ICE Lite
-138194:12-23 11:40:02.333  2668  2668 D BC1Preview: state 2 pos=0 playhead=0
-138494:12-23 11:40:02.912  2668  2668 D BC1Preview: state 3 pos=0 playhead=0
-144797:12-23 11:40:57.019  2668  2668 D BC1Preview: state 2 pos=4000 playhead=4000
-145076:12-23 11:40:57.418  2668  2668 D BC1Preview: state 3 pos=4000 playhead=4000
-152083:12-23 11:41:55.293  2668  2668 D BC1Preview: playback render ready
-187122:12-23 11:45:58.588  2668  2668 D BC1Preview: playback render ready
-restarting adbd as root
-/data/user/0/com.blackice.bc1.preview60/files/qa/./: 166 files pulled, 0 skipped. 47.9 MB/s (16965707 bytes in 0.338s)
+189115:12-23 16:49:53.334  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+189116-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+189117-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+189118-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+189119-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+189120-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+189121-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+189122-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+189123-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+189124-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+189125-12-23 16:49:53.334  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+189126-12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+189127-12-23 16:49:53.334  2802  2802 E BC1Preview: 	... 8 more
+189128-12-23 16:49:53.336   551  1234 V MediaMetricsManagerService: Releasing sessionId O6c0pHfWRHoX2Ukg for userId 0 [NOP]
+189129-12-23 16:49:53.336  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+189130-12-23 16:49:53.337  2802 18056 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+189131-12-23 16:49:53.338  2802 18057 D CCodec  : allocate(c2.android.aac.encoder)
+189132-12-23 16:49:53.339  2802 18057 I CCodec  : setting up 'default' as default (vendor) store
+189133-12-23 16:49:53.340  2802 18057 I CCodec  : Created component [c2.android.aac.encoder]
+189134-12-23 16:49:53.340  2802 18057 D CCodecConfig: read media type: audio/mp4a-latm
+189135-12-23 16:49:53.341  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+189136-12-23 16:49:53.341  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+189137-12-23 16:49:53.341  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+189138-12-23 16:49:53.341  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+189139-12-23 16:49:53.342  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+189140-12-23 16:49:53.342  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+189141-12-23 16:49:53.342  2802 18057 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+189142-12-23 16:49:53.344  2802 18057 I CCodecConfig: query failed after returning 10 values (BAD_INDEX)
+189143-12-23 16:49:53.344  2802 18057 D CCodecConfig: c2 config diff is Dict {
+189144-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+189145-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 coded.pl.level = 0
+189146-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+189147-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+189148-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+189149-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 input.delay.value = 0
+189150-12-23 16:49:53.344  2802 18057 D CCodecConfig:   string input.media-type.value = "audio/raw"
+189151-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 output.large-frame.max-size = 0
+189152-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 output.large-frame.threshold-size = 0
+189153-12-23 16:49:53.344  2802 18057 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+189154-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+189155-12-23 16:49:53.344  2802 18057 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+Preview log: 103 lines (errors and lifecycle first, then the last seeks)
+128200:12-23 16:43:42.979  2802  2950 I BC1Preview: test: last scrub target 2029
+144839:12-23 16:46:04.901  2802 15090 E ExoPlayerImplInternal:   androidx.media3.exoplayer.ExoPlaybackException: Source error
+144996:12-23 16:46:05.236  2802  2802 E BC1Preview: Playback proxy failed (request=1, generation=2)
+144997:12-23 16:46:05.236  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Asset loader error
+144998:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.transformer.ExoPlayerAssetLoader$PlayerListener.onPlayerError(ExoPlayerAssetLoader.java:517)
+144999:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$updatePlaybackInfo$21(ExoPlayerImpl.java:2387)
+145000:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda34.invoke(D8$$SyntheticClass:0)
+145001:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+145002:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+145003:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+145004:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+145005:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.updatePlaybackInfo(ExoPlayerImpl.java:2450)
+145006:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.handlePlaybackInfo(ExoPlayerImpl.java:2273)
+145007:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$new$1$androidx-media3-exoplayer-ExoPlayerImpl(ExoPlayerImpl.java:375)
+145008:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
+145009:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.Handler.handleCallback(Handler.java:959)
+145010:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+145011:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.Looper.loopOnce(Looper.java:232)
+145012:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.Looper.loop(Looper.java:317)
+145013:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+145014:12-23 16:46:05.236  2802  2802 E BC1Preview: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Source error
+145015:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+145016:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+145017:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+145018:12-23 16:46:05.236  2802  2802 E BC1Preview: 	... 3 more
+145019:12-23 16:46:05.236  2802  2802 E BC1Preview: Caused by: androidx.media3.datasource.FileDataSource$FileDataSourceException: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/files/media/94119f58-062c-4a9a-a06b-70aae23159de.source: open failed: ENOENT (No such file or directory)
+145020:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:203)
+145021:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.open(FileDataSource.java:113)
+145022:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+145023:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+145024:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+145025:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+145026:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+145027:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+145028:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+145029:12-23 16:46:05.236  2802  2802 E BC1Preview: Caused by: java.io.FileNotFoundException: /data/user/0/com.blackice.bc1.preview60/files/media/94119f58-062c-4a9a-a06b-70aae23159de.source: open failed: ENOENT (No such file or directory)
+145030:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.IoBridge.open(IoBridge.java:574)
+145031:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:307)
+145032:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:237)
+145033:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:154)
+145034:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at androidx.media3.datasource.FileDataSource.openLocalFile(FileDataSource.java:183)
+145035:12-23 16:46:05.236  2802  2802 E BC1Preview: 	... 8 more
+145036:12-23 16:46:05.236  2802  2802 E BC1Preview: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+145037:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.Linux.open(Native Method)
+145038:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+145039:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+145040:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+145041:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:8591)
+145042:12-23 16:46:05.236  2802  2802 E BC1Preview: 	at libcore.io.IoBridge.open(IoBridge.java:560)
+145043:12-23 16:46:05.236  2802  2802 E BC1Preview: 	... 12 more
+188481:12-23 16:49:48.555  2802  2802 E BC1Preview: Playback proxy failed (request=1, generation=1)
+188482:12-23 16:49:48.555  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+188483:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+188484:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+188485:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+188486:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+188487:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+188488:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+188489:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+188490:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+188491:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+188492:12-23 16:49:48.555  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+188493:12-23 16:49:48.555  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+188494:12-23 16:49:48.555  2802  2802 E BC1Preview: 	... 8 more
+188496:12-23 16:49:48.556  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+189020:12-23 16:49:52.300  2802  2802 E BC1Preview: Playback proxy failed (request=1, generation=1)
+189021:12-23 16:49:52.300  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+189022:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+189023:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+189024:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+189025:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+189026:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+189027:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+189028:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+189029:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+189030:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+189031:12-23 16:49:52.300  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+189032:12-23 16:49:52.300  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+189033:12-23 16:49:52.300  2802  2802 E BC1Preview: 	... 8 more
+189035:12-23 16:49:52.302  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+189114:12-23 16:49:53.334  2802  2802 E BC1Preview: Playback proxy failed (request=3, generation=3)
+189115:12-23 16:49:53.334  2802  2802 E BC1Preview: androidx.media3.transformer.ExportException: Muxer error
+189116:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1301)
+189117:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer$$ExternalSyntheticLambda1.onTimeout(D8$$SyntheticClass:0)
+189118:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.WatchdogTimer$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+189119:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+189120:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+189121:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+189122:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+189123:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+189124:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at java.lang.Thread.run(Thread.java:1012)
+189125:12-23 16:49:53.334  2802  2802 E BC1Preview: Caused by: java.lang.IllegalStateException: Abort: no output sample written in the last 1000 milliseconds. DebugTrace: "Tracing disabled"
+189126:12-23 16:49:53.334  2802  2802 E BC1Preview: 	at androidx.media3.transformer.Transformer.lambda$maybeInitializeExportWatchdogTimer$0$androidx-media3-transformer-Transformer(Transformer.java:1303)
+189127:12-23 16:49:53.334  2802  2802 E BC1Preview: 	... 8 more
+189129:12-23 16:49:53.336  2802  2802 W BC1Preview: Recovering stalled playback proxy with ICE Lite
+101275:12-23 16:41:02.026  2802  2802 D BC1Preview: playback render ready
+101413:12-23 16:41:03.272  2802  2802 D BC1Preview: playback render ready
+123954:12-23 16:43:13.892  2802  2802 D BC1Preview: state 2 pos=0 playhead=0
+124246:12-23 16:43:14.394  2802  2802 D BC1Preview: state 3 pos=0 playhead=0
+130060:12-23 16:44:05.822  2802  2802 D BC1Preview: state 2 pos=4000 playhead=4000
+130356:12-23 16:44:06.235  2802  2802 D BC1Preview: state 3 pos=4010 playhead=4000
+136001:12-23 16:44:57.559  2802  2802 D BC1Preview: playback render ready
+176235:12-23 16:48:52.567  2802  2802 D BC1Preview: playback render ready
+/data/user/0/com.blackice.bc1.preview60/files/qa/./: 166 files pulled, 0 skipped. 50.3 MB/s (17009338 bytes in 0.322s)
 OK (81 tests)
 workspace 81 native test methods passed once
