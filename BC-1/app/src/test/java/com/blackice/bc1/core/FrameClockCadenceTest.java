@@ -19,4 +19,11 @@ public final class FrameClockCadenceTest {
         assertEquals(67, FrameClock.sampleTimeMs(2, 30));
         assertEquals(100, FrameClock.sampleTimeMs(3, 30));
     }
+
+    @Test public void finalSixtyFpsRangeSampleSelectsItsOwnSourceFrame() {
+        long sampleMs = FrameClock.sampleTimeMs(1799, 60);
+        assertEquals(29_984, sampleMs);
+        assertEquals(1799, FrameClock.frameAt(sampleMs, 60));
+        assertEquals(29_983_333, FrameClock.frameTimeUs(1799, 60));
+    }
 }

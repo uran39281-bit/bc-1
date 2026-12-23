@@ -13,7 +13,8 @@ public class ExportSpanTest {
         assertTrue(range.selected);
         assertEquals(1800, FrameClock.frameCount(range.durationMs(), 60));
         assertEquals(72_000, range.sourceMs(0, 60));
-        assertEquals(101_983, range.sourceMs(1799, 60));
+        assertEquals(101_984, range.sourceMs(1799, 60));
+        assertEquals(1799, FrameClock.frameAt(range.sourceMs(1799, 60) - range.startMs, 60));
         assertFalse(ExportSpan.valid(150_000, 72_000, 72_099));
         assertFalse(ExportSpan.valid(150_000, 72_000, 151_000));
         try { ExportSpan.of(150_000, 72_000, -1); fail(); } catch (IllegalArgumentException expected) {}
