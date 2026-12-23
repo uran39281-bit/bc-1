@@ -241,12 +241,18 @@ public final class UiGuardianPhoneRegressionTest {
 
     private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         long started=SystemClock.elapsedRealtime(),deadline=started+15000;boolean[] ready={false};
-        org.json.JSONObject[] state={new org.json.JSONObject()};int[] polls={0};
+        org.json.JSONObject[] state={new org.json.JSONObject()};int[] polls={0},promotions={0};
+        EditorActivity[] activity={null};boolean[] promote={false};
         do{
             h.inst.waitForIdleSync();
             scene.onActivity(a->{
                 View view=find.apply(a);View root=view==null?null:view.getRootView();Configuration config=a.getResources().getConfiguration();
-                ready[0]=view!=null&&view.isShown()&&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&!view.getRootView().isLayoutRequested();
+                boolean laidOut=view!=null&&view.isShown()&&view.getWidth()>0&&view.getHeight()>0
+                    &&!view.isLayoutRequested()&&root!=null&&!root.isLayoutRequested();
+                ready[0]=laidOut&&view.hasWindowFocus();
+                activity[0]=a;
+                promote[0]=!ready[0]&&laidOut&&!view.hasWindowFocus()&&promotions[0]==0
+                    &&SystemClock.elapsedRealtime()-started>=2000;
                 try{
                     state[0]=new org.json.JSONObject().put("polls",++polls[0]).put("elapsed_ms",SystemClock.elapsedRealtime()-started)
                         .put("ready",ready[0]).put("target_present",view!=null).put("target_shown",view!=null&&view.isShown())
@@ -258,10 +264,16 @@ public final class UiGuardianPhoneRegressionTest {
                         .put("panel_title",String.valueOf(a.panels.title())).put("panel_showing",a.panels.showing()).put("catalog_showing",a.effectCatalog.showing)
                         .put("selected_clip",a.selected).put("selected_overlay",a.selectedOverlay).put("tab",a.tab).put("portrait_phone",a.portraitPhone())
                         .put("inspector_shown",a.inspector!=null&&a.inspector.isShown()).put("drawer_visibility",a.phoneDrawer==null?-1:a.phoneDrawer.getVisibility())
-                        .put("sheet_visibility",a.mobile==null||a.mobile.sheet==null?-1:a.mobile.sheet.getVisibility());
+                        .put("sheet_visibility",a.mobile==null||a.mobile.sheet==null?-1:a.mobile.sheet.getVisibility())
+                        .put("focus_promotions",promotions[0]);
                 }catch(org.json.JSONException error){throw new AssertionError("Cannot record native layout state",error);}
             });
             if(ready[0])return;Thread.sleep(50);
+            if(promote[0]){
+                VisualMediaCase.promoteExistingEditor(h.inst,activity[0]);
+                promotions[0]++;
+                promote[0]=false;
+            }
         }while(SystemClock.elapsedRealtime()<deadline);
         org.json.JSONObject diagnostic=state[0];
         diagnostic.put("schema_version",1).put("result","FAIL").put("stage","awaitLayout").put("timeout_ms",15000)

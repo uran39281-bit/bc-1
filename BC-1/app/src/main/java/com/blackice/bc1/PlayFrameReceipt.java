@@ -2,16 +2,10 @@ package com.blackice.bc1;
 
 import java.util.ArrayDeque;
 
-/** Tracks both scheduled presentation and Surface queue identity for decoder frames. */
+/** Tracks scheduled presentation and visible Surface identity for decoder frames. */
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
-    private static final long MIN_QUEUE_SETTLE_NS = 2_000_000;
-    // A per-frame stochastic effect cannot recover from naming a metadata
-    // callback before that buffer reaches the Surface: adjacent grain frames
-    // are intentionally unrelated. Keep smooth effects on the short handoff
-    // gate, but give exact-identity captures one display-safe handoff budget.
-    private static final long EXACT_QUEUE_SETTLE_NS = 12_000_000;
     // PixelCopy's native source acquisition can trail the Java request by more
     // than one display interval under emulator GPU load. Run #411 captured the
     // 700 ms Shake buffer for a request made at 634 ms even though the earlier
@@ -46,8 +40,8 @@ final class PlayFrameReceipt {
         return selected;
     }
 
-    /** PixelCopy reads the newest buffer submitted to the Surface, including a
-     * frame whose scheduled presentation time has not arrived yet. */
+    /** Newest metadata callback known at an instant. This is diagnostic state,
+     * not proof that the scheduled frame is visible. */
     private Frame queuedAt(long nowNs) {
         Frame selected = null;
         for (Frame f : frames) {
@@ -61,23 +55,16 @@ final class PlayFrameReceipt {
         return frame == null ? -1 : frame.pts;
     }
 
-    /** Name the newest Surface buffer after the metadata-to-Surface handoff.
-     * Media3 normally keeps a future buffer queued throughout playback, so
-     * waiting for released and queued identity deadlocks. PixelCopy reads the
-     * newest queued buffer; the short settle guard avoids the callback race
-     * reproduced in Run #403. */
+    /** A copy is ready only when its scheduled release is visible. Run #558's
+     * encoded counter proved that a future metadata callback did not replace
+     * the released frame in Play, the compositor, the prepared proxy or export. */
     synchronized boolean copyStartReady(long pts, long nowNs) {
         return copyStartReady(pts, nowNs, false);
     }
 
     synchronized boolean copyStartReady(long pts, long nowNs, boolean exactQueueIdentity) {
         Frame visible = frameAt(nowNs);
-        Frame queued = queuedAt(nowNs);
-        long settleNs = exactQueueIdentity ? EXACT_QUEUE_SETTLE_NS : MIN_QUEUE_SETTLE_NS;
-        return visible != null && queued != null && queued.pts == pts
-                && (exactQueueIdentity
-                    ? nowNs - queued.queuedNs >= settleNs
-                    : queued == visible || nowNs - queued.queuedNs >= settleNs);
+        return visible != null && visible.pts == pts;
     }
 
     // Reasons a capture may not start, reported by the media QC harness. The final
@@ -89,7 +76,7 @@ final class PlayFrameReceipt {
     /**
      * Return the ready PTS or a negative reason, atomically at the native request site.
      * Same decision as {@link #captureReadyPts}; the returned PTS identifies the
-     * newest settled Surface buffer, which may be scheduled for future display.
+     * currently released Surface frame.
      */
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs) {
         return captureReadyResult(clockMs, startMs, limitMs, nowNs, false);
@@ -98,10 +85,9 @@ final class PlayFrameReceipt {
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs,
                                           boolean exactQueueIdentity) {
         Frame visible = frameAt(nowNs);
-        Frame queued = queuedAt(nowNs);
-        if (visible == null || queued == null || queued.pts < 0) return NO_RELEASED_FRAME;
-        if (!inWindow(queued.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
-        return copyStartReady(queued.pts, nowNs, exactQueueIdentity) ? queued.pts : QUEUED_AHEAD;
+        if (visible == null || visible.pts < 0) return NO_RELEASED_FRAME;
+        if (!inWindow(visible.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
+        return visible.pts;
     }
 
     /** Select and validate the receipt atomically at the native request site. */
@@ -110,13 +96,12 @@ final class PlayFrameReceipt {
         return result < 0 ? -1 : result;
     }
 
-    /** Only accept an exact copy whose complete interval belongs to one queued
-     * Surface buffer. This labels PixelCopy with its actual source while still
-     * rejecting a later queue during Film Grain readback. */
+    /** Only accept an exact copy whose complete interval belongs to one visible
+     * Surface frame. Future metadata cannot invalidate a frame before release. */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
-        Frame first = queuedAt(beginNs);
-        return first != null && first.pts == pts && first == queuedAt(endNs);
+        Frame first = frameAt(beginNs);
+        return first != null && first.pts == pts && first == frameAt(endNs);
     }
 
     /** Reject a queue race while native readback normally selects its source.
@@ -126,9 +111,9 @@ final class PlayFrameReceipt {
      * as proof that the fixed selection estimate did not hold. */
     synchronized boolean sameFrameAtReadbackStart(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
-        Frame first = queuedAt(beginNs);
-        Frame guarded = queuedAt(Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS));
-        Frame completed = queuedAt(endNs);
+        Frame first = frameAt(beginNs);
+        Frame guarded = frameAt(Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS));
+        Frame completed = frameAt(endNs);
         return first != null && first.pts == pts && first == guarded && completed != null
                 && Math.abs(completed.pts - pts) <= MAX_CLOCK_ERROR_US;
     }
