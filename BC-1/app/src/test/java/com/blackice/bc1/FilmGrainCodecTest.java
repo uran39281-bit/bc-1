@@ -1,20 +1,33 @@
 package com.blackice.bc1;
 
-import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 /** Guards Film Grain's default against disappearing in prepared-preview and export H.264. */
 public final class FilmGrainCodecTest {
-    private static String shader() throws Exception {
-        File file = new File("app/src/main/assets/shaders/video.frag");
-        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+    private static Path findShader(Path start) throws IOException {
+        for (Path base = start.toAbsolutePath().normalize(); base != null; base = base.getParent()) {
+            Path moduleAsset = base.resolve("src/main/assets/shaders/video.frag");
+            if (Files.isRegularFile(moduleAsset)) return moduleAsset;
+            Path projectAsset = base.resolve("app/src/main/assets/shaders/video.frag");
+            if (Files.isRegularFile(projectAsset)) return projectAsset;
+            Path repositoryAsset = base.resolve("BC-1/app/src/main/assets/shaders/video.frag");
+            if (Files.isRegularFile(repositoryAsset)) return repositoryAsset;
+        }
+        throw new IOException("Cannot find the Film Grain shader from " + start.toAbsolutePath());
+    }
+
+    private static String shader(Path start) throws Exception {
+        return new String(Files.readAllBytes(findShader(start)), StandardCharsets.UTF_8);
     }
 
     @Test public void defaultGrainCoversAtLeastTwoSourceTexels() throws Exception {
-        String source = shader();
+        String source = shader(Paths.get(System.getProperty("user.dir")));
         int at = source.indexOf("if(e==42){");
         int end = source.indexOf("#endif", at);
         assertTrue("Missing guarded Film Grain shader", at >= 0 && end > at);
@@ -23,5 +36,13 @@ public final class FilmGrainCodecTest {
                 grain.contains("float gs=2.0*exp2((uParams.x-.5)*4.0)"));
         assertFalse("Do not restore the one-pixel default that failed real Play QC",
                 grain.contains("float gs=exp2((uParams.x-.5)*4.0)"));
+    }
+
+    @Test public void shaderLookupWorksFromGradleModuleDirectory() throws Exception {
+        Path project = findShader(Paths.get(System.getProperty("user.dir"))).getParent();
+        for (int i = 0; i < 4; i++) project = project.getParent();
+        assertTrue("Test must model Gradle's app-module working directory",
+                project.getFileName().toString().equals("app"));
+        assertTrue(shader(project).contains("if(e==42){"));
     }
 }
