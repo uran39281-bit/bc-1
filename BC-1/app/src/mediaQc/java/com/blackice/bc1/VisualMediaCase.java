@@ -1,8 +1,8 @@
 package com.blackice.bc1;
 
+import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -10,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
 import androidx.media3.exoplayer.ExoPlayer;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.os.Handler;
@@ -147,18 +148,29 @@ final class VisualMediaCase {
         boolean[] promote = new boolean[1];
         inst.runOnMainSync(() -> promote[0] = recovery.promoteAfterTimeout(editor.hasWindowFocus(),
                 editor.getWindow().getDecorView().isShown()));
-        if (promote[0]) {
-            // ActivityScenario's cross-package EmptyActivity occasionally wins
-            // the initial task transition on the API 35 emulator. Re-promote the
-            // existing editor task once; still require real focus before Play.
-            Intent foreground = new Intent(context, EditorActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            android.app.Activity active = inst.startActivitySync(foreground);
-            if (active instanceof EditorActivity) editor = (EditorActivity)active;
-            inst.waitForIdleSync();
-        }
+        if (promote[0]) promoteExistingEditor(inst, editor);
         await(focused, 10000, "Editor window not focused before Play after one foreground promotion");
+    }
+
+    // A singleTop editor can reuse the existing instance, so waiting for a new
+    // Activity launch stalled every visual case in media shard 5 of run 517.
+    // Promote only the scenario's task. The caller still checks actual focus.
+    static void promoteExistingEditor(Instrumentation inst, EditorActivity editor) {
+        AtomicInteger taskId = new AtomicInteger(-1);
+        inst.runOnMainSync(() -> {
+            if (!editor.isFinishing() && !editor.isDestroyed()) taskId.set(editor.getTaskId());
+        });
+        if (taskId.get() < 0) fail("Cannot promote a retired editor");
+        ActivityManager manager = editor.getSystemService(ActivityManager.class);
+        for (ActivityManager.AppTask task : manager.getAppTasks()) {
+            ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+            int id = Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
+            if (id == taskId.get()) {
+                task.moveToFront();
+                return;
+            }
+        }
+        fail("Cannot promote missing editor task " + taskId.get());
     }
 
     private boolean playing(EditorActivity a) {
