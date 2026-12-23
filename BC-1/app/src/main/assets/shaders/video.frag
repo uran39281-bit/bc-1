@@ -79,14 +79,17 @@ vec2 bcDistort(int e,vec2 uv,float k){
 #if !defined(BC_EFFECT) || BC_EFFECT == 81
 bool bcMotionTileEffect(int e){if(e==81){return true;}return false;}
 vec2 bcMotionTile(vec2 uv,float k){
-    // Keep the default near three repeats so 4:2:0 H.264 preserves the hard
-    // chart edges. Tile scale can still reach denser patterns explicitly.
-    float tiles=mix(1.0,3.0,k)*exp2((uParams.x-.5)*2.0);
+    // Keep the default near two repeats so 4:2:0 H.264 preserves the hard
+    // chart edges and canvas borders. Tile scale can still reach denser patterns explicitly.
+    float tiles=mix(1.0,2.0,k)*exp2((uParams.x-.5)*2.0);
     float an=uParams.w*2.0*BC_PI,cs=cos(an),sn=sin(an);
     vec2 tile=(uv-.5)*vec2(uAspect,1.0);
     tile=mat2(cs,-sn,sn,cs)*tile;
     tile=tile*tiles/vec2(uAspect,1.0)+(uParams.yz-.5)*uTime*.5+.5;
-    return fract(tile);
+    vec2 wrapped=fract(tile);
+    // Stay inside the first/last texel centres: the FBO uses CLAMP_TO_EDGE,
+    // so raw 0/1 coordinates otherwise create export-only border filtering.
+    return wrapped*(1.0-uTexel)+uTexel*.5;
 }
 #endif
 vec4 bcEffect(int e,vec2 uv,vec4 a,float k){

@@ -77,9 +77,11 @@ public class ShaderSourceTest {
         int at=s.indexOf("vec2 bcMotionTile(");
         int end=s.indexOf("#endif",at);
         assertTrue("Motion Tile must keep its normal-strength density export-safe",
-                at>=0 && end>at && s.substring(at,end).contains("mix(1.0,3.0,k)"));
-        assertFalse("The six-repeat default exceeded the unchanged decoded-export error limit",
-                s.substring(at,end).contains("mix(1.0,6.0,k)"));
+                at>=0 && end>at && s.substring(at,end).contains("mix(1.0,2.0,k)"));
+        assertFalse("The three-repeat default still exceeded the unchanged decoded-export border limit",
+                s.substring(at,end).contains("mix(1.0,3.0,k)"));
+        assertTrue("Wrapped samples must stay within the first and last texel centres",
+                s.substring(at,end).contains("wrapped*(1.0-uTexel)+uTexel*.5"));
         assertEquals(.5f,EffectCatalog.resolve(81,null)[0],0f);
     }
 
