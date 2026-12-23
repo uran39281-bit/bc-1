@@ -44,7 +44,7 @@ CORE = ROOT / "app/src/main/java/com/blackice/bc1/core"
 WIDTH, HEIGHT, RENDER_WIDTH, RENDER_HEIGHT = 192, 108, 384, 216
 FPS, LOGICAL_FRAMES, DURATION_MS = 12, 36, 3000
 PALETTE_COLORS = 128
-MOTION_LAB = set(range(86, 96))
+MOTION_LAB = set(range(86, 97))
 ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62, 81} | MOTION_LAB
 ALPHA_DEMOS = {3, 5, 41, 65, 69, 82, 83}
 
@@ -83,7 +83,7 @@ SOURCE_BY_EFFECT = {
     73: "28", 74: "25", 75: "26", 76: "30", 77: "43", 78: "36", 79: "35", 80: "34",
     81: "44", 82: "39", 83: "36", 84: "38", 85: "38",
     86: "36", 87: "44", 88: "28", 89: "30", 90: "34",
-    91: "38", 92: "42", 93: "29", 94: "40", 95: "37",
+    91: "38", 92: "42", 93: "29", 94: "40", 95: "37", 96: "42",
 }
 
 EXPORTER = r'''import com.blackice.bc1.core.EffectCatalog;

@@ -180,7 +180,7 @@ public class ParameterTimingTest {
         EditProject project = video(1000, 2);
         EditProject.Clip clip = project.clips.get(0);
         String slot = clip.addEffect(86);
-        for (int id = 86; id <= 95; id++) {
+        for (int id = 86; id <= 96; id++) {
             clip.switchMode(slot, id);
             EffectParameterMotion tracks = clip.effect(slot).parameterMotion();
             for (int control = 0; control < 4; control++) {
@@ -191,7 +191,7 @@ public class ParameterTimingTest {
         }
         project = ProjectStore.decode(ProjectStore.encode(project));
         clip = project.clips.get(0);
-        for (int id = 95; id >= 86; id--) {
+        for (int id = 96; id >= 86; id--) {
             clip.switchMode(slot, id);
             assertEquals(1, clip.effects().size());
             for (boolean preview : new boolean[]{true, false}) {

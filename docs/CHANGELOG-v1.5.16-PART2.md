@@ -9,9 +9,10 @@ final release APK. Keep existing apps, projects, and original media.
 
 ## Part 2 changes
 
-- Added Motion Lab to Distortion, Glitch & Motion. Its ten modes include Zoom Pulse,
-  Pendulum, Orbit, Figure Eight, Whip Pan, Bounce, Handheld, Dolly Sweep, Barrel Roll
-  and Elastic Snap. Each has a looping preview and four keyframeable controls.
+- Added Motion Lab to Distortion, Glitch & Motion. Its eleven modes include Zoom Pulse,
+  Pendulum, Orbit, Figure Eight, Whip Pan, Bounce, Handheld, Dolly Sweep, Barrel Roll,
+  Elastic Snap and Dolly Zoom. Each has a looping preview and four keyframeable controls.
+  Dolly Zoom can protect a movable subject area or scale a separate background layer.
   Existing project IDs remain unchanged. See the [Motion Lab guide](BLACK-ICE-PART2.md#motion-lab).
 
 - Integrated source-time parameter curves through prepared preview, cache identity,

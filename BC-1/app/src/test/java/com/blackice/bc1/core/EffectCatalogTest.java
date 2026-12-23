@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class EffectCatalogTest {
     @Test public void idsAreStableAndEveryEffectHasACategory() {
-        assertEquals(96, EffectCatalog.count());
+        assertEquals(97, EffectCatalog.count());
         assertEquals("Light", EffectCatalog.name(66)); assertEquals("Chroma Key", EffectCatalog.name(69));
         assertEquals("None", EffectCatalog.name(0)); assertEquals("Ice Grade", EffectCatalog.name(11));
         assertEquals("Box Blur", EffectCatalog.name(12)); assertEquals("Halftone", EffectCatalog.name(47));
@@ -32,7 +32,7 @@ public class EffectCatalogTest {
 
     @Test public void motionLabIdsAreStableAndExposeFourKeyableControls() {
         String[] names = {"Zoom Pulse", "Pendulum", "Orbit", "Figure Eight", "Whip Pan",
-                "Bounce", "Handheld", "Dolly Sweep", "Barrel Roll", "Elastic Snap"};
+                "Bounce", "Handheld", "Dolly Sweep", "Barrel Roll", "Elastic Snap", "Dolly Zoom"};
         for (int i = 0; i < names.length; i++) {
             int id = 86 + i;
             assertEquals(names[i], EffectCatalog.name(id));
@@ -42,7 +42,9 @@ public class EffectCatalogTest {
             assertEquals(names[i], 1f, EffectCatalog.defaultStrength(id), 0f);
         }
         assertFalse(EffectCatalog.distortion(85));
-        assertFalse(EffectCatalog.valid(96));
+        String[] dollyZoom = {"Subject radius", "Speed", "Center X", "Center Y"};
+        for (int i = 0; i < dollyZoom.length; i++) assertEquals(dollyZoom[i], EffectCatalog.params(96)[i].name);
+        assertFalse(EffectCatalog.valid(97));
     }
 
     @Test public void projectsAcceptEveryCatalogEffectOnly() {

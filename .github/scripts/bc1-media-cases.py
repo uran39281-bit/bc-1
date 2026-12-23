@@ -12,7 +12,7 @@ STABLE_EFFECT_MAX = 80
 # Match PreviewProxy.needsEffectPrerender. A fixed strength does not freeze a
 # time-driven shader, so even its static-control case needs a frame receipt.
 PREPARED_VIDEO_EFFECTS = frozenset({28, 32, 33, 35, 37, 42, 44, 45, 62,
-                                   *range(70, 78), 81, *range(86, 96)})
+                                   *range(70, 78), 81, *range(86, 97)})
 OPACITY = 'scenario/opacity-0-to-100-3883ms'
 HDR = 'scenario/opacity-hdr-compat'
 PLAN = Path('BC-1/app/src/androidTest/assets/qc-plan.json')

@@ -64,6 +64,7 @@ public final class EffectGroups {
                 case "hue":case "hue & selective color":if(has(21))return 21;break;
                 case "mosaic":if(has(8))return 8;break;
                 case "twist":case "twirl":if(has(29))return 29;break;
+                case "dolly":case "vertigo":case "vertigo zoom":case "zolly":if(has(96))return 96;break;
                 case "crt":case "scan lines":if(has(43))return 43;break;
             }
             for(Mode m:modes)if(!m.legacy&&(m.label.equalsIgnoreCase(q)||EffectCatalog.name(m.id).equalsIgnoreCase(q)))return m.id;
@@ -133,8 +134,13 @@ public final class EffectGroups {
         new Entry("Motion Lab", 2, modes(
                 m("Zoom Pulse", 86), m("Pendulum", 87), m("Orbit", 88), m("Figure Eight", 89),
                 m("Whip Pan", 90), m("Bounce", 91), m("Handheld", 92), m("Dolly Sweep", 93),
-                m("Barrel Roll", 94), m("Elastic Snap", 95)), NONE,
-                words("camera movement", "camera motion", "swing", "figure 8", "spring", "push in", "hand held")),
+                m("Barrel Roll", 94), m("Elastic Snap", 95), m("Dolly Zoom", 96)),
+                presets(new Preset("Dolly Portrait", 96, .64f, .26f, .5f, .5f),
+                        new Preset("Small Subject", 96, .3f, .22f, .5f, .5f),
+                        new Preset("Manual Dolly", 96, .64f, 0f, .5f, .5f),
+                        new Preset("Background Only", 96, 0f, .26f, .5f, .5f)),
+                words("camera movement", "camera motion", "swing", "figure 8", "spring", "push in", "hand held",
+                        "vertigo zoom", "zolly")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
         new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),

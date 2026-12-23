@@ -89,7 +89,7 @@ vec2 bcMotionTile(vec2 uv,float k){
     return fract(tile);
 }
 #endif
-#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 95)
+#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 96)
 // Motion Lab samples the current layer exactly once. A path is evaluated from
 // clip time, including after a seek, with lengths measured on the shorter axis.
 // Reserve a fixed margin for travel so a steady pan never pumps the zoom.
@@ -189,6 +189,23 @@ vec2 bcMotionLab(int e,vec2 uv,float k){
         if(leg>=1.0)pan=-pan;
         travel=.13*amount*pan*vec2(cos(direction),sin(direction));
         zoom+=amount*(.26+.16*uParams.w);
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 96
+    if(e==96){
+        // Dolly back by 'travelZ' subject distances and increase focal length
+        // by 1+travelZ. Inverse scale at depth z is (1+travelZ/z)/(1+travelZ).
+        // An unsegmented shot uses a smooth depth estimate outside a fixed
+        // subject disk. Radius zero treats the entire layer as a far plane.
+        vec2 delta=uv-uParams.zw;
+        vec2 d=delta*frame;
+        float radius=.5*uParams.x;
+        float farWeight=max(0.0,1.0-radius*radius/max(dot(d,d),1e-10));
+        farWeight*=farWeight;
+        // At zero speed the strength track alone sets the camera position.
+        float cycle=fract(uTime*.75*uParams.y);
+        float travelZ=.82*k*(.55+.45*cos(tau*cycle));
+        return uv-delta*(farWeight*travelZ/(1.0+travelZ));
     }
 #endif
     float cs=cos(roll),sn=sin(roll);
@@ -455,8 +472,8 @@ void main() {
     // share the same source-time drift and seamless wrapped coordinates.
     if(bcMotionTileEffect(uEffect) && k>0.0){uv=bcMotionTile(uv,k);inside=1.0;}
 #endif
-#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 95)
-    if(uEffect>=86 && uEffect<=95 && k>0.0)uv=bcMotionLab(uEffect,uv,k);
+#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 96)
+    if(uEffect>=86 && uEffect<=96 && k>0.0)uv=bcMotionLab(uEffect,uv,k);
 #endif
     vec2 coord=uv;
     if(uEffect==8 && k>0.0) { vec2 cells=(1.0/uTexel)/max(1.0,mix(1.0,48.0,k)*exp2((uParams.x-.5)*2.0)); coord=(floor(uv*cells)+.5)/cells; }

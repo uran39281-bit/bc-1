@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "e3e34776fb78a044f8657ff9f83c9671cd2ccef2d792a7e0928e026de58958d8",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "dc43b505b38a594b171cfd4ee3441a4e537e72eaba5bc017d9e892229e834d53",
+    "app/src/main/assets/shaders/video.frag": "5831eb873398685b4e2b734e527ae74e0bdf7b162656a91bd3c0256e7cd61183",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "ac0e2c7c6fd4b4eeeac4522dfd5aff684324c91b2b548f384fe4b8669a68354c",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -8675,6 +8675,114 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 44.791409,
         "fractionPixelsChangedAtLeast2": 0.868845
+      }
+    },
+    {
+      "id": 96,
+      "name": "Dolly Zoom",
+      "category": "Distortion",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.64,
+        0.26,
+        0.5,
+        0.5
+      ],
+      "controls": [
+        {
+          "name": "Subject radius",
+          "default": 0.64,
+          "angle": false
+        },
+        {
+          "name": "Speed",
+          "default": 0.26,
+          "angle": false
+        },
+        {
+          "name": "Center X",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Center Y",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-096.gif",
+      "poster": "effect-096.webp",
+      "source": {
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": true,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 22.562757,
+        "maxDifferenceRgb255": 223,
+        "fractionPixelsChangedAtLeast2": 0.731723,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 3324,
+      "posterSha256": "5104c5d896991a65e04d9761b6c8966561de6435f58d801ce76d6f7c74b5882d",
+      "alphaDemo": false,
+      "frameCount": 30,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 185430,
+      "sha256": "c239df2858395a56174335396f99c91639be27f2a66358837a850b3fea391677",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 23.27977,
+        "fractionPixelsChangedAtLeast2": 0.647727
       }
     }
   ]

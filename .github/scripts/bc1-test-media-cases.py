@@ -55,7 +55,7 @@ class CoverageTests(unittest.TestCase):
                     for b, batch in enumerate(shard) for i, case in enumerate(batch)}
 
         current = slots(media['plan']())
-        motion = {f'effect/{effect}/{layer}/{scenario}' for effect in range(86, 96)
+        motion = {f'effect/{effect}/{layer}/{scenario}' for effect in range(86, 97)
                   for layer in ('image', 'video') for scenario in ('static', 'intensity-keys')}
         self.assertTrue(motion <= current.keys())
         inventory, entries, properties = media['GATE']['inventory']()
@@ -266,7 +266,7 @@ class CoverageTests(unittest.TestCase):
                 sample.update(frame_source='direct-clock', presentation_us=-1)
             media['verify_row'](folder, direct, direct['id'])
             for invalid in [case, 'effect/42/video/static', 'effect/25/video/intensity-keys',
-                            'effect/81/video/static', *(f'effect/{n}/video/static' for n in range(86, 96))]:
+                            'effect/81/video/static', *(f'effect/{n}/video/static' for n in range(86, 97))]:
                 direct['id'] = invalid
                 with self.assertRaises(ValueError):
                     media['verify_row'](folder, direct, invalid)

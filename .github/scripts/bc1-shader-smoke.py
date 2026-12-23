@@ -213,10 +213,10 @@ def motion_readbacks(program, effect):
     uniform("uTexel", 1 / SIZE, 1 / SIZE)
     uniform("uOpacity", 1)
 
-    def frame(t, strength=1, speed=.35):
+    def frame(t, strength=1, speed=.35, radius=.75):
         uniform("uIntensity", strength)
         uniform("uTime", t)
-        uniform("uParams", .75, speed, .38, .2)
+        uniform("uParams", radius, speed, .38, .2)
         gl.glDrawArrays(5, 0, 4)
         out = (C.c_ubyte * len(chart))()
         gl.glReadPixels(0, 0, SIZE, SIZE, 0x1908, 0x1401, out)
@@ -232,6 +232,26 @@ def motion_readbacks(program, effect):
         require(len({first, frame(.91), frame(1.89), frame(2.5)}) >= 2, f"{label} is static")
         require(frame(.37) == first, f"{label} changed on seek")
         require(frame(.13, speed=0) == frame(3.61, speed=0), f"{label} moved at zero speed")
+        if effect == 96:
+            # Check the protected disk away from the image centre. A plain
+            # zoom would move its interior. A no-op would miss the background.
+            locked = frame(0, speed=0, radius=.6)
+            distant = frame(0, speed=0, radius=0)
+            held = changed = released = 0
+            for y in range(SIZE):
+                for x in range(SIZE):
+                    p = (y * SIZE + x) * 4
+                    dx = ((x + .5) / SIZE - .38) * max(1., aspect)
+                    dy = ((y + .5) / SIZE - .2) * max(1., 1. / aspect)
+                    same = chart[p:p + 3] == locked[p:p + 3]
+                    if dx*dx + dy*dy < .30**2:
+                        require(same, f"{label} moved a protected pixel at {x},{y}")
+                        held += 1
+                        released += chart[p:p + 3] != distant[p:p + 3]
+                    else:
+                        changed += not same
+            require(held > 20 and released > 5 and changed > 40,
+                    f"{label} expected a fixed subject and moving background: {held}, {released}, {changed}")
 
 
 def pq_readbacks(root, vertex):
@@ -281,7 +301,7 @@ def run(root):
         85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
     }
     linked = measured = 0
-    for effect in range(96):
+    for effect in range(97):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body
@@ -297,11 +317,11 @@ def run(root):
                         measured += 1
             if effect == 84 and not single:
                 echo_copy_readback(program)
-            if 86 <= effect <= 95 and not single:
+            if 86 <= effect <= 96 and not single:
                 motion_readbacks(program, effect)
             gl.glUseProgram(0)
             gl.glDeleteProgram(program)
-    print("PASS: 10 Motion Lab modes at landscape, square and portrait aspect ratios")
+    print("PASS: 11 Motion Lab modes including Dolly Zoom subject lock at three aspect ratios")
     pq_readbacks(root, vertex)
     gl.glDeleteShader(vertex)
     print(f"PASS: {linked} shader variants linked, {measured} RGBA readbacks matched")

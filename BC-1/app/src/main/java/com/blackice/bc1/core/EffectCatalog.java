@@ -33,9 +33,10 @@ public final class EffectCatalog {
             "Shadows Wheel", "Midtones Wheel", "Highlights Wheel",
             // 81+: Part 2 effects. Append only: these ids are persisted in projects.
             "Motion Tile", "Shape Mask", "Gradient Mask", "Echo", "Trails",
-            // 86-95: Motion Lab
+            // 86-96: Motion Lab
             "Zoom Pulse", "Pendulum", "Orbit", "Figure Eight", "Whip Pan",
             "Bounce", "Handheld", "Dolly Sweep", "Barrel Roll", "Elastic Snap",
+            "Dolly Zoom",
     };
 
     public static final String[] CATEGORIES = {"Basics", "Blur & Sharpen", "Color & Light", "Distortion", "Edges & Keying", "Stylize", "Grade & Detail"};
@@ -57,7 +58,7 @@ public final class EffectCatalog {
         CATEGORY[81] = 3;
         CATEGORY[82] = 4; CATEGORY[83] = 4;
         CATEGORY[84] = 3; CATEGORY[85] = 3;
-        for (int id = 86; id <= 95; id++) CATEGORY[id] = 3;
+        for (int id = 86; id <= 96; id++) CATEGORY[id] = 3;
     }
 
     /** Effects whose intensity is neutral at 50% (lower reduces, higher increases). */
@@ -150,6 +151,7 @@ public final class EffectCatalog {
         PARAMS[93] = new Param[]{p("Distance", .62f), p("Speed", .22f), angle("Direction", .08f), p("Push in", .65f)};
         PARAMS[94] = new Param[]{angle("Rotation", 1f), p("Speed", .18f), p("Zoom", .35f), angle("Phase", 0f)};
         PARAMS[95] = new Param[]{p("Distance", .65f), p("Speed", .43f), angle("Direction", .25f), p("Spring", .65f)};
+        PARAMS[96] = new Param[]{p("Subject radius", .64f), p("Speed", .26f), p("Center X", .5f), p("Center Y", .5f)};
     }
 
     /** Strength a newly added effect starts at. Effects 66+ (combined, HSL, wheels) start at full so their controls read as set. */
@@ -191,5 +193,5 @@ public final class EffectCatalog {
 
     /** Effects that move pixels (the shader applies these before sampling). */
     public static boolean distortion(int id) { return id >= 29 && id <= 37 || id == 81 || motionLab(id); }
-    public static boolean motionLab(int id) { return id >= 86 && id <= 95; }
+    public static boolean motionLab(int id) { return id >= 86 && id <= 96; }
 }

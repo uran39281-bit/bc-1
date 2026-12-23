@@ -19,7 +19,7 @@ public class EffectGroupsTest {
         }
         assertArrayEquals(new int[]{11, 5, 8, 3, 2}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
-        assertEquals(95, ids.size());
+        assertEquals(96, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
         assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
         assertTrue(EffectGroups.opensLayerOpacity(" transparency "));
@@ -29,15 +29,15 @@ public class EffectGroupsTest {
         assertNull(EffectGroups.entry(0));
     }
 
-    @Test public void motionLabOffersAllTenModesAndSearchSelectsTheRequestedOne() {
+    @Test public void motionLabOffersAllModesAndSearchSelectsTheRequestedOne() {
         EffectGroups.Entry card = EffectGroups.entry(86);
         assertEquals("Motion Lab", card.name);
         assertEquals(2, card.category);
         assertEquals(86, card.defaultId());
         assertEquals(86, card.modeForSearch("Motion Lab"));
         List<EffectGroups.Mode> choices = card.choices(86);
-        assertEquals(10, choices.size());
-        for (int id = 86; id <= 95; id++) {
+        assertEquals(11, choices.size());
+        for (int id = 86; id <= 96; id++) {
             String name = EffectCatalog.name(id);
             assertSame(card, EffectGroups.entry(id));
             assertEquals(id, choices.get(id - 86).id);
@@ -47,6 +47,28 @@ public class EffectGroupsTest {
             assertEquals(id, card.modeForSearch(query));
             assertEquals("Motion Lab · " + name, EffectGroups.title(id));
         }
+    }
+
+    @Test public void dollyZoomAliasesAndPresetsStaySeparateFromDollySweep() {
+        EffectGroups.Entry card = EffectGroups.entry(96);
+        for (String query : new String[]{"Vertigo", "Vertigo Zoom", "Dolly", "Zolly", "dolly zoom"}) {
+            assertEquals(Collections.singletonList(card), EffectGroups.entries(-1, query));
+            assertEquals(query, 96, card.modeForSearch(query));
+            assertNull(card.presetForSearch(query));
+        }
+        assertEquals(93, card.modeForSearch("Dolly Sweep"));
+        assertTrue(card.presets(93).isEmpty());
+        String[] presets = {"Dolly Portrait", "Small Subject", "Manual Dolly", "Background Only"};
+        assertEquals(Arrays.asList(presets), presetLabels(card.presets(96)));
+        for (String label : presets) {
+            assertEquals(Collections.singletonList(card), EffectGroups.entries(-1, label));
+            assertEquals(label, 96, card.modeForSearch(label));
+            assertEquals(label, 96, card.presetForSearch(label).id);
+        }
+        assertArrayEquals(EffectCatalog.resolve(96, null), card.presetForSearch("Dolly Portrait").params(), 0f);
+        assertArrayEquals(new float[]{.30f, .22f, .5f, .5f}, card.presetForSearch("Small Subject").params(), 0f);
+        assertArrayEquals(new float[]{.64f, 0f, .5f, .5f}, card.presetForSearch("Manual Dolly").params(), 0f);
+        assertArrayEquals(new float[]{0f, .26f, .5f, .5f}, card.presetForSearch("Background Only").params(), 0f);
     }
 
     @Test public void combinedEntriesStartNewClipsOnTheCombinedEffect() {

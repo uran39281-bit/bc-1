@@ -74,7 +74,7 @@ public class ShaderSourceTest {
 
     @Test public void motionLabPassesTransformTheSourceBeforeSampling() throws Exception {
         String source = shader();
-        for (int id = 86; id <= 95; id++) {
+        for (int id = 86; id <= 96; id++) {
             String pass = LayerShader.effectPass(source, id);
             assertTrue(pass.startsWith("#version 300 es\n#define BC_EFFECT " + id + "\n"));
             String main = pass.substring(pass.indexOf("void main()"));
