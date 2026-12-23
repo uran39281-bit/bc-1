@@ -25,5 +25,5 @@ public final class ExportSpan {
     }
 
     public long durationMs() { return endMs - startMs; }
-    public long sourceMs(long frame, int fps) { return startMs + FrameClock.frameTimeMs(frame, fps); }
+    public long sourceMs(long frame, int fps) { return startMs + FrameClock.sampleTimeMs(frame, fps); }
 }

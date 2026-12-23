@@ -9,8 +9,22 @@ public final class FrameClock {
         return Math.floorDiv(frame * 1_000_000L, fps);
     }
 
-    /** Timeline millisecond at which a frame is sampled (its start time). */
+    /** Timeline millisecond containing the frame start (rounded down for display). */
     public static long frameTimeMs(long frame, int fps) { return frameTimeUs(frame, fps) / 1000; }
+
+    /**
+     * Whole-millisecond decoder sample at or after the exact frame boundary.
+     *
+     * A 30 fps frame starts at 33.333 ms. Sampling a decoder at the display
+     * label 33 ms selects the preceding source frame, so output frames 1 and 2
+     * duplicate their predecessors before the clocks meet again at 100 ms.
+     * Ceil only the decoder sample; encoded presentation timestamps remain on
+     * the exact microsecond clock returned by {@link #frameTimeUs}.
+     */
+    public static long sampleTimeMs(long frame, int fps) {
+        long timeUs = frameTimeUs(frame, fps);
+        return Math.floorDiv(timeUs + 999, 1000);
+    }
 
     public static int frameCount(long durationMs, int fps) {
         check(fps);
