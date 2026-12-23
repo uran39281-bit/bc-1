@@ -37,9 +37,10 @@ final class SyncMatcher {
         // A dominant channel can also hide a polarity reversal in the other.
         // A whole-track shift cannot fix inverted PCM. Reject only a strong
         // negative correlation of an active channel at the measured alignment.
+        // Also veto substantial unexpected sound in a silent reference channel.
         if (combined != UNKNOWN) {
             for (int channel = 0; channel < 2; channel++) {
-                if (invertedAt(expected, actual, marginFrames + combined, channel)) return CONFLICT;
+                if (contradictoryAt(expected, actual, marginFrames + combined, channel)) return CONFLICT;
             }
         }
         // A louder channel can hide a different delay in the quieter channel.
@@ -52,6 +53,10 @@ final class SyncMatcher {
             for (int i = channel; i < decoded.length; i += 2) decoded[i] = actual[i];
             int single = lagInternal(ref, decoded, marginFrames);
             if (single == UNKNOWN) continue;
+            // A contradictory channel can make the combined correlation ambiguous.
+            // A strong individual alignment is sufficient to veto, never to promote.
+            if (combined == UNKNOWN && contradictoryAt(expected, actual,
+                    marginFrames + single, 1 - channel)) return CONFLICT;
             // One millisecond at 48 kHz, the same agreement limit used across anchors.
             if ((combined != UNKNOWN && Math.abs(single - combined) > 48)
                     || (previous != UNKNOWN && Math.abs(single - previous) > 48)) return CONFLICT;
@@ -60,7 +65,7 @@ final class SyncMatcher {
         return combined;
     }
 
-    private static boolean invertedAt(float[] expected, float[] actual, int start, int channel) {
+    private static boolean contradictoryAt(float[] expected, float[] actual, int start, int channel) {
         int frames = expected.length / 2;
         double sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
         for (int i = 0; i < frames; i++) {
@@ -68,14 +73,21 @@ final class SyncMatcher {
             sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y;
         }
         double px = xx - sx * sx / frames, py = yy - sy * sy / frames;
+        // A quiet channel is allowed codec leakage and DC. Only flag substantial
+        // unexpected AC energy within the aligned window, not its search padding.
+        if (px <= frames * MIN_POWER && py > frames * 100 * MIN_POWER
+                && py > .01 * frames * channelPower(actual, 1 - channel, start, frames)) return true;
         return px > frames * 100 * MIN_POWER && py > frames * 100 * MIN_POWER
                 && xy - sx * sy / frames <= -.90 * Math.sqrt(px * py);
     }
 
     private static double channelPower(float[] samples, int channel) {
+        return channelPower(samples, channel, 0, samples.length / 2);
+    }
+
+    private static double channelPower(float[] samples, int channel, int start, int frames) {
         double sum = 0, squares = 0;
-        int frames = samples.length / 2;
-        for (int i = channel; i < samples.length; i += 2) {
+        for (int i = 2 * start + channel; i < 2 * (start + frames); i += 2) {
             double value = samples[i];
             sum += value;
             squares += value * value;
