@@ -16,7 +16,7 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "1e47451c42127dc3161dfa80634f14a74afe725100ef6f4a6d62516c36602c2e",
+    "app/src/main/assets/shaders/video.frag": "a0fbacb1e3d19f4f0dc3226b400b50f993902c24aa1408fe959a02019e970f32",
     "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "8c5aaeac052bbc07b987e08766d039a564993a49f7c2dd1292cdeee856b12bf6",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
@@ -3431,16 +3431,16 @@
       "timeStepSeconds": 0.08333333333333333,
       "posterTimeSeconds": 1.5,
       "comparison": {
-        "meanAbsoluteDifferenceRgb255": 10.458928,
+        "meanAbsoluteDifferenceRgb255": 10.525848,
         "maxDifferenceRgb255": 27,
-        "fractionPixelsChangedAtLeast2": 0.952112,
+        "fractionPixelsChangedAtLeast2": 0.951196,
         "alphaMin": 255,
         "alphaMax": 255,
         "transparentPixelFraction": 0.0,
         "identityMaxErrorRgb255": 0
       },
-      "posterSizeBytes": 8374,
-      "posterSha256": "3afda6794c82e021361cf34862f36deab722c64294a51eb992fa4fbcaf378cf1",
+      "posterSizeBytes": 8276,
+      "posterSha256": "6a67b139d74a8ab98469b56cea9b36417374a4b9c946620ea71484a3ed91d3b1",
       "alphaDemo": false,
       "frameCount": 30,
       "durationMs": 3000,
@@ -3478,11 +3478,11 @@
       ],
       "loop": 0,
       "firstLastFramesIdentical": true,
-      "sizeBytes": 415536,
-      "sha256": "1e00766b3f25dfcab00d749179e50e43ba9bde3d69ee3d067e34718ccb904f59",
+      "sizeBytes": 414652,
+      "sha256": "439a748fadd6d34f888651561e418a0174357f92c96b766ea120a63c2d757c4f",
       "encodedComparison": {
-        "meanAbsoluteDifferenceRgb255": 10.244081,
-        "fractionPixelsChangedAtLeast2": 0.836233
+        "meanAbsoluteDifferenceRgb255": 10.346788,
+        "fractionPixelsChangedAtLeast2": 0.84008
       }
     },
     {

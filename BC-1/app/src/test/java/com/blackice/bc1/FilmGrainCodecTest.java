@@ -45,4 +45,18 @@ public final class FilmGrainCodecTest {
                 project.getFileName().toString().equals("app"));
         assertTrue(shader(project).contains("if(e==42){"));
     }
+
+    @Test public void grainPhaseIsQuantizedToSourceFrames() throws Exception {
+        String source = shader(Paths.get(System.getProperty("user.dir")));
+        int at = source.indexOf("if(e==42){");
+        int end = source.indexOf("#endif", at);
+        assertTrue("Missing guarded Film Grain shader", at >= 0 && end > at);
+        String grain = source.substring(at, end);
+        assertTrue("Film Grain must use a deterministic frame phase across Play and export",
+                grain.contains("float gf=floor(uTime*30.0*gt+0.5)"));
+        assertFalse("Continuous time makes tiny renderer timestamp differences choose unrelated noise",
+                grain.contains("fract(uTime*7.13*gt)"));
+        assertFalse("Continuous time makes tiny renderer timestamp differences choose unrelated noise",
+                grain.contains("fract(uTime*3.7*gt)"));
+    }
 }
