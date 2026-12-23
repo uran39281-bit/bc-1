@@ -1,6 +1,9 @@
 package com.blackice.bc1.editor;
 
 import com.blackice.bc1.core.RenderPlan;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** Source-time sampling shared by both visualizer render routes. */
 public final class AudioVisualizer {
@@ -18,6 +21,19 @@ public final class AudioVisualizer {
         layer.startMs=startMs;layer.endMs=endMs;layer.color=color;
         layer.x=0;layer.y=0;layer.scale=1;
         return layer;
+    }
+
+    /** Check only links broken by this deletion. Older projects with an orphan
+     * must still allow the user to remove it or edit unrelated layers. */
+    public static boolean wouldOrphan(EditProject project, List<Integer> clips, List<Integer> overlays) {
+        if (clips.isEmpty() || project.overlays.isEmpty()) return false;
+        Set<String> removed = new HashSet<>();
+        for (int index : clips) removed.add(project.clips.get(index).id);
+        for (int i = 0; i < project.overlays.size(); i++) {
+            String source = project.overlays.get(i).visualizerClipId;
+            if (source != null && removed.contains(source) && !overlays.contains(i)) return true;
+        }
+        return false;
     }
 
     static EditProject.Placement placement(EditProject project, String clipId) {

@@ -1022,6 +1022,10 @@ public final class EditorActivity extends Activity {
         numberDialog("Layer name",c!=null?c.name:o.label(),name->{if(name.isBlank()||name.length()>60)throw new IllegalArgumentException("Use a name of 1 to 60 characters.");edit("Layer renamed",()->{if(c!=null)c.name=name;else o.name=name;});});}
     void deleteSelection(){
         java.util.List<Integer> clips=selectedClips(),overlays=selectedOverlays();if(clips.isEmpty()&&overlays.isEmpty()||!layerEditable())return;
+        if(AudioVisualizer.wouldOrphan(project,clips,overlays)){
+            tell("Select the linked audio visualizers too, or delete them first.");
+            return;
+        }
         edit((clips.size()+overlays.size())>1?"Layers deleted • Undo is available":"Layer deleted • Undo is available",()->{
             java.util.List<Integer> cs=new ArrayList<>(clips),os=new ArrayList<>(overlays);cs.sort(java.util.Collections.reverseOrder());os.sort(java.util.Collections.reverseOrder());
             for(int i:cs)project.clips.remove(i);for(int i:os)project.overlays.remove(i);selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();});

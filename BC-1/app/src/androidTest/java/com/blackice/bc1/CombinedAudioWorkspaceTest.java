@@ -12,6 +12,51 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class CombinedAudioWorkspaceTest {
+    @Test public void visualizerSourceDeletionIsAtomicAndUndoRestoresTheLink() throws Exception {
+        WorkspaceV2Test h=new WorkspaceV2Test();
+        android.content.Context context=h.inst.getTargetContext();
+        File source=File.createTempFile("visualizer-delete-", ".mp4", context.getFilesDir());
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,
+                DynamicWorkspace.PREFS,ReleaseNotes.PREFS)){
+            try(InputStream in=h.inst.getContext().getAssets().open("red.mp4");
+                OutputStream out=new FileOutputStream(source)){in.transferTo(out);}
+            EditProject project=fixtures.track(new EditProject());
+            EditProject.Clip clip=new MediaImporter(context).importClip(Uri.fromFile(source),false);
+            project.clips.add(clip);
+            EditProject.Overlay visualizer=AudioVisualizer.create(clip.id,0,clip.durationMs(),EditorActivity.CYAN);
+            project.overlays.add(visualizer);
+            new ProjectStore(context).save(project);
+            assertTrue(context.getSharedPreferences(ReleaseNotes.PREFS,0).edit()
+                    .putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit());
+            assertTrue(context.getSharedPreferences(EditorActivity.PREFS,0).edit()
+                    .putString("last-project",project.id).putBoolean("ui-locked",false).commit());
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);
+                scene.onActivity(a->{
+                    assertEquals(project.id,a.project.id);
+                    a.selectClip(0,false);
+                    int before=a.undo.size();
+                    a.deleteSelection();
+                    assertEquals(before,a.undo.size());
+                    assertEquals(0,a.selected);
+                    assertEquals(clip.id,a.project.clips.get(0).id);
+                    assertEquals(visualizer.id,a.project.overlays.get(0).id);
+                    assertEquals(clip.id,a.project.overlays.get(0).visualizerClipId);
+                    a.toggleMulti(-1,0);
+                    a.deleteSelection();
+                    assertTrue(a.project.clips.isEmpty());
+                    assertTrue(a.project.overlays.isEmpty());
+                    assertEquals(before+1,a.undo.size());
+                    a.undo(false);
+                    assertEquals(clip.id,a.project.clips.get(0).id);
+                    assertEquals(visualizer.id,a.project.overlays.get(0).id);
+                    assertEquals(clip.id,a.project.overlays.get(0).visualizerClipId);
+                    assertTrue(PreviewProxy.required(a.project));
+                });
+            }
+        }finally{source.delete();}
+    }
+
     @Test public void audioAndCaptionsRemainReachableInBothWorkspaces()throws Exception{
         WorkspaceV2Test h=new WorkspaceV2Test();android.content.Context context=h.inst.getTargetContext();
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));

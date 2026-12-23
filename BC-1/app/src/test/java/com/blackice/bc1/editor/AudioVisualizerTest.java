@@ -1,9 +1,35 @@
 package com.blackice.bc1.editor;
 
 import org.junit.Test;
+import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
 import static org.junit.Assert.*;
 
 public class AudioVisualizerTest {
+    @Test public void deletionNeedsEveryLinkedLayerEvenWhenHidden() {
+        EditProject p=new EditProject();
+        EditProject.Clip a=new EditProject.Clip(), b=new EditProject.Clip();
+        a.uri=b.uri="file:///same.wav";
+        p.clips.add(a);p.clips.add(b);
+        p.overlays.add(AudioVisualizer.create(a.id,0,1000,1));
+        p.overlays.add(AudioVisualizer.create(a.id,1000,2000,2));
+        p.overlays.get(1).hidden=true;
+        assertTrue(AudioVisualizer.wouldOrphan(p,asList(0),emptyList()));
+        assertTrue(AudioVisualizer.wouldOrphan(p,asList(1,0),asList(0)));
+        assertFalse(AudioVisualizer.wouldOrphan(p,asList(1),emptyList()));
+        assertFalse(AudioVisualizer.wouldOrphan(p,asList(0),asList(1,0)));
+        assertFalse(AudioVisualizer.wouldOrphan(p,emptyList(),asList(0)));
+    }
+
+    @Test public void previouslyMissingSourceDoesNotBlockCleanupOrUnrelatedDeletion() {
+        EditProject p=new EditProject();
+        p.clips.add(new EditProject.Clip());
+        p.overlays.add(AudioVisualizer.create("missing",0,1000,1));
+        p.overlays.add(new EditProject.Overlay());
+        assertFalse(AudioVisualizer.wouldOrphan(p,asList(0),emptyList()));
+        assertFalse(AudioVisualizer.wouldOrphan(p,emptyList(),asList(0)));
+    }
+
     @Test public void newVisualizerUsesTheCanvasCenterInsteadOfTextLayerDefaults(){
         EditProject.Overlay layer=AudioVisualizer.create("audio-source",250,1250,0xFF3EE0A4);
         assertEquals("audio-source",layer.visualizerClipId);
