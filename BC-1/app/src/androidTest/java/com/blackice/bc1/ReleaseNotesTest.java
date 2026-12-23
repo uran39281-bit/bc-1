@@ -220,11 +220,13 @@ public class ReleaseNotesTest {
 
     @Test public void officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon() throws Exception {
         assertEquals("BLACK ICE", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
-        if ("com.blackice.bc1.preview60".equals(context.getPackageName())) {
+        assertFalse("Part 2 must not replace the accepted Part 1 app",
+                "com.blackice.bc1.preview60".equals(context.getPackageName()));
+        if ("com.blackice.bc1.part2".equals(context.getPackageName())) {
             android.content.pm.PackageManager pm=context.getPackageManager();
             android.content.Intent launcher=pm.getLaunchIntentForPackage(context.getPackageName());
             assertNotNull(launcher);
-            assertEquals("BLACK ICE 60",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
+            assertEquals("BLACK ICE Part 2",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
         }
         assertTrue(context.getPackageManager().getApplicationIcon(context.getPackageName()) instanceof AdaptiveIconDrawable);
         BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true;

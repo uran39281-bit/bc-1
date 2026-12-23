@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import re
 import sys
 
 
@@ -21,26 +22,47 @@ def contains(text, *required):
 
 
 gradle = read("BC-1/app/build.gradle")
-contains(gradle, "versionCode 60", "versionName '1.5.16'", "bc1Parallel60",
-         "applicationIdSuffix '.preview60'", "'BLACK ICE 60'")
+workflow = read(".github/workflows/bc-1-android.yml")
+# PRIME accepted the published build 60 at 593b430e. It occupies preview60.
+# Derive the actual package selected by the build command rather than
+# accepting a filename/label that merely claims to install separately.
+selected = re.findall(r"(?m)^\s*run: gradle --no-daemon -P(\w+) testDebugUnitTest\b", workflow)
+assert len(selected) == 1, "Expected one tested application variant"
+base = re.search(r"(?m)^\s*applicationId '([^']+)'", gradle)
+suffix = re.search(r"if \(project\.hasProperty\('" + re.escape(selected[0])
+                   + r"'\)\) applicationIdSuffix '([^']+)'", gradle)
+assert base and suffix, "Cannot establish selected variant's package"
+selected_package = base[1] + suffix[1]
+assert selected_package != "com.blackice.bc1.preview60", (
+    "Part 2 would replace or collide with PRIME's installed Part 1 build 60")
+assert selected_package == "com.blackice.bc1.part2", selected_package
+contains(gradle, "versionCode 60", "versionName '1.5.16'", "bc1Part2",
+         "applicationIdSuffix '.part2'", "'BLACK ICE Part 2'",
+         "hasProperty('bc1Parallel60')) throw new GradleException")
 
 notes = read("BC-1/app/src/main/java/com/blackice/bc1/ReleaseNotes.java")
 contains(notes, 'return "1.5.16"', '"Part 2 · Effects and motion"')
 
 notes_test = read("BC-1/app/src/androidTest/java/com/blackice/bc1/ReleaseNotesTest.java")
-contains(notes_test, '"com.blackice.bc1.preview60"', '"BLACK ICE 60"')
+contains(notes_test, '"com.blackice.bc1.part2"', '"BLACK ICE Part 2"')
 
-workflow = read(".github/workflows/bc-1-android.yml")
-contains(workflow, "-Pbc1Parallel60", "com.blackice.bc1.preview60",
+contains(workflow, "-Pbc1Part2", "com.blackice.bc1.part2",
          "bc1-v1516-apk-provenance.py", "bc1-v1516-verify-candidate.py",
-         "BLACK-ICE-1.5.16-build60-evaluation.apk",
-         "BLACK-ICE-v1.5.16-part2-evaluation-qualified")
-for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1"):
+         "BLACK-ICE-Part2-v1.5.16-60.apk",
+         "BLACK-ICE-v1.5.16-part2-qualified")
+for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1",
+                  "-Pbc1Parallel60", "com.blackice.bc1.preview60", "evaluation-qualified"):
     assert forbidden not in workflow, f"Part 1 identity leaked into Part 2 workflow: {forbidden}"
+
+for path in ("bc1-media-device.sh", "bc1-v1516-regressions.sh", "bc1-v1516-checks.py",
+             "bc1-v1516-verify-candidate.py", "bc1-device-checks.sh"):
+    runner = read(".github/scripts/" + path)
+    contains(runner, selected_package)
+    assert "com.blackice.bc1.preview60" not in runner, f"Part 1 package in {path}"
 
 provenance = read(".github/scripts/bc1-v1516-apk-provenance.py")
 contains(provenance, '"version": "1.5.16"', '"version_code": 60',
-         '"package": "com.blackice.bc1.preview60"',
+         '"package": "com.blackice.bc1.part2"',
          "versionName\\s+'1\\.5\\.16'")
 assert "versionName\\s+'1\\.5\\.15'" not in provenance, \
        "Part 1 source assertion leaked into Part 2 provenance"
@@ -49,6 +71,6 @@ manifest = json.loads(read(".github/scripts/bc1-v1516-visual-manifest.json"))
 assert manifest["version"] == "1.5.16" and manifest["version_code"] == 60, manifest
 
 changelog = read("docs/CHANGELOG-v1.5.16-PART2.md")
-contains(changelog, "# BLACK ICE v1.5.16 — Part 2 (build 60)")
+contains(changelog, "# BLACK ICE v1.5.16 — Part 2 (build 60)", selected_package)
 
-print("Part 2 release identity is internally consistent: 1.5.16 (60), preview60")
+print("Part 2 release identity is internally consistent: 1.5.16 (60), part2")

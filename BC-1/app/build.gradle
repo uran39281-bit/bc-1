@@ -2,7 +2,9 @@ plugins { id 'com.android.application' }
 
 // Optional smaller package keeps the offline speech code but imports a verified model on demand.
 def litePackage = project.hasProperty('bc1Lite')
-def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate', 'bc1Parallel60'].findAll { project.hasProperty(it) }
+// Do not silently build the base app if an old Part 2 command selected Part 1.
+if (project.hasProperty('bc1Parallel60')) throw new GradleException('Part 1 build 60 is reserved; use -Pbc1Part2')
+def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate', 'bc1Part2'].findAll { project.hasProperty(it) }
 if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
 
 android {
@@ -18,10 +20,10 @@ android {
         if (project.hasProperty('bc1IceLite')) { applicationIdSuffix '.icelite'; versionNameSuffix '-icelite' }
         // A review candidate can be installed without replacing any existing signed editor.
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
-        // A separately signed evaluation build never overwrites existing Preview installations.
-        if (project.hasProperty('bc1Parallel60')) applicationIdSuffix '.preview60'
+        // Part 2 must coexist with the accepted Part 1 preview60 installation.
+        if (project.hasProperty('bc1Part2')) applicationIdSuffix '.part2'
         def baseLabel = litePackage ? 'BLACK ICE Lite' : 'BLACK ICE'
-        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Parallel60') ? 'BLACK ICE 60' : baseLabel]
+        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Part2') ? 'BLACK ICE Part 2' : baseLabel]
         minSdk 26
         targetSdk 35
         versionCode 60

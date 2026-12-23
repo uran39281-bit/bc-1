@@ -88,7 +88,7 @@ jobs:
           python3 .github/scripts/bc1-test-media-cases.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
-        run: gradle --no-daemon -Pbc1Parallel60 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+        run: gradle --no-daemon -Pbc1Part2 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - name: Record JVM and lint qualification
         run: |
           python3 - <<'PY'
@@ -165,7 +165,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.preview60 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
+          script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.part2 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -368,13 +368,13 @@ jobs:
       - name: Stage qualified APK and QC evidence
         run: |
           mkdir -p delivery
-          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-1.5.16-build60-evaluation.apk
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-Part2-v1.5.16-60.apk
           cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json delivery/
           cp docs/CHANGELOG-v1.5.16-PART2.md delivery/
           cp qualification/full-media-qc-summary.json delivery/
           cp qualification/full-media-qc-cases.json delivery/
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-part2-evaluation-qualified
+          name: BLACK-ICE-v1.5.16-part2-qualified
           path: delivery/
           retention-days: 30

@@ -1,4 +1,4 @@
-"""Run the existing UI and device checks on the exact build 60 preview.
+"""Run the existing UI and device checks on the exact Part 2 build 60.
 Historical retained-key release and upgrade records belong to the older package only.
 """
 import importlib.util
@@ -9,7 +9,7 @@ here = Path(__file__).parent
 spec = importlib.util.spec_from_file_location("qualification", here / "bc1-v1513-release-record.py")
 qa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qa)
-qa.VERSION, qa.CODE, qa.PACKAGE = "1.5.16", 60, "com.blackice.bc1.preview60"
+qa.VERSION, qa.CODE, qa.PACKAGE = "1.5.16", 60, "com.blackice.bc1.part2"
 qa.MANIFEST = here / "bc1-v1516-visual-manifest.json"
 if __name__ == "__main__":
     command = sys.argv[1]

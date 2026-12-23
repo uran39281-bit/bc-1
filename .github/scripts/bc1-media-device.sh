@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export BC1_TEST_PACKAGE=com.blackice.bc1.preview60
+export BC1_TEST_PACKAGE=com.blackice.bc1.part2
 out=BC-1/app/build/reports/androidTests
 mkdir -p "$out"
 # Isolated worker only. The runner default 320x640 screen yields a 149x84

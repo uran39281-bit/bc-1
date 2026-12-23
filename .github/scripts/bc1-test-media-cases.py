@@ -284,7 +284,7 @@ class InstalledApkTests(unittest.TestCase):
         self.output = root / 'reports/androidTests/installed-apk-check.json'
         self.output.parent.mkdir(parents=True)
         self.output.write_text('stale report')
-        self.package = 'com.blackice.bc1.preview60'
+        self.package = 'com.blackice.bc1.part2'
         self.paths = 0
         self.transfers = []
         for change in (patch.dict(self.check.__globals__, ROOT=root, APKS={'application': source}),
@@ -342,6 +342,18 @@ class InstalledApkTests(unittest.TestCase):
         self.pull = self.apk
         self.check()
         self.assertEqual(self.transfers, ['pull'])
+
+    def test_rejects_accepted_part1_package_before_touching_adb(self):
+        # The old Part 2 package was also used by PRIME's accepted Part 1.
+        # Even byte-identical input must not permit that installed package.
+        self.package = 'com.blackice.bc1.preview60'
+        self.pull = self.apk
+        with patch.dict(os.environ, BC1_TEST_PACKAGE=self.package):
+            with self.assertRaisesRegex(AssertionError, 'Unexpected test package'):
+                self.check()
+        self.assertEqual(self.paths, 0)
+        self.assertEqual(self.transfers, [])
+        self.assertFalse(self.output.exists())
 
     def test_completed_mismatch_never_retried(self):
         self.pull = b'X' + self.apk[1:]

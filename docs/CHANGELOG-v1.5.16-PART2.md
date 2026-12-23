@@ -2,10 +2,13 @@
 
 ## Candidate status
 
-This is the separately installable Part 2 evaluation candidate. It uses package
-`com.blackice.bc1.preview60` and launcher label `BLACK ICE 60`, so it does not
-replace the Part 1 preview. The CI artifact is Android debug-signed and is not the
-final release APK. Keep existing apps, projects, and original media.
+The Part 2 delivery candidate uses package `com.blackice.bc1.part2` and launcher
+label `BLACK ICE Part 2`. This is distinct from the accepted Part 1 build 60
+package `com.blackice.bc1.preview60`. CI produces an Android debug-signed
+installable APK, not a production-key or Play Store build. Only the exact APK
+that passes all qualification gates is eligible for distribution. Keep both
+apps, projects, and original media; use encrypted .ice export/import to transfer
+projects and verify the imported media before deleting anything.
 
 ## Part 2 changes
 
