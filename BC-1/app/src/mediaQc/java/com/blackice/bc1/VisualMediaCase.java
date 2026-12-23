@@ -219,6 +219,7 @@ final class VisualMediaCase {
         AtomicBoolean timingRejected = new AtomicBoolean(false);
         CountDownLatch copied = new CountDownLatch(1);
         androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
+        PlayFrameReceipt[] copyReceipt = new PlayFrameReceipt[1];
         PlayCaptureHold hold = new PlayCaptureHold();
         PlayCaptureResume resume = new PlayCaptureResume();
         before[index] = after[index] = -1;
@@ -264,18 +265,14 @@ final class VisualMediaCase {
             before[index] = clock;
             presentationUs[index] = pts;
             copyPlayer[0] = activePlayer;
+            copyReceipt[0] = receipt;
             IntConsumer complete = result -> {
                 // API 34+ invokes this directly at copy completion, not after
-                // unrelated main-looper work. Exact per-frame effects name the
-                // Surface buffer PixelCopy actually acquired; the encoded frame
-                // counter independently verifies that receipt in the QC case.
+                // unrelated main-looper work. For exact captures we separately
+                // corroborate the running copy on the held Surface; completion
+                // time alone cannot identify the source of the native readback.
                 long completedNs = System.nanoTime();
-                if (receipt != null && exactCompletionIdentity) {
-                    long acquiredPts = receipt.exactReadbackPts(
-                            presentationUs[index], requestNs, completedNs);
-                    if (acquiredPts < 0) timingRejected.set(true);
-                    else presentationUs[index] = acquiredPts;
-                } else if (receipt != null && !receipt.sameFrameForReadback(
+                if (receipt != null && !exactCompletionIdentity && !receipt.sameFrameForReadback(
                         presentationUs[index], requestNs, completedNs, false)) {
                     timingRejected.set(true);
                 }
@@ -349,8 +346,14 @@ final class VisualMediaCase {
                         after[index] = editor.player.getCurrentPosition();
                 });
             }
-            // Retry only a missing buffer or a timing ambiguity, before inspecting
-            // any pixels. Never select a sample based on its comparison score.
+            if (status.get() == PixelCopy.SUCCESS && exactCompletionIdentity && copyReceipt[0] != null) {
+                long confirmed = confirmPlayReceipt(copyPlayer[0], copyReceipt[0],
+                        buffer, presentationUs[index]);
+                if (confirmed < 0) timingRejected.set(true);
+                else presentationUs[index] = confirmed;
+            }
+            // Retry only a missing buffer or a timing ambiguity. The identical
+            // native-copy check is independent of every reference/export score.
             if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
                     PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index],
                     presentationUs[index], START[index], LIMIT[index])) {
@@ -390,6 +393,51 @@ final class VisualMediaCase {
         } finally {
             // Also restore Play on every assertion/error/retry exit.
             resumeCapturePlayer(resume, copyPlayer);
+        }
+    }
+
+    private long confirmPlayReceipt(androidx.media3.common.Player player, PlayFrameReceipt receipt,
+                                    Bitmap running, long requestedPts) throws Exception {
+        Bitmap held = Bitmap.createBitmap(running.getWidth(), running.getHeight(), Bitmap.Config.ARGB_8888);
+        CountDownLatch copied = new CountDownLatch(1);
+        AtomicInteger status = new AtomicInteger(PlayCaptureRetry.PENDING);
+        long[] interval = new long[2];
+        boolean[] submitted = new boolean[1];
+        try {
+            // The original copy has already started in running Play and the
+            // existing hold is in effect. Wait only on the paused player, so
+            // a continuous stream of future callbacks cannot starve the gate.
+            boolean settled = waitFor(a -> {
+                if (a.player != player || player.getPlayWhenReady()
+                        || !a.surface.isShown() || !a.surface.getHolder().getSurface().isValid()) return false;
+                long now = System.nanoTime();
+                if (receipt.settledReadbackPts(requestedPts, now, now) < 0) return false;
+                interval[0] = now;
+                IntConsumer complete = result -> {
+                    interval[1] = System.nanoTime();
+                    status.set(result);
+                    copied.countDown();
+                };
+                if (Build.VERSION.SDK_INT >= 34) {
+                    PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(a.surface)
+                            .setDestinationBitmap(held).build();
+                    PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
+                } else {
+                    PixelCopy.request(a.surface, held, complete::accept, mainHandler);
+                }
+                submitted[0] = true;
+                return true;
+            }, 250, 4);
+            if (!settled) return -1;
+            assertTrue("Held Surface confirmation timeout", copied.await(4, TimeUnit.SECONDS));
+            if (status.get() != PixelCopy.SUCCESS) return -1;
+            AtomicBoolean samePlayer = new AtomicBoolean();
+            inst.runOnMainSync(() -> samePlayer.set(editor.player == player && !player.getPlayWhenReady()));
+            if (!samePlayer.get()) return -1;
+            return receipt.confirmedReadbackPts(requestedPts, interval[0], interval[1], running.sameAs(held));
+        } finally {
+            // A timed-out native request may still own the destination.
+            if (!submitted[0] || copied.getCount() == 0) held.recycle();
         }
     }
 
@@ -628,10 +676,11 @@ final class VisualMediaCase {
     }
 
     void run(String id, File image, File video, File dir) throws Exception {
-        // Film Grain intentionally generates an unrelated pattern for each
-        // source frame. A later Surface buffer therefore cannot share the
-        // earlier receipt even when ordinary smooth effects remain comparable.
-        exactCompletionIdentity = id.startsWith("effect/42/");
+        // Film Grain, Pixelate and Shake have frame-sensitive comparisons.
+        // Run 572 showed that the native acquisition and scheduled release
+        // can differ by a frame even with a successful readback.
+        exactCompletionIdentity = id.startsWith("effect/42/") || id.startsWith("effect/8/")
+                || id.startsWith("effect/37/");
         boolean motion = id.startsWith("keyframe/");
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);

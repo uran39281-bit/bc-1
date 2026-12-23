@@ -159,6 +159,28 @@ final class PlayFrameReceipt {
         return acquired.pts;
     }
 
+    /** Identify a buffer during a second readback of the held Surface.
+     * Completion time alone cannot identify the running copy: native PixelCopy
+     * may retrieve a queued buffer before its scheduled presentation. Require
+     * the newest queued frame to be settled at both ends of confirmation, with
+     * no intervening queue change (including duplicate PTS callbacks). */
+    synchronized long settledReadbackPts(long requestedPts, long beginNs, long endNs) {
+        if (requestedPts < 0 || endNs < beginNs) return -1;
+        Frame settled = queuedAt(beginNs);
+        if (settled == null || settled != queuedAt(endNs)
+                || settled != surfaceFrameAt(beginNs) || settled != surfaceFrameAt(endNs)
+                || Math.abs(settled.pts - requestedPts) > MAX_CLOCK_ERROR_US) return -1;
+        return settled.pts;
+    }
+
+    /** Only the original running copy is evidence. A matching independent
+     * held copy corroborates its identity; unequal pixels are a timing
+     * rejection, never a candidate to score against the render reference. */
+    synchronized long confirmedReadbackPts(long requestedPts, long beginNs, long endNs,
+                                           boolean samePixels) {
+        return samePixels ? settledReadbackPts(requestedPts, beginNs, endNs) : -1;
+    }
+
     /**
      * Whole milliseconds to wait from {@code nowNs} so that a check scheduled on a
      * millisecond timer runs at or just after {@code releaseNs}, inside the copy

@@ -261,6 +261,42 @@ public final class PlayFrameReceiptTest {
         beyond.record(600001, 600 * ms, 530 * ms);
         assertFalse(beyond.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
     }
+
+    @Test public void run572FutureBufferCannotBeNamedByCompletionTimeAlone() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(3133333, 3133 * ms, 3100 * ms);
+        q.record(3166667, 3166 * ms, 3150 * ms);
+        // Run 572 independently decoded Play frame 95 but the completion
+        // timestamp labeled frame 94. A future queued buffer can be the
+        // native copy source even before its scheduled presentation.
+        assertEquals(-1L, q.confirmedReadbackPts(3133333, 3157 * ms, 3161 * ms, true));
+        // Once paused and settled, a second *identical* native readback
+        // may establish the newer identity, within the original 100 ms bound.
+        assertEquals(3166667L, q.confirmedReadbackPts(3133333, 3184 * ms, 3188 * ms, true));
+        assertEquals(-1L, q.confirmedReadbackPts(3133333, 3184 * ms, 3188 * ms, false));
+    }
+
+    @Test public void confirmationRejectsQueueChangesEvenBeforeScheduledRelease() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 400 * ms, 370 * ms);
+        q.record(433333, 433 * ms, 419 * ms);
+        assertEquals(-1L, q.confirmedReadbackPts(400000, 418 * ms, 420 * ms, true));
+        assertEquals(433333L, q.confirmedReadbackPts(400000, 451 * ms, 452 * ms, true));
+        q.record(433333, 480 * ms, 453 * ms);
+        // A repeated PTS is still a different buffer.
+        assertEquals(-1L, q.confirmedReadbackPts(400000, 452 * ms, 454 * ms, true));
+    }
+
+    @Test public void confirmationRetainsClockBoundAndRequiresHistory() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        assertEquals(-1L, q.confirmedReadbackPts(400000, 418 * ms, 420 * ms, true));
+        q.record(500001, 500 * ms, 470 * ms);
+        assertEquals(-1L, q.confirmedReadbackPts(400000, 518 * ms, 520 * ms, true));
+        assertEquals(-1L, q.confirmedReadbackPts(500001, 520 * ms, 518 * ms, true));
+    }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         long ms = 1_000_000L;
