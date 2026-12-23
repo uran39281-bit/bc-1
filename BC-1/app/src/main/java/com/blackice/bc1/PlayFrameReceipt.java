@@ -106,6 +106,15 @@ final class PlayFrameReceipt {
         return result < 0 ? -1 : result;
     }
 
+    /** Fast Motion Lab geometry needs the same native-buffer corroboration as
+     * stochastic and spatially sensitive effects. Run 575's Zoom Pulse Play
+     * returned frame 47 while its reference described frame 45. Both encoded
+     * routes were correct; the bounded readback estimate mislabeled Play. */
+    static boolean requiresHeldConfirmation(String caseId) {
+        return caseId.startsWith("effect/42/") || caseId.startsWith("effect/8/")
+                || caseId.startsWith("effect/37/") || caseId.startsWith("motion-lab/");
+    }
+
     /** Only accept an exact copy whose complete interval belongs to one visible
      * Surface frame. Future metadata cannot invalidate a frame before release. */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {

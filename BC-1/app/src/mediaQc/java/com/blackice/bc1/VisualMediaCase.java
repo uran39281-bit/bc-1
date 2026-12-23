@@ -676,11 +676,9 @@ final class VisualMediaCase {
     }
 
     void run(String id, File image, File video, File dir) throws Exception {
-        // Film Grain, Pixelate and Shake have frame-sensitive comparisons.
-        // Run 572 showed that the native acquisition and scheduled release
-        // can differ by a frame even with a successful readback.
-        exactCompletionIdentity = id.startsWith("effect/42/") || id.startsWith("effect/8/")
-                || id.startsWith("effect/37/");
+        // Fast-changing geometry and stochastic effects must corroborate the
+        // original running native copy, not infer its PTS from request time.
+        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id);
         boolean lab = MotionFixtures.labCase(id);
         boolean pulse = MotionFixtures.labPulse(id);
         boolean motion = id.startsWith("keyframe/") || lab;
@@ -821,6 +819,7 @@ final class VisualMediaCase {
                     .put("export", phase("decoded-export", encoded, exportFiles));
             Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
         } catch (Exception | AssertionError failure) {
+            preservePartialCaptures(dir);
             if (playedProxy != null && playedProxy.isFile()) {
                 try {
                     Files.copy(playedProxy.toPath(), new File(dir, "diagnostic-playback-proxy.mp4").toPath());

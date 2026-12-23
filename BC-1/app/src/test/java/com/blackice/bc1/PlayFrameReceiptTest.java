@@ -4,6 +4,41 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PlayFrameReceiptTest {
+    @Test public void motionLabUsesHeldConfirmationOnBothMediaRoutes() {
+        for (String preset : new String[]{"zoom-pulse", "push-in", "pull-out", "drift-up"}) {
+            for (String media : new String[]{"image", "video"}) {
+                assertTrue(PlayFrameReceipt.requiresHeldConfirmation("motion-lab/" + preset + "/" + media));
+            }
+        }
+        assertTrue(PlayFrameReceipt.requiresHeldConfirmation("effect/42/video/static"));
+        assertTrue(PlayFrameReceipt.requiresHeldConfirmation("effect/8/image/static"));
+        assertTrue(PlayFrameReceipt.requiresHeldConfirmation("effect/37/video/intensity-keys"));
+        assertFalse(PlayFrameReceipt.requiresHeldConfirmation("effect/25/video/static"));
+    }
+
+    @Test public void run575ZoomPulseCannotUseTheEarlierBoundedReceipt() {
+        // Actual CI pixels match frame 47 (1566666 us), not reference frame
+        // 45 (1500000 us). The following synthetic receipt schedule models
+        // two pending buffers at the 1508 ms Play readback.
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(1500000, 1489 * ms, 1460 * ms);
+        q.record(1533333, 1522 * ms, 1495 * ms);
+        q.record(1566666, 1555 * ms, 1503 * ms);
+        long pts = q.captureReadyResult(1508, 1500, 2060, 1508 * ms);
+        assertEquals(1500000L, pts);
+        assertTrue(q.sameFrameForReadback(pts, 1508 * ms, 1511 * ms, false));
+        boolean exact = PlayFrameReceipt.requiresHeldConfirmation("motion-lab/zoom-pulse/video");
+        // No reference score participates in identification. Pending buffers
+        // cannot confirm a PTS until settled; unequal copies must retry.
+        assertEquals(-1L, q.settledReadbackPts(pts, 1511 * ms, 1511 * ms));
+        long accepted = exact ? q.confirmedReadbackPts(pts, 1580 * ms, 1583 * ms, true) : pts;
+        assertEquals(1566666L, accepted);
+        assertTrue(PlayFrameReceipt.inWindow(accepted, 1508, 1500, 2060));
+        assertEquals(-1L, q.confirmedReadbackPts(pts, 1580 * ms, 1583 * ms, false));
+        assertFalse(PlayFrameReceipt.inWindow(accepted, 1508, 1500, 1540));
+    }
+
     @Test public void run561WaitsOneVsyncForTheSurfaceLatch() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
