@@ -4,6 +4,54 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PlayFrameReceiptTest {
+    @Test public void temporalMotionTileRequiresHeldConfirmationEvenAtStaticIntensity() {
+        // Motion Tile drifts in source time independently of keyframed intensity.
+        for (String media : new String[]{"image", "video"}) {
+            for (String mode : new String[]{"static", "intensity-keys"}) {
+                assertTrue(PlayFrameReceipt.requiresHeldConfirmation("effect/81/" + media + "/" + mode));
+            }
+        }
+        assertFalse(PlayFrameReceipt.requiresHeldConfirmation("effect/80/video/static"));
+    }
+
+    @Test public void run576MotionTileCannotKeepFourFrameOldReceipt() {
+        // Run 576: real Play and compositor pixels matched decoded frame 16,
+        // while the saved receipt was frame 12 (400000 us), request clock
+        // 368 ms and completion clock 491 ms. Model that observed lag with
+        // a synthetic release schedule, not invented real callback telemetry.
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 345 * ms, 330 * ms);
+        q.record(433333, 390 * ms, 365 * ms);
+        q.record(466666, 423 * ms, 398 * ms);
+        q.record(500000, 456 * ms, 431 * ms);
+        q.record(533333, 489 * ms, 464 * ms);
+        long requested = q.captureReadyResult(368, 300, 880, 368 * ms);
+        assertEquals(400000L, requested);
+        assertTrue(q.sameFrameForReadback(requested, 368 * ms, 491 * ms, false));
+        assertTrue(PlayCaptureRetry.validCompletedWindow(368, 491, requested, 300, 880));
+
+        // An apparently successful native copy can name a later buffer.
+        // The settled corroborating copy cannot validate this four-frame
+        // jump: it exceeds the unchanged 100 ms receipt/request bound.
+        boolean exact = PlayFrameReceipt.requiresHeldConfirmation("effect/81/video/static");
+        long confirmed = exact ? q.confirmedReadbackPts(requested, 510 * ms, 514 * ms, true) : requested;
+        assertEquals(-1L, confirmed);
+        assertTrue(PlayCaptureRetry.shouldRetry(confirmed < 0, 0, 0, 3,
+                0, 368, 491, requested, 300, 880));
+        assertFalse(PlayCaptureRetry.shouldRetry(true, 0, 0, 3,
+                31, 368, 491, requested, 300, 880));
+
+        // A later real running copy in the same original window can pass
+        // only with the same held pixels and a correctly named buffer.
+        long retried = q.captureReadyResult(536, 300, 880, 536 * ms);
+        assertEquals(533333L, retried);
+        assertEquals(533333L, q.confirmedReadbackPts(retried, 540 * ms, 544 * ms, true));
+        assertEquals(-1L, q.confirmedReadbackPts(retried, 540 * ms, 544 * ms, false));
+        assertTrue(PlayCaptureRetry.validCompletedWindow(536, 544, retried, 300, 880));
+        assertFalse(PlayCaptureRetry.validCompletedWindow(368, 544, retried, 300, 880));
+    }
+
     @Test public void motionLabUsesHeldConfirmationOnBothMediaRoutes() {
         for (String preset : new String[]{"zoom-pulse", "push-in", "pull-out", "drift-up"}) {
             for (String media : new String[]{"image", "video"}) {
