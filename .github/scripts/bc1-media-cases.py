@@ -79,10 +79,24 @@ def check_frame_identity(folder):
                           for path in files])
 
 
+# Explicitly limited to visual matrix rows. A missing/failed Play record is not a waiver.
+VISUAL_PLAYBACK_WAIVER = {'status': 'WAIVED_BY_USER', 'method': 'user-tested; automated playback waived'}
+VISUAL_EXPORT_FRAMES = (12, 54, 102)
+
+
+def visual_playback_waived(row, case):
+    return (case not in (OPACITY, HDR, 'scenario/audio-volume')
+            and not case.startswith('keyframe/Volume/')
+            and row.get('playback') == VISUAL_PLAYBACK_WAIVER)
+
+
 def verify_row(folder, row, case):
     check(row.get('id') == case and row.get('status') == 'PASS', f'{case} missing or failed')
     audio = case.startswith('keyframe/Volume/') or case == 'scenario/audio-volume'
+    waived = visual_playback_waived(row, case)
     for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
+        if phase == 'playback' and waived:
+            continue
         data = row[phase]
         check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
         samples = data['samples']
@@ -125,24 +139,32 @@ def verify_row(folder, row, case):
             check(len(samples) == 3, 'Need all three sample windows')
             for n, (s, lo, hi) in enumerate(zip(samples, (300,1500,3120), (880,2060,3820))):
                 ms = s['time_ms']
-                live = row['playback']['samples'][n]
-                capture = live['time_ms']
-                source, queued = live.get('frame_source'), live.get('presentation_us')
-                if source == 'ExoPlayer.metadata':
-                    check(type(queued) is int and lo * 1000 <= queued <= hi * 1000
-                          and abs(queued - live['before_ms'] * 1000) <= 100_000,
-                          'Frame timestamp out of sync with Play')
-                    index = (queued * 30 + 500_000) // 1_000_000
-                    check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
+                if waived:
+                    index = VISUAL_EXPORT_FRAMES[n]
+                    pts = index * 1_000_000 // 30
+                    check(ms == pts // 1000 and lo <= ms <= hi and s['expected'] == 0
+                          and s['actual'] >= 0 and type(s.get('frame_index')) is int
+                          and s['frame_index'] == index and type(s.get('frame_time_us')) is int
+                          and s['frame_time_us'] == pts, 'Unexpected fixed export frame')
                 else:
-                    check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
-                          and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
-                          'Missing queued frame timestamp for prepared playback')
-                    index = (capture * 30 + 500) // 1000
-                pts = index * 1_000_000 // 30
-                check(type(capture) is int and lo <= capture <= hi and s['expected'] == 0 and
-                      s['actual'] >= 0 and s.get('frame_index') == index and s.get('frame_time_us') == pts,
-                      'Unexpected visual sample or reference frame')
+                    live = row['playback']['samples'][n]
+                    capture = live['time_ms']
+                    source, queued = live.get('frame_source'), live.get('presentation_us')
+                    if source == 'ExoPlayer.metadata':
+                        check(type(queued) is int and lo * 1000 <= queued <= hi * 1000
+                              and abs(queued - live['before_ms'] * 1000) <= 100_000,
+                              'Frame timestamp out of sync with Play')
+                        index = (queued * 30 + 500_000) // 1_000_000
+                        check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
+                    else:
+                        check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
+                              and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
+                              'Missing queued frame timestamp for prepared playback')
+                        index = (capture * 30 + 500) // 1000
+                    pts = index * 1_000_000 // 30
+                    check(type(capture) is int and lo <= capture <= hi and s['expected'] == 0 and
+                          s['actual'] >= 0 and s.get('frame_index') == index and s.get('frame_time_us') == pts,
+                          'Unexpected visual sample or reference frame')
                 if phase == 'export':
                     check(ms == pts // 1000, 'Decoded video timestamp does not match captured frame')
                 if phase == 'playback':
@@ -191,6 +213,8 @@ def collect(output, provenance, index):
             row = json.loads((folder / 'case.json').read_text())
             verify_row(folder, row, case)
             for phase in ('playback', 'export'):
+                if phase == 'playback' and visual_playback_waived(row, case):
+                    continue
                 for file in row[phase]['evidence']:
                     file['path'] = key + '/' + file['path']
             rows.append(row)

@@ -67,6 +67,7 @@ def main(folder):
     require(set(folder.rglob("full-media-qc.json")) == {p for p, _ in reports[1:]},
             "unexpected media report outside the assigned shards")
     passed = set()
+    waived_playback = set()
     for path, report in reports:
         require(report.get("source_commit") == provenance["source_commit"] and
                 report.get("apk_sha256") == provenance["files"]["application"]["sha256"],
@@ -77,6 +78,9 @@ def main(folder):
             require(row.get("status") == "PASS", f"{case}: skipped, failed, or incomplete")
             for phase, method in (("playback", "running-surface-or-audio-capture"),
                                   ("export", "decoded-export")):
+                if phase == "playback" and media["visual_playback_waived"](row, case):
+                    waived_playback.add(case)
+                    continue
                 result = row.get(phase, {})
                 require(result.get("method") == method, f"{case}: wrong {phase} method")
                 require(result.get("test_id") and result.get("metric"), f"{case}: missing test/metric identity")
@@ -104,6 +108,7 @@ def main(folder):
         "apk_sha256": provenance["files"]["application"]["sha256"],
         "required_baseline_cases": len(cases), "passed": len(passed),
         "effect_inventory": entries, "motion_properties": properties,
+        "automated_playback_waived_ids": sorted(waived_playback),
         "frame_identity": frame_identity,
         "status": "BASELINE_EVIDENCE_COMPLETE"
     }, indent=2) + "\n")

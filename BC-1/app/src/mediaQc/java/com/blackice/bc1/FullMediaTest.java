@@ -65,7 +65,7 @@ public final class FullMediaTest {
                             AudioCases.run(id, dir);
                         else {
                             assertTrue("Unrecognized test " + id, catalog.contains(id) || id.startsWith("keyframe/"));
-                            new VisualMediaCase(inst).run(id, image, video, dir);
+                            new VisualMediaCase(inst).runExportOnly(id, image, video, dir);
                         }
                         JSONObject result = new JSONObject(new String(
                                 Files.readAllBytes(new File(dir, "case.json").toPath()), StandardCharsets.UTF_8));

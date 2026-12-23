@@ -133,6 +133,33 @@ class CoverageTests(unittest.TestCase):
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            # The explicit visual-only waiver is not a fabricated Play pass.
+            export_only = copy.deepcopy(original)
+            export_only['playback'] = dict(media['VISUAL_PLAYBACK_WAIVER'])
+            for sample, index in zip(export_only['export']['samples'], (12, 54, 102)):
+                sample.update(time_ms=index*1000//30, frame_index=index,
+                              frame_time_us=index*1_000_000//30)
+            media['verify_row'](folder, export_only, case)
+            for bad in ({}, {'status': 'PASS'}, {'status': 'WAIVED_BY_USER'},
+                        dict(media['VISUAL_PLAYBACK_WAIVER'], samples=[])):
+                row = copy.deepcopy(export_only)
+                row['playback'] = bad
+                with self.assertRaises((ValueError, KeyError)):
+                    media['verify_row'](folder, row, case)
+            for field, value in [('frame_index', 55), ('frame_time_us', 1833333),
+                                 ('time_ms', 1833), ('border_error', 11), ('tolerance', 11),
+                                 ('bypass_error', 0)]:
+                row = copy.deepcopy(export_only)
+                row['export']['samples'][1][field] = value
+                with self.assertRaises((ValueError, SystemExit)):
+                    media['verify_row'](folder, row, case)
+            for other in ('scenario/opacity-hdr-compat', 'scenario/opacity-0-to-100-3883ms',
+                          'scenario/audio-volume', 'keyframe/Volume/linear'):
+                self.assertFalse(media['visual_playback_waived'](export_only, other))
+            row = copy.deepcopy(export_only)
+            row['export']['evidence'] = []
+            with self.assertRaises(ValueError):
+                media['verify_row'](folder, row, case)
             for phase_key in ('playback', 'export'):
                 for bad in [None, '1', -1, 10, float('nan'), float('inf')]:
                     row = copy.deepcopy(original)

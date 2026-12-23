@@ -636,16 +636,34 @@ final class VisualMediaCase {
     }
 
     void run(String id, File image, File video, File dir) throws Exception {
+        run(id, image, video, dir, false);
+    }
+
+    // PRIME manually verified playback and waived its automated qualification.
+    // Use fixed, predeclared frame indices rather than choosing frames from Play.
+    void runExportOnly(String id, File image, File video, File dir) throws Exception {
+        run(id, image, video, dir, true);
+    }
+
+    private void run(String id, File image, File video, File dir, boolean exportOnly) throws Exception {
         boolean motion = id.startsWith("keyframe/");
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);
         assertEquals(4000, p.durationMs());
         new ProjectStore(context).save(p);
         try {
-            play(p, id.endsWith("/trim-seek-resume"));
-            preserveProxy(dir);
             assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
+            if (!exportOnly) {
+                play(p, id.endsWith("/trim-seek-resume"));
+                preserveProxy(dir);
+            }
             for (int i = 0; i < 3; i++) {
+                if (exportOnly) {
+                    // 400, 1800 and 3400 ms: held start, animated middle, held end.
+                    frameIndex[i] = new int[]{12, 54, 102}[i];
+                    frameTimeUs[i] = frameIndex[i] * 1_000_000L / p.frameRate;
+                    continue;
+                }
                 long pts = presentationUs[i];
                 if (pts >= 0) {
                     assertTrue("Queued timestamp outside Play window " + pts,
@@ -662,7 +680,7 @@ final class VisualMediaCase {
                 if (pts >= 0) assertTrue("Off-grid video timestamp " + pts, Math.abs(pts - frameTimeUs[i]) <= 1000);
             }
             JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; !exportOnly && i < 3; i++) {
                 save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
                 save(displayed[i], new File(dir, "screen-" + i + ".png"), playFiles);
             }
@@ -687,7 +705,7 @@ final class VisualMediaCase {
                     EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
-                    actual[i] = pixels(played[i]);
+                    if (!exportOnly) actual[i] = pixels(played[i]);
                     Bitmap frame = retriever.getFrameAtTime(frameTimeUs[i], MediaMetadataRetriever.OPTION_CLOSEST);
                     assertNotNull("Missing decoded frame " + ms, frame);
                     try { decoded[i] = pixels(frame); } finally { frame.recycle(); }
@@ -697,13 +715,13 @@ final class VisualMediaCase {
                 // same space for the player surface and decoded file.
                 try {
                 for (int i = 0; i < 3; i++) {
-                    live.put(sample(id, i, actual[i], expected, control, true));
+                    if (!exportOnly) live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
                 }
                 double response = distance(expected[2], control);
                 assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
                 if (!id.endsWith("/static")) {
-                    for (int[][] frames : new int[][][]{actual, decoded}) {
+                    for (int[][] frames : exportOnly ? new int[][][]{decoded} : new int[][][]{actual, decoded}) {
                         double change = distance(expected[0], expected[2]);
                         assertTrue("Reference ramp has no signal " + change, change > 1);
                         double observed = distance(frames[0], frames[2]);
@@ -713,19 +731,23 @@ final class VisualMediaCase {
                     }
                 }
                 } catch (AssertionError mismatch) {
-                    diagnosePixelFailure(dir, actual, expected, decoded, control);
+                    if (!exportOnly) diagnosePixelFailure(dir, actual, expected, decoded, control);
                     throw mismatch;
                 }
             }
             JSONObject row = new JSONObject().put("id", id).put("status", "PASS")
-                    .put("playback", phase("running-surface-or-audio-capture", live, playFiles))
+                    .put("playback", exportOnly ? new JSONObject()
+                            .put("status", "WAIVED_BY_USER").put("method", "user-tested; automated playback waived")
+                            : phase("running-surface-or-audio-capture", live, playFiles))
                     .put("export", phase("decoded-export", encoded, exportFiles));
             Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
             // Successful cases retain their normal qualification evidence only.
             new File(dir, "diagnostic-playback-proxy.mp4").delete();
         } catch (Exception | AssertionError failure) {
-            preserveProxy(dir);
-            preservePartialCaptures(dir);
+            if (!exportOnly) {
+                preserveProxy(dir);
+                preservePartialCaptures(dir);
+            }
             throw failure;
         } finally {
             for (Bitmap b : played) if (b != null) b.recycle();
