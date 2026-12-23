@@ -1,0 +1,784 @@
+package com.blackice.bc1;
+
+import android.app.ActivityManager;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.media.MediaMetadataRetriever;
+import androidx.media3.exoplayer.ExoPlayer;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.PixelCopy;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntConsumer;
+import androidx.test.core.app.ActivityScenario;
+import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.Motion;
+import com.blackice.bc1.editor.ProjectStore;
+import com.blackice.bc1.engine.bc.BcExporter;
+import com.blackice.bc1.engine.bc.LayerCapture;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import static org.junit.Assert.*;
+
+/** Time-bracket a visible Play surface, then independently encode and decode the saved project. */
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+final class VisualMediaCase {
+    private final Instrumentation inst;
+    private final Context context;
+    private EditorActivity editor;
+    private static final int W = 160, H = 90;
+    private static final int[] START = {300, 1500, 3120}, LIMIT = {880, 2060, 3820};
+    private final long[] times = new long[3], before = new long[3], after = new long[3];
+    private final Bitmap[] played = new Bitmap[3];
+    private final long[] frameIndex = new long[3], frameTimeUs = new long[3];
+    private final Bitmap[] displayed = new Bitmap[3];
+    private File playedProxy;
+    private boolean exactCompletionIdentity;
+    private ExoPlayer observedPlayer;
+    private PlayFrameReceipt queued;
+    private final long[] releasedUs = {-1, -1, -1};
+    private final long[] presentationUs = {-1, -1, -1};
+    // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
+    // release while the emulator is busy just after Play (run 377 window-0
+    // misses). Each decoder queue callback also schedules the current attempt's
+    // check three milliseconds later. The receipt still applies a display-latch
+    // guard, so an early callback only wakes the poller and cannot label a buffer
+    // before SurfaceFlinger has had one display period to present it.
+    private static HandlerThread armThread;
+    private static Handler armHandler;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private volatile Runnable armedCheck;
+    private final Runnable runArmedCheck = () -> {
+        Runnable check = armedCheck;
+        if (check != null) check.run();
+    };
+    private final Runnable postArmedCheck = () -> mainHandler.postAtFrontOfQueue(runArmedCheck);
+
+    private static synchronized Handler armHandler() {
+        if (armHandler == null) {
+            armThread = new HandlerThread("MediaQC-release-arm");
+            armThread.start();
+            armHandler = new Handler(armThread.getLooper());
+        }
+        return armHandler;
+    }
+
+    private void armAtQueue() {
+        if (armedCheck == null) return;
+        armHandler().postDelayed(postArmedCheck, 3);
+    }
+
+    // Measure a prepared player's submitted frame independently of all image
+    // comparisons. Each player gets its own counter so a released player cannot
+    // publish an old timestamp after a seek and resume.
+    private PlayFrameReceipt observePlayer(androidx.media3.common.Player active) {
+        if (!(active instanceof ExoPlayer)) return null;
+        ExoPlayer player = (ExoPlayer)active;
+        if (observedPlayer != player) {
+            PlayFrameReceipt current = new PlayFrameReceipt();
+            player.setVideoFrameMetadataListener((pts, releaseNs, format, codecFormat) -> {
+                long nowNs = System.nanoTime();
+                current.record(pts, releaseNs, nowNs);
+                armAtQueue();
+            });
+            queued = current;
+            observedPlayer = player;
+        }
+        return queued;
+    }
+
+    VisualMediaCase(Instrumentation inst) {
+        this.inst = inst;
+        context = inst.getTargetContext();
+    }
+
+    private void await(Predicate<EditorActivity> ready, long timeout, String message) throws Exception {
+        await(ready, timeout, message, 20);
+    }
+
+    private void await(Predicate<EditorActivity> ready, long timeout, String message, int pollMs) throws Exception {
+        if (waitFor(ready, timeout, pollMs)) return;
+        String[] error = new String[1];
+        inst.runOnMainSync(() -> error[0] = captureDebug(editor));
+        fail(message + " " + error[0]);
+    }
+
+    private boolean waitFor(Predicate<EditorActivity> ready, long timeout, int pollMs) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + timeout;
+        AtomicBoolean ok = new AtomicBoolean();
+        do {
+            inst.runOnMainSync(() -> ok.set(ready.test(editor)));
+            if (ok.get()) return true;
+            Thread.sleep(pollMs);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        return false;
+    }
+
+    private static String captureDebug(EditorActivity a) {
+        return a.previewDebug() + " focused=" + a.hasWindowFocus()
+                + " decorShown=" + a.getWindow().getDecorView().isShown()
+                + " surfaceShown=" + a.surface.isShown()
+                + " surfaceValid=" + a.surface.getHolder().getSurface().isValid()
+                + " emptyShown=" + a.emptyPreview.isShown()
+                + (a.player == null ? "" : " suppression=" + a.player.getPlaybackSuppressionReason());
+    }
+
+    private void awaitFocusedWindow() throws Exception {
+        PlayFocusRecovery recovery = new PlayFocusRecovery();
+        Predicate<EditorActivity> focused = a -> recovery.ready(a.hasWindowFocus(),
+                a.getWindow().getDecorView().isShown());
+        if (waitFor(focused, 10000, 20)) return;
+
+        boolean[] promote = new boolean[1];
+        inst.runOnMainSync(() -> promote[0] = recovery.promoteAfterTimeout(editor.hasWindowFocus(),
+                editor.getWindow().getDecorView().isShown()));
+        if (promote[0]) promoteExistingEditor(inst, editor);
+        await(focused, 10000, "Editor window not focused before Play after one foreground promotion");
+    }
+
+    // A singleTop editor can reuse the existing instance, so waiting for a new
+    // Activity launch stalled every visual case in media shard 5 of run 517.
+    // Promote only the scenario's task. The caller still checks actual focus.
+    static void promoteExistingEditor(Instrumentation inst, EditorActivity editor) {
+        AtomicInteger taskId = new AtomicInteger(-1);
+        inst.runOnMainSync(() -> {
+            if (!editor.isFinishing() && !editor.isDestroyed()) taskId.set(editor.getTaskId());
+        });
+        if (taskId.get() < 0) fail("Cannot promote a retired editor");
+        ActivityManager manager = editor.getSystemService(ActivityManager.class);
+        for (ActivityManager.AppTask task : manager.getAppTasks()) {
+            ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+            int id = Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
+            if (id == taskId.get()) {
+                task.moveToFront();
+                return;
+            }
+        }
+        fail("Cannot promote missing editor task " + taskId.get());
+    }
+
+    private boolean playing(EditorActivity a) {
+        return a.player != null && a.player.isPlaying() && a.surface.isShown()
+                && a.surface.getHolder().getSurface().isValid() && a.hasWindowFocus()
+                && !a.liveView.isShown() && !a.emptyPreview.isShown();
+    }
+
+    // Counters are reset for each original sample window and updated only on the
+    // application thread. Report the first blocking predicate, not a guessed cause.
+    private final int[] readinessRejects = new int[6];
+
+    private String readinessSummary() {
+        return " readinessRejects{noReleased=" + readinessRejects[-PlayFrameReceipt.NO_RELEASED_FRAME]
+                + ",clockWindow=" + readinessRejects[-PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW]
+                + ",releaseAge=" + readinessRejects[-PlayFrameReceipt.RELEASE_TOO_OLD]
+                + ",queuedAhead=" + readinessRejects[-PlayFrameReceipt.QUEUED_AHEAD]
+                + ",queueIdentity=" + readinessRejects[-PlayFrameReceipt.QUEUE_IDENTITY_MISMATCH] + "}";
+    }
+
+    private void capture(int index) throws Exception {
+        java.util.Arrays.fill(readinessRejects, 0);
+        for (int attempt = 0; attempt < 32; attempt++) {
+            // Allocate first, then check the receipt and submit the copy in one
+            // main-thread dispatch. A second dispatch can consume the release budget.
+            if (captureOnce(index, attempt)) return;
+            Thread.sleep(4);
+        }
+        fail("No unambiguous running frame within the original sample window " + index);
+    }
+
+    private boolean captureOnce(int index, int attempt) throws Exception {
+        int[] point = new int[2];
+        Rect crop = new Rect();
+        // PixelCopy reads the buffer actually queued on the visible SurfaceView.
+        // Keep a separate compositor screenshot including the overlaid timecode.
+        // Never substitute an offscreen render or the cached video for a Play capture.
+        Bitmap buffer = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        played[index] = buffer;
+        // Do not use -1 as the pending marker. Run #399's API 35 emulator
+        // returned -1 from a completed native readback request, so the old
+        // sentinel collision skipped the enclosing clock read and made all
+        // 46 cases on that shard fail without the bounded transient retry.
+        AtomicInteger status = new AtomicInteger(PlayCaptureRetry.PENDING);
+        AtomicBoolean timingRejected = new AtomicBoolean(false);
+        CountDownLatch copied = new CountDownLatch(1);
+        androidx.media3.common.Player[] copyPlayer = new androidx.media3.common.Player[1];
+        PlayCaptureHold hold = new PlayCaptureHold();
+        PlayCaptureResume resume = new PlayCaptureResume();
+        before[index] = after[index] = -1;
+        String[] missedWindow = new String[1];
+        Predicate<EditorActivity> step = a -> {
+            androidx.media3.common.Player activePlayer = a.player;
+            if (activePlayer == null) return false;
+            long clock = activePlayer.getCurrentPosition();
+            PlayCaptureWindow.State window = PlayCaptureWindow.evaluate(
+                    activePlayer.getPlayWhenReady(),
+                    activePlayer.getPlaybackState() == androidx.media3.common.Player.STATE_ENDED,
+                    playing(a), clock, START[index], LIMIT[index]);
+            if (window == PlayCaptureWindow.State.MISSED) {
+                missedWindow[0] = "Missed playback window " + index + " at " + clock + "ms "
+                        + captureDebug(a) + readinessSummary();
+                copied.countDown();
+                return true;
+            }
+            // Attach the listener before the sample starts, but never accept an
+            // unfocused/hidden surface or a frame outside the original window.
+            PlayFrameReceipt receipt = observePlayer(activePlayer);
+            if (window != PlayCaptureWindow.State.READY) return false;
+            // Do not consume the timed window with a second main-thread round trip.
+            a.surface.getLocationOnScreen(point);
+            crop.set(point[0], point[1], point[0] + a.surface.getWidth(), point[1] + a.surface.getHeight());
+            clock = activePlayer.getCurrentPosition();
+            if (clock < START[index] || clock > LIMIT[index]) return false;
+            long requestNs = System.nanoTime();
+            long pts = receipt != null ? receipt.captureReadyResult(
+                    clock, START[index], LIMIT[index], requestNs, exactCompletionIdentity) : -1;
+            if (receipt != null && pts < 0) {
+                readinessRejects[(int)-pts]++;
+                return false;
+            }
+            if (receipt != null) {
+                long released = receipt.releasedAt(requestNs);
+                if (!PlayFrameReceipt.inWindow(released, clock, START[index], LIMIT[index])) {
+                    readinessRejects[-PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW]++;
+                    return false;
+                }
+                releasedUs[index] = released;
+            }
+            before[index] = clock;
+            presentationUs[index] = pts;
+            copyPlayer[0] = activePlayer;
+            IntConsumer complete = result -> {
+                // API 34+ invokes this directly at copy completion, not after
+                // unrelated main-looper work. Still reject any intervening release.
+                long completedNs = System.nanoTime();
+                if (receipt != null && !receipt.sameFrameForReadback(presentationUs[index],
+                        requestNs, completedNs, exactCompletionIdentity)) timingRejected.set(true);
+                status.set(result);
+                // Keep the selected frame held while the slow UI screenshot is
+                // collected. Run #472 resumed here; evidence work then advanced
+                // window 1 to 2592 ms before its first check. The actual Surface
+                // copy still starts only from running Play and every original
+                // clock/receipt/pixel assertion remains unchanged.
+                resume.defer(hold.complete());
+                mainHandler.postAtFrontOfQueue(copied::countDown);
+            };
+            // The request is accepted only from a real running Play surface.
+            // Hold after submission so a slow emulator readback cannot replace
+            // that named Surface buffer with later frames. No window, receipt,
+            // pixel, or decoded-export assertion changes.
+            boolean pauseAfterSubmit = hold.begin(activePlayer.isPlaying());
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                PixelCopy.Request request = PixelCopy.Request.Builder.ofSurface(editor.surface)
+                        .setDestinationBitmap(buffer).build();
+                PixelCopy.request(request, Runnable::run, result -> complete.accept(result.getStatus()));
+            } else {
+                PixelCopy.request(editor.surface, buffer, complete::accept, new Handler(Looper.getMainLooper()));
+            }
+            if (pauseAfterSubmit) activePlayer.pause();
+            // Preserve the exact synthetic proxy on failures, so we can distinguish
+            // a render/encode error from the visible decoder/compositor path.
+            androidx.media3.common.MediaItem item = editor.player.getCurrentMediaItem();
+            if (item != null && item.localConfiguration != null) {
+                android.net.Uri uri = item.localConfiguration.uri;
+                if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+                    File candidate = new File(uri.getPath());
+                    if (candidate.getParentFile() != null
+                            && candidate.getParentFile().equals(new File(context.getCacheDir(), "bc1-preview-v12")))
+                        playedProxy = candidate;
+                }
+            }
+            return true;
+        };
+        // Main thread only: whichever of the poll or a release-armed check
+        // first sees a decision submits it; the other then only observes it.
+        boolean[] decided = new boolean[1];
+        Predicate<EditorActivity> once = a -> decided[0] || (decided[0] = step.test(a));
+        Throwable[] armedFailure = new Throwable[1];
+        armedCheck = () -> {
+            if (editor == null || decided[0]) return;
+            try {
+                once.test(editor);
+            } catch (RuntimeException | Error e) {
+                // Never let a scheduled check fail outside the test thread.
+                armedFailure[0] = e;
+                decided[0] = true;
+                copied.countDown();
+            }
+        };
+        try {
+            await(once, index == 0 && attempt == 0 ? 90000 : 20000, "Missing playback window " + index, 4);
+        } finally {
+            armedCheck = null;
+        }
+        if (armedFailure[0] != null)
+            throw new AssertionError("Release-armed capture check failed " + index, armedFailure[0]);
+        assertTrue("Play surface capture timeout", copied.await(4, TimeUnit.SECONDS));
+        try {
+            assertNull(missedWindow[0], missedWindow[0]);
+            if (PlayCaptureRetry.completed(status.get())) {
+                // The player is intentionally paused at the selected Surface
+                // buffer, so read its enclosing clock without requiring isPlaying.
+                inst.runOnMainSync(() -> {
+                    if (editor.player == copyPlayer[0])
+                        after[index] = editor.player.getCurrentPosition();
+                });
+            }
+            // Retry only a missing buffer or a timing ambiguity, before inspecting
+            // any pixels. Never select a sample based on its comparison score.
+            if (PlayCaptureRetry.shouldRetry(timingRejected.get(), status.get(), PixelCopy.SUCCESS,
+                    PixelCopy.ERROR_SOURCE_NO_DATA, attempt, before[index], after[index], LIMIT[index])) {
+                android.util.Log.i("MediaQC", "Retry timing/readback status=" + status.get() + " at "
+                        + before[index] + ".." + after[index] + ", pts=" + presentationUs[index]);
+                buffer.recycle();
+                played[index] = null;
+                return false;
+            }
+            assertFalse("Ambiguous decoder frame at " + before[index] + ".." + after[index]
+                    + ", pts=" + presentationUs[index], timingRejected.get());
+            assertEquals("Play surface read failed", PixelCopy.SUCCESS, status.get());
+            Bitmap screen = inst.getUiAutomation().takeScreenshot();
+            assertNotNull("No compositor capture", screen);
+            try {
+                assertTrue("Missing visible playback at " + before[index] + ".." + after[index],
+                        PlayCaptureRetry.validCompletedWindow(before[index], after[index],
+                                presentationUs[index], START[index], LIMIT[index]));
+                assertTrue("Unusable surface bounds " + crop, crop.width() >= W && crop.height() >= H &&
+                        new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(crop));
+                android.util.Log.i("MediaQC", "Play " + crop + " at " + before[index] + ".." + after[index]
+                        + readinessSummary());
+                times[index] = (before[index] + after[index]) / 2;
+                displayed[index] = Bitmap.createBitmap(screen, crop.left, crop.top, crop.width(), crop.height());
+                if (displayed[index] == screen)
+                    displayed[index] = screen.copy(Bitmap.Config.ARGB_8888, false);
+
+                // Resume only after every slow screenshot/crop operation. Then
+                // retain the existing requirement that Play is visibly running.
+                resumeCapturePlayer(resume, copyPlayer);
+                AtomicBoolean visible = new AtomicBoolean();
+                inst.runOnMainSync(() -> visible.set(editor.player == copyPlayer[0] && playing(editor)));
+                assertTrue("Playback stopped while checking screen", visible.get());
+            } finally { screen.recycle(); }
+            return true;
+        } finally {
+            // Also restore Play on every assertion/error/retry exit.
+            resumeCapturePlayer(resume, copyPlayer);
+        }
+    }
+
+    private void resumeCapturePlayer(PlayCaptureResume resume,
+                                     androidx.media3.common.Player[] copyPlayer) {
+        if (!resume.consume()) return;
+        inst.runOnMainSync(() -> {
+            androidx.media3.common.Player player = copyPlayer[0];
+            if (player != null && editor.player == player
+                    && player.getPlaybackState() != androidx.media3.common.Player.STATE_ENDED)
+                player.play();
+        });
+    }
+
+    private void play(EditProject p, boolean seek) throws Exception {
+        assertTrue(context.getSharedPreferences(EditorActivity.PREFS, 0).edit().putString("last-project", p.id)
+                .putString("mode", "PHONE").putBoolean("ui-locked", false).commit());
+        try (ActivityScenario<EditorActivity> scenario = ActivityScenario.launch(EditorActivity.class)) {
+            scenario.onActivity(a -> editor = a);
+            await(a -> !a.loading && a.project.id.equals(p.id) && a.live != null &&
+                    a.live.lastFrameMs() >= 0 && a.live.lastError() == null, 30000, "Cannot open fixture");
+            // Reject an undersized display before attempting any timed samples.
+            await(a -> a.surface.getWidth() >= W && a.surface.getHeight() >= H ||
+                    a.liveView.getWidth() >= W && a.liveView.getHeight() >= H, 5000,
+                    "Preview smaller than the comparison grid");
+            // Do not start the four-second clock while the emulator is still
+            // showing a different window. The original focus check during Play remains.
+            awaitFocusedWindow();
+            // Deselect to keep selection handles out of the displayed canvas.
+            // Prepare at the origin while paused so proxy generation and decoder
+            // startup cannot consume most of window 0. Runs #411 and #413 both
+            // reached effect/24's first native copy after 730 ms, leaving no room
+            // to retry an ambiguous readback before the unchanged 880 ms limit.
+            inst.runOnMainSync(() -> {
+                editor.selected = -1;
+                editor.previewControls.invalidate();
+                editor.seek(0);
+                editor.preparePreview(false);
+            });
+            await(a -> PlayCaptureWindow.preRollReady(a.player != null, a.previewPending,
+                    a.player != null && a.player.getPlayWhenReady(),
+                    a.player != null && a.player.getPlaybackState() == androidx.media3.common.Player.STATE_READY,
+                    a.player == null ? -1 : a.player.getCurrentPosition()),
+                    30000, "Paused Play pre-roll did not settle at the timeline origin");
+            awaitFocusedWindow();
+            inst.runOnMainSync(() -> editor.player.play());
+            capture(0);
+            if (seek) {
+                inst.runOnMainSync(() -> { editor.pausePlayback(); editor.seek(1150); });
+                await(a -> a.player == null && a.live.lastFrameMs() == 1150 && a.live.lastError() == null,
+                        20000, "Paused seek did not settle");
+                awaitFocusedWindow();
+                inst.runOnMainSync(() -> editor.togglePlay());
+            }
+            capture(1);
+            capture(2);
+            inst.runOnMainSync(() -> editor.pausePlayback());
+        } finally {
+            context.getSharedPreferences(EditorActivity.PREFS, 0).edit().putString("mode", "AUTO").commit();
+        }
+    }
+
+    private static JSONObject evidence(File f) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath()));
+        StringBuilder hash = new StringBuilder();
+        for (byte b : digest) hash.append(Integer.toHexString((b & 255) + 256).substring(1));
+        return new JSONObject().put("path", f.getName()).put("sha256", hash.toString());
+    }
+
+    private static void save(Bitmap frame, File file, JSONArray evidence) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            assertTrue(frame.compress(Bitmap.CompressFormat.PNG, 100, out));
+        }
+        evidence.put(evidence(file));
+    }
+
+    private static int[] pixels(Bitmap source) {
+        Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        try {
+            out.eraseColor(Color.BLACK);
+            Canvas canvas = new Canvas(out);
+            canvas.drawBitmap(source, null, new Rect(0, 0, W, H), new Paint(Paint.FILTER_BITMAP_FLAG));
+            int[] data = new int[W * H];
+            out.getPixels(data, 0, W, 0, 0, W, H);
+            return data;
+        } finally { out.recycle(); }
+    }
+
+    private int[] reference(EditProject fixed, long ms, File path, JSONArray files) throws Exception {
+        Bitmap frame = LayerCapture.render(context, fixed, fixed.clips.get(0).id, ms, 360);
+        try {
+            save(frame, path, files);
+            return pixels(frame);
+        } finally { frame.recycle(); }
+    }
+
+    // Compare two-pixel RGB blocks. Keep the perimeter separate so the large
+    // interior cannot hide an incorrect black strip along a video edge.
+    static double distance(int[] a, int[] b) {
+        return distance(a, b, false);
+    }
+
+    static double distance(int[] a, int[] b, boolean border) {
+        double sum = 0;
+        int count = 0;
+        for (int y = 0; y < H; y += 2) for (int x = 0; x < W; x += 2) {
+            boolean edge = x == 0 || y == 0 || x == W - 2 || y == H - 2;
+            if (edge != border) continue;
+            int i = y * W + x;
+            for (int k = 0; k < 24; k += 8) {
+                int delta = 0;
+                for (int p = 0; p < 4; p++) {
+                    int offset = i + (p / 2) * W + p % 2;
+                    delta += ((a[offset] >>> k) & 255) - ((b[offset] >>> k) & 255);
+                }
+                sum += delta * delta / 16.0;
+                count++;
+            }
+        }
+        return Math.sqrt(sum / count);
+    }
+
+    private static JSONObject phase(String method, JSONArray samples, JSONArray evidence) throws Exception {
+        return new JSONObject().put("method", method)
+                .put("test_id", "com.blackice.bc1.FullMediaTest#actualPlaybackAndExport")
+                .put("metric", "RGB block RMS error against fixed-parameter reference")
+                .put("samples", samples).put("evidence", evidence);
+    }
+
+    private File preserveProxy(File dir) {
+        File saved = new File(dir, "diagnostic-playback-proxy.mp4");
+        if (saved.isFile()) return saved;
+        if (playedProxy == null || !playedProxy.isFile()) return null;
+        try {
+            Files.copy(playedProxy.toPath(), saved.toPath());
+            return saved;
+        } catch (Exception e) {
+            android.util.Log.w("MediaQC", "Could not preserve synthetic proxy", e);
+            return null;
+        }
+    }
+
+    private void preservePartialCaptures(File dir) {
+        try {
+            JSONArray receipts = new JSONArray();
+            JSONArray files = new JSONArray();
+            for (int i = 0; i < 3; i++) {
+                // displayed is set only after the original copy, window,
+                // visibility and bounds checks have succeeded. Never read a
+                // bitmap whose native copy may still be in flight.
+                if (played[i] == null || displayed[i] == null) continue;
+                save(played[i], new File(dir, "diagnostic-partial-play-" + i + ".png"), files);
+                save(displayed[i], new File(dir, "diagnostic-partial-screen-" + i + ".png"), files);
+                receipts.put(new JSONObject().put("index", i).put("before_ms", before[i])
+                        .put("after_ms", after[i]).put("presentation_us", presentationUs[i]));
+            }
+            if (receipts.length() > 0)
+                Files.write(new File(dir, "diagnostic-partial-captures.json").toPath(),
+                        new JSONObject().put("samples", receipts).put("evidence", files)
+                                .toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | AssertionError e) {
+            android.util.Log.w("MediaQC", "Could not preserve partial capture evidence", e);
+        }
+    }
+
+    void probeFrameIdentity(File source, File dir) throws Exception {
+        EditProject p=new EditProject();
+        p.name="Synthetic frame identity";
+        p.frameRate=30; p.previewHeight=360; p.setCanvasRatio("16:9");
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context)
+                .importClip(android.net.Uri.fromFile(source),false);
+        assertFalse(clip.image);
+        assertEquals(320,clip.width); assertEquals(180,clip.height);
+        assertTrue(clip.sourceDurationMs>=4000);
+        clip.outMs=4000; clip.volume=0;
+        // Nonconstant opacity forces the same prepared playback route as the baseline.
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(0,.90f));
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(3000,1f));
+        p.clips.add(clip); p.validate(); new ProjectStore(context).save(p);
+        JSONArray rows=new JSONArray(), files=new JSONArray();
+        JSONObject report=new JSONObject().put("samples",rows).put("evidence",files);
+        try {
+            exactCompletionIdentity = true;
+            play(p,true);
+            File proxy=preserveProxy(dir);
+            assertNotNull("Expected prepared playback proxy",proxy);
+            files.put(evidence(proxy));
+            for(int i=0;i<3;i++){
+                save(played[i],new File(dir,"play-"+i+".png"),files);
+                save(displayed[i],new File(dir,"screen-"+i+".png"),files);
+            }
+            File export=new File(dir,"export.mp4");
+            new BcExporter(context,ProjectStore.snapshot(p),360,new AtomicBoolean(),n->{}).export(export);
+            files.put(evidence(export));
+            boolean matches=true;
+            try(MediaMetadataRetriever cached=new MediaMetadataRetriever();
+                MediaMetadataRetriever encoded=new MediaMetadataRetriever()){
+                cached.setDataSource(proxy.getPath());
+                encoded.setDataSource(export.getPath());
+                for(int i=0;i<3;i++){
+                    assertTrue("Prepared playback timestamp required",presentationUs[i]>=0);
+                    int expected=(int)((presentationUs[i]*30+500000)/1000000);
+                    JSONObject row=new JSONObject().put("sample",i).put("receipt_us",presentationUs[i]).put("released_us",releasedUs[i])
+                            .put("receipt_index",expected).put("before_ms",before[i]).put("after_ms",after[i]);
+                    rows.put(row);
+                    int actual=FrameIdentity.decode(pixels(played[i]),W,H);
+                    row.put("play_index",actual);
+                    // The compositor screenshot is taken after PixelCopy: record its independent
+                    // identity but do not pretend these two capture instants are identical.
+                    row.put("screen_index",FrameIdentity.decode(pixels(displayed[i]),W,H));
+                    Bitmap a=cached.getFrameAtIndex(expected), b=encoded.getFrameAtIndex(expected);
+                    try{
+                        assertNotNull("Missing proxy frame",a); assertNotNull("Missing export frame",b);
+                        int proxyId=FrameIdentity.decode(pixels(a),W,H);
+                        int exportId=FrameIdentity.decode(pixels(b),W,H);
+                        row.put("proxy_index",proxyId).put("export_index",exportId);
+                        save(a,new File(dir,"proxy-"+i+".png"),files);
+                        save(b,new File(dir,"export-"+i+".png"),files);
+                        matches &= actual==expected && proxyId==expected && exportId==expected;
+                    } finally {if(a!=null)a.recycle();if(b!=null)b.recycle();}
+                }
+            }
+            assertTrue("Encoded frame ID does not match the independently recorded presentation receipt",matches);
+            report.put("status","PASS");
+            android.util.Log.i("MediaQC","Frame identity "+rows);
+        } catch(Exception | AssertionError failure){
+            report.put("status","FAIL").put("error",failure.toString());
+            android.util.Log.e("MediaQC","Frame identity "+rows);
+            preserveProxy(dir); preservePartialCaptures(dir);
+            throw failure;
+        } finally {
+            Files.write(new File(dir,"frame-identity.json").toPath(),report.toString(2).getBytes(StandardCharsets.UTF_8));
+            for(Bitmap b:played)if(b!=null)b.recycle();
+            for(Bitmap b:displayed)if(b!=null)b.recycle();
+        }
+    }
+
+    void run(String id, File image, File video, File dir) throws Exception {
+        // Film Grain intentionally generates an unrelated pattern for each
+        // source frame. A later Surface buffer therefore cannot share the
+        // earlier receipt even when ordinary smooth effects remain comparable.
+        exactCompletionIdentity = id.startsWith("effect/42/");
+        boolean motion = id.startsWith("keyframe/");
+        EditProject p = motion ? MotionFixtures.create(context, id, image, video)
+                : MediaFixtures.create(context, id, image, video);
+        assertEquals(4000, p.durationMs());
+        ProjectStore store = new ProjectStore(context);
+        store.save(p);
+        boolean rgbSplit = MediaFixtures.rgbSplitCase(id);
+        boolean parameterCase = rgbSplit || MediaFixtures.exposureCase(id);
+        if (parameterCase) {
+            // Both the editor and the exported snapshot must use the persisted curve.
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(2, p.clips.get(0).effectType(rgbSplit ? 46 : 66).parameterMotion().keys(0).size());
+            if (MediaFixtures.presetCase(id)) {
+                java.util.List<Motion.Key> strength = p.clips.get(0).motion.curves.get(Motion.INTENSITY);
+                assertEquals(2, strength.size());
+                assertEquals(-500, strength.get(0).timeMs);
+                assertEquals(1, strength.get(0).easingToNext);
+                assertEquals(2800, strength.get(1).timeMs);
+            }
+        }
+        try {
+            play(p, id.endsWith("/trim-seek-resume"));
+            assertEquals("The media fixtures use a 30 fps timebase", 30, p.frameRate);
+            for (int i = 0; i < 3; i++) {
+                long pts = presentationUs[i];
+                if (pts >= 0) {
+                    assertTrue("Queued timestamp outside Play window " + pts,
+                            pts >= START[i] * 1000L && pts <= LIMIT[i] * 1000L);
+                    assertTrue("Frame out of sync with Play clock " + pts + " at " + before[i],
+                            Math.abs(pts - before[i] * 1000L) <= 100000);
+                    frameIndex[i] = (pts * p.frameRate + 500000) / 1000000;
+                } else {
+                    assertNull("No queued frame timestamp on a prepared preview", playedProxy);
+                    assertTrue("Only a static video may use the direct clock", id.endsWith("/video/static"));
+                    frameIndex[i] = (times[i] * p.frameRate + 500) / 1000;
+                }
+                frameTimeUs[i] = frameIndex[i] * 1_000_000L / p.frameRate;
+                if (pts >= 0) assertTrue("Off-grid video timestamp " + pts, Math.abs(pts - frameTimeUs[i]) <= 1000);
+            }
+            JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
+            for (int i = 0; i < 3; i++) {
+                save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
+                save(displayed[i], new File(dir, "screen-" + i + ".png"), playFiles);
+            }
+            File mp4 = new File(dir, "export.mp4");
+            new BcExporter(context, ProjectStore.snapshot(p), 360, new AtomicBoolean(), n -> {}).export(mp4);
+            assertTrue("No fresh encode", mp4.length() > 1000);
+            exportFiles.put(evidence(mp4));
+            JSONArray live = new JSONArray(), encoded = new JSONArray();
+            try (MediaMetadataRetriever retriever = new MediaMetadataRetriever()) {
+                retriever.setDataSource(mp4.getPath());
+                long duration = Long.parseLong(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                assertEquals("Wrong export length", 4000, duration, 145);
+                // The fixture has constant source pixels. Only authored effects and motion can change them.
+                int[] control = reference(motion ? MotionFixtures.bypass(p) : MediaFixtures.bypass(p),
+                        0, new File(dir, "bypass.png"), playFiles);
+                exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
+                float[] parameter = new float[3], strength = new float[3];
+                for (int i = 0; i < 3; i++) {
+                    // Freeze at the actual export frame, never at an in-between time.
+                    // An 8 ms offset can move every dot in an animated halftone grid.
+                    long ms = frameTimeUs[i] / 1000;
+                    EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
+                    if (parameterCase) {
+                        parameter[i] = frozen.clips.get(0).fx[0];
+                        strength[i] = frozen.clips.get(0).intensity;
+                    }
+                    expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
+                    exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                    actual[i] = pixels(played[i]);
+                    Bitmap frame = retriever.getFrameAtTime(frameTimeUs[i], MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull("Missing decoded frame " + ms, frame);
+                    try { decoded[i] = pixels(frame); } finally { frame.recycle(); }
+                }
+                // PixelCopy measures the video buffer before the display compositor
+                // applies its transfer curve. Keep the independent controls in the
+                // same space for the player surface and decoded file.
+                for (int i = 0; i < 3; i++) {
+                    live.put(sample(id, i, actual[i], expected, control, true));
+                    encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if (parameterCase) {
+                        String field = rgbSplit ? "reference_angle" : "reference_exposure";
+                        checkParameter(live.getJSONObject(i), field, parameter[i], i, actual[i], expected);
+                        checkParameter(encoded.getJSONObject(i), field, parameter[i], i, decoded[i], expected);
+                        if (MediaFixtures.presetCase(id)) {
+                            live.getJSONObject(i).put("reference_strength", strength[i]);
+                            encoded.getJSONObject(i).put("reference_strength", strength[i]);
+                        }
+                    }
+                }
+                double response = distance(expected[2], control);
+                assertTrue("Fixture lacks a visible endpoint vs bypass: " + response, response > 1.0);
+                if (!id.endsWith("/static")) {
+                    for (int[][] frames : new int[][][]{actual, decoded}) {
+                        double change = distance(expected[0], expected[2]);
+                        assertTrue("Reference ramp has no signal " + change, change > 1);
+                        double observed = distance(frames[0], frames[2]);
+                        assertTrue("Frozen or inverted animation: actual change " + observed + ", expected " + change,
+                                observed > .30 * change && distance(frames[0], expected[0]) < distance(frames[0], expected[2]) &&
+                                distance(frames[2], expected[2]) < distance(frames[2], expected[0]));
+                    }
+                }
+            }
+            JSONObject row = new JSONObject().put("id", id).put("status", "PASS")
+                    .put("playback", phase("running-surface-or-audio-capture", live, playFiles))
+                    .put("export", phase("decoded-export", encoded, exportFiles));
+            Files.write(new File(dir, "case.json").toPath(), row.toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | AssertionError failure) {
+            if (playedProxy != null && playedProxy.isFile()) {
+                try {
+                    Files.copy(playedProxy.toPath(), new File(dir, "diagnostic-playback-proxy.mp4").toPath());
+                } catch (Exception diagnosticFailure) {
+                    android.util.Log.w("MediaQC", "Could not preserve failed synthetic proxy", diagnosticFailure);
+                }
+            }
+            throw failure;
+        } finally {
+            for (Bitmap b : played) if (b != null) b.recycle();
+            for (Bitmap b : displayed) if (b != null) b.recycle();
+        }
+    }
+
+    // Require every sampled image, including the interpolated middle, to select
+    // its own reference over both alternatives. A two-state jump must fail.
+    private static void checkParameter(JSONObject sample, String field, float value, int index,
+                                       int[] observed, int[][] expected) throws Exception {
+        double other = Math.min(distance(observed, expected[(index + 1) % 3]),
+                                distance(observed, expected[(index + 2) % 3]));
+        assertTrue("Ambiguous " + field + " at sample " + index, sample.getDouble("actual") < other);
+        sample.put(field, value).put("other_reference_error", other);
+    }
+
+    private JSONObject sample(String id, int i, int[] observed, int[][] expected, int[] negative,
+                              boolean play) throws Exception {
+        double error = distance(observed, expected[i]);
+        double borderError = distance(observed, expected[i], true);
+        double bypassError = distance(observed, negative);
+        double signal = distance(expected[i], negative);
+        // The middle of a fast transform can shift during capture. Endpoints are held still.
+        double limit = (play ? 14 : 10) + (i == 1 && play ? Math.min(22, .22 * signal) : 0);
+        String where = id + (play ? " Play " : " export ") + times[i];
+        assertTrue(where + " reference error " + error + " > " + limit, error <= limit);
+        assertTrue(where + " border error " + borderError + " > " + limit, borderError <= limit);
+        if (i == 2 || id.endsWith("/static") || signal > 12) {
+            assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
+                    error < bypassError && bypassError - error > .015 * signal);
+        }
+        JSONObject result = new JSONObject().put("time_ms", play ? times[i] : frameTimeUs[i] / 1000)
+                .put("frame_index", frameIndex[i]).put("frame_time_us", frameTimeUs[i])
+                .put("expected", 0).put("actual", error).put("border_error", borderError)
+                .put("tolerance", limit).put("bypass_error", bypassError).put("reference_signal", signal);
+        if (play) result.put("capture", "PixelCopy.SurfaceView")
+                .put("reference_transfer", "unchanged")
+                .put("frame_source", presentationUs[i] >= 0 ? "ExoPlayer.metadata" : "direct-clock")
+                .put("presentation_us", presentationUs[i])
+                .put("before_ms", before[i]).put("after_ms", after[i]);
+        return result;
+    }
+}

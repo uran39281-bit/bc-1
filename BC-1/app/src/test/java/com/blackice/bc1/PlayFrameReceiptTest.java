@@ -4,10 +4,25 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PlayFrameReceiptTest {
+    @Test public void run561WaitsOneVsyncForTheSurfaceLatch() {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(333333, 300 * ms, 270 * ms);
+        q.record(366666, 317 * ms, 287 * ms);
+
+        // Run #561 recorded the 366666 release at the 317..323 ms copy,
+        // while Play, the compositor, prepared proxy and export all decoded
+        // frame 333333. SurfaceFlinger had not latched the scheduled buffer.
+        assertEquals(366666L, q.releasedAt(323 * ms));
+        assertEquals(333333L,
+                q.captureReadyResult(323, 300, 880, 323 * ms, true));
+        assertEquals(366666L, q.releasedAt(335 * ms));
+    }
+
     @Test public void run558LabelsTheReleasedFrameShownByPlayAndExport() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(1533333, 1510 * ms, 1490 * ms);
+        q.record(1533333, 1500 * ms, 1490 * ms);
         q.record(1566666, 1540 * ms, 1520 * ms);
         // Run #558 copied and independently decoded frame 46 from Play,
         // the compositor, prepared proxy and export at 1521..1524 ms.
@@ -53,7 +68,8 @@ public final class PlayFrameReceiptTest {
             q.record(433333, release, now);
             long fire = now + PlayFrameReceipt.armDelayMs(release, now) * ms;
             assertTrue(fire >= release && fire - release < ms);
-            assertEquals(433333L, q.captureReadyPts(433, 300, 880, fire));
+            assertEquals(400000L, q.captureReadyPts(400, 300, 880, fire));
+            assertEquals(433333L, q.captureReadyPts(433, 300, 880, fire + 18 * ms));
         }
         assertEquals(0L, PlayFrameReceipt.armDelayMs(5, 10));
     }
@@ -63,8 +79,8 @@ public final class PlayFrameReceiptTest {
         q.record(400000, 100 * ms, 90 * ms);
         q.record(433333, 110 * ms, 95 * ms);
         long fire = 95 * ms + PlayFrameReceipt.armDelayMs(100 * ms, 95 * ms) * ms;
-        assertEquals(400000L, q.captureReadyPts(400, 300, 880, fire));
-        assertEquals(433333L, q.captureReadyPts(433, 300, 880, 111 * ms));
+        assertEquals(400000L, q.captureReadyPts(400, 300, 880, fire + 18 * ms));
+        assertEquals(433333L, q.captureReadyPts(433, 300, 880, 129 * ms));
     }
     @Test public void futureMetadataCallbackMustSettleBeforeNamingTheSurfaceBuffer() {
         long ms = 1_000_000L;
@@ -74,17 +90,18 @@ public final class PlayFrameReceiptTest {
 
         // The future callback does not replace the released frame.
         assertEquals(1533333L,
-                q.captureReadyResult(1534, 1500, 2060, 1534 * ms));
+                q.captureReadyResult(1551, 1500, 2060, 1551 * ms));
         assertEquals(1533333L,
-                q.captureReadyResult(1535, 1500, 2060, 1535 * ms));
-        assertEquals(1566667L,
                 q.captureReadyResult(1567, 1500, 2060, 1567 * ms));
+        assertEquals(1566667L,
+                q.captureReadyResult(1584, 1500, 2060, 1584 * ms));
     }
     @Test public void run501FilmGrainWaitsForTheExactSurfaceHandoff() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(300000, 300 * ms, 270 * ms);
-        q.record(333333, 333 * ms, 310 * ms);
+        q.record(300000, 266 * ms, 240 * ms);
+        q.record(333333, 300 * ms, 270 * ms);
+        q.record(366666, 333 * ms, 310 * ms);
 
         // Run #501 accepted the 333333 metadata receipt three milliseconds
         // after its callback, but PixelCopy still returned a different grain
@@ -94,7 +111,7 @@ public final class PlayFrameReceiptTest {
                 q.captureReadyResult(313, 300, 880, 313 * ms, false));
         assertEquals(300000L,
                 q.captureReadyResult(313, 300, 880, 313 * ms, true));
-        assertEquals(300000L,
+        assertEquals(333333L,
                 q.captureReadyResult(322, 300, 880, 322 * ms, true));
     }
     @Test public void classifiesRejectionsWithTheRestoredReleaseRule() {
@@ -102,22 +119,17 @@ public final class PlayFrameReceiptTest {
         PlayFrameReceipt q = new PlayFrameReceipt();
         assertEquals(PlayFrameReceipt.NO_RELEASED_FRAME, q.captureReadyResult(400, 300, 880, 90 * ms));
         q.record(400000, 100 * ms, 90 * ms);
-        assertEquals(PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW, q.captureReadyResult(299, 300, 880, 101 * ms));
-        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 113 * ms));
-        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 101 * ms));
+        assertEquals(PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW, q.captureReadyResult(299, 300, 880, 118 * ms));
+        assertEquals(400000L, q.captureReadyResult(400, 300, 880, 120 * ms));
         // A future presentation does not become visible before release.
         q.record(433333, 133 * ms, 102 * ms);
         assertEquals(400000L,
-                q.captureReadyResult(400, 300, 880, 116 * ms));
+                q.captureReadyResult(400, 300, 880, 134 * ms));
+        q.record(466666, 150 * ms, 134 * ms);
         assertEquals(400000L,
-                q.captureReadyResult(400, 300, 880, 103 * ms));
-        assertEquals(400000L,
-                q.captureReadyResult(400, 300, 880, 104 * ms));
-        q.record(466666, 112 * ms, 104 * ms);
-        assertEquals(400000L,
-                q.captureReadyResult(400, 300, 880, 105 * ms));
-        assertEquals(466666L, q.captureReadyResult(400, 300, 880, 113 * ms));
-        assertEquals(466666L, q.captureReadyPts(400, 300, 880, 113 * ms));
+                q.captureReadyResult(400, 300, 880, 149 * ms));
+        assertEquals(466666L, q.captureReadyResult(468, 300, 880, 168 * ms));
+        assertEquals(466666L, q.captureReadyPts(468, 300, 880, 168 * ms));
     }
     @Test public void immediateReleaseUsesCallbackTime() {
         PlayFrameReceipt q = new PlayFrameReceipt();
@@ -128,29 +140,30 @@ public final class PlayFrameReceiptTest {
     }
     @Test public void copyCompletionTracksVisiblePresentation() {
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(333333, 100, 90);
-        q.record(366666, 200, 110);
-        assertTrue(q.sameFrameDuring(333333, 120, 180));
-        assertFalse(q.sameFrameDuring(333333, 120, 230));
-        assertFalse(q.sameFrameDuring(366666, 120, 180));
-        assertFalse(q.sameFrameDuring(366666, 120, 230));
-        q.record(400000, 240, 181);
-        assertTrue(q.sameFrameDuring(366666, 210, 230));
+        long ms = 1_000_000L;
+        q.record(333333, 100 * ms, 90 * ms);
+        q.record(366666, 200 * ms, 110 * ms);
+        assertTrue(q.sameFrameDuring(333333, 120 * ms, 180 * ms));
+        assertFalse(q.sameFrameDuring(333333, 120 * ms, 230 * ms));
+        assertFalse(q.sameFrameDuring(366666, 120 * ms, 180 * ms));
+        assertFalse(q.sameFrameDuring(366666, 120 * ms, 230 * ms));
+        q.record(400000, 240 * ms, 181 * ms);
+        assertTrue(q.sameFrameDuring(366666, 220 * ms, 230 * ms));
         assertFalse(q.sameFrameDuring(333333, 180, 120));
     }
 
     @Test public void readbackIdentityGuardsSelectionAndBoundedCompletionDrift() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(366666, 366 * ms, 330 * ms);
+        q.record(366666, 350 * ms, 330 * ms);
 
         // A new frame queued one millisecond after the request can still race
         // the RenderThread's source acquisition and must reject the copy.
-        q.record(400000, 380 * ms, 341 * ms);
+        q.record(400000, 377 * ms, 341 * ms);
         assertFalse(q.sameFrameAtReadbackStart(366666, 370 * ms, 420 * ms));
 
         PlayFrameReceipt slowGpu = new PlayFrameReceipt();
-        slowGpu.record(366666, 366 * ms, 330 * ms);
+        slowGpu.record(366666, 350 * ms, 330 * ms);
         // A one-frame queue advance after the selection guard does not prove
         // that the already-retained source changed during slow GPU completion.
         slowGpu.record(400000, 400 * ms, 370 * ms);
@@ -159,8 +172,8 @@ public final class PlayFrameReceiptTest {
 
         // A short completion still guards its entire request interval.
         PlayFrameReceipt shortCopy = new PlayFrameReceipt();
-        shortCopy.record(366666, 366 * ms, 330 * ms);
-        shortCopy.record(400000, 380 * ms, 347 * ms);
+        shortCopy.record(366666, 350 * ms, 330 * ms);
+        shortCopy.record(400000, 370 * ms, 347 * ms);
         assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 370 * ms, 389 * ms));
         assertFalse(new PlayFrameReceipt().sameFrameAtReadbackStart(0, 1, 2));
         assertFalse(shortCopy.sameFrameAtReadbackStart(366666, 350, 349));
@@ -182,19 +195,19 @@ public final class PlayFrameReceiptTest {
     @Test public void run411ShakeRejectsQueueAdvanceAfterFormerTwelveMsGuard() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(666667, 666 * ms, 620 * ms);
+        q.record(666667, 640 * ms, 620 * ms);
 
         // Run #411 requested the first Shake copy at 634 ms and completed at
         // 663 ms, but the pixels match the proxy's 700 ms frame. Media3 queued
         // that future buffer after the old 12 ms guard and before native source
         // selection, so keeping the 666.667 ms receipt compared unlike frames.
-        q.record(700000, 680 * ms, 650 * ms);
+        q.record(700000, 677 * ms, 650 * ms);
         assertFalse(q.sameFrameAtReadbackStart(666667, 670 * ms, 700 * ms));
 
         // A queue change after the bounded acquisition interval still permits
         // slow GPU completion; this avoids Run #409's whole-copy identity rule.
         PlayFrameReceipt retained = new PlayFrameReceipt();
-        retained.record(666667, 666 * ms, 620 * ms);
+        retained.record(666667, 640 * ms, 620 * ms);
         retained.record(700000, 700 * ms, 660 * ms);
         assertTrue(retained.sameFrameAtReadbackStart(666667, 670 * ms, 730 * ms));
     }
@@ -202,7 +215,7 @@ public final class PlayFrameReceiptTest {
     @Test public void run415FilmGrainRequiresTheExactCompletionBuffer() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(366667, 366 * ms, 300 * ms);
+        q.record(366667, 340 * ms, 300 * ms);
         // Run #415 requested at 308 ms and returned at 468 ms. The pixels match
         // the proxy's 400 ms frame, while the reference used the 366.667 ms
         // receipt. The later buffer arrived after the ordinary 25 ms guard.
@@ -216,25 +229,26 @@ public final class PlayFrameReceiptTest {
     @Test public void completionDriftUsesTheExistingClockBound() {
         long ms = 1_000_000L;
         PlayFrameReceipt within = new PlayFrameReceipt();
-        within.record(500000, 500 * ms, 480 * ms);
+        within.record(500000, 480 * ms, 460 * ms);
         within.record(600000, 600 * ms, 530 * ms);
         assertTrue(within.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
 
         PlayFrameReceipt beyond = new PlayFrameReceipt();
-        beyond.record(500000, 500 * ms, 480 * ms);
+        beyond.record(500000, 480 * ms, 460 * ms);
         beyond.record(600001, 600 * ms, 530 * ms);
         assertFalse(beyond.sameFrameAtReadbackStart(500000, 500 * ms, 650 * ms));
     }
     @Test public void repeatedPtsDoesNotHideAnotherReleaseOrMissingHistory() {
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(366666, 200, 110);
-        q.record(366666, 300, 280);
-        assertFalse(q.sameFrameDuring(366666, 220, 310));
-        assertTrue(q.sameFrameDuring(366666, 300, 320));
-        assertFalse(q.sameFrameDuring(-1, 300, 320));
+        long ms = 1_000_000L;
+        q.record(366666, 200 * ms, 110 * ms);
+        q.record(366666, 300 * ms, 280 * ms);
+        assertFalse(q.sameFrameDuring(366666, 220 * ms, 320 * ms));
+        assertTrue(q.sameFrameDuring(366666, 318 * ms, 320 * ms));
+        assertFalse(q.sameFrameDuring(-1, 318 * ms, 320 * ms));
         assertFalse(new PlayFrameReceipt().sameFrameDuring(0, 100, 120));
-        for (int i = 0; i < 20; i++) q.record(500000 + i, 400 + i, 390 + i);
-        assertFalse(q.sameFrameDuring(366666, 220, 240));
+        for (int i = 0; i < 20; i++) q.record(500000 + i, (400 + i) * ms, (390 + i) * ms);
+        assertFalse(q.sameFrameDuring(366666, 220 * ms, 240 * ms));
     }
 
     @Test public void heldSurfaceFrameRemainsCapturableAfterTheReleaseBudget() {
@@ -267,9 +281,9 @@ public final class PlayFrameReceiptTest {
         assertTrue(q.copyStartReady(800000, 855 * ms));
         assertEquals(800000L,
                 q.captureReadyResult(863, 300, 880, 863 * ms));
-        assertEquals(833333L, q.captureReadyResult(901, 300, 980, 901 * ms));
-        assertTrue(q.copyStartReady(833333, 901 * ms));
-        assertTrue(q.sameFrameDuring(833333, 901 * ms, 905 * ms));
+        assertEquals(833333L, q.captureReadyResult(919, 300, 980, 919 * ms));
+        assertTrue(q.copyStartReady(833333, 919 * ms));
+        assertTrue(q.sameFrameDuring(833333, 919 * ms, 925 * ms));
     }
 
     @Test public void run430ContinuouslyQueuedSurfaceMustNotDeadlock() {
@@ -286,57 +300,59 @@ public final class PlayFrameReceiptTest {
         assertTrue(q.sameFrameDuring(800000, 870 * ms, 875 * ms));
     }
     @Test public void scheduleCopyEarlyWithoutAcceptingAnAmbiguousFrame() {
+        long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        assertFalse(q.copyStartReady(300000, 100_000_000));
-        q.record(300000, 100_000_000, 98_000_000);
-        q.record(333333, 133_333_333, 101_000_000);
-        assertTrue(q.copyStartReady(300000, 104_000_000));
-        assertTrue(q.copyStartReady(300000, 120_000_000));
-        assertFalse(q.copyStartReady(333333, 104_000_000));
-        assertTrue(q.copyStartReady(333333, 134_000_000));
-        assertTrue(q.sameFrameDuring(333333, 134_000_000, 143_000_000));
-        assertFalse(q.sameFrameDuring(300000, 111_000_000, 134_000_000));
-        q.record(366666, 141_000_000, 134_000_000);
-        assertTrue(q.copyStartReady(333333, 134_000_000));
-        assertTrue(q.copyStartReady(366666, 142_000_000));
-        assertFalse(q.sameFrameDuring(333333, 134_000_000, 142_000_000));
+        assertFalse(q.copyStartReady(300000, 100 * ms));
+        q.record(300000, 80 * ms, 70 * ms);
+        q.record(333333, 133 * ms, 101 * ms);
+        assertTrue(q.copyStartReady(300000, 104 * ms));
+        assertTrue(q.copyStartReady(300000, 120 * ms));
+        assertFalse(q.copyStartReady(333333, 104 * ms));
+        assertTrue(q.copyStartReady(333333, 151 * ms));
+        assertTrue(q.sameFrameDuring(333333, 151 * ms, 160 * ms));
+        assertFalse(q.sameFrameDuring(300000, 111 * ms, 151 * ms));
+        q.record(366666, 171 * ms, 150 * ms);
+        assertTrue(q.copyStartReady(333333, 160 * ms));
+        assertTrue(q.copyStartReady(366666, 189 * ms));
+        assertFalse(q.sameFrameDuring(333333, 151 * ms, 189 * ms));
         assertFalse(PlayFrameReceipt.inWindow(900000, 870, 300, 880));
         assertFalse(PlayFrameReceipt.inWindow(500000, 353, 300, 880));
         assertTrue(PlayFrameReceipt.inWindow(333333, 353, 300, 880));
     }
 
     @Test public void atomicCaptureReadinessRetainsOriginalWindowAndReleaseBudget() {
+        long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        assertEquals(-1L, q.captureReadyPts(300,300,880,104_000_000));
-        q.record(300000,100_000_000,98_000_000);
-        assertEquals(300000L, q.captureReadyPts(304,300,880,104_000_000));
-        q.record(333333,133_333_333,108_000_000);
+        assertEquals(-1L, q.captureReadyPts(300,300,880,104 * ms));
+        q.record(300000,80 * ms,70 * ms);
+        assertEquals(300000L, q.captureReadyPts(304,300,880,104 * ms));
+        q.record(333333,133 * ms,108 * ms);
         // A settled queued frame remains available after the former 12 ms cap.
-        assertEquals(300000L, q.captureReadyPts(322,300,880,122_000_000));
-        assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));
-        assertTrue(q.sameFrameDuring(333333,134_000_000,143_000_000));
-        assertFalse(q.sameFrameDuring(300000,104_000_000,134_000_000));
-        assertEquals(-1L, q.captureReadyPts(299,300,880,104_000_000));
-        assertEquals(-1L, q.captureReadyPts(881,300,880,134_000_000));
-        assertEquals(-1L, q.captureReadyPts(500,300,880,104_000_000));
-        q.record(366666,141_000_000,134_000_000);
-        assertEquals(333333L, q.captureReadyPts(334,300,880,134_000_000));
-        assertEquals(366666L, q.captureReadyPts(342,300,880,142_000_000));
-        assertFalse(q.sameFrameDuring(333333,134_000_000,142_000_000));
+        assertEquals(300000L, q.captureReadyPts(322,300,880,122 * ms));
+        assertEquals(333333L, q.captureReadyPts(334,300,880,151 * ms));
+        assertTrue(q.sameFrameDuring(333333,151 * ms,160 * ms));
+        assertFalse(q.sameFrameDuring(300000,104 * ms,151 * ms));
+        assertEquals(-1L, q.captureReadyPts(299,300,880,104 * ms));
+        assertEquals(-1L, q.captureReadyPts(881,300,880,151 * ms));
+        assertEquals(-1L, q.captureReadyPts(500,300,880,104 * ms));
+        q.record(366666,171 * ms,134 * ms);
+        assertEquals(333333L, q.captureReadyPts(334,300,880,160 * ms));
+        assertEquals(366666L, q.captureReadyPts(366,300,880,189 * ms));
+        assertFalse(q.sameFrameDuring(333333,151 * ms,189 * ms));
     }
 
     @Test public void reproducesRun390QueuedFilmGrainFrameAndRejectsAQueueChange() {
         long ms = 1_000_000L;
         PlayFrameReceipt q = new PlayFrameReceipt();
-        q.record(333333, 333 * ms, 300 * ms);
+        q.record(333333, 320 * ms, 300 * ms);
         q.record(366666, 366 * ms, 330 * ms);
         assertEquals(333333L, q.releasedAt(340 * ms));
         assertEquals(333333L, q.captureReadyPts(340, 300, 880, 340 * ms));
-        assertEquals(366666L, q.captureReadyPts(367, 300, 880, 367 * ms));
-        assertTrue(q.sameFrameDuring(366666, 367 * ms, 368 * ms));
-        q.record(400000, 400 * ms, 368 * ms + 1);
-        assertTrue(q.sameFrameDuring(366666, 367 * ms, 370 * ms));
-        assertFalse(q.sameFrameDuring(366666, 367 * ms, 401 * ms));
+        assertEquals(366666L, q.captureReadyPts(384, 300, 880, 384 * ms));
+        assertTrue(q.sameFrameDuring(366666, 384 * ms, 385 * ms));
+        q.record(400000, 400 * ms, 385 * ms + 1);
+        assertTrue(q.sameFrameDuring(366666, 384 * ms, 416 * ms));
+        assertFalse(q.sameFrameDuring(366666, 384 * ms, 418 * ms));
     }
 
     @Test public void rejectAmbiguousCopyAndNewPlayerHasNoOldReceipt() {

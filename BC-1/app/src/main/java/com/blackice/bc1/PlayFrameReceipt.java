@@ -6,6 +6,12 @@ import java.util.ArrayDeque;
 final class PlayFrameReceipt {
     private static final int HISTORY = 16;
     private static final long MAX_CLOCK_ERROR_US = 100_000;
+    // A Media3 release timestamp schedules a buffer for the display pipeline;
+    // it does not prove SurfaceFlinger has latched that buffer yet. Run #561's
+    // encoded-frame probe observed the prior frame in both PixelCopy and the
+    // compositor at 6 ms after the scheduled release. One 60 Hz display period
+    // keeps the receipt on the previously visible buffer until that handoff.
+    private static final long SURFACE_LATCH_GUARD_NS = 17_000_000;
     // PixelCopy's native source acquisition can trail the Java request by more
     // than one display interval under emulator GPU load. Run #411 captured the
     // 700 ms Shake buffer for a request made at 634 ms even though the earlier
@@ -40,6 +46,10 @@ final class PlayFrameReceipt {
         return selected;
     }
 
+    private Frame surfaceFrameAt(long nowNs) {
+        return frameAt(nowNs - SURFACE_LATCH_GUARD_NS);
+    }
+
     /** Newest metadata callback known at an instant. This is diagnostic state,
      * not proof that the scheduled frame is visible. */
     private Frame queuedAt(long nowNs) {
@@ -63,7 +73,7 @@ final class PlayFrameReceipt {
     }
 
     synchronized boolean copyStartReady(long pts, long nowNs, boolean exactQueueIdentity) {
-        Frame visible = frameAt(nowNs);
+        Frame visible = surfaceFrameAt(nowNs);
         return visible != null && visible.pts == pts;
     }
 
@@ -84,7 +94,7 @@ final class PlayFrameReceipt {
 
     synchronized long captureReadyResult(long clockMs, long startMs, long limitMs, long nowNs,
                                           boolean exactQueueIdentity) {
-        Frame visible = frameAt(nowNs);
+        Frame visible = surfaceFrameAt(nowNs);
         if (visible == null || visible.pts < 0) return NO_RELEASED_FRAME;
         if (!inWindow(visible.pts, clockMs, startMs, limitMs)) return OUTSIDE_CLOCK_WINDOW;
         return visible.pts;
@@ -100,8 +110,8 @@ final class PlayFrameReceipt {
      * Surface frame. Future metadata cannot invalidate a frame before release. */
     synchronized boolean sameFrameDuring(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
-        Frame first = frameAt(beginNs);
-        return first != null && first.pts == pts && first == frameAt(endNs);
+        Frame first = surfaceFrameAt(beginNs);
+        return first != null && first.pts == pts && first == surfaceFrameAt(endNs);
     }
 
     /** Reject a queue race while native readback normally selects its source.
@@ -111,9 +121,9 @@ final class PlayFrameReceipt {
      * as proof that the fixed selection estimate did not hold. */
     synchronized boolean sameFrameAtReadbackStart(long pts, long beginNs, long endNs) {
         if (pts < 0 || endNs < beginNs) return false;
-        Frame first = frameAt(beginNs);
-        Frame guarded = frameAt(Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS));
-        Frame completed = frameAt(endNs);
+        Frame first = surfaceFrameAt(beginNs);
+        Frame guarded = surfaceFrameAt(Math.min(endNs, beginNs + COPY_SELECTION_GUARD_NS));
+        Frame completed = surfaceFrameAt(endNs);
         return first != null && first.pts == pts && first == guarded && completed != null
                 && Math.abs(completed.pts - pts) <= MAX_CLOCK_ERROR_US;
     }
