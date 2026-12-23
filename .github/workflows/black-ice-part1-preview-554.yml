@@ -1,0 +1,97 @@
+name: Publish BLACK ICE Part 1 preview from run 554
+on:
+  push:
+    branches: ['test-apk/publish/v1.5.16-part1-554']
+    paths: ['.github/workflows/black-ice-part1-preview-554.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'uran39281-bit/bc-1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APK: BLACK-ICE-Part1-v1.5.16-60.apk
+      SHA256: 2c02ec5dc87564fa8e5abc8b18f0ad8646e76c6e8eabcc827b74ca1ad5ecd541
+      SOURCE: 593b430eb4d9f3445b66e316faacccdd7be9a245
+      DEST: test-apk/debug/v1.5.16-run51220491453
+    steps:
+      - name: Retrieve the existing app from the pinned Android job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$api/artifacts/17616336959" > artifact.json
+          jq -e --arg source "$SOURCE" '.workflow_run.id == 51220491453 and .workflow_run.head_sha == $source and .expired == false and .name == "BLACK-ICE-v1.5.16-test-bundle" and .digest == "sha256:d37a475ddbe34c11dd6da90eeb24977dc24e3ed495a262f52e9d4e4eb99ac6a1"' artifact.json
+          gh api "$api/artifacts/17616336959/zip" > bundle.zip
+          echo 'd37a475ddbe34c11dd6da90eeb24977dc24e3ed495a262f52e9d4e4eb99ac6a1  bundle.zip' | sha256sum --check
+      - name: Verify the original Android package and prepare test-build documentation
+        run: |
+          set -euo pipefail
+          mkdir public
+          unzip -p bundle.zip debug/app-debug.apk > "public/$APK"
+          cd public
+          printf '%s  %s\n' "$SHA256" "$APK" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          test "$(stat -c %s "$APK")" = 72366120
+          test "$(git hash-object "$APK")" = '07c5134ec9f4f123a8654c11c47d7d44c5eff32d'
+          sdk=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -n1)
+          "$sdk/apksigner" verify --verbose --print-certs "$APK" > ../signing.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: 741e3891f654d9b29d78818f8f12634410454c886f4fd71d517456dfa6aba8ce" ../signing.txt
+          grep -Fx 'Number of signers: 1' ../signing.txt
+          "$sdk/aapt2" dump badging "$APK" > ../app.txt
+          grep -F "package: name='com.blackice.bc1.preview60' versionCode='60' versionName='1.5.16'" ../app.txt
+          grep '^native-code:' ../app.txt | grep -F "'arm64-v8a'"
+          cat > README.md <<'NOTES'
+          # BLACK ICE v1.5.16 (build 60) · Part 1 test build
+
+          [Download the Android APK](BLACK-ICE-Part1-v1.5.16-60.apk) · [Source](https://github.com/uran39281-bit/bc-1/tree/593b430eb4d9f3445b66e316faacccdd7be9a245/BC-1) · [Patch notes](https://github.com/uran39281-bit/bc-1/blob/593b430eb4d9f3445b66e316faacccdd7be9a245/docs/CHANGELOG-v1.5.16-PART1.md) · [Build and test results](https://github.com/uran39281-bit/bc-1/actions/runs/51220491453)
+
+          **BLACK ICE 60** is a debug-signed preview for Android 8.0 or newer on ARM64 or x86-64. It installs separately as `com.blackice.bc1.preview60`. Keep your current app. To move a project, export an encrypted `.ice` bundle including media, then use **Import project** in BLACK ICE 60. Check the imported edit before removing the original.
+
+          ## Test results
+
+          GitHub Actions run #554 built this APK and passed 698 JVM tests. The Android editor, device and preflight checks passed. In the combined media suite, 356 of 368 cases passed. Twelve playback captures were inconclusive, which prevented their export comparisons. GitHub skipped final release qualification. Physical Samsung and DeX compatibility remains unverified for this build.
+
+          ## File verification
+
+          - APK SHA-256 `2c02ec5dc87564fa8e5abc8b18f0ad8646e76c6e8eabcc827b74ca1ad5ecd541`
+          - Debug signing certificate SHA-256 `741e3891f654d9b29d78818f8f12634410454c886f4fd71d517456dfa6aba8ce`
+          - APK size 72,366,120 bytes
+          - Source commit `593b430eb4d9f3445b66e316faacccdd7be9a245`
+          NOTES
+      - name: Publish only the app, verification records and notes on a new branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd public
+          git init -q -b preview
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config credential.https://github.com.helper '!gh auth git-credential'
+          cp ../signing.txt SIGNATURE-VERIFICATION.txt
+          grep -E '^(package:|minSdkVersion:|targetSdkVersion:|native-code:|launchable-activity:|application-debuggable)' ../app.txt > APK-METADATA.txt
+          git add -- "$APK" SHA256SUMS.txt README.md SIGNATURE-VERIFICATION.txt APK-METADATA.txt
+          git commit -qm 'Publish the debug-signed BLACK ICE Part 1 v1.5.16 (60) test APK from run 554'
+          existing=$(git ls-remote --heads origin "refs/heads/$DEST")
+          test -z "$existing"
+          git push origin "HEAD:refs/heads/$DEST"
+      - name: Download again without authentication and compare the public APK
+        run: |
+          set -euo pipefail
+          commit=$(git -C public rev-parse HEAD)
+          echo "Publication commit $commit"
+          url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$commit/$APK"
+          for attempt in {1..6}; do
+            if curl -fsSL --max-time 70 -o downloaded.apk "$url" && cmp "public/$APK" downloaded.apk; then
+              sha256sum downloaded.apk
+              echo "Verified $url"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
