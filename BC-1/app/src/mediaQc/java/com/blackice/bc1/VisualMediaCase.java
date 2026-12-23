@@ -266,10 +266,19 @@ final class VisualMediaCase {
             copyPlayer[0] = activePlayer;
             IntConsumer complete = result -> {
                 // API 34+ invokes this directly at copy completion, not after
-                // unrelated main-looper work. Still reject any intervening release.
+                // unrelated main-looper work. Exact per-frame effects name the
+                // Surface buffer PixelCopy actually acquired; the encoded frame
+                // counter independently verifies that receipt in the QC case.
                 long completedNs = System.nanoTime();
-                if (receipt != null && !receipt.sameFrameForReadback(presentationUs[index],
-                        requestNs, completedNs, exactCompletionIdentity)) timingRejected.set(true);
+                if (receipt != null && exactCompletionIdentity) {
+                    long acquiredPts = receipt.exactReadbackPts(
+                            presentationUs[index], requestNs, completedNs);
+                    if (acquiredPts < 0) timingRejected.set(true);
+                    else presentationUs[index] = acquiredPts;
+                } else if (receipt != null && !receipt.sameFrameForReadback(
+                        presentationUs[index], requestNs, completedNs, false)) {
+                    timingRejected.set(true);
+                }
                 status.set(result);
                 // Keep the selected frame held while the slow UI screenshot is
                 // collected. Run #472 resumed here; evidence work then advanced

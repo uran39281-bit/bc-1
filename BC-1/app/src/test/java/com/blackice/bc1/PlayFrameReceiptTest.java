@@ -226,6 +226,29 @@ public final class PlayFrameReceiptTest {
                 q.sameFrameForReadback(366667, 368 * ms, 468 * ms, true));
     }
 
+    @Test public void run570ExactReadbackNamesTheBufferPixelCopyActuallyAcquired()
+            throws Exception {
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(333333, 300 * ms, 270 * ms);
+        q.record(366666, 333 * ms, 310 * ms);
+        q.record(400000, 366 * ms, 344 * ms);
+
+        // Run #570's encoded-frame probe proved that PixelCopy acquired frame
+        // 12 while the request-time Surface receipt still named frame 10.
+        // Exact effects must render their reference at the completion buffer,
+        // while retaining the existing 100 ms clock-drift bound.
+        java.lang.reflect.Method method = PlayFrameReceipt.class.getDeclaredMethod(
+                "exactReadbackPts", long.class, long.class, long.class);
+        method.setAccessible(true);
+        assertEquals(400000L, ((Long) method.invoke(
+                q, 333333L, 318 * ms, 370 * ms)).longValue());
+
+        q.record(466667, 433 * ms, 390 * ms);
+        assertEquals(-1L, ((Long) method.invoke(
+                q, 333333L, 318 * ms, 450 * ms)).longValue());
+    }
+
     @Test public void completionDriftUsesTheExistingClockBound() {
         long ms = 1_000_000L;
         PlayFrameReceipt within = new PlayFrameReceipt();

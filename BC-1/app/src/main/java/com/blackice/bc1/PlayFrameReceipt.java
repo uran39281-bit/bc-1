@@ -138,6 +138,27 @@ final class PlayFrameReceipt {
                 : sameFrameAtReadbackStart(pts, beginNs, endNs);
     }
 
+    /** Name the Surface buffer an exact PixelCopy readback actually acquired.
+     *
+     * PixelCopy can select a released buffer that is newer than the frame
+     * SurfaceFlinger had latched when Java submitted the request. Run #570's
+     * independently encoded frame counter observed exactly that: Play pixels
+     * were two frames newer than the request-time receipt. The request must
+     * still begin on the named visible frame, and the selected completion
+     * buffer must stay inside the existing clock-error bound. */
+    synchronized long exactReadbackPts(long requestedPts, long beginNs, long endNs) {
+        if (requestedPts < 0 || endNs < beginNs) return -1;
+        Frame requested = surfaceFrameAt(beginNs);
+        if (requested == null || requested.pts != requestedPts) return -1;
+        // Do not apply the compositor latch guard here. PixelCopy reads from
+        // the Surface queue and may acquire a released buffer before that
+        // buffer becomes the independently captured compositor screenshot.
+        Frame acquired = frameAt(endNs);
+        if (acquired == null
+                || Math.abs(acquired.pts - requestedPts) > MAX_CLOCK_ERROR_US) return -1;
+        return acquired.pts;
+    }
+
     /**
      * Whole milliseconds to wait from {@code nowNs} so that a check scheduled on a
      * millisecond timer runs at or just after {@code releaseNs}, inside the copy
