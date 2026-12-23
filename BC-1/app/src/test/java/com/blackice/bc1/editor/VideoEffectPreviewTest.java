@@ -77,7 +77,8 @@ public final class VideoEffectPreviewTest {
         assertFalse(PreviewProxy.preferIceLiteForSdrVisual(p));
     }
     @Test public void prepareActiveTemporalMirrorAndColorBandsAcrossSlotsOnly() {
-        for (int type : new int[]{28,32,33,35,37,42,44,45,62,70,71,72,73,74,75,76,77}) {
+        for (int type : new int[]{28,32,33,35,37,42,44,45,62,70,71,72,73,74,75,76,77,81,
+                86,87,88,89,90,91,92,93,94,95}) {
             EditProject p = new EditProject();
             EditProject.Clip c = new EditProject.Clip();
             c.uri = "file:///test.mp4";
@@ -86,8 +87,9 @@ public final class VideoEffectPreviewTest {
             assertFalse(PreviewProxy.needsEffectPrerender(p));
             if (type % 2 == 0) c.addEffect(25);
             EffectInstance effect = c.effect(c.addEffect(type));
-            assertTrue(PreviewProxy.needsEffectPrerender(p));
+            assertTrue("Active effect " + type, PreviewProxy.needsEffectPrerender(p));
             assertTrue(PreviewProxy.required(p));
+            assertTrue(PreviewProxy.preferIceLiteForSdrVisual(p));
             effect.enabled = false;
             c.updateEffect(effect);
             assertFalse(PreviewProxy.needsEffectPrerender(p));

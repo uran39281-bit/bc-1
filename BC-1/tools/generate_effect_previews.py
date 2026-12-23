@@ -44,7 +44,8 @@ CORE = ROOT / "app/src/main/java/com/blackice/bc1/core"
 WIDTH, HEIGHT, RENDER_WIDTH, RENDER_HEIGHT = 192, 108, 384, 216
 FPS, LOGICAL_FRAMES, DURATION_MS = 12, 36, 3000
 PALETTE_COLORS = 128
-ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62, 81}
+MOTION_LAB = set(range(86, 96))
+ANIMATED = {28, 32, 33, 37, 42, 44, 45, 62, 81} | MOTION_LAB
 ALPHA_DEMOS = {3, 5, 41, 65, 69, 82, 83}
 
 SOURCES = {
@@ -81,6 +82,8 @@ SOURCE_BY_EFFECT = {
     65: "28", 66: "34", 67: "42", 68: "37", 69: "35", 70: "31", 71: "29", 72: "33",
     73: "28", 74: "25", 75: "26", 76: "30", 77: "43", 78: "36", 79: "35", 80: "34",
     81: "44", 82: "39", 83: "36", 84: "38", 85: "38",
+    86: "36", 87: "44", 88: "28", 89: "30", 90: "34",
+    91: "38", 92: "42", 93: "29", 94: "40", 95: "37",
 }
 
 EXPORTER = r'''import com.blackice.bc1.core.EffectCatalog;
@@ -395,12 +398,13 @@ def encode_gif(frames: list[Image.Image], destination: Path):
                     loop=0, optimize=True, disposal=1)
 
 
-def gif_metadata(path: Path) -> dict:
+def gif_metadata(path: Path, *, require_motion: bool = False) -> dict:
     with Image.open(path) as gif:
         durations = []
         first = None
         last = None
         halfway = None
+        motion_frames = set()
         elapsed = 0
         for i in range(gif.n_frames):
             gif.seek(i)
@@ -408,6 +412,10 @@ def gif_metadata(path: Path) -> dict:
                 raise AssertionError(f"Wrong dimensions in {path.name}")
             durations.append(gif.info.get("duration", 0))
             last = np.asarray(gif.convert("RGB")).copy()
+            # From frames 12 to 25 the wipe is fully open. Only the shader
+            # can move the picture here. Ignore the fixed comparison label.
+            if require_motion and 1000 <= elapsed < 2100:
+                motion_frames.add(hashlib.sha256(last[20:]).digest())
             if first is None:
                 first = last.copy()
             if elapsed <= 1500 < elapsed + durations[-1]:
@@ -419,6 +427,8 @@ def gif_metadata(path: Path) -> dict:
             raise AssertionError(f"Wrong duration in {path.name}: {sum(durations)}")
         if not np.array_equal(first, last):
             raise AssertionError(f"Discontinuous loop in {path.name}")
+        if require_motion and len(motion_frames) < 2:
+            raise AssertionError(f"Static Motion Lab preview in {path.name}")
         # Exclude the BEFORE/AFTER caption so an invisible effect cannot pass
         # this check merely because the comparison label changed.
         difference = np.abs(halfway[20:].astype(np.float32) - first[20:].astype(np.float32))
@@ -442,7 +452,9 @@ def validate(destination: Path) -> dict:
     if ids != list(range(1, max(SOURCE_BY_EFFECT) + 1)):
         raise AssertionError(f"Expected every mapped effect ID exactly once; got {ids}")
     for entry in manifest["effects"]:
-        result = gif_metadata(destination / entry["gif"])
+        if entry["animatedShader"] != (entry["id"] in ANIMATED):
+            raise AssertionError(f"Incorrect animation metadata for effect {entry['id']}")
+        result = gif_metadata(destination / entry["gif"], require_motion=entry["id"] in MOTION_LAB)
         for key in ["frameCount", "durationMs", "sizeBytes", "sha256"]:
             if result[key] != entry[key]:
                 raise AssertionError(f"Manifest mismatch: effect {entry['id']} {key}")

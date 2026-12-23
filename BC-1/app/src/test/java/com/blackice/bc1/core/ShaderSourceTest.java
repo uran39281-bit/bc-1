@@ -72,6 +72,19 @@ public class ShaderSourceTest {
         for(int invalid:new int[]{0,999})try{LayerShader.effectPass(s,invalid);fail("Unsupported pass "+invalid);}catch(IllegalArgumentException expected){}
     }
 
+    @Test public void motionLabPassesTransformTheSourceBeforeSampling() throws Exception {
+        String source = shader();
+        for (int id = 86; id <= 95; id++) {
+            String pass = LayerShader.effectPass(source, id);
+            assertTrue(pass.startsWith("#version 300 es\n#define BC_EFFECT " + id + "\n"));
+            String main = pass.substring(pass.indexOf("void main()"));
+            int transform = main.indexOf("uv=bcMotionLab(" + id + ",uv,k)");
+            int sample = main.indexOf("texture(uInput,coord)");
+            assertTrue("Motion Lab " + id + " transforms before sampling", transform >= 0 && transform < sample);
+            assertFalse("Pass uses a fixed effect id", main.contains("uEffect"));
+        }
+    }
+
     @Test public void motionTileDefaultStaysInsideEncodedExportBandwidth() throws Exception {
         String s=shader();
         int at=s.indexOf("vec2 bcMotionTile(");

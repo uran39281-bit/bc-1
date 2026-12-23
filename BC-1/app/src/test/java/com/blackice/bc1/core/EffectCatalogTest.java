@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class EffectCatalogTest {
     @Test public void idsAreStableAndEveryEffectHasACategory() {
-        assertEquals(86, EffectCatalog.count());
+        assertEquals(96, EffectCatalog.count());
         assertEquals("Light", EffectCatalog.name(66)); assertEquals("Chroma Key", EffectCatalog.name(69));
         assertEquals("None", EffectCatalog.name(0)); assertEquals("Ice Grade", EffectCatalog.name(11));
         assertEquals("Box Blur", EffectCatalog.name(12)); assertEquals("Halftone", EffectCatalog.name(47));
@@ -28,6 +28,21 @@ public class EffectCatalogTest {
         assertEquals("Unknown ids fall back", "None", EffectCatalog.name(999));
         // The original twelve keep their names and order (EngineSettings is the v0.3 lab's list).
         for (int i = 0; i < com.blackice.bc1.engine.EngineSettings.EFFECTS.length; i++) assertEquals(com.blackice.bc1.engine.EngineSettings.EFFECTS[i], EffectCatalog.name(i));
+    }
+
+    @Test public void motionLabIdsAreStableAndExposeFourKeyableControls() {
+        String[] names = {"Zoom Pulse", "Pendulum", "Orbit", "Figure Eight", "Whip Pan",
+                "Bounce", "Handheld", "Dolly Sweep", "Barrel Roll", "Elastic Snap"};
+        for (int i = 0; i < names.length; i++) {
+            int id = 86 + i;
+            assertEquals(names[i], EffectCatalog.name(id));
+            assertEquals(names[i], 3, EffectCatalog.category(id));
+            assertTrue(names[i], EffectCatalog.distortion(id));
+            assertEquals(names[i], 4, EffectCatalog.paramCount(id));
+            assertEquals(names[i], 1f, EffectCatalog.defaultStrength(id), 0f);
+        }
+        assertFalse(EffectCatalog.distortion(85));
+        assertFalse(EffectCatalog.valid(96));
     }
 
     @Test public void projectsAcceptEveryCatalogEffectOnly() {

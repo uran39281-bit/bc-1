@@ -33,6 +33,9 @@ public final class EffectCatalog {
             "Shadows Wheel", "Midtones Wheel", "Highlights Wheel",
             // 81+: Part 2 effects. Append only: these ids are persisted in projects.
             "Motion Tile", "Shape Mask", "Gradient Mask", "Echo", "Trails",
+            // 86-95: Motion Lab
+            "Zoom Pulse", "Pendulum", "Orbit", "Figure Eight", "Whip Pan",
+            "Bounce", "Handheld", "Dolly Sweep", "Barrel Roll", "Elastic Snap",
     };
 
     public static final String[] CATEGORIES = {"Basics", "Blur & Sharpen", "Color & Light", "Distortion", "Edges & Keying", "Stylize", "Grade & Detail"};
@@ -54,6 +57,7 @@ public final class EffectCatalog {
         CATEGORY[81] = 3;
         CATEGORY[82] = 4; CATEGORY[83] = 4;
         CATEGORY[84] = 3; CATEGORY[85] = 3;
+        for (int id = 86; id <= 95; id++) CATEGORY[id] = 3;
     }
 
     /** Effects whose intensity is neutral at 50% (lower reduces, higher increases). */
@@ -136,6 +140,16 @@ public final class EffectCatalog {
         PARAMS[83] = new Param[]{angle("Angle", 0f), p("Position", .5f), p("Feather", .35f), p("Reverse", 0f)};
         PARAMS[84] = new Param[]{p("Distance", .55f), angle("Angle", .08f), p("Copies", .5f), p("Fade", .55f)};
         PARAMS[85] = new Param[]{p("Length", .65f), angle("Angle", 0f), p("Curve", .5f), p("Fade", .7f)};
+        PARAMS[86] = new Param[]{p("Depth", .60f), p("Speed", .42f), p("Center X", .5f), p("Center Y", .5f)};
+        PARAMS[87] = new Param[]{p("Swing", .55f), p("Speed", .38f), p("Pivot height", .85f), angle("Phase", 0f)};
+        PARAMS[88] = new Param[]{p("Radius", .62f), p("Speed", .32f), p("Roundness", 1f), angle("Phase", 0f)};
+        PARAMS[89] = new Param[]{p("Width", .65f), p("Speed", .29f), p("Height", .65f), angle("Phase", 0f)};
+        PARAMS[90] = new Param[]{p("Distance", .66f), p("Speed", .37f), angle("Direction", 0f), p("Snap", .6f)};
+        PARAMS[91] = new Param[]{p("Height", .60f), p("Speed", .55f), p("Squash", .35f), angle("Phase", 0f)};
+        PARAMS[92] = new Param[]{p("Travel", .6f), p("Speed", .44f), p("Roll", .5f), p("Tremor", .4f)};
+        PARAMS[93] = new Param[]{p("Distance", .62f), p("Speed", .22f), angle("Direction", .08f), p("Push in", .65f)};
+        PARAMS[94] = new Param[]{angle("Rotation", 1f), p("Speed", .18f), p("Zoom", .35f), angle("Phase", 0f)};
+        PARAMS[95] = new Param[]{p("Distance", .65f), p("Speed", .43f), angle("Direction", .25f), p("Spring", .65f)};
     }
 
     /** Strength a newly added effect starts at. Effects 66+ (combined, HSL, wheels) start at full so their controls read as set. */
@@ -176,5 +190,6 @@ public final class EffectCatalog {
     }
 
     /** Effects that move pixels (the shader applies these before sampling). */
-    public static boolean distortion(int id) { return id >= 29 && id <= 37 || id == 81; }
+    public static boolean distortion(int id) { return id >= 29 && id <= 37 || id == 81 || motionLab(id); }
+    public static boolean motionLab(int id) { return id >= 86 && id <= 95; }
 }

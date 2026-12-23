@@ -176,6 +176,34 @@ public class ParameterTimingTest {
         assertTrue(project.clips.get(0).effectType(84).parameterMotion().animated());
     }
 
+    @Test public void allMotionLabModesRetainIndependentCurvesAfterReload() throws Exception {
+        EditProject project = video(1000, 2);
+        EditProject.Clip clip = project.clips.get(0);
+        String slot = clip.addEffect(86);
+        for (int id = 86; id <= 95; id++) {
+            clip.switchMode(slot, id);
+            EffectParameterMotion tracks = clip.effect(slot).parameterMotion();
+            for (int control = 0; control < 4; control++) {
+                float start = ((id - 86) * 4 + control) / 100f;
+                tracks.put(control, new Motion.Key(1000, start));
+                tracks.put(control, new Motion.Key(3000, start + .5f));
+            }
+        }
+        project = ProjectStore.decode(ProjectStore.encode(project));
+        clip = project.clips.get(0);
+        for (int id = 95; id >= 86; id--) {
+            clip.switchMode(slot, id);
+            assertEquals(1, clip.effects().size());
+            for (boolean preview : new boolean[]{true, false}) {
+                RenderPlan.LayerDraw draw = new RenderPlan(project, preview).layersAt(500).get(0);
+                assertEquals(id, draw.effect);
+                assertEquals(2000, draw.sourceTimeMs);
+                for (int control = 0; control < 4; control++)
+                    assertEquals(((id - 86) * 4 + control) / 100f + .25f, draw.params[control], 1e-6);
+            }
+        }
+    }
+
     @Test public void resetDetachesPreservedSiblingParameterCurves() {
         EffectInstance active=new EffectInstance(13).switched(14);
         EffectInstance sibling=active.savedModes().iterator().next();

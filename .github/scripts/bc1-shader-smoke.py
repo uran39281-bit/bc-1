@@ -194,6 +194,46 @@ def echo_copy_readback(program):
     print(f"PASS: Echo Copies changed {changed} pixels at minimum Fade")
 
 
+def motion_readbacks(program, effect):
+    """Exercise time, seek stability, alpha and bypass on a nonuniform source."""
+    gl.glUseProgram(program)
+    gl.glDisable(0x0BE2)
+    gl.glUniform1i(gl.glGetUniformLocation(program, b"uEffect"), effect)
+
+    def uniform(name, *values):
+        loc = gl.glGetUniformLocation(program, name.encode())
+        getattr(gl, f"glUniform{len(values)}f")(loc, *(F(v) for v in values))
+
+    chart = bytes(channel for y in range(SIZE) for x in range(SIZE)
+                  for channel in (x * 15, y * 15, 220 if (x + y) % 2 else 30, 163))
+    gl.glTexImage2D(0x0DE1, 0, 0x1908, SIZE, SIZE, 0, 0x1908, 0x1401,
+                    (C.c_ubyte * len(chart)).from_buffer_copy(chart))
+    uniform("uTransform", 0, 0, 1, 0)
+    uniform("uShape", 1, 1, 0, 0)
+    uniform("uTexel", 1 / SIZE, 1 / SIZE)
+    uniform("uOpacity", 1)
+
+    def frame(t, strength=1, speed=.35):
+        uniform("uIntensity", strength)
+        uniform("uTime", t)
+        uniform("uParams", .75, speed, .38, .2)
+        gl.glDrawArrays(5, 0, 4)
+        out = (C.c_ubyte * len(chart))()
+        gl.glReadPixels(0, 0, SIZE, SIZE, 0x1908, 0x1401, out)
+        require(gl.glGetError() == 0, f"Motion mode {effect} readback failed")
+        require(bytes(out)[3::4] == chart[3::4], f"Motion mode {effect} lost source coverage")
+        return bytes(out)
+
+    for aspect in (16 / 9, 1.0, 9 / 16):
+        uniform("uAspect", aspect)
+        label = f"Motion mode {effect}, aspect {aspect:.3f}"
+        require(frame(.37, strength=0) == chart, f"{label} changed the zero-strength frame")
+        first = frame(.37)
+        require(len({first, frame(.91), frame(1.89), frame(2.5)}) >= 2, f"{label} is static")
+        require(frame(.37) == first, f"{label} changed on seek")
+        require(frame(.13, speed=0) == frame(3.61, speed=0), f"{label} moved at zero speed")
+
+
 def pq_readbacks(root, vertex):
     program = link(vertex, (root / "pq-display.frag").read_text(), "PQ to SDR")
     gl.glUseProgram(program)
@@ -241,7 +281,7 @@ def run(root):
         85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
     }
     linked = measured = 0
-    for effect in range(86):
+    for effect in range(96):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body
@@ -257,8 +297,11 @@ def run(root):
                         measured += 1
             if effect == 84 and not single:
                 echo_copy_readback(program)
+            if 86 <= effect <= 95 and not single:
+                motion_readbacks(program, effect)
             gl.glUseProgram(0)
             gl.glDeleteProgram(program)
+    print("PASS: 10 Motion Lab modes at landscape, square and portrait aspect ratios")
     pq_readbacks(root, vertex)
     gl.glDeleteShader(vertex)
     print(f"PASS: {linked} shader variants linked, {measured} RGBA readbacks matched")

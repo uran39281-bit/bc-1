@@ -119,7 +119,7 @@ public final class EffectGroups {
         new Entry("Edge Stylize", 1, modes(m("Edge Detect", 39), m("Emboss", 40)), NONE, words("outline")),
         new Entry("Posterize", 1, modes(m("Posterize", 24), m("Threshold", 38)), NONE, words("tones", "cutoff")),
         new Entry("Invert", 1, modes(m("Invert", 25)), NONE, words("negative")),
-        // Distortion, Glitch & Motion · 7
+        // Distortion, Glitch & Motion · 8
         new Entry("Lens Warp", 2, modes(m("Bulge", 30), m("Pinch", 31), m("Fisheye", 34), m("Swirl", 29)), NONE, words("twirl", "twist")),
         new Entry("Wave Distortion", 2, modes(m("Ripple", 32), m("Wave", 33)), NONE, NO_WORDS),
         new Entry("Mirror & Kaleidoscope", 2, modes(m("Mirror", 35), m("Kaleidoscope", 36)), NONE, NO_WORDS),
@@ -130,6 +130,11 @@ public final class EffectGroups {
                 presets(new Preset("Soft Echo", 84, .35f, .08f, .35f, .4f),
                         new Preset("Long Trails", 85, .8f, 0f, .62f, .78f)),
                 words("afterimage", "ghost", "motion trail", "repeat", "streak")),
+        new Entry("Motion Lab", 2, modes(
+                m("Zoom Pulse", 86), m("Pendulum", 87), m("Orbit", 88), m("Figure Eight", 89),
+                m("Whip Pan", 90), m("Bounce", 91), m("Handheld", 92), m("Dolly Sweep", 93),
+                m("Barrel Roll", 94), m("Elastic Snap", 95)), NONE,
+                words("camera movement", "camera motion", "swing", "figure 8", "spring", "push in", "hand held")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
         new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),

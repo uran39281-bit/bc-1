@@ -49,6 +49,23 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(plan[2+n][7][-1], f'effect/66/{layer}/preset-keys')
             self.assertEqual(plan[4+n][7][-1], f'effect/46/{layer}/parameter-keys')
 
+    def test_motion_modes_extend_the_existing_395_case_plan(self):
+        def slots(plan):
+            return {case: (s, b, i) for s, shard in enumerate(plan)
+                    for b, batch in enumerate(shard) for i, case in enumerate(batch)}
+
+        current = slots(media['plan']())
+        motion = {f'effect/{effect}/{layer}/{scenario}' for effect in range(86, 96)
+                  for layer in ('image', 'video') for scenario in ('static', 'intensity-keys')}
+        self.assertTrue(motion <= current.keys())
+        inventory, entries, properties = media['GATE']['inventory']()
+        prior = {case for case in inventory
+                 if not case.startswith('effect/') or int(case.split('/')[1]) <= 85}
+        self.assertGreaterEqual(len(prior), 395)  # Includes the separate opacity regression.
+        with patch.dict(media['GATE'], inventory=lambda: (prior, entries, properties)):
+            previous = slots(media['plan']())
+        self.assertEqual({case: slot for case, slot in current.items() if case in prior}, previous)
+
     def test_paste_cases_keep_existing_batch_slots(self):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
@@ -248,7 +265,8 @@ class CoverageTests(unittest.TestCase):
             for sample in direct['playback']['samples']:
                 sample.update(frame_source='direct-clock', presentation_us=-1)
             media['verify_row'](folder, direct, direct['id'])
-            for invalid in [case, 'effect/42/video/static', 'effect/25/video/intensity-keys']:
+            for invalid in [case, 'effect/42/video/static', 'effect/25/video/intensity-keys',
+                            'effect/81/video/static', *(f'effect/{n}/video/static' for n in range(86, 96))]:
                 direct['id'] = invalid
                 with self.assertRaises(ValueError):
                     media['verify_row'](folder, direct, invalid)

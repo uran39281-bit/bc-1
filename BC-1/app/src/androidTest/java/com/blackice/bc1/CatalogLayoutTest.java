@@ -93,6 +93,23 @@ public final class CatalogLayoutTest {
                     assertSame(owner[0],a.effectCatalog.previews);assertEquals(document[0],PortraitWorkspaceTest.document(a.project));assertEquals(undo[0],a.undo.size());
                     UiGuardian.Report report=UiGuardian.scanCatalog(a.getWindow().getDecorView());assertEquals(report.summary(),0,report.issues);
                 });}finally{h.capture("v1510-catalog-search-short-viewport");}
+                scene.onActivity(a->{
+                    View root=a.getWindow().getDecorView();
+                    WorkspaceV2Test.field(root,"Search effects...").setText("Elastic Snap");
+                    android.widget.Spinner modes=(android.widget.Spinner)WorkspaceV2Test.described(root,"Preview mode for Motion Lab");
+                    assertNotNull(modes);
+                    assertEquals(10,modes.getCount());
+                    assertEquals("Elastic Snap",modes.getSelectedItem());
+                    assertEquals(document[0],PortraitWorkspaceTest.document(a.project));
+                    assertEquals(undo[0],a.undo.size());
+                    View card=WorkspaceV2Test.described(root,"Motion Lab. Apply effect.");
+                    assertNotNull(card);
+                    assertTrue(card.performClick());
+                    assertEquals(95,a.clip().effect);
+                    assertEquals(undo[0]+1,a.undo.size());
+                    a.undo(false);
+                    assertTrue(a.clip().effects().isEmpty());
+                });
             }
         }finally{
             h.shell("wm size "+size);h.shell("wm density "+density);

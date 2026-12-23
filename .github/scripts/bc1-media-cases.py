@@ -9,6 +9,10 @@ import sys
 GATE = runpy.run_path(str(Path(__file__).with_name('bc1-full-media-gate.py')))
 SHARDS, BATCH = 8, 6
 STABLE_EFFECT_MAX = 80
+# Match PreviewProxy.needsEffectPrerender. A fixed strength does not freeze a
+# time-driven shader, so even its static-control case needs a frame receipt.
+PREPARED_VIDEO_EFFECTS = frozenset({28, 32, 33, 35, 37, 42, 44, 45, 62,
+                                   *range(70, 78), 81, *range(86, 96)})
 OPACITY = 'scenario/opacity-0-to-100-3883ms'
 HDR = 'scenario/opacity-hdr-compat'
 PLAN = Path('BC-1/app/src/androidTest/assets/qc-plan.json')
@@ -153,7 +157,7 @@ def verify_row(folder, row, case):
                     check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
                 else:
                     check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
-                          and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
+                          and int(case.split('/')[1]) not in PREPARED_VIDEO_EFFECTS,
                           'Missing queued frame timestamp for prepared playback')
                     index = (capture * 30 + 500) // 1000
                 pts = index * 1_000_000 // 30

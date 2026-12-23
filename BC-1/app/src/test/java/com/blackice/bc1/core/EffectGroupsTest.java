@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
     @Test public void partTwoCardsAndLegacyOpacityCoverEveryEffectOnce() {
-        assertEquals(28, EffectGroups.all().size());
+        assertEquals(29, EffectGroups.all().size());
         int[] perCategory = new int[EffectGroups.CATEGORIES.length];
         Set<Integer> ids = new HashSet<>(); Set<String> names = new HashSet<>();
         for (EffectGroups.Entry e : EffectGroups.all()) {
@@ -17,9 +17,9 @@ public class EffectGroupsTest {
             assertFalse(e.name + " offers a mode for new clips", e.allModes().get(0).legacy);
             for (EffectGroups.Mode m : e.allModes()) assertTrue("Effect " + m.id + " is listed once", ids.add(m.id));
         }
-        assertArrayEquals(new int[]{11, 5, 7, 3, 2}, perCategory);
+        assertArrayEquals(new int[]{11, 5, 8, 3, 2}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
-        assertEquals(85, ids.size());
+        assertEquals(95, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
         assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
         assertTrue(EffectGroups.opensLayerOpacity(" transparency "));
@@ -27,6 +27,26 @@ public class EffectGroupsTest {
         assertTrue(EffectGroups.entries(-1, "Opacity").isEmpty());
         for (int id = 1; id < EffectCatalog.count(); id++) assertNotNull(EffectCatalog.name(id) + " has an entry", EffectGroups.entry(id));
         assertNull(EffectGroups.entry(0));
+    }
+
+    @Test public void motionLabOffersAllTenModesAndSearchSelectsTheRequestedOne() {
+        EffectGroups.Entry card = EffectGroups.entry(86);
+        assertEquals("Motion Lab", card.name);
+        assertEquals(2, card.category);
+        assertEquals(86, card.defaultId());
+        assertEquals(86, card.modeForSearch("Motion Lab"));
+        List<EffectGroups.Mode> choices = card.choices(86);
+        assertEquals(10, choices.size());
+        for (int id = 86; id <= 95; id++) {
+            String name = EffectCatalog.name(id);
+            assertSame(card, EffectGroups.entry(id));
+            assertEquals(id, choices.get(id - 86).id);
+            assertEquals(name, choices.get(id - 86).label);
+            String query = " " + name.toLowerCase(Locale.ROOT) + " ";
+            assertEquals(Collections.singletonList(card), EffectGroups.entries(2, query));
+            assertEquals(id, card.modeForSearch(query));
+            assertEquals("Motion Lab · " + name, EffectGroups.title(id));
+        }
     }
 
     @Test public void combinedEntriesStartNewClipsOnTheCombinedEffect() {
@@ -93,7 +113,7 @@ public class EffectGroupsTest {
         assertTrue(EffectGroups.entries(4, "blur").isEmpty());
         assertEquals(Arrays.asList("Color Balance"), names(EffectGroups.entries(-1, "color wheels")));
         assertTrue(names(EffectGroups.entries(-1, "hsl")).contains("Color Mixer"));
-        assertEquals(28, EffectGroups.entries(-1, "  ").size());
+        assertEquals(29, EffectGroups.entries(-1, "  ").size());
         assertEquals(Arrays.asList("Motion Tile"), names(EffectGroups.entries(-1, "seamless")));
         assertEquals(Arrays.asList("Shape & Gradient Mask"), names(EffectGroups.entries(-1, "feather")));
         assertEquals(82, EffectGroups.entry(82).modeForSearch("Circle"));

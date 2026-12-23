@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.transformer.*;
+import com.blackice.bc1.core.EffectCatalog;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -73,6 +74,7 @@ public final class PreviewProxy implements AutoCloseable {
             for (EffectInstance effect : clip.effects()) {
                 if (!effect.enabled || effect.mix <= 0f) continue;
                 if (effect.hasParameterAnimation() || !effect.motion.curves.get(Motion.INTENSITY).isEmpty()) return true;
+                if (EffectCatalog.motionLab(effect.type)) return true;
                 // Mirror, Color Mixer, and shaders driven by source time.
                 switch (effect.type) {
                     case 28: case 32: case 33: case 35: case 37: case 42: case 44: case 45: case 62:

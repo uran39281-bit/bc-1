@@ -89,6 +89,115 @@ vec2 bcMotionTile(vec2 uv,float k){
     return fract(tile);
 }
 #endif
+#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 95)
+// Motion Lab samples the current layer exactly once. A path is evaluated from
+// clip time, including after a seek, with lengths measured on the shorter axis.
+// Reserve a fixed margin for travel so a steady pan never pumps the zoom.
+vec2 bcMotionLab(int e,vec2 uv,float k){
+    float amount=k*uParams.x;
+    float cycles=uTime*1.10*uParams.y;
+    float tau=2.0*BC_PI;
+    float phase=tau*fract(cycles+uParams.w);
+    vec2 frame=vec2(uAspect,1.0)/min(uAspect,1.0);
+    vec2 point=(uv-.5)*frame;
+    vec2 travel=vec2(0.0);
+    float roll=0.0,zoom=1.0;
+#if !defined(BC_EFFECT) || BC_EFFECT == 86
+    if(e==86){
+        // Pulse around a user-picked focal point, including off-centre subjects.
+        float pulse=.5-.5*cos(tau*fract(cycles));
+        return uParams.zw+(uv-uParams.zw)/(1.0+amount*(.06+.52*pulse*pulse));
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 87
+    if(e==87){
+        float swing=.26*amount;
+        roll=swing*sin(phase);
+        float pivot=uParams.z-.5;
+        travel=pivot*vec2(sin(roll),cos(roll)-1.0);
+        zoom+=swing*(max(frame.x,frame.y)+2.0*abs(pivot));
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 88
+    if(e==88){
+        float radius=.155*amount;
+        travel=radius*vec2(cos(phase),uParams.z*sin(phase));
+        zoom+=2.0*radius;
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 89
+    if(e==89){
+        float radius=.19*amount;
+        travel=radius*vec2(sin(phase),.75*uParams.z*sin(2.0*phase));
+        zoom+=2.0*radius;
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 90
+    if(e==90){
+        float direction=tau*uParams.z;
+        float ramp=mix(.94,.08,uParams.w);
+        float pan=2.0*smoothstep(-ramp,ramp,sin(tau*fract(cycles)))-1.0;
+        travel=.23*amount*pan*vec2(cos(direction),sin(direction));
+        zoom+=.46*amount;
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 91
+    if(e==91){
+        // Constant acceleration between impacts, with a short, soft landing.
+        float t=fract(cycles+uParams.w);
+        float height=4.0*t*(1.0-t);
+        float squash=.16*amount*uParams.z*(1.0-smoothstep(0.0,.75,height));
+        point*=vec2(1.0-.55*squash,1.0+squash);
+        travel.y=.22*amount*(height-.5);
+        zoom+=.22*amount+.16*amount*uParams.z;
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 92
+    if(e==92){
+        // Smooth operator drift plus independent wrist tremor. No frame RNG.
+        float t=tau*cycles;
+        travel=amount*(.045*vec2(sin(t)+.42*sin(2.31*t),cos(1.37*t))
+                +.015*uParams.w*vec2(sin(7.71*t),cos(9.17*t)));
+        roll=.055*amount*uParams.z*sin(1.61*t);
+        zoom+=amount*(.13+.03*uParams.w+.055*uParams.z*max(frame.x,frame.y));
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 93
+    if(e==93){
+        float direction=tau*uParams.z;
+        float sweep=-cos(tau*fract(cycles));
+        travel=.15*amount*sweep*vec2(cos(direction),sin(direction));
+        zoom+=amount*(.30+.35*uParams.w*(1.0+sweep));
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 94
+    if(e==94){
+        // Ease through the requested arc and back, without a jump on wrap.
+        roll=tau*amount*(.5-.5*cos(phase));
+        zoom+=.85*amount*uParams.z;
+    }
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 95
+    if(e==95){
+        // Alternating ease-out with a controllable overshoot and a smooth join.
+        float direction=tau*uParams.z;
+        float leg=2.0*fract(cycles);
+        float t=fract(leg);
+        float s=t*t*(3.0-2.0*t);
+        float v=s-1.0;
+        float pan=1.0+2.0*v*v*(v+3.2*uParams.w*s);
+        if(leg>=1.0)pan=-pan;
+        travel=.13*amount*pan*vec2(cos(direction),sin(direction));
+        zoom+=amount*(.26+.16*uParams.w);
+    }
+#endif
+    float cs=cos(roll),sn=sin(roll);
+    vec2 coord=.5+(mat2(cs,-sn,sn,cs)*point-travel)/(zoom*frame);
+    // A full roll can expose corners. Reflect those samples within this layer
+    // instead of painting black borders or changing the layer's coverage.
+    return 1.0-abs(mod(coord,2.0)-1.0);
+}
+#endif
 vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
     vec2 px=uTexel;
 #if !defined(BC_EFFECT) || BC_EFFECT == 12
@@ -345,6 +454,9 @@ void main() {
     // Repeat after the layer transform so Play, prepared preview and export
     // share the same source-time drift and seamless wrapped coordinates.
     if(bcMotionTileEffect(uEffect) && k>0.0){uv=bcMotionTile(uv,k);inside=1.0;}
+#endif
+#if !defined(BC_EFFECT) || (BC_EFFECT >= 86 && BC_EFFECT <= 95)
+    if(uEffect>=86 && uEffect<=95 && k>0.0)uv=bcMotionLab(uEffect,uv,k);
 #endif
     vec2 coord=uv;
     if(uEffect==8 && k>0.0) { vec2 cells=(1.0/uTexel)/max(1.0,mix(1.0,48.0,k)*exp2((uParams.x-.5)*2.0)); coord=(floor(uv*cells)+.5)/cells; }
