@@ -53,6 +53,7 @@ final class VisualMediaCase {
     private boolean exactCompletionIdentity;
     private ExoPlayer observedPlayer;
     private PlayFrameReceipt queued;
+    private final long[] releasedUs = {-1, -1, -1};
     private final long[] presentationUs = {-1, -1, -1};
     // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
     // release while the emulator is busy just after Play (run 377 window-0
@@ -251,6 +252,14 @@ final class VisualMediaCase {
             if (receipt != null && pts < 0) {
                 readinessRejects[(int)-pts]++;
                 return false;
+            }
+            if (receipt != null) {
+                long released = receipt.releasedAt(requestNs);
+                if (!PlayFrameReceipt.inWindow(released, clock, START[index], LIMIT[index])) {
+                    readinessRejects[-PlayFrameReceipt.OUTSIDE_CLOCK_WINDOW]++;
+                    return false;
+                }
+                releasedUs[index] = released;
             }
             before[index] = clock;
             presentationUs[index] = pts;
@@ -497,6 +506,114 @@ final class VisualMediaCase {
                 .put("test_id", "com.blackice.bc1.FullMediaTest#actualPlaybackAndExport")
                 .put("metric", "RGB block RMS error against fixed-parameter reference")
                 .put("samples", samples).put("evidence", evidence);
+    }
+
+    private File preserveProxy(File dir) {
+        File saved = new File(dir, "diagnostic-playback-proxy.mp4");
+        if (saved.isFile()) return saved;
+        if (playedProxy == null || !playedProxy.isFile()) return null;
+        try {
+            Files.copy(playedProxy.toPath(), saved.toPath());
+            return saved;
+        } catch (Exception e) {
+            android.util.Log.w("MediaQC", "Could not preserve synthetic proxy", e);
+            return null;
+        }
+    }
+
+    private void preservePartialCaptures(File dir) {
+        try {
+            JSONArray receipts = new JSONArray();
+            JSONArray files = new JSONArray();
+            for (int i = 0; i < 3; i++) {
+                // displayed is set only after the original copy, window,
+                // visibility and bounds checks have succeeded. Never read a
+                // bitmap whose native copy may still be in flight.
+                if (played[i] == null || displayed[i] == null) continue;
+                save(played[i], new File(dir, "diagnostic-partial-play-" + i + ".png"), files);
+                save(displayed[i], new File(dir, "diagnostic-partial-screen-" + i + ".png"), files);
+                receipts.put(new JSONObject().put("index", i).put("before_ms", before[i])
+                        .put("after_ms", after[i]).put("presentation_us", presentationUs[i]));
+            }
+            if (receipts.length() > 0)
+                Files.write(new File(dir, "diagnostic-partial-captures.json").toPath(),
+                        new JSONObject().put("samples", receipts).put("evidence", files)
+                                .toString(2).getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | AssertionError e) {
+            android.util.Log.w("MediaQC", "Could not preserve partial capture evidence", e);
+        }
+    }
+
+    void probeFrameIdentity(File source, File dir) throws Exception {
+        EditProject p=new EditProject();
+        p.name="Synthetic frame identity";
+        p.frameRate=30; p.previewHeight=360; p.setCanvasRatio("16:9");
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context)
+                .importClip(android.net.Uri.fromFile(source),false);
+        assertFalse(clip.image);
+        assertEquals(320,clip.width); assertEquals(180,clip.height);
+        assertTrue(clip.sourceDurationMs>=4000);
+        clip.outMs=4000; clip.volume=0;
+        // Nonconstant opacity forces the same prepared playback route as the baseline.
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(0,.90f));
+        clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(3000,1f));
+        p.clips.add(clip); p.validate(); new ProjectStore(context).save(p);
+        JSONArray rows=new JSONArray(), files=new JSONArray();
+        JSONObject report=new JSONObject().put("samples",rows).put("evidence",files);
+        try {
+            exactCompletionIdentity = true;
+            play(p,true);
+            File proxy=preserveProxy(dir);
+            assertNotNull("Expected prepared playback proxy",proxy);
+            files.put(evidence(proxy));
+            for(int i=0;i<3;i++){
+                save(played[i],new File(dir,"play-"+i+".png"),files);
+                save(displayed[i],new File(dir,"screen-"+i+".png"),files);
+            }
+            File export=new File(dir,"export.mp4");
+            new BcExporter(context,ProjectStore.snapshot(p),360,new AtomicBoolean(),n->{}).export(export);
+            files.put(evidence(export));
+            boolean matches=true;
+            try(MediaMetadataRetriever cached=new MediaMetadataRetriever();
+                MediaMetadataRetriever encoded=new MediaMetadataRetriever()){
+                cached.setDataSource(proxy.getPath());
+                encoded.setDataSource(export.getPath());
+                for(int i=0;i<3;i++){
+                    assertTrue("Prepared playback timestamp required",presentationUs[i]>=0);
+                    int expected=(int)((presentationUs[i]*30+500000)/1000000);
+                    JSONObject row=new JSONObject().put("sample",i).put("receipt_us",presentationUs[i]).put("released_us",releasedUs[i])
+                            .put("receipt_index",expected).put("before_ms",before[i]).put("after_ms",after[i]);
+                    rows.put(row);
+                    int actual=FrameIdentity.decode(pixels(played[i]),W,H);
+                    row.put("play_index",actual);
+                    // The compositor screenshot is taken after PixelCopy: record its independent
+                    // identity but do not pretend these two capture instants are identical.
+                    row.put("screen_index",FrameIdentity.decode(pixels(displayed[i]),W,H));
+                    Bitmap a=cached.getFrameAtIndex(expected), b=encoded.getFrameAtIndex(expected);
+                    try{
+                        assertNotNull("Missing proxy frame",a); assertNotNull("Missing export frame",b);
+                        int proxyId=FrameIdentity.decode(pixels(a),W,H);
+                        int exportId=FrameIdentity.decode(pixels(b),W,H);
+                        row.put("proxy_index",proxyId).put("export_index",exportId);
+                        save(a,new File(dir,"proxy-"+i+".png"),files);
+                        save(b,new File(dir,"export-"+i+".png"),files);
+                        matches &= actual==expected && proxyId==expected && exportId==expected;
+                    } finally {if(a!=null)a.recycle();if(b!=null)b.recycle();}
+                }
+            }
+            assertTrue("Encoded frame ID does not match the independently recorded presentation receipt",matches);
+            report.put("status","PASS");
+            android.util.Log.i("MediaQC","Frame identity "+rows);
+        } catch(Exception | AssertionError failure){
+            report.put("status","FAIL").put("error",failure.toString());
+            android.util.Log.e("MediaQC","Frame identity "+rows);
+            preserveProxy(dir); preservePartialCaptures(dir);
+            throw failure;
+        } finally {
+            Files.write(new File(dir,"frame-identity.json").toPath(),report.toString(2).getBytes(StandardCharsets.UTF_8));
+            for(Bitmap b:played)if(b!=null)b.recycle();
+            for(Bitmap b:displayed)if(b!=null)b.recycle();
+        }
     }
 
     void run(String id, File image, File video, File dir) throws Exception {

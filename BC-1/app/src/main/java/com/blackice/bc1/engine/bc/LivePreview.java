@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -49,6 +50,8 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
     private final Context context;
     private final HandlerThread thread = new HandlerThread("bc1-live-preview");
     private final Handler gl;
+    private final CompletableFuture<Void> detached = new CompletableFuture<>();
+    private volatile boolean closing;
     private final AtomicReference<Request> pending = new AtomicReference<>();
     /** The newest frame asked for, redrawn when a new surface arrives (layout rebuilds, rotation). */
     private volatile Request latest;
@@ -84,13 +87,18 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
 
     /** Draws into an arbitrary surface (an ImageReader in tests). Blocks until attached. */
     public void attach(Surface target) {
-        runOnGl(() -> bind(target, null));
+        if (!runOnGl(() -> { if (!closing) bind(target, null); }, false)) return;
         Request last = latest;
         if (last != null) request(last.project, last.timeMs);
     }
 
+    private synchronized boolean postIfOpen(Runnable work) {
+        return !closing && gl.post(work);
+    }
+
     @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) {
-        gl.post(() -> {
+        postIfOpen(() -> {
+            if (closing) return;
             bind(new Surface(st), st);
             // Request AFTER binding on the GL thread. An already queued drain can otherwise
             // consume the coalesced request before bind, leaving the new window black forever.
@@ -99,16 +107,23 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
         }); // the UI thread never waits for surface attachment or rendering
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int h) {
-        gl.post(() -> {
+        postIfOpen(() -> {
             if(surfaceTexture!=st)return;
             // TextureView owns its native buffer size. Re-present the project-sized offscreen
             // frame into the actual EGL window, rather than racing its layout buffer reset.
             Request last=latest;if(last!=null)request(last.project,last.timeMs);
         });
     }
-    /** Returns false: the render thread releases the SurfaceTexture after its last frame, so a frame in flight never draws into a dead surface. */
+    /** Only this callback takes ownership of a TextureView's texture. */
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
-        if (!gl.post(() -> { if(surfaceTexture==st)detachWindow();else st.release(); })) st.release();
+        if (!postIfOpen(() -> {
+            try { if (surfaceTexture == st) detachWindow(); }
+            finally { st.release(); }
+        })) {
+            // A timed-out release() can still have a frame in flight. Never wait on the UI thread.
+            if (closing) detached.thenRun(st::release);
+            else st.release();
+        }
         return false;
     }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {Request r=submitted.getAndSet(null);if(r!=null)r.trace.phase("surface_update_observed","since_request_ms",com.blackice.bc1.ActionTrace.now()-r.trace.requestedAt(),"correlation","Latest submitted buffer; TextureView may coalesce updates.");}
@@ -138,7 +153,6 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
     private void detachWindow() {
         if (egl != null && egl.hasWindow() && !egl.dropWindow()) { unbind(); return; }
         if (surface != null) surface.release();
-        if (surfaceTexture != null) surfaceTexture.release(); // handed over by onSurfaceTextureDestroyed
         surface = null; surfaceTexture = null;
     }
 
@@ -149,14 +163,14 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
         if (compositor != null) { compositor.release(); compositor = null; }
         if (egl != null) { egl.close(); egl = null; }
         if (surface != null) surface.release();
-        if (surfaceTexture != null) surfaceTexture.release();
         surface = null; surfaceTexture = null; width = height = 0;
     }
 
     // ---- Requests -----------------------------------------------------------------------------
 
     /** Shows the frame at {@code timeMs}. Returns at once; the newest request wins. The project must be a private copy. */
-    public void request(EditProject snapshot, long timeMs) {
+    public synchronized void request(EditProject snapshot, long timeMs) {
+        if (closing) return;
         Request r = new Request(snapshot, timeMs, null);
         latest = r;
         Request previous=pending.getAndSet(r);if(previous==null)gl.post(this::drain);else previous.trace.end("superseded");
@@ -165,15 +179,19 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
     /** Renders synchronously (tests). Returns false on timeout or error. */
     public boolean renderNow(EditProject snapshot, long timeMs, long timeoutMs) throws InterruptedException {
         CountDownLatch done = new CountDownLatch(1);
-        Request r = new Request(snapshot, timeMs, done);
-        latest = r;
-        pending.set(r);
-        gl.post(this::drain);
+        Request r;
+        synchronized (this) {
+            if (closing) return false;
+            r = new Request(snapshot, timeMs, done);
+            latest = r;
+            pending.set(r);
+            if (!gl.post(this::drain)) return false;
+        }
         return done.await(timeoutMs, TimeUnit.MILLISECONDS) && r.presented && lastError == null;
     }
 
     /** Closes decoders (frees hardware for playback or export); the next frame reopens what it needs. */
-    public void releaseDecoders() { gl.post(this::releaseSources); }
+    public void releaseDecoders() { postIfOpen(this::releaseSources); }
 
     /**
      * Closes the live-preview decoders before another codec-heavy operation starts.
@@ -183,10 +201,21 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
      * devices. This method is for background workers only; it waits until every live source has released its
      * codec before returning.</p>
      */
-    public void releaseDecodersAndWait() { runOnGl(this::releaseSources); }
+    public void releaseDecodersAndWait() { runOnGl(this::releaseSources, false); }
 
     /** Stops the render thread. */
-    public void release() { runOnGl(this::unbind); thread.quitSafely(); }
+    public void release() {
+        synchronized (this) {
+            if (closing) return;
+            closing = true;
+        }
+        try {
+            if (!runOnGl(() -> {
+                try { unbind(); }
+                finally { detached.complete(null); }
+            }, true)) detached.complete(null);
+        } finally { thread.quitSafely(); }
+    }
 
     private void drain() {
         Request r = pending.getAndSet(null);
@@ -288,10 +317,13 @@ public final class LivePreview implements TextureView.SurfaceTextureListener {
         slots.clear();
     }
 
-    private void runOnGl(Runnable task) {
-        if (Thread.currentThread() == thread) { task.run(); return; }
+    /** True if accepted, even if the caller's five-second wait expires. */
+    private boolean runOnGl(Runnable task, boolean shutdown) {
+        if (Thread.currentThread() == thread) { task.run(); return true; }
         CountDownLatch done = new CountDownLatch(1);
-        if (!gl.post(() -> { try { task.run(); } finally { done.countDown(); } })) return;
+        Runnable work = () -> { try { task.run(); } finally { done.countDown(); } };
+        if (!(shutdown ? gl.post(work) : postIfOpen(work))) return false;
         try { done.await(5, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return true;
     }
 }

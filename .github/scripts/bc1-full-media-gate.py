@@ -98,6 +98,7 @@ def main(folder):
     print(f"Verified {len(passed)}/{len(cases)} baseline cases against exact APK")
     missing = sorted(cases - passed)
     require(not missing, f"{len(missing)} missing cases: " + ", ".join(missing))
+    frame_identity = media["check_frame_identity"](folder)
     (folder / "full-media-qc-cases.json").write_text(json.dumps([
         {"report": str(path.relative_to(folder)), "results": report} for path, report in reports
     ], indent=2, allow_nan=False) + "\n")
@@ -106,6 +107,7 @@ def main(folder):
         "apk_sha256": provenance["files"]["application"]["sha256"],
         "required_baseline_cases": len(cases), "passed": len(passed),
         "effect_inventory": entries, "motion_properties": properties,
+        "frame_identity": frame_identity,
         "status": "BASELINE_EVIDENCE_COMPLETE"
     }, indent=2) + "\n")
 

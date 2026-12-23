@@ -4,8 +4,12 @@ from tempfile import TemporaryDirectory
 import copy
 import hashlib
 import json
+import os
 import runpy
+import shlex
+import subprocess
 import unittest
+from unittest.mock import patch
 
 media = runpy.run_path(str(Path(__file__).with_name('bc1-media-cases.py')))
 
@@ -71,7 +75,7 @@ class CoverageTests(unittest.TestCase):
             block = ('INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
                      'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
                      'INSTRUMENTATION_STATUS_CODE: ')
-            success = block + '1\n' + block + '0\nOK (1 test)\n'
+            success = block + '1\n' + block + '0\nINSTRUMENTATION_RESULT: stream=\n\nOK (1 test)\n\nINSTRUMENTATION_CODE: -1\n'
             path.write_text(success)
             media['check_batch'](path)
             for invalid in [success * 2, success.replace('CODE: 0', 'CODE: -3'),
@@ -80,10 +84,50 @@ class CoverageTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     media['check_batch'](path)
 
+    def test_instrumentation_terminal_result(self):
+        # Recorded stdout format from run 483, shard 0, successful batch.
+        success = (
+            'INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
+            'INSTRUMENTATION_STATUS: current=1\n'
+            'INSTRUMENTATION_STATUS: id=AndroidJUnitRunner\n'
+            'INSTRUMENTATION_STATUS: numtests=1\n'
+            'INSTRUMENTATION_STATUS: stream=\n'
+            'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
+            'INSTRUMENTATION_STATUS_CODE: 1\n'
+            'INSTRUMENTATION_STATUS: class=com.blackice.bc1.FullMediaTest\n'
+            'INSTRUMENTATION_STATUS: current=1\n'
+            'INSTRUMENTATION_STATUS: id=AndroidJUnitRunner\n'
+            'INSTRUMENTATION_STATUS: numtests=1\n'
+            'INSTRUMENTATION_STATUS: stream=.\n'
+            'INSTRUMENTATION_STATUS: test=actualPlaybackAndExport\n'
+            'INSTRUMENTATION_STATUS_CODE: 0\n'
+            'INSTRUMENTATION_RESULT: stream=\n\nTime: 220.179\n\n'
+            'OK (1 test)\n\n\nINSTRUMENTATION_CODE: -1\n')
+        truncated = success.split('INSTRUMENTATION_CODE:')[0]
+        invalid = {
+            'truncated': truncated,
+            'canceled': success.replace('INSTRUMENTATION_CODE: -1', 'INSTRUMENTATION_CODE: 0'),
+            'duplicate terminal': success + 'INSTRUMENTATION_CODE: -1\n',
+            'early terminal': 'INSTRUMENTATION_CODE: -1\n' + truncated,
+            'duplicate summary': success.replace('OK (1 test)', 'OK (1 test)\nOK (1 test)'),
+            'transport after terminal': success + 'adb: device offline\n',
+            'early summary': 'OK (1 test)\n' + success.replace('OK (1 test)', ''),
+            'failed test with normal terminal': success.replace('STATUS_CODE: 0', 'STATUS_CODE: -2'),
+        }
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'instrumentation.txt'
+            for valid in (success, success + '\n \t\n'):
+                path.write_text(valid)
+                media['check_batch'](path)
+            for name, contents in invalid.items():
+                with self.subTest(name=name):
+                    path.write_text(contents)
+                    with self.assertRaises(ValueError):
+                        media['check_batch'](path)
+
     def test_recheck_existing_aggregate(self):
         import contextlib
         import io
-        from unittest.mock import patch
         # Test only the report lifecycle. No synthetic results enter device reports.
         case = 'effect/25/image/static'
         provenance = dict(source_commit='unit', package='test', files=dict(application=dict(sha256='abc')))
@@ -223,6 +267,112 @@ class CoverageTests(unittest.TestCase):
             (folder / 'export.mp4').write_bytes(b'tampered')
             with self.assertRaises(ValueError):
                 media['verify_row'](folder, original, case)
+
+
+class InstalledApkTests(unittest.TestCase):
+    """Exercise the same installed-byte check used before each device batch."""
+    apk = b'PK\x03\x04\x00\xff\r\n' * 4096
+
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        script = Path(__file__).with_name('bc1-v1516-apk-provenance.py')
+        self.check = runpy.run_path(str(script))['installed']
+        source = root / 'input.apk'
+        source.write_bytes(self.apk)
+        self.output = root / 'reports/androidTests/installed-apk-check.json'
+        self.output.parent.mkdir(parents=True)
+        self.output.write_text('stale report')
+        self.package = 'com.blackice.bc1.preview60'
+        self.paths = 0
+        self.transfers = []
+        for change in (patch.dict(self.check.__globals__, ROOT=root, APKS={'application': source}),
+                       patch.dict(os.environ, BC1_TEST_PACKAGE=self.package),
+                       patch('time.sleep'), patch('subprocess.run', side_effect=self.adb)):
+            change.start()
+            self.addCleanup(change.stop)
+
+    def adb(self, cmd, **options):
+        self.assertTrue(options['check'])
+        self.assertGreater(options['timeout'], 0)
+        if cmd[1:3] == ['shell', 'pm']:
+            self.assertEqual(cmd[3:], ['path', self.package])
+            self.paths += 1
+            self.remote = f'/data/app/~~{self.paths}==/{self.package}-xyz==/base.apk'
+            return subprocess.CompletedProcess(cmd, 0, stdout=f'package:{self.remote}\r\n')
+        self.transfers.append(cmd[1])
+        if cmd[1] == 'pull':
+            self.assertEqual(cmd[2], self.remote)
+            target = Path(cmd[3])
+            self.assertFalse(target.exists())
+            if self.pull is None:
+                target.write_bytes(self.apk[:2048])
+                raise subprocess.CalledProcessError(1, cmd, stderr='[ 15%] interrupted')
+            target.write_bytes(self.pull)
+        elif cmd[3] == 'dd':
+            self.assertEqual(cmd[:4], ['adb', 'shell', '-T', 'dd'])
+            self.assertEqual(shlex.split(cmd[4]), ['if=' + self.remote])
+            self.assertEqual(cmd[5:], ['bs=2097152', 'skip=0', 'count=1'])
+            options['stdout'].write(self.apk)
+            if self.fail_blocks:
+                raise subprocess.TimeoutExpired(cmd, 60)
+        else:
+            self.assertEqual(cmd[:4], ['adb', 'shell', '-T', 'cat'])
+            self.assertEqual(shlex.split(cmd[4]), [self.remote])
+            options['stdout'].write(self.stream)
+            if self.fail_stream:
+                raise subprocess.TimeoutExpired(cmd, 60)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    pull = None
+    stream = apk
+    fail_stream = False
+    fail_blocks = False
+
+    def test_interrupted_pulls_switch_transport_and_recheck_exact_bytes(self):
+        self.check()
+        self.assertEqual(self.transfers, ['pull', 'pull', 'shell'])
+        self.assertEqual(self.paths, 3)
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report['installed_apk_sha256'], hashlib.sha256(self.apk).hexdigest())
+        self.assertEqual(report['result'], 'PASS')
+
+    def test_successful_pull_needs_no_fallback(self):
+        self.pull = self.apk
+        self.check()
+        self.assertEqual(self.transfers, ['pull'])
+
+    def test_completed_mismatch_never_retried(self):
+        self.pull = b'X' + self.apk[1:]
+        with self.assertRaisesRegex(AssertionError, 'Installed APK differs'):
+            self.check()
+        self.assertEqual(self.transfers, ['pull'])
+        self.assertFalse(self.output.exists())
+
+    def test_short_stream_cannot_publish(self):
+        self.stream = self.apk[:-1]
+        with self.assertRaisesRegex(AssertionError, 'Installed APK differs'):
+            self.check()
+        self.assertFalse(self.output.exists())
+
+    def test_transport_failure_even_after_all_bytes_is_fatal(self):
+        self.fail_stream = True
+        self.fail_blocks = True
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.check()
+        self.assertEqual(self.transfers, ['pull', 'pull', 'shell', 'shell'])
+        self.assertEqual(self.paths, 4)
+        self.assertFalse(self.output.exists())
+
+    def test_failed_full_stream_can_recover_with_successful_blocks(self):
+        self.fail_stream = True
+        self.check()
+        self.assertEqual(self.transfers, ['pull', 'pull', 'shell', 'shell'])
+        self.assertEqual(self.paths, 4)
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report['installed_apk_sha256'], hashlib.sha256(self.apk).hexdigest())
+        self.assertEqual(report['result'], 'PASS')
 
 
 if __name__ == '__main__':

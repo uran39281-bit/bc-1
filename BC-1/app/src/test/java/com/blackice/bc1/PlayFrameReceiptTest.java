@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PlayFrameReceiptTest {
+    @Test public void overdueCallbackCannotRewriteEarlierReleaseHistory() {
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(400000, 100, 90);
+        q.record(433333, 120, 150);
+        assertEquals(400000L, q.releasedAt(149));
+        assertEquals(433333L, q.releasedAt(150));
+    }
+
     @Test public void futureReleaseDoesNotReplaceCurrentFrame() {
         PlayFrameReceipt q = new PlayFrameReceipt();
         assertEquals(-1L, q.releasedAt(100));

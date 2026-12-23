@@ -37,7 +37,10 @@ final class PlayFrameReceipt {
     private Frame frameAt(long nowNs) {
         Frame selected = null;
         for (Frame f : frames) {
-            if (f.releaseNs <= nowNs && (selected == null || f.releaseNs >= selected.releaseNs))
+            // A late callback may describe an overdue release. It cannot have
+            // contributed to a capture made before the callback arrived.
+            if (f.queuedNs <= nowNs && f.releaseNs <= nowNs
+                    && (selected == null || f.releaseNs >= selected.releaseNs))
                 selected = f;
         }
         return selected;
