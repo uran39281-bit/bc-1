@@ -58,9 +58,9 @@ final class VisualMediaCase {
     // Main-thread polls at 4 ms rarely land inside the 12 ms copy budget after a
     // release while the emulator is busy just after Play (run 377 window-0
     // misses). Each decoder queue callback also schedules the current attempt's
-    // check three milliseconds later, after Media3 submits that buffer to the Surface
-    // and inside the unchanged 12 ms freshness budget. Only the moment of looking
-    // changes: the same predicate and receipt checks decide every capture.
+    // check three milliseconds later. The receipt still applies a display-latch
+    // guard, so an early callback only wakes the poller and cannot label a buffer
+    // before SurfaceFlinger has had one display period to present it.
     private static HandlerThread armThread;
     private static Handler armHandler;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
