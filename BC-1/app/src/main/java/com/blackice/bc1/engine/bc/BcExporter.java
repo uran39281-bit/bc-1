@@ -101,12 +101,12 @@ public final class BcExporter {
     public int shownFrames() { return shownFrames; }
     public int skippedFrames() { return skippedFrames; }
 
-    public void export(File output) throws Exception {
-        RenderPlan renderPlan = new RenderPlan(project, preview);
-        AudioPlan audioPlan = AudioPlan.of(project, preview).range(span);
-        File temp = new File(output.getParentFile(), output.getName() + ".aac.tmp");
-        AudioEncoder.Encoded audio;
-        try (AudioMixer mixer = new AudioMixer(audioPlan, new AudioMixer.Opener() {
+    private ExportSync sync;
+    /** Only the foreground export service opts in. Proxies and preview renders are left alone. */
+    public BcExporter checkAudio(ExportSync sync) { this.sync = sync; return this; }
+
+    static AudioMixer mixer(Context context, AudioPlan audioPlan) {
+        return new AudioMixer(audioPlan, new AudioMixer.Opener() {
             @Override public AudioMixer.Opened open(AudioPlan.Segment s) throws Exception {
                 return AudioDecoderSource.open(context, s);
             }
@@ -114,16 +114,33 @@ public final class BcExporter {
                 return AudioDecoderSource.openAt(context, s, localMs);
             }
             @Override public boolean seeks() { return true; }
-        }, OutputSpec.AUDIO_RATE)) {
-            mixer.seek(span.startMs);
-            audio = AudioEncoder.encode(mixer, temp, cancelled::get, p -> listener.onProgress(p * AUDIO_SHARE / 100));
-        }
+        }, OutputSpec.AUDIO_RATE);
+    }
+
+    public void export(File output) throws Exception {
+        RenderPlan renderPlan = new RenderPlan(project, preview);
+        AudioPlan audioPlan = AudioPlan.of(project, preview).range(span);
+        SyncEvidence timing = sync == null ? null : sync.start(audioPlan, span);
+        File temp = new File(output.getParentFile(), output.getName() + ".aac.tmp");
+        // Startup failures and stalled AAC passes share one retry. Recreate the mixer and
+        // decoder state at the original range start after the previous codec is released.
+        // Video and muxing only begin after success.
+        AudioEncoder.Encoded audio = AacRecovery.run(cancelled::get,
+                p -> listener.onProgress(p * AUDIO_SHARE / 100),
+                failure -> android.util.Log.w("BC1Export", "Restarting AAC pass once", failure), progress -> {
+            try (AudioMixer mixer = mixer(context, audioPlan)) {
+                mixer.seek(span.startMs);
+                return AudioEncoder.encode(mixer, temp, cancelled::get, progress, timing);
+            }
+        });
         int limit = budget > 0 ? budget : DecoderBudget.estimate(context, project, spec).budget;
         try (AudioEncoder.Encoded encodedAudio = audio) {
+            if (sync != null) sync.preflight(encodedAudio);
             while (true) {
                 try {
                     renderPasses(renderPlan, encodedAudio, output, limit);
                     budgetUsed = limit;
+                    if (sync != null) sync.verify(output);
                     return;
                 } catch (BudgetExceeded e) {
                     // The device ran out of decoder instances: re-plan with what actually opened.
@@ -223,7 +240,12 @@ public final class BcExporter {
                         sources.put(d.placementIndex, source);
                     }
                     frame[i] = source;
-                    source.prepare(d.sourceTimeMs * 1000);
+                    // Keep the animation clock in milliseconds, but select video frames
+                    // at the exact output frame boundary. Flooring to milliseconds
+                    // selects the preceding source frame at 30/60 fps fractional boundaries.
+                    source.prepare(d.clip.image ? d.sourceTimeMs * 1000
+                            : FrameClock.sourceSampleTimeUs(n, spec.frameRate, span.startMs,
+                                    d.startMs, d.clip.inMs, d.clip.outMs, d.clip.speed));
                 }
                 if (baseSource != null) baseSource.prepare(timeUs + 100); // the intermediate holds this exact frame
                 // Phase 2: take the delivered frames.

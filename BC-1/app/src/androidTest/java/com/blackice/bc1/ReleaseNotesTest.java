@@ -63,33 +63,47 @@ public class ReleaseNotesTest {
         CountDownLatch presented = new CountDownLatch(1);
         View[] decor = new View[1];
         Runnable[] committed = new Runnable[1];
-        ViewTreeObserver.OnWindowFocusChangeListener[] focus = new ViewTreeObserver.OnWindowFocusChangeListener[1];
+        String[] renderState = {"not sampled"};
         scenario.onActivity(a -> {
             assertSame("Capture keeps the open patch-notes dialog", dialog, ReleaseNotes.visibleDialog(a));
             decor[0] = dialog.getWindow().getDecorView();
             assertTrue("Patch-notes QC requires the native frame-commit API", Build.VERSION.SDK_INT >= 29);
-            // A shown Dialog object and an idle main queue do not establish that its surface was drawn.
             committed[0] = () -> decor[0].post(() -> decor[0].postOnAnimation(
                     () -> decor[0].postOnAnimation(presented::countDown)));
-            Runnable awaitDraw = () -> {
-                decor[0].getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);
-                if (Build.VERSION.SDK_INT >= 29)
-                    decor[0].getViewTreeObserver().registerFrameCommitCallback(committed[0]);
-                decor[0].invalidate();
-            };
-            focus[0] = hasFocus -> { if (hasFocus) awaitDraw.run(); };
-            decor[0].getViewTreeObserver().addOnWindowFocusChangeListener(focus[0]);
-            if (decor[0].hasWindowFocus()) awaitDraw.run();
         });
         try {
-            assertTrue("Patch notes must present a native frame before capture", presented.await(5, TimeUnit.SECONDS));
+            // A focus notification alone does not guarantee a damaged frame will be submitted.
+            // Rearm after a missed commit and invalidate the actual heading, not only its root.
+            // Every successful attempt still requires a native commit AND the screenshot below.
+            for (int attempt = 0; attempt < 48 && presented.getCount() != 0; attempt++) {
+                scenario.onActivity(a -> {
+                    assertSame("Capture keeps the open patch-notes dialog", dialog, ReleaseNotes.visibleDialog(a));
+                    View root = decor[0];
+                    View heading = WorkspaceV2Test.text(root, "Patch notes");
+                    ViewTreeObserver observer = root.getViewTreeObserver();
+                    renderState[0] = "attached=" + root.isAttachedToWindow()
+                            + ", focus=" + root.hasWindowFocus()
+                            + ", hardware=" + root.isHardwareAccelerated()
+                            + ", shown=" + root.isShown()
+                            + ", observer=" + observer.isAlive()
+                            + ", heading=" + (heading != null && heading.isShown());
+                    if (presented.getCount() == 0 || !root.isAttachedToWindow()
+                            || !root.hasWindowFocus() || !root.isHardwareAccelerated()
+                            || !observer.isAlive() || heading == null || !heading.isShown()) return;
+                    observer.unregisterFrameCommitCallback(committed[0]);
+                    observer.registerFrameCommitCallback(committed[0]);
+                    heading.invalidate();
+                    root.requestLayout();
+                    root.postInvalidateOnAnimation();
+                });
+                if (presented.await(250, TimeUnit.MILLISECONDS)) break;
+            }
+            assertTrue("Patch notes must present a native frame before capture; " + renderState[0],
+                    presented.getCount() == 0);
         } finally {
             inst.runOnMainSync(() -> {
                 ViewTreeObserver observer = decor[0].getViewTreeObserver();
-                if (observer.isAlive()) {
-                    observer.removeOnWindowFocusChangeListener(focus[0]);
-                    if (Build.VERSION.SDK_INT >= 29) observer.unregisterFrameCommitCallback(committed[0]);
-                }
+                if (observer.isAlive()) observer.unregisterFrameCommitCallback(committed[0]);
             });
         }
         inst.waitForIdleSync();
@@ -136,9 +150,9 @@ public class ReleaseNotesTest {
             AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                for (String section : new String[]{"Part 1 · Editing and color", "Tone Copy", "Universal Color Picker",
+                for (String section : new String[]{"Part 1 · Editing and color", "Export audio sync", "Tone Copy", "Universal Color Picker",
                         "Color Mixer and wheels", "RGB curves and LUTs", "Effect order and comparison",
-                        "Saved settings", "Timeline and workspace", "Effects on every visual layer",
+                        "Opacity during Play", "Saved settings", "Timeline and workspace", "Effects on every visual layer",
                         "Adjustment layers",
                         "A more compact catalog",
                         "Drag to reorder",
@@ -206,11 +220,11 @@ public class ReleaseNotesTest {
 
     @Test public void officialBrandingIsPackagedUnchangedAndLauncherUsesAdaptiveIcon() throws Exception {
         assertEquals("BLACK ICE", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
-        if ("com.blackice.bc1.preview59".equals(context.getPackageName())) {
+        if ("com.blackice.bc1.preview60".equals(context.getPackageName())) {
             android.content.pm.PackageManager pm=context.getPackageManager();
             android.content.Intent launcher=pm.getLaunchIntentForPackage(context.getPackageName());
             assertNotNull(launcher);
-            assertEquals("BLACK ICE 59",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
+            assertEquals("BLACK ICE 60",pm.getActivityInfo(launcher.getComponent(),0).loadLabel(pm).toString());
         }
         assertTrue(context.getPackageManager().getApplicationIcon(context.getPackageName()) instanceof AdaptiveIconDrawable);
         BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true;

@@ -12,6 +12,7 @@ import com.blackice.bc1.R;
 import com.blackice.bc1.core.ExportEngine;
 import com.blackice.bc1.core.ExportSpan;
 import com.blackice.bc1.engine.bc.BcExporter;
+import com.blackice.bc1.engine.bc.ExportSync;
 import com.blackice.bc1.engine.bc.EncoderCaps;
 import com.blackice.bc1.core.ExportPlanner;
 import com.blackice.bc1.core.OutputSpec;
@@ -34,6 +35,9 @@ public final class ExportService extends Service {
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelled=new AtomicBoolean();
     private static volatile boolean alive;
+    private static final ExportWatchdogEvidence watchdogEvidence=new ExportWatchdogEvidence();
+    /** Instrumentation-only handoff; nothing is written to preferences or public storage. */
+    public static String takeWatchdogTraceForQc(){return watchdogEvidence.take();}
     public static boolean isRunning(){return alive;}
     private Transformer transformer;
     /** Resolution / frame rate chosen for this export. */
@@ -44,6 +48,7 @@ public final class ExportService extends Service {
     private Thread coreThread;
     private volatile int coreProgress=-1;
     private File output;
+    private ExportSync sync;
     private Uri destination;
     private boolean copying,finished;
     private final ProgressHolder progress=new ProgressHolder();
@@ -51,7 +56,7 @@ public final class ExportService extends Service {
     private PowerManager.WakeLock wakeLock;
     private final Runnable poll=new Runnable(){@Override public void run(){
         if(copying || finished)return;
-        if(coreThread!=null){update(coreProgress<0?"Preparing export…":"Exporting "+coreProgress+"% • ICE Lite • "+plan.label(),coreProgress);main.postDelayed(this,500);return;}
+        if(coreThread!=null){update(coreProgress<0?"Preparing export…":coreProgress>=100?"Checking audio sync…":"Exporting "+coreProgress+"% • ICE Lite • "+plan.label(),Math.min(99,coreProgress));main.postDelayed(this,500);return;}
         if(transformer==null)return;
         int state=transformer.getProgress(progress);
         update(state==Transformer.PROGRESS_STATE_AVAILABLE?"Exporting "+progress.progress+"% • "+plan.label():"Preparing export…",state==Transformer.PROGRESS_STATE_AVAILABLE?progress.progress:-1);
@@ -63,13 +68,14 @@ public final class ExportService extends Service {
         if(intent==null){stopSelf();return START_NOT_STICKY;}
         if(ACTION_CANCEL.equals(intent.getAction())) {cancelExport();return START_NOT_STICKY;}
         if(checking || transformer!=null || coreThread!=null || copying)return START_NOT_STICKY;
+        watchdogEvidence.clear();
         com.blackice.bc1.CrashLogs.operation("Export");exportTrace=com.blackice.bc1.ActionTrace.begin("export");exportTrace.started();
         Notification initial=notification("Preparing export…",-1);
         if(wakeLock==null){wakeLock=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"BC1:export");wakeLock.setReferenceCounted(false);wakeLock.acquire(6L*60*60*1000);}
         if(Build.VERSION.SDK_INT>=35)startForeground(41,initial,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING);
         else if(Build.VERSION.SDK_INT>=29)startForeground(41,initial,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(41,initial);
-        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("running",true).putBoolean("success",false).putInt("percent",-1).putLong("outputBytes",0).putString("status","Preparing export…").putLong("startedAt",System.currentTimeMillis()).apply();
+        getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("running",true).remove("syncStatus").remove("syncReviewMs").putBoolean("success",false).putInt("percent",-1).putLong("outputBytes",0).putString("status","Preparing export…").putLong("startedAt",System.currentTimeMillis()).apply();
         checking = true;
         destination = Uri.parse(intent.getStringExtra("destination"));
         io.execute(() -> prepare(intent));
@@ -95,6 +101,9 @@ public final class ExportService extends Service {
             ExportPreflight check = ExportPreflight.inspect(this, project, selected,
                     ExportEngine.resolve(engineName, getPackageName()), span);
             check.checkSpace(this);
+            // Forced-SDR PQ route only: convert the HDR clip with our own 10-bit sampling
+            // first. On failure the previous route remains; nothing is substituted.
+            if (!check.ice) HdrSdrIntermediate.prepare(this, project, cancelled);
             main.post(() -> startChecked(project, check));
         } catch (Exception e) {
             main.post(() -> { if (!cancelled.get() && !finished) exportFailed("preparation", e); });
@@ -107,6 +116,7 @@ public final class ExportService extends Service {
         try {
             com.blackice.bc1.CrashLogs.project(project);
             output = new File(getCacheDir(), "bc1-export-" + System.currentTimeMillis() + ".mp4");
+            sync = new ExportSync(this, cancelled);
             plan = check.plan;
             project.frameRate = plan.frameRate;
             routeNote = check.note;
@@ -119,7 +129,17 @@ public final class ExportService extends Service {
                     .setEncoderFactory(new DefaultEncoderFactory.Builder(this).setEnableFallback(false)
                             .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder().setBitrate(plan.bitrate).build()).build())
                     .addListener(new Transformer.Listener(){
-                        @Override public void onCompleted(Composition c,ExportResult result) {publish();}
+                        @Override public void onCompleted(Composition c,ExportResult result) {
+                            if (cancelled.get() || finished) return;
+                            main.removeCallbacks(poll);
+                            update("Checking audio sync…",99);
+                            io.execute(() -> {
+                                try {
+                                    sync.checkCompatibility(project,check.span,output);
+                                    main.post(() -> { if (!cancelled.get() && !finished) publish(); });
+                                } catch (CancellationException ignored) { }
+                            });
+                        }
                         @Override public void onError(Composition c,ExportResult r,ExportException e) {exportFailed("encoding",e);}
                     }).build();
             transformer.start(CompositionFactory.buildAtHeight(this,project,plan.shortEdge),output.getAbsolutePath());main.post(poll);
@@ -130,7 +150,7 @@ public final class ExportService extends Service {
         final File target=output;
         coreThread=new Thread(()->{
             try {
-                new BcExporter(this,project,plan,cancelled,p->coreProgress=p).range(span).export(target);
+                new BcExporter(this,project,plan,cancelled,p->coreProgress=p).range(span).checkAudio(sync).export(target);
                 main.post(()->{if(!cancelled.get()&&!finished)publish();});
             } catch(CancellationException ignored) {
             } catch(Throwable t) {
@@ -141,6 +161,8 @@ public final class ExportService extends Service {
         coreThread.start();main.post(poll);
     }
     private void recordFailure(String stage,Exception error) {
+        boolean debug=(getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;
+        watchdogEvidence.record(debug && androidx.media3.effect.DebugTraceUtil.enableTracing,error);
         com.blackice.bc1.CrashLogs.record("Export failed",error);
         // Preserve nested codec/muxer causes for device QA, only in debuggable builds.
         // Do not change encoder policy or mask a failure with an automatic retry.
@@ -181,6 +203,8 @@ public final class ExportService extends Service {
         long finalBytes=output!=null?output.length():0;
         if(output!=null)output.delete();
         getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("running",false).putBoolean("success",success).putInt("percent",success?100:0).putLong("outputBytes",finalBytes)
+                .putString("syncStatus",success && sync!=null ? sync.status() : "")
+                .putLong("syncReviewMs",success && sync!=null ? sync.reviewMs() : -1)
                 .putString("uri",success?destination.toString():"").putString("status",message).putLong("finishedAt",System.currentTimeMillis()).apply();
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }

@@ -50,4 +50,44 @@ public final class PreviewProxyTest {
             clip.rotation=90;File edited=prepare(proxy,project);assertNotEquals("Editing invalidates the cached composition",first,edited);
         }finally{inst.runOnMainSync(proxy::close);source.delete();}
     }
+
+    /** User report: single still on visual track 1, opacity 0 -> 1 at 3883 ms. */
+    @Test public void singleImageOpacityFadeSurvivesPreparedPlayback()throws Exception{
+        EditProject project=new EditProject();project.previewHeight=360;project.frameRate=30;
+        File source=new File(inst.getTargetContext().getFilesDir(),"opacity-fade-"+project.id+".png");
+        Bitmap image=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);image.eraseColor(0xFFFFFFFF);
+        try(OutputStream out=new FileOutputStream(source)){image.compress(Bitmap.CompressFormat.PNG,100,out);}finally{image.recycle();}
+        EditProject.Clip clip=new EditProject.Clip();clip.name="Synthetic fade fixture";clip.image=true;
+        clip.uri=Uri.fromFile(source).toString();clip.sourceDurationMs=600000;clip.outMs=6743;clip.track=1;
+        clip.opacity=0;clip.motion.put(Motion.OPACITY,new Motion.Key(0,0));clip.motion.put(Motion.OPACITY,new Motion.Key(3883,1));
+        project.clips.add(clip);
+        assertTrue(PreviewProxy.required(project));
+        PreviewProxy proxy=new PreviewProxy(inst.getTargetContext());
+        try{
+            File file=prepare(proxy,project);
+            try(MediaMetadataRetriever retriever=new MediaMetadataRetriever()){
+                retriever.setDataSource(file.getAbsolutePath());
+                int early=brightness(retriever,200),middle=brightness(retriever,1942),late=brightness(retriever,4500);
+                assertTrue("Early fade must be near black: "+early,early<45);
+                assertTrue("Midpoint must show partial opacity: "+middle,middle>80&&middle<175);
+                assertTrue("End must show full white: "+late,late>215);
+                assertTrue(early<middle&&middle<late);
+            }
+            // Reuse of the corrected cache must preserve the exact rendered file.
+            project.playheadMs=1616;assertEquals(file,prepare(proxy,project));
+            // Changing animation must replace the old cache, not just redraw a paused frame.
+            clip.motion.put(Motion.OPACITY,new Motion.Key(3883,.25f));File edited=prepare(proxy,project);
+            assertNotEquals(file,edited);
+            try(MediaMetadataRetriever retriever=new MediaMetadataRetriever()){
+                retriever.setDataSource(edited.getAbsolutePath());int late=brightness(retriever,4500);
+                assertTrue("Updated curve must affect playback pixels: "+late,late>35&&late<100);
+            }
+        }finally{inst.runOnMainSync(proxy::close);source.delete();}
+    }
+    private static int brightness(MediaMetadataRetriever retriever,long ms){
+        Bitmap frame=retriever.getFrameAtTime(ms*1000,MediaMetadataRetriever.OPTION_CLOSEST);
+        assertNotNull("Playback video frame at "+ms,frame);
+        try{return android.graphics.Color.red(frame.getPixel(frame.getWidth()/2,frame.getHeight()/2));}
+        finally{frame.recycle();}
+    }
 }

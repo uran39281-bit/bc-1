@@ -92,6 +92,102 @@ public class VideoEditorTest {
     @Test public void foregroundExportCanBeCancelledWithoutPublishing() throws Exception {
         File file=serviceExport(project(0),true);assertFalse(file.exists());
     }
+    // Compare PCM at the actual decoder boundary, before the export AAC encoder.
+    // A cold AAC decoder starting on a sync packet can lose the overlap window.
+    @Test public void trimmedAacDecoderPreservesFirstSamples() throws Exception {
+        EditProject p=project(-1);
+        p.clips.remove(1);
+        EditProject.Clip clip=p.clips.get(0);
+        clip.inMs=0;
+        // Exercise the constructor failure path on a real Android extractor,
+        // then reopen the same URI and check the decoded samples and repeat close.
+        File restored=File.createTempFile("decoder-restore-", ".mp4", context.getCacheDir());
+        assertTrue(restored.delete());
+        java.lang.reflect.Method openWindow=Class.forName("com.blackice.bc1.engine.bc.AudioDecoderSource")
+                .getDeclaredMethod("openWindow",Context.class,String.class,long.class);
+        openWindow.setAccessible(true);
+        String restoredUri=Uri.fromFile(restored).toString();
+        try {
+            for(int attempt=0;attempt<8;attempt++){
+                try {
+                    AutoCloseable unexpected=(AutoCloseable)openWindow.invoke(null,context,restoredUri,300000L);
+                    unexpected.close();
+                    fail("Missing audio source opened");
+                } catch(java.lang.reflect.InvocationTargetException failure) {
+                    assertTrue("Keep original missing-source exception",
+                            failure.getCause() instanceof IOException);
+                }
+            }
+            java.nio.file.Files.copy(new File(Uri.parse(clip.uri).getPath()).toPath(),restored.toPath());
+            AutoCloseable reopened=(AutoCloseable)openWindow.invoke(null,context,restoredUri,300000L);
+            try {
+                float[] pcm=new float[960*2];
+                int got=((com.blackice.bc1.core.Resampler.Source)reopened).read(pcm,960);
+                assertTrue("Restored decoder produces samples",got>0);
+                double energy=0;
+                for(int i=0;i<got*2;i++)energy+=pcm[i]*pcm[i];
+                assertTrue("Restored decoder produces audio",energy/(got*2)>.001);
+            } finally { reopened.close(); reopened.close(); }
+        } finally { restored.delete(); }
+        float[] continuous=readTrimmedPcm(p, 48*1100);
+        for (long trimMs : new long[]{300,500,1017}) {
+            clip.inMs=trimMs;
+            float[] trimmed=readTrimmedPcm(p, 48*80);
+            int offset=(int)trimMs*48*2;
+            double error=0, reference=0, later=0;
+            for(int i=0;i<48*20*2;i++){
+                double a=continuous[offset+i], delta=trimmed[i]-a;
+                error+=delta*delta; reference+=a*a;
+            }
+            for(int i=48*50*2;i<48*80*2;i++){
+                double delta=trimmed[i]-continuous[offset+i]; later+=delta*delta;
+            }
+            assertTrue("Expected source tone at "+trimMs, Math.sqrt(reference/(48*20*2))>.065);
+            assertTrue("AAC trim loses initial PCM at "+trimMs+": "+Math.sqrt(error/(48*20*2)),
+                    Math.sqrt(error/(48*20*2))<.025);
+            assertTrue("AAC trim changes later PCM at "+trimMs, Math.sqrt(later/(48*30*2))<.025);
+        }
+    }
+
+    private float[] readTrimmedPcm(EditProject p,int frames) throws Exception {
+        com.blackice.bc1.core.AudioPlan.Segment segment=
+                com.blackice.bc1.core.AudioPlan.of(p,false).segments.get(0);
+        java.lang.reflect.Method open=Class.forName("com.blackice.bc1.engine.bc.AudioDecoderSource")
+                .getDeclaredMethod("open",Context.class,com.blackice.bc1.core.AudioPlan.Segment.class);
+        open.setAccessible(true);
+        com.blackice.bc1.core.AudioMixer.Opened opened=
+                (com.blackice.bc1.core.AudioMixer.Opened)open.invoke(null,context,segment);
+        assertNotNull(opened);
+        try {
+            assertEquals(48000,opened.sampleRate);
+            float[] result=new float[frames*2], block=new float[2048];
+            int position=0;
+            while(position<frames){
+                int n=opened.source.read(block,Math.min(1024,frames-position));
+                assertTrue("Premature decoder EOF at "+position,n>0);
+                System.arraycopy(block,0,result,position*2,n*2);
+                position+=n;
+            }
+            return result;
+        } finally { opened.closer.close(); }
+    }
+
+    @Test public void audioProbeRetriesRestoredSourceAtSameUri() throws Exception {
+        // Exercise the actual extractor and the same cache used by secondary visual audio.
+        File restored=File.createTempFile("audio-probe-restore-",".mp4",context.getCacheDir());
+        assertTrue(restored.delete());
+        String uri=Uri.fromFile(restored).toString();
+        java.lang.reflect.Method probe=CompositionFactory.class.getDeclaredMethod("hasAudio",Context.class,String.class);
+        probe.setAccessible(true);
+        try {
+            assertEquals("Missing source is not a confirmed audio track",Boolean.FALSE,probe.invoke(null,context,uri));
+            File valid=new File(Uri.parse(fixture("red.mp4")).getPath());
+            assertTrue("Fixture contains actual audio",AudioWaveform.hasAudio(context,Uri.fromFile(valid).toString()));
+            java.nio.file.Files.copy(valid.toPath(),restored.toPath());
+            assertEquals("Restored source must be probed again",Boolean.TRUE,probe.invoke(null,context,uri));
+            assertEquals("Successful probe remains available",Boolean.TRUE,probe.invoke(null,context,uri));
+        } finally { restored.delete(); }
+    }
     @Test public void missingMediaRecordsRedactedCauseAndNextExportRecovers() throws Exception {
         android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
         String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
@@ -140,6 +236,7 @@ public class VideoEditorTest {
         }
     }
     private void writeRecoveryFailure(ExportEngine engine,String phase,android.content.SharedPreferences prefs,Throwable failure){
+        String originalWatchdog=ExportService.takeWatchdogTraceForQc();
         try{
             File qa=new File(context.getFilesDir(),"qa");
             if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create export recovery evidence directory");
@@ -147,6 +244,7 @@ public class VideoEditorTest {
                     +"\nStatus: "+prefs.getString("status","")+"\nPlan: "+prefs.getString("plan","")
                     +"\nRoute: "+prefs.getString("route","")+"\nLast failure:\n"+prefs.getString(ExportService.LAST_FAILURE,"")
                     +"\nTest failure:\n"+android.util.Log.getStackTraceString(failure)
+                    +"\nOriginal watchdog trace (before teardown):\n"+(originalWatchdog==null?"Not captured":originalWatchdog)
                     +"\nMedia3 trace:\n"+DebugTraceUtil.generateTraceSummary()+"\n";
             java.nio.file.Files.write(new File(qa,"export-recovery-failure.txt").toPath(),evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             android.util.Log.e("ExportRecoveryQC","Recovery evidence saved: engine="+engine+", phase="+phase);
@@ -172,17 +270,144 @@ public class VideoEditorTest {
         Bitmap frame=retriever.getFrameAtTime(ms*1000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(frame);
         int color=frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);frame.recycle();return color;
     }
+    // Compare healthy attempts with the watchdog snapshot, taken before codec teardown.
+    // Media3 retains bounded first/last events. An absent event is unknown, not a zero PTS.
+    private static void logTransitionFlow(int type, Throwable failure) {
+        try {
+            String source=failure==null?"complete":"failure";
+            String trace=null;
+            Throwable cause=failure;
+            for(int i=0;i<8&&cause!=null;i++,cause=cause.getCause()) {
+                String message=cause.getMessage();
+                if(message==null||!message.startsWith("Abort: no output sample written"))continue;
+                int start=message.indexOf("DebugTrace: ");
+                if(start<0)continue;
+                trace=message.substring(start+"DebugTrace: ".length());
+                source="watchdog";
+                break;
+            }
+            if(trace==null)trace=DebugTraceUtil.generateTraceSummary();
+            int end=trace.indexOf("--- End of summary---");
+            org.json.JSONObject components=new org.json.JSONObject(end<0?trace:trace.substring(0,end));
+            StringBuilder summary=new StringBuilder("flow type=").append(type).append(" source=").append(source);
+            for(String component:new String[]{"AudioDecoder","VideoDecoder","AudioEncoder","VideoEncoder","Muxer"}) {
+                org.json.JSONObject events=components.optJSONObject(component);
+                if(events==null)continue;
+                summary.append(' ').append(component);
+                for(String event:new String[]{"AcceptedInput","ProducedOutput","CanWriteSample","InputEnded"}) {
+                    org.json.JSONObject entries=events.optJSONObject(event);
+                    if(entries==null)continue;
+                    summary.append(' ').append(event).append('=').append(entries.getInt("count"));
+                    org.json.JSONArray tail=entries.optJSONArray("last");
+                    if(tail==null)tail=entries.optJSONArray("first");
+                    if(tail==null||tail.length()==0)continue;
+                    // Expose timing and track decisions only. Omit format or path details.
+                    String last=tail.getString(tail.length()-1);
+                    int extra=last.indexOf('(');
+                    String timing=extra<0?last:last.substring(0,extra);
+                    if(timing.matches("(-?\\d+us|UNSET|EOS)@\\d+ms"))summary.append('/').append(timing);
+                    if(extra>=0&&last.substring(extra).matches("\\((audio|video)(:(true|false))?\\)"))
+                        summary.append(last.substring(extra));
+                }
+            }
+            android.util.Log.i("TransitionQC",summary.toString());
+        } catch(Exception diagnosticFailure) {
+            android.util.Log.w("TransitionQC","Flow summary unavailable for direct transition "+type);
+        }
+    }
     @Test public void everyVideoTransitionExportsCorrectEndpointsAndMidpoint() throws Exception {
-        for(int type=0;type<7;type++) {
-            File file=export(project(type),180);
-            try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
-                r.setDataSource(file.getPath());int first=pixel(r,500),last=pixel(r,3000),middle=pixel(r,1750);
-                assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
-                assertTrue("Last source blue, transition "+type,Color.blue(last)>200&&Color.red(last)<40);
-                if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
-                if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
-                long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+        TransitionQcSweep.run(7, type -> {
+            File qa=new File(context.getFilesDir(),"qa");
+            if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create transition evidence directory");
+            File evidenceFile=new File(qa,"transition-direct-"+type+".mp4");
+            java.nio.file.Files.deleteIfExists(evidenceFile.toPath());
+            java.nio.file.Files.deleteIfExists(new File(qa,"transition-"+type+"-failure.txt").toPath());
+            // Trace the actual sample flow for each direct Transformer attempt. The
+            // watchdog's exception then includes pre-stall events instead of "Tracing disabled".
+            // Restore global tracing even if this attempt fails; do not retry or extend the timeout.
+            boolean previousTracing=DebugTraceUtil.enableTracing;
+            File file;
+            try {
+                DebugTraceUtil.enableTracing=true;
+                DebugTraceUtil.reset();
+                android.util.Log.i("TransitionQC","Direct Media3 transition "+type+" start");
+                file=export(project(type),180);
+                logTransitionFlow(type,null);
+            } catch(Exception|AssertionError failure) {
+                logTransitionFlow(type,failure);
+                try {
+                    String evidence="Direct Media3 transition "+type+"\n"
+                            +android.util.Log.getStackTraceString(failure)+"\n"
+                            +DebugTraceUtil.generateTraceSummary()+"\n";
+                    java.nio.file.Files.write(new File(qa,"transition-"+type+"-failure.txt").toPath(),
+                            evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    android.util.Log.e("TransitionQC","Saved transition "+type+" sample-flow evidence");
+                } catch(Exception diagnosticFailure) {
+                    failure.addSuppressed(diagnosticFailure);
+                }
+                throw failure;
+            } finally {
+                DebugTraceUtil.enableTracing=previousTracing;
+            }
+            try {
+                // Preserve the actual output, including a later pixel assertion failure,
+                // for independent host decoding; never substitute a generated fixture.
+                java.nio.file.Files.copy(file.toPath(),evidenceFile.toPath());
+                try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
+                    r.setDataSource(file.getPath());int first=pixel(r,500),last=pixel(r,3000),middle=pixel(r,1750);
+                    assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
+                    assertTrue("Last source blue, transition "+type,Color.blue(last)>200&&Color.red(last)<40);
+                    if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
+                    if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
+                    long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+                }
+                android.util.Log.i("TransitionQC","Direct Media3 transition "+type+" PASS");
             }finally{file.delete();}
+        });
+    }
+    @Test public void foregroundTransitionThreeExportsBothEngines() throws Exception {
+        android.content.SharedPreferences prefs=context.getSharedPreferences(ExportService.PREFS,0);
+        String previousEngine=prefs.getString(ExportEngine.PREF_KEY,null);
+        boolean previousTracing=DebugTraceUtil.enableTracing;
+        ExportEngine diagnosticEngine=null;
+        try {
+            DebugTraceUtil.enableTracing=true;
+            for(ExportEngine engine:new ExportEngine[]{ExportEngine.BC_CORE,ExportEngine.MEDIA3}) {
+                diagnosticEngine=engine;
+                DebugTraceUtil.reset();
+                android.content.SharedPreferences.Editor setup=prefs.edit();
+                if(engine==ExportEngine.BC_CORE)setup.remove(ExportEngine.PREF_KEY);
+                else setup.putString(ExportEngine.PREF_KEY,engine.name());
+                assertTrue(setup.commit());
+                assertEquals(engine,ExportEngine.resolve(prefs.getString(ExportEngine.PREF_KEY,null),context.getPackageName()));
+                android.util.Log.i("TransitionQC","Foreground transition 3 "+engine+" start");
+                File file=serviceExport(project(3),false);
+                try {
+                    assertEquals("Unexpected engine substitution", "",prefs.getString("route","missing"));
+                    try(MediaMetadataRetriever r=new MediaMetadataRetriever()) {
+                        r.setDataSource(file.getPath());
+                        int first=pixel(r,500),last=pixel(r,3000);
+                        assertTrue("First source red",Color.red(first)>200&&Color.blue(first)<40);
+                        assertTrue("Last source blue",Color.blue(last)>200&&Color.red(last)<40);
+                        long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                        assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
+                        assertEquals("yes",r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+                    }
+                    File qa=new File(context.getFilesDir(),"qa");qa.mkdirs();
+                    java.nio.file.Files.copy(file.toPath(),new File(qa,engine==ExportEngine.BC_CORE
+                            ?"transition3-service-ice.mp4":"transition3-service-media3.mp4").toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } finally {file.delete();}
+            }
+        } catch(Exception|AssertionError failure) {
+            writeRecoveryFailure(diagnosticEngine,"foreground-transition-3",prefs,failure);
+            throw failure;
+        } finally {
+            DebugTraceUtil.enableTracing=previousTracing;
+            android.content.SharedPreferences.Editor restore=prefs.edit();
+            if(previousEngine==null)restore.remove(ExportEngine.PREF_KEY);
+            else restore.putString(ExportEngine.PREF_KEY,previousEngine);
+            assertTrue("Engine preference restored",restore.commit());
         }
     }
     @Test public void projectRoundTripEditsMusicTextAnd1080pExport() throws Exception {

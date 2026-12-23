@@ -237,10 +237,7 @@ public final class AccessibilityPolishTest {
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
             scene.onActivity(a->{
                 View target=find.apply(a);observed[0]=target;prior[0]=bounds(target);
-                View root=target.getRootView();
-                root.getViewTreeObserver().registerFrameCommitCallback(
-                        ()->root.postOnAnimation(()->root.postOnAnimation(shown::countDown)));
-                root.invalidate();
+                signalWhenPresented(target,shown);
             });
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
             h.inst.getUiAutomation().waitForIdle(300,5000);
@@ -264,9 +261,30 @@ public final class AccessibilityPolishTest {
         }
         h.inst.waitForIdleSync();
     }
+    private static void signalWhenPresented(View target,CountDownLatch shown){
+        View root=target.getRootView();
+        root.getViewTreeObserver().registerFrameCommitCallback(
+                ()->root.postOnAnimation(()->root.postOnAnimation(shown::countDown)));
+        root.invalidate();
+    }
     private void activateKeyboard(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         reveal(scene,find);h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);h.inst.waitForIdleSync();
-        scene.onActivity(a->{View target=find.apply(a);assertTrue(target.isEnabled());assertTrue("Native focus can reach the actual action",target.requestFocus());assertSame(target,a.getCurrentFocus());});
+        // requestFocus() precedes drawing the focus change. A stalled frame between
+        // CENTER down and up can turn a single press into a tooltip long press.
+        View[] focused={null};CountDownLatch shown=new CountDownLatch(1);
+        scene.onActivity(a->{
+            View target=find.apply(a);assertNotNull(target);assertTrue(target.isEnabled());
+            assertTrue("Native focus can reach the actual action",target.requestFocus());
+            assertSame(target,a.getCurrentFocus());focused[0]=target;
+            signalWhenPresented(target,shown);
+        });
+        assertTrue("Keyboard focus did not reach the display",shown.await(5,TimeUnit.SECONDS));
+        scene.onActivity(a->{
+            View target=focused[0];
+            assertSame("Focused action was replaced",target,find.apply(a));
+            assertTrue(target.isEnabled()&&target.isShown()&&target.hasWindowFocus());
+            assertSame("Action lost focus before activation",target,a.getCurrentFocus());
+        });
         h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);h.inst.waitForIdleSync();
     }
     private void reveal(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{

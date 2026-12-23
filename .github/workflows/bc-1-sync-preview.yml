@@ -1,0 +1,117 @@
+name: BLACK ICE audio sync preview
+# Build the separate manual-review package only when explicitly requested or
+# when this preview recipe changes. Regular Part 1 qualification is independent.
+on:
+  push:
+    branches: ['black-ice-v1.5.15-opacity-hotfix']
+    paths: ['.github/workflows/bc-1-sync-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Verify published v1.5.12 Guardian foundation
+        run: git merge-base --is-ancestor f455c66f374001e07c39206fd7c4ea305e636af8 HEAD
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android SDK 36
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          for bc1_attempt in 1 2 3; do
+            if "$SDKMANAGER" --install "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1" \
+              && test -f "$ANDROID_HOME/platforms/android-36/android.jar" \
+              && test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign" \
+              && test -f "$ANDROID_HOME/ndk/27.2.12479018/source.properties" \
+              && test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"; then
+              break
+            fi
+            if [ "$bc1_attempt" = 3 ]; then exit 1; fi
+            # Discard only this runner's incomplete downloads before retrying the same required SDK.
+            rm -rf "$ANDROID_HOME/.temp"
+            sleep 5
+          done
+      - name: Prepare media fixtures for the focused Android tests
+        run: |
+          bash .github/scripts/bc1-install-media-tools.sh
+          bash .github/scripts/bc1-media-fixtures.sh
+      - name: Test and build the side-by-side sync preview
+        working-directory: BC-1
+        run: gradle --no-daemon -Pbc1SyncPreview testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Verify the signed app and record its source
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p sync-preview
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk sync-preview/BLACK-ICE-Sync-1.5.16.apk
+          cd sync-preview
+          apk=BLACK-ICE-Sync-1.5.16.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signature.txt
+          "$tools/aapt2" dump badging "$apk" > package.txt
+          grep -q "^package: name='com.blackice.bc1.sync60' versionCode='60' versionName='1.5.16'" package.txt
+          grep '^native-code:' package.txt | grep -q arm64-v8a
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+          sha256sum "$apk" > SHA256SUMS
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          xml = pathlib.Path('../BC-1/app/build/test-results/testDebugUnitTest')
+          totals = dict(tests=0, failures=0, skipped=0, errors=0)
+          for report in xml.glob('TEST-*.xml'):
+              root = ET.parse(report).getroot()
+              for field in totals:
+                  totals[field] += int(root.get(field, 0))
+          assert totals['tests'] and not any(totals[x] for x in ('errors','failures','skipped')), totals
+          pathlib.Path('unit-tests.txt').write_text(str(totals))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-ICE-Sync-preview
+          path: sync-preview/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Preinstall the exact emulator system image with bounded retry
+        run: bash .github/scripts/bc1-install-system-image.sh
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/bc1-sync-review.sh
+      - name: Verify the actual exported transitions with FFmpeg
+        run: |
+          python3 .github/scripts/transition_service_evidence.py sync-results/transition3-service-{ice,media3}.mp4
+          # Check the audio track end too. Merely finding both tones in a long
+          # overlap window can miss an encoder delay or a retained padding tail.
+          python3 - <<'PY'
+          import json, subprocess
+          probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-of', 'json',
+              '-show_entries', 'stream=codec_type,duration', 'sync-results/transition3-service-ice.mp4']))
+          times = {s['codec_type']: float(s['duration']) for s in probe['streams']}
+          assert abs(times['audio'] - times['video']) < 0.004, times
+          print('Verified final track durations', times)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BLACK-ICE-Sync-Android-results
+          path: sync-results/
+          retention-days: 14

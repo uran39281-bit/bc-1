@@ -2,19 +2,19 @@
 set -euo pipefail
 export BC1_TEST_PACKAGE=${BC1_TEST_PACKAGE:-com.blackice.bc1.preview}
 case "$BC1_TEST_PACKAGE" in
-  com.blackice.bc1.preview59|com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
+  com.blackice.bc1.preview60|com.blackice.bc1.preview|com.blackice.bc1.candidate) ;;
   *) echo 'Unsupported test package' >&2; exit 1 ;;
 esac
 bc1_record=.github/scripts/bc1-v1513-release-record.py
 bc1_provenance=.github/scripts/bc1-v1513-apk-provenance.py
-if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview59 ]; then
+if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview60 ]; then
   bc1_record=.github/scripts/bc1-v1515-checks.py
   bc1_provenance=.github/scripts/bc1-v1515-apk-provenance.py
 fi
 if [ "${BC1_USE_PREBUILT:-0}" != 1 ]; then
   bash .github/scripts/bc1-media-fixtures.sh
   bc1_variant=bc1SideBySide
-  [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.preview59 ] || bc1_variant=bc1Parallel59
+  [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.preview60 ] || bc1_variant=bc1Parallel60
   [ "$BC1_TEST_PACKAGE" != com.blackice.bc1.candidate ] || bc1_variant=bc1Candidate
   ( cd BC-1; gradle --no-daemon "-P$bc1_variant" assembleDebug assembleDebugAndroidTest )
 fi
@@ -27,11 +27,17 @@ collect_qa() {
 adb install -r BC-1/app/build/outputs/apk/debug/app-debug.apk
 adb install -r BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 python3 "$bc1_provenance" installed
-adb logcat -c
+# Hosted emulators can display an unrelated Pixel Launcher ANR over the editor
+# during a display-size change (run 50177070276, v142-wide-shapes.png).
+# This is a disposable CI device, not an application setting. Keep real touch
+# assertions and fail on any application ANR/crash even without a system dialog.
+adb shell settings put global hide_error_dialogs 1
+test "$(adb shell settings get global hide_error_dialogs | tr -d '\r')" = 1
+adb logcat -b main -b system -b crash -b events -c
 # Persist diagnostics while tests run: a dead emulator must not erase the original failure.
 bc1_logcat_pid=
 start_logcat() {
-  adb logcat -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
+  adb logcat -b main -b system -b crash -b events -v threadtime > BC-1/app/build/reports/androidTests/logcat.txt 2>&1 &
   bc1_logcat_pid=$!
 }
 stop_logcat() {
@@ -39,6 +45,14 @@ stop_logcat() {
     kill "$bc1_logcat_pid" 2>/dev/null || true
     wait "$bc1_logcat_pid" 2>/dev/null || true
     bc1_logcat_pid=
+  fi
+}
+# Event records are independent of whether a crash/ANR dialog was displayed.
+assert_no_app_process_failure() {
+  local log="$1"
+  if grep -E 'am_anr:|am_crash:|ANR in |Process: .*PID:' "$log" | grep -F "$BC1_TEST_PACKAGE"; then
+    echo "BLACK ICE application crash/ANR recorded; qualification failed." >&2
+    return 1
   fi
 }
 start_logcat
@@ -53,11 +67,12 @@ if [ "$phase" != full ]; then
 # This scoped check supplements every existing qualification phase below.
 mkdir -p BC-1/app/build/reports/androidTests/guardian-focused
 bc1_guardian_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/guardian-focused/window-monitor -w -r -e class com.blackice.bc1.UiGuardianPhoneRegressionTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt || bc1_guardian_failed=1
 if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/guardian-focused/instrumentation.txt; then bc1_guardian_failed=1; fi
 python3 "$bc1_record" guardian-focused || bc1_guardian_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/guardian-focused/logcat.txt
 if [ "$bc1_guardian_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guardian-focused/qa || true
   exit 1
@@ -66,16 +81,17 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/guard
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/guardian-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/guardian-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Exercise the two release blockers before longer phone, preflight and export phases.
 # Keep their disposable data and evidence separate from every qualification phase.
 mkdir -p BC-1/app/build/reports/androidTests/ui-focused
 bc1_ui_focus_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/ui-focused/window-monitor -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/ui-focused/instrumentation.txt || bc1_ui_focus_failed=1
 python3 "$bc1_record" ui-focused || bc1_ui_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/ui-focused/logcat.txt
 if [ "$bc1_ui_focus_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-focused/qa || true
   exit 1
@@ -84,16 +100,17 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/ui-fo
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/ui-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/ui-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Stop before the longer preflight/export phases if the current phone input/geometry
 # regression fails. Its evidence and project store cannot satisfy a later phase.
 mkdir -p BC-1/app/build/reports/androidTests/phone-focused
 bc1_phone_focus_failed=0
-adb shell am instrument -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/phone-focused/window-monitor -w -r -e class com.blackice.bc1.PhoneWorkspacePolishTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/phone-focused/instrumentation.txt || bc1_phone_focus_failed=1
 python3 "$bc1_record" phone-focused || bc1_phone_focus_failed=1
 stop_logcat
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/phone-focused/logcat.txt
 if [ "$bc1_phone_focus_failed" != 0 ]; then
   bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone-focused/qa || true
   exit 1
@@ -102,13 +119,14 @@ bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/phone
 adb shell am force-stop "$BC1_TEST_PACKAGE"
 adb shell pm clear --user 0 "$BC1_TEST_PACKAGE" | tee BC-1/app/build/reports/androidTests/phone-focused/reset.txt
 test "$(tr -d '\r' < BC-1/app/build/reports/androidTests/phone-focused/reset.txt)" = Success
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 # Check startup, diagnostics, input and inspector flows before the full export suite.
 # Repeat the two corrected visual regressions here so they fail before the long export suite.
 # This supplements, rather than replaces, the full instrumentation run below.
-adb shell am instrument -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize,com.blackice.bc1.UiGuardianPhoneRegressionTest,com.blackice.bc1.DesktopHeaderTest,com.blackice.bc1.ControlAppearanceTest,com.blackice.bc1.AccessibilityPolishTest,com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.PhoneWorkspacePolishTest,com.blackice.bc1.TemplateConsistencyTest,com.blackice.bc1.ImportMediaSelectionTest,com.blackice.bc1.DeviceFilesImportTest,com.blackice.bc1.MediaPoolImportTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt
-if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt; then
+bc1_preflight_failed=0
+bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/preflight/window-monitor -w -r -e class com.blackice.bc1.MenuConsistencyTest#rulersCollapsedCurvesAndSquareKeysWorkInBothWorkspaces,com.blackice.bc1.Workspace144Test#catalogIsInPlaceRestoresMediaAndSurvivesResize,com.blackice.bc1.UiGuardianPhoneRegressionTest,com.blackice.bc1.DesktopHeaderTest,com.blackice.bc1.ControlAppearanceTest,com.blackice.bc1.AccessibilityPolishTest,com.blackice.bc1.UiContinuationTest,com.blackice.bc1.ReleaseNotesTest,com.blackice.bc1.engine.IceLiteStartupTest,com.blackice.bc1.ExportDiagnosticsUiTest,com.blackice.bc1.VideoEditorTest#missingMediaRecordsRedactedCauseAndNextExportRecovers,com.blackice.bc1.InputMappingTest,com.blackice.bc1.CatalogLayoutTest,com.blackice.bc1.DynamicWorkspaceVisualTest,com.blackice.bc1.PhoneWorkspacePolishTest,com.blackice.bc1.TemplateConsistencyTest,com.blackice.bc1.ImportMediaSelectionTest,com.blackice.bc1.DeviceFilesImportTest,com.blackice.bc1.MediaPoolImportTest,com.blackice.bc1.LayerOrderUiTest,com.blackice.bc1.EffectPreviewTest,com.blackice.bc1.PlaybackButtonTest,com.blackice.bc1.InspectorControlsTest,com.blackice.bc1.PhoneDiagnosticsUpdateTest,com.blackice.bc1.TracePressureTest,com.blackice.bc1.FootageWorkspaceTest,com.blackice.bc1.PhoneMediaSpaceTest,com.blackice.bc1.TimelineInteractionTest,com.blackice.bc1.TransformControlsTest "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/inspector-preflight.txt || bc1_preflight_failed=1
+if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/inspector-preflight.txt || [ "$bc1_preflight_failed" != 0 ]; then
   collect_qa || true
   exit 1
 fi
@@ -118,6 +136,7 @@ rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/inspector-preflig
 stop_logcat
 mkdir -p BC-1/app/build/reports/androidTests/preflight
 mv BC-1/app/build/reports/androidTests/logcat.txt BC-1/app/build/reports/androidTests/preflight/logcat.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/preflight/logcat.txt
 bash .github/scripts/bc1-collect-qa.sh BC-1/app/build/reports/androidTests/preflight/qa
 python3 "$bc1_record" matrix BC-1/app/build/reports/androidTests/preflight/qa | tee BC-1/app/build/reports/androidTests/preflight/presentation-validation.txt
 adb shell am force-stop "$BC1_TEST_PACKAGE"
@@ -128,7 +147,7 @@ if [ "$phase" = preflight ]; then
   exit 0
 fi
 # QA collection can restart adbd, so start a fresh log reader after collection and reset.
-adb logcat -c
+adb logcat -b main -b system -b crash -b events -c
 start_logcat
 fi
 filters=()
@@ -136,9 +155,18 @@ if [ -n "$shard" ]; then
   classes=$(python3 .github/scripts/bc1-v1515-shards.py list "$shard")
   filters=(-e class "$classes")
 fi
-adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
+bc1_native_failed=0
+if [[ "$shard" = catalog || "$shard" = workspace ]]; then
+  bash .github/scripts/bc1-monitored-instrument.sh BC-1/app/build/reports/androidTests/"$shard"-window-monitor -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
+else
+  adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt || bc1_native_failed=1
+fi
 stop_logcat
 trap - EXIT
+# Preserve a compact per-attempt sample-flow comparison in video job logs.
+if [ "$shard" = video ]; then
+  rg 'TransitionQC *: (flow type=|Flow summary unavailable)' BC-1/app/build/reports/androidTests/logcat.txt || true
+fi
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
 rg -n -A40 'BC1Export\b|MuxerException|Muxer error' BC-1/app/build/reports/androidTests/logcat.txt | rg -v 'WindowManager|SplashScreen|TopTaskTracker|OptProp' | head -150 || true
 # Preview player lifecycle and errors (PreviewScrubTest and friends), also kept as a separate report.
@@ -149,8 +177,9 @@ rg ' D BC1Preview' BC-1/app/build/reports/androidTests/preview-log.txt | tail -6
 collect_qa
 # Repeat the instrumentation failure summary last, so it is visible at the end of the job log.
 sed -n '/^There w\(as\|ere\) [0-9]* failure/,/^FAILURES!!!/p' BC-1/app/build/reports/androidTests/instrumentation.txt | head -120 || true
-if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt; then exit 1; fi
+if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt || [ "$bc1_native_failed" != 0 ]; then exit 1; fi
 rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.txt
+assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then
   python3 .github/scripts/bc1-v1515-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt

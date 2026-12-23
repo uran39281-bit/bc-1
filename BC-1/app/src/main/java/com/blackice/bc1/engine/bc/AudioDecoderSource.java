@@ -21,11 +21,14 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
     private static final long WAIT_MS = 5000;
     private int channels, channelMask;
     private MediaCodec codec;
+    private boolean closed;
     private boolean inputEos;
     private boolean outputEos;
     private int pendingFrames;
     private int pendingOffset;
     private long pendingSilence;
+    // Timestamp gaps repaired for playback/mixing are not decoded PCM evidence.
+    private long synthesizedFrames;
     private int rate;
     private final long startUs;
     private final MediaExtractor extractor = new MediaExtractor();
@@ -59,8 +62,34 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         }
     }
 
+    static AudioDecoderSource openWindow(Context context, String uri, long startUs) throws Exception {
+        AudioDecoderSource source = new AudioDecoderSource(context, uri, startUs, true);
+        try {
+            if (source.codec == null) throw new java.io.IOException("No audio in export");
+            source.prime();
+            return source;
+        } catch (Exception failure) {
+            source.close();
+            throw failure;
+        }
+    }
+
     private AudioDecoderSource(Context context, String uri, long startUs) throws Exception {
+        this(context, uri, startUs, false);
+    }
+
+    private AudioDecoderSource(Context context, String uri, long startUs, boolean inspectOutput) throws Exception {
         this.startUs = startUs;
+        try {
+            initialize(context, uri, inspectOutput);
+        } catch (Exception | Error failure) {
+            try { close(); }
+            catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    private void initialize(Context context, String uri, boolean inspectOutput) throws Exception {
         this.extractor.setDataSource(context, Uri.parse(uri), (Map<String, String>) null);
         MediaFormat format = null;
         int track = -1;
@@ -86,16 +115,33 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         this.channels = format.getInteger("channel-count");
         if(format.containsKey(MediaFormat.KEY_CHANNEL_MASK)) channelMask=format.getInteger(MediaFormat.KEY_CHANNEL_MASK);
         this.rate = format.getInteger("sample-rate");
-        this.codec = MediaCodec.createDecoderByType(format.getString("mime"));
-        try {
-            this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);
-            this.codec.start();
-            this.extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-        } catch (Exception e) {
-            this.codec.release();
-            this.codec = null;
-            throw e;
+        if (inspectOutput && MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))) {
+            // A user's source decoder still honors gapless metadata. An inspection window
+            // uses extractor presentation times and discards preroll itself. Holding the
+            // end padding in MediaCodec can report that tail as delay on every seek.
+            int pad = format.containsKey(MediaFormat.KEY_ENCODER_PADDING)
+                    ? format.getInteger(MediaFormat.KEY_ENCODER_PADDING) : 0;
+            int delay = format.containsKey(MediaFormat.KEY_ENCODER_DELAY)
+                    ? format.getInteger(MediaFormat.KEY_ENCODER_DELAY) : 0;
+            if (pad > 0) format.setInteger(MediaFormat.KEY_ENCODER_PADDING, 0);
+            long firstUs = this.extractor.getSampleTime();
+            if (delay > 0 && firstUs < -1 && Math.abs(Math.round(-firstUs * (double)rate / 1_000_000) - delay) <= 1) {
+                // The extractor has already shifted this track by the edit. Do not
+                // trim a second time when decoding a mid-track checkpoint.
+                format.setInteger(MediaFormat.KEY_ENCODER_DELAY, 0);
+            }
         }
+        this.codec = MediaCodec.createDecoderByType(format.getString("mime"));
+        this.codec.configure(format, (Surface) null, (MediaCrypto) null, 0);
+        this.codec.start();
+        // AAC uses overlapping transform windows. Starting a fresh decoder at
+        // the packet containing a trim boundary loses its preceding overlap
+        // state, even though AAC packets are marked sync samples. Decode a
+        // bounded preroll, but keep startUs as the PCM timestamp origin:
+        // PcmTimestampCursor discards all preroll before the requested trim.
+        long seekUs = MediaFormat.MIMETYPE_AUDIO_AAC.equals(format.getString(MediaFormat.KEY_MIME))
+                ? Math.max(0L, startUs - 100_000L) : startUs;
+        this.extractor.seekTo(seekUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
     }
 
     private void prime() throws Exception {
@@ -124,6 +170,7 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
             int n = (int) Math.min(maxFrames, this.pendingSilence);
             Arrays.fill(stereo, 0, n * 2, 0.0f);
             this.pendingSilence -= n;
+            this.synthesizedFrames += n;
             return n;
         }
         int n2 = Math.min(maxFrames, this.pendingFrames);
@@ -188,20 +235,28 @@ final class AudioDecoderSource implements Resampler.Source, AutoCloseable {
         this.codec.releaseOutputBuffer(index2, false);
     }
 
+    long synthesizedFrames() { return synthesizedFrames; }
+
     int sampleRate() {
         return this.rate;
     }
 
     @Override // java.lang.AutoCloseable
     public void close() {
-        if (this.codec != null) {
-            try {
-                this.codec.stop();
-            } catch (Exception e) {
+        if (closed) return;
+        closed = true;
+        try {
+            if (this.codec != null) {
+                try { this.codec.stop(); }
+                catch (Exception ignored) { }
+                finally {
+                    MediaCodec owned = this.codec;
+                    this.codec = null;
+                    owned.release();
+                }
             }
-            this.codec.release();
-            this.codec = null;
+        } finally {
+            this.extractor.release();
         }
-        this.extractor.release();
     }
 }

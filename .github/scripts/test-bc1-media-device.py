@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Exercise the actual media runner with a deterministic, disposable fake ADB."""
+import os
+import runpy
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = Path(os.environ.get("BC1_MEDIA_RUNNER", Path(__file__).with_name("bc1-media-device.sh"))).resolve()
+
+WAIT = runpy.run_path(str(Path(__file__).with_name("bc1-media-boot.py")))["wait_for_boot"]
+
+ADB = r'''#!/usr/bin/env bash
+set -eu
+printf 'adb %s\n' "$*" >> calls
+case "$*" in
+  'logcat '*'-v threadtime '*)
+    # A warning from another process must not fail our preview teardown.
+    echo '12-20 22:03:20.341  2485  2485 W MessageQueue:   at other.LivePreview.onSurfaceTextureDestroyed(LivePreview.java:111)'
+    if [ "$SCENARIO" = late_destroy ]; then
+      echo '12-20 22:03:20.341  2512  2512 W MessageQueue: Handler sending message to a Handler on a dead thread'
+      echo '12-20 22:03:20.341  2512  2512 W MessageQueue:   at com.blackice.bc1.engine.bc.LivePreview.onSurfaceTextureDestroyed(LivePreview.java:111)'
+    fi
+    # Real logcat is a long-lived stream. Simulate premature clean exit and
+    # transport error separately from intentional runner shutdown.
+    case "$SCENARIO" in
+      logger_eof) exit 0 ;;
+      logger_error) exit 1 ;;
+    esac
+    if [ "$SCENARIO" = logger_reconnect ]; then
+      if [ ! -f logger_started ]; then
+        echo "$$" > logger_started
+        echo 'MediaQC: before transport loss'
+      else
+        echo 'MediaQC: after transport loss'
+      fi
+    fi
+    exec sleep 60 ;;
+  'get-state')
+    if [ -f offline ]; then echo offline; exit 1; fi
+    echo device; exit 0 ;;
+  'wait-for-device')
+    if [ "$SCENARIO" = persistent ]; then exit 1; fi
+    rm -f offline; exit 0 ;;
+  'shell am instrument '*FullMediaTest*)
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [ "$SCENARIO" = logger_reconnect ]; then
+      for ((i=0; i<100; i++)); do [ -s logger_started ] && break; sleep 0.01; done
+      kill "$(cat logger_started)"
+      sleep 0.1
+      touch offline; echo 'adb: device offline' >&2; exit 1
+    fi
+    if [ "$SCENARIO" = logger_reconnect ]; then sleep 0.1; fi
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [[ "$SCENARIO" == transient || "$SCENARIO" == persistent ]]; then
+      touch offline; echo 'adb: device offline' >&2; exit 1
+    fi
+    if [ -f offline ]; then exit 1; fi
+    if [[ "$*" == *'mediaBatch 0 '* ]] && [ "$SCENARIO" = instrument ]; then
+      echo 'FAILURES!!!'; exit 1
+    fi
+    echo 'OK (1 test)'; exit 0 ;;
+  'shell am instrument '*FrameIdPlaybackTest*)
+    if [ -f offline ]; then exit 1; fi
+    echo 'OK (1 test)'; exit 0 ;;
+  'shell input keyevent KEYCODE_WAKEUP')
+    if [ "$SCENARIO" = prep ] && [ ! -f prep_failed ]; then touch prep_failed; exit 1; fi ;;
+  'shell wm size') echo 'Override size: 720x1280' ;;
+  'shell wm density') echo 'Override density: 320' ;;
+esac
+if [ -f offline ]; then exit 1; fi
+'''
+
+PYTHON = r'''#!/usr/bin/env bash
+set -eu
+printf 'python %s\n' "$*" >> calls
+case "$*" in
+  *' batches '*) echo 3 ;;
+  *'bc1-media-boot.py '*) if [ "$SCENARIO" = boot_error ]; then exit 1; fi ;;
+esac
+'''
+
+
+class MediaDeviceTest(unittest.TestCase):
+    def run_scenario(self, scenario, shard=6):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            scripts = root / '.github/scripts'
+            scripts.mkdir(parents=True)
+            for name, code in [('adb', ADB), ('python3', PYTHON)]:
+                executable = bin_dir / name
+                executable.write_text(code)
+                executable.chmod(0o755)
+            (scripts / 'bc1-recover-launcher.sh').write_text('echo launcher >> calls\n')
+            (scripts / 'bc1-collect-qa.sh').write_text(
+                'echo collect-qa >> calls\n[ "$SCENARIO" != collect ]\n')
+            env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
+                       SCENARIO=scenario, MEDIA_SHARD=str(shard))
+            run = subprocess.run(['bash', str(SCRIPT)], cwd=root, env=env,
+                                 capture_output=True, text=True, timeout=15)
+            calls = (root / 'calls').read_text().splitlines()
+            self.assertEqual(0 if scenario == 'normal' else 1, run.returncode,
+                             run.stdout + run.stderr)
+            if scenario.startswith('logger_'):
+                self.assertIn('crash evidence incomplete', run.stderr)
+            for batch in range(3):
+                self.assertEqual(1, sum('FullMediaTest' in c and f'mediaBatch {batch} ' in c
+                                        for c in calls), calls)
+                self.assertTrue((root / f'BC-1/app/build/reports/androidTests/batch-{batch}.txt').is_file())
+            self.assertEqual(1, sum('bc1-media-cases.py collect' in c for c in calls), calls)
+            if scenario == 'logger_reconnect':
+                log = (root / 'BC-1/app/build/reports/androidTests/media-log.txt').read_text()
+                self.assertIn('MediaQC: before transport loss', log)
+                self.assertIn('MediaQC: after transport loss', log)
+                self.assertEqual(1, sum(c.endswith(' -c') for c in calls), calls)
+            return calls
+
+    def test_normal_run(self):
+        calls = self.run_scenario('normal')
+        self.assertIn('collect-qa', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_startup_wait_is_once_before_first_batch_and_preserves_log(self):
+        calls = self.run_scenario('normal')
+        waits = [i for i, call in enumerate(calls) if 'bc1-media-boot.py' in call]
+        self.assertEqual(1, len(waits))
+        self.assertLess(waits[0], next(i for i, call in enumerate(calls) if 'FullMediaTest' in call))
+        self.assertEqual(1, sum(c.endswith(' -c') for c in calls))
+
+    def test_startup_probe_error_keeps_all_batches_and_fails_run(self):
+        self.run_scenario('boot_error')
+
+    def test_late_preview_destroy_fails_without_losing_media_evidence(self):
+        calls = self.run_scenario('late_destroy')
+        self.assertIn('collect-qa', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_logcat_eof_fails_without_losing_evidence(self):
+        calls = self.run_scenario('logger_eof', shard=0)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+
+    def test_logcat_transport_error_fails_without_losing_evidence(self):
+        calls = self.run_scenario('logger_error')
+        self.assertIn('collect-qa', calls)
+
+    def test_logcat_restarts_after_midrun_disconnect_but_shard_still_fails(self):
+        calls = self.run_scenario('logger_reconnect', shard=0)
+        self.assertEqual(2, sum('logcat ' in c and '-v threadtime' in c for c in calls))
+        self.assertIn('adb wait-for-device', calls)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('FrameIdPlaybackTest' in c for c in calls))
+
+    def test_transient_offline_does_not_abandon_batches(self):
+        calls = self.run_scenario('transient')
+        self.assertIn('adb wait-for-device', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview60', calls)
+        self.assertIn('collect-qa', calls)
+
+    def test_persistent_offline_still_attempts_every_batch_and_host_checks(self):
+        calls = self.run_scenario('persistent', shard=0)
+        self.assertTrue(any('FrameIdPlaybackTest' in c for c in calls))
+        self.assertTrue(any('test-bc1-frame-id-check.py' in c for c in calls))
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+        self.assertNotIn('collect-qa', calls)
+
+    def test_instrumentation_failure_is_not_replayed_or_cleared(self):
+        calls = self.run_scenario('instrument')
+        self.assertIn('adb shell am force-stop com.blackice.bc1.preview60', calls)
+        self.assertNotIn('adb wait-for-device', calls)
+
+    def test_preparation_failure_retains_failure_and_remaining_batches(self):
+        self.run_scenario('prep')
+
+    def test_collection_failure_does_not_skip_host_checks(self):
+        calls = self.run_scenario('collect', shard=0)
+        self.assertIn('collect-qa', calls)
+        self.assertTrue(any('test-bc1-frame-id-check.py' in c for c in calls))
+        self.assertTrue(any('bc1-frame-id-check.py ' in c for c in calls))
+
+
+class MediaBootTest(unittest.TestCase):
+    def check_wait(self, records, expected, quiet=True):
+        class Log:
+            elapsed = 0
+
+            def read(self):
+                return records.get(self.elapsed, b"")
+
+            def sleep(self, seconds):
+                self.elapsed += seconds
+                if self.elapsed > 180:
+                    raise AssertionError("Unbounded startup wait")
+
+        log = Log()
+        self.assertEqual(quiet, WAIT(log, lambda: log.elapsed, log.sleep))
+        self.assertEqual(expected, log.elapsed)
+
+    def test_quiet_and_unrelated_warnings(self):
+        self.check_wait({20: b"12-22 01:22:03.000 10 10 W Other: Slow dispatch\n"}, 25)
+
+    def test_busy_startup_and_split_log_records(self):
+        self.check_wait({
+            3: b"12-22 01:22:03.000 571 571 W ActivityManager: Slow operation: 140ms\n",
+            27: b"12-22 01:22:27.000 571 571 W Looper  : Slow dis",
+            28: b"patch took 120ms main\n",
+            52: b"12-22 01:22:52.000 571 590 W Looper  : Slow delivery took 150ms\n",
+        }, 77)
+
+    def test_persistent_load_does_not_skip_tests(self):
+        self.check_wait({t: b" W Looper  : Slow delivery took 130ms\n"
+                         for t in range(0, 181, 10)}, 180, quiet=False)
+
+
+if __name__ == '__main__':
+    unittest.main()
