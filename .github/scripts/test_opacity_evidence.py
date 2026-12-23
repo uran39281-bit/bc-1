@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from opacity_evidence import verify, expected, TEST, METHOD
+from opacity_evidence import verify, expected, TEST, METHOD, decode_export
 
 class OpacityTest(unittest.TestCase):
     def test_valid_and_tampered_receipts(self):
@@ -56,5 +56,25 @@ class OpacityTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'export pixel mismatch'): verify(folder,prov)
             subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=white:s=32x32:r=30:d=6.743','-c:v','libx264','-pix_fmt','yuv420p',str(video)],check=True)
             with self.assertRaisesRegex(ValueError,'export pixel mismatch'): verify(folder,prov)
+
+
+    def test_export_frame_cadence(self):
+        # Real decoded MP4s; an almost-correct count or monotonically increasing
+        # timestamps cannot qualify a different frame rate or a drifting clock.
+        samples = [dict(time_ms=ms, expected=expected(ms), actual=round(expected(ms)), tolerance=22)
+                   for ms in (200, 1942, 4500)]
+        with tempfile.TemporaryDirectory() as tmp:
+            for rate in ('30', '59/2', '31', '151/5', '297/10', '3001/100'):
+                with self.subTest(rate=rate):
+                    video = Path(tmp) / 'cadence.mp4'
+                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi',
+                                    '-i', f'color=white:s=32x32:r={rate}:d=6.743',
+                                    '-vf', 'fade=t=in:st=0:d=3.883', '-c:v', 'libx264',
+                                    '-pix_fmt', 'yuv420p', str(video)], check=True)
+                    if rate == '30':
+                        self.assertEqual(len(decode_export(video, samples)), 203)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'invalid timestamps'):
+                            decode_export(video, samples)
 
 if __name__=='__main__': unittest.main()

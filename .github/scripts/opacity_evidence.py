@@ -63,9 +63,11 @@ def decode_export(video, samples):
     ], timeout=60))
     stream, = probe['streams']
     times = [float(f['best_effort_timestamp_time']) * 1000 for f in probe['frames']]
-    check(abs(1000 * float(stream['duration']) - 6743) < 150 and len(times) >= 198 and
-          0 <= times[0] < 50 and 6593 <= times[-1] < 6893 and
-          all(0 < b - a < 50 for a, b in zip(times, times[1:])),
+    # FrameClock.frameCount uses ceil(duration * fps / 1000); every frame is
+    # anchored to zero on its exact 30 fps grid. Allow 1 us for container rounding.
+    count = (6743 * 30 + 999) // 1000
+    check(abs(1000 * float(stream['duration']) - 6743) < 150 and len(times) == count and
+          all(abs(ms * 1000 - i * 1_000_000 / 30) <= 1.001 for i, ms in enumerate(times)),
           'missing or invalid timestamps in 30 fps opacity export')
     rgb = decode(video, stream['width'] // 2, stream['height'] // 2)
     check(len(rgb) == 3 * len(times), 'decoded frame count differs from presentation timestamps')
