@@ -10,9 +10,10 @@ public class RulerView extends View {
  public interface Binding {double value();void begin();void preview(double value);void commit();void cancel();}
  private final Binding binding;private final double min,max,step;private final Paint p=new Paint(3);
  private RulerGesture gesture;
+ private RulerGesture.Direction direction;
  private boolean phone(){return com.blackice.bc1.ActionTrace.phone(getContext());}
  private void drag(float x){if(phone())value(gesture.move(x,-step/dp(14),min,max));else value(start+(x-downX)/dp(14)*step);}
- private int pointer=-1;private boolean dragging;private float downX;private double start;
+ private int pointer=-1;private boolean dragging,editing;private float downX;private double start;
  public RulerView(Context c,String label,double min,double max,double step,Binding b){super(c);if(!Double.isFinite(min)||!Double.isFinite(max)||min>max||!Double.isFinite(step)||step<=0)throw new IllegalArgumentException("Invalid ruler bounds");this.min=min;this.max=max;this.step=step;binding=b;setContentDescription(label);setFocusable(true);setClickable(true);setMinimumHeight(dp(58));}
  private int dp(float v){return MenuPalette.dp(getContext(),v);}private double bounded(double v){return Math.max(min,Math.min(max,v));}
  @Override protected void onMeasure(int w,int h){setMeasuredDimension(resolveSize(dp(320),w),resolveSize(dp(64),h));}
@@ -22,14 +23,60 @@ public class RulerView extends View {
   p.setColor(MenuPalette.ACCENT);p.setStrokeWidth(dp(3));c.drawLine(mid,bottom-dp(32),mid,bottom,p);c.drawCircle(mid,bottom-dp(32),dp(3),p);
  }
  private void value(double v){binding.preview(bounded(v));invalidate();}
- @Override public boolean onTouchEvent(MotionEvent e){if(!isEnabled()){finish(false);return false;}switch(e.getActionMasked()){
-  case MotionEvent.ACTION_DOWN:requestFocus();pointer=e.getPointerId(0);start=binding.value();downX=e.getX();dragging=true;gesture=new RulerGesture(start,downX);binding.begin();if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return true;
-  case MotionEvent.ACTION_MOVE:{int i=e.findPointerIndex(pointer);if(dragging&&i>=0)drag(e.getX(i));return dragging;}
-  case MotionEvent.ACTION_POINTER_UP:if(e.getPointerId(e.getActionIndex())==pointer){finish(false);return true;}return dragging;
-  case MotionEvent.ACTION_UP:if(dragging){int i=e.findPointerIndex(pointer);if(i>=0)drag(e.getX(i));finish(true);performClick();return true;}break;
-  case MotionEvent.ACTION_CANCEL:if(dragging){finish(false);return true;}break;
- }return super.onTouchEvent(e);}
- private void finish(boolean commit){if(!dragging)return;dragging=false;pointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);if(commit)binding.commit();else binding.cancel();invalidate();}
+ @Override public boolean onTouchEvent(MotionEvent e){
+  if(!isEnabled()){finish(false);return false;}
+  switch(e.getActionMasked()){
+   case MotionEvent.ACTION_DOWN:
+    finish(false);
+    pointer=e.getPointerId(0);downX=e.getX();dragging=true;
+    direction=new RulerGesture.Direction(downX,e.getY(),ViewConfiguration.get(getContext()).getScaledTouchSlop());
+    // Do not block the parent or pause playback/start history for an
+    // unclassified touch. ScrollView can intercept a vertical swipe.
+    return true;
+   case MotionEvent.ACTION_MOVE:{
+    if(!dragging)return false;
+    int i=e.findPointerIndex(pointer);
+    if(i<0){finish(false);return true;}
+    float x=e.getX(i),y=e.getY(i);
+    if(!editing&&direction.move(x,y)==RulerGesture.Axis.HORIZONTAL){
+     requestFocus();if(!dragging)return true;
+     if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+     start=binding.value();gesture=new RulerGesture(start,downX);editing=true;binding.begin();
+    }
+    if(editing)drag(x);
+    return true;
+   }
+   case MotionEvent.ACTION_POINTER_DOWN:return dragging;
+   case MotionEvent.ACTION_POINTER_UP:
+    if(dragging&&e.getPointerId(e.getActionIndex())==pointer){finish(false);return true;}
+    return dragging;
+   case MotionEvent.ACTION_UP:
+    if(dragging){
+     int i=e.findPointerIndex(pointer);
+     boolean commit=editing&&i>=0;
+     boolean tap=!editing&&i>=0&&direction.move(e.getX(i),e.getY(i))==RulerGesture.Axis.PENDING;
+     if(commit)drag(e.getX(i));
+     finish(commit);
+     if(tap){requestFocus();performClick();}
+     else if(commit)performClick();
+     return true;
+    }break;
+   case MotionEvent.ACTION_CANCEL:
+    if(dragging){finish(false);return true;}break;
+  }
+  return super.onTouchEvent(e);
+ }
+ private void finish(boolean commit){
+  if(!dragging)return;
+  boolean hadEdit=editing;dragging=false;editing=false;pointer=-1;direction=null;gesture=null;
+  // A pending/vertical touch never opened a transaction and cannot cancel
+  // an unrelated edit, add an undo entry, or stop running playback.
+  if(hadEdit){
+   if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+   if(commit)binding.commit();else binding.cancel();
+   invalidate();
+  }
+ }
  private void nudge(double d){double v=bounded(binding.value()+d);if(v==binding.value())return;binding.begin();binding.preview(v);binding.commit();invalidate();}
  @Override public void setEnabled(boolean enabled){if(!enabled)finish(false);super.setEnabled(enabled);}
  @Override protected void onDetachedFromWindow(){finish(false);super.onDetachedFromWindow();}
