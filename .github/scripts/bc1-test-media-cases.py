@@ -29,9 +29,21 @@ PART2_PARAMETER_CASES = {f'effect/{effect}/{layer}/parameter-keys'
 
 TEXT_PATH_CASES = {f'text-path/{layer}/static' for layer in ('image','video')}
 
+VISUALIZER_CASES = {f'audio-visualizer/{layer}/source-window' for layer in ('image','video')}
+
 class CoverageTests(unittest.TestCase):
+    def test_visualizer_adds_two_routes_to_431(self):
+        plan = media['plan']()
+        rows = [case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1, 433)
+        self.assertEqual(len(set(rows)-VISUALIZER_CASES)+1, 431)
+        for n,case in zip((5,7),sorted(VISUALIZER_CASES)):
+            self.assertEqual(plan[n][-1], [case])
+            self.assertEqual(rows.count(case), 1)
+        self.assertTrue(VISUALIZER_CASES <= media['GATE']['inventory']()[0])
+
     def test_text_path_appends_two_routes_without_rotating_429(self):
-        plan=media['plan']()
+        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in VISUALIZER_CASES)] for shard in media['plan']()]
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1,431)
         self.assertEqual(len(set(rows)-TEXT_PATH_CASES)+1,429)
@@ -96,12 +108,12 @@ class CoverageTests(unittest.TestCase):
                  for variant in ('fine-grain', 'coarse-grain')}
         preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in grain)]
                      for shard in batches]
-        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)] for shard in preceding]
+        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)] for shard in preceding]
         self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in preceding))
         self.assertEqual(sum(len(batch) for shard in preceding for batch in shard) + 1, 403)
 
     def test_grain_variants_append_four_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
                    for shard in media['plan']()]
         expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
                           for variant in ('fine-grain', 'coarse-grain'))
@@ -113,7 +125,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 407)
 
     def test_bw_levels_append_six_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
                    for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in enumerate(sorted(BW_BASE_CASES)):
@@ -125,7 +137,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 413)
 
     def test_dark_mask_appends_six_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
                    for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in zip((6,7,4,5,2,3), sorted(DARK_CASES)):
@@ -136,7 +148,7 @@ class CoverageTests(unittest.TestCase):
     def test_new_creative_parameters_append_ten_image_video_routes(self):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
-        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in TEXT_PATH_CASES)] for shard in plan]
+        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in TEXT_PATH_CASES | VISUALIZER_CASES)] for shard in plan]
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1, 429)
         for n, shard in enumerate(plan):
@@ -265,6 +277,34 @@ class CoverageTests(unittest.TestCase):
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            for visual_case in sorted(VISUALIZER_CASES):
+                visual = copy.deepcopy(original)
+                visual['id'] = visual_case
+                with self.assertRaisesRegex(ValueError, 'Audio Visualizer'):
+                    media['verify_row'](folder, visual, visual_case)
+                quiet = (folder/'reference-0.png').read_bytes()
+                for phase_name in ('playback','export'):
+                    visual[phase_name]['evidence'].append(record('visualizer-source.mp4'))
+                    for item in visual[phase_name]['evidence']:
+                        if item['path'] == 'reference-2.png':
+                            item['sha256'] = hashlib.sha256(quiet).hexdigest()
+                    for n, sample in enumerate(visual[phase_name]['samples']):
+                        sample.update(reference_audio_active=n == 1, source_rms=.088,
+                                      other_window_error=18, window_signal=12)
+                last = folder/'reference-2.png'
+                prior = last.read_bytes()
+                try:
+                    last.write_bytes(quiet)
+                    media['verify_row'](folder, visual, visual_case)
+                    for key in ('playback','export'):
+                        for field, value in [('reference_audio_active',False),('source_rms',0),
+                                             ('window_signal',0),('other_window_error',.5)]:
+                            invalid = copy.deepcopy(visual)
+                            invalid[key]['samples'][1][field] = value
+                            with self.assertRaisesRegex(ValueError, 'Audio Visualizer'):
+                                media['verify_row'](folder, invalid, visual_case)
+                finally:
+                    last.write_bytes(prior)
             for text_case in sorted(TEXT_PATH_CASES):
                 title = copy.deepcopy(original)
                 title['id'] = text_case

@@ -260,6 +260,9 @@ final class AudioCases {
         }
     }
 
+    /** Independent decoded RMS, reused for the visualizer sine fixture. */
+    static double fixtureRms(File file) throws Exception { return decode(file).rms(1500, 200); }
+
     /** Independent decoder for the source reference and both fresh deliverables. */
     private static Pcm decode(File file) throws Exception {
         MediaExtractor extractor = new MediaExtractor();

@@ -34,7 +34,9 @@ final class MediaFixtures {
             "scenario/picker-remove", "scenario/picker-keep", "scenario/picker-replace",
             "scenario/picker-brightness-only", "scenario/picker-multiple-samples",
             "scenario/stack-order", "scenario/stack-mix-bypass",
-            "text-path/image/static", "text-path/video/static"));
+            "text-path/image/static", "text-path/video/static",
+            "audio-visualizer/image/source-window", "audio-visualizer/video/source-window"));
+    static boolean visualizerCase(String id){return id.startsWith("audio-visualizer/");}
     static boolean textPathCase(String id){return id.startsWith("text-path/");}
     private static final Pattern EFFECT =
             Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys|preset-keys)");
@@ -183,7 +185,7 @@ final class MediaFixtures {
         boolean namedGrain = grain.matches();
         boolean catalog = match.matches();
         if (!catalog && !namedGrain && !VARIANTS.contains(id)) throw new IllegalArgumentException(id);
-        boolean still = textPathCase(id) ? id.contains("/image/") : namedGrain ? "image".equals(grain.group(1)) : !catalog || "image".equals(match.group(2));
+        boolean still = (textPathCase(id) || visualizerCase(id)) ? id.contains("/image/") : namedGrain ? "image".equals(grain.group(1)) : !catalog || "image".equals(match.group(2));
         File source = still ? image : video;
         EditProject.Clip clip = new MediaImporter(context).importClip(Uri.fromFile(source), false);
         if (clip.image != still || clip.audioOnly || clip.width != 320 || clip.height != 180
@@ -202,7 +204,9 @@ final class MediaFixtures {
         project.frameRate = 30;
         project.setCanvasRatio("16:9");
         project.clips.add(clip);
-        if(textPathCase(id)){
+        if(visualizerCase(id)){
+            // The separately imported real audio is attached by VisualMediaCase.
+        } else if(textPathCase(id)){
             EditProject.Overlay title=new EditProject.Overlay();
             title.text="CURVED TITLE";title.x=title.y=0;title.scale=2.1f;title.color=0xFFFFD020;
             title.textPath=new com.blackice.bc1.editor.TextPath(.95f,.2f,false);
@@ -538,6 +542,7 @@ final class MediaFixtures {
         EditProject negative = project.copy();
         clear(negative.clips.get(0));
         if(textPathCase(project.name))negative.overlays.get(0).textPath=null;
+        if(visualizerCase(project.name))negative.overlays.clear();
         negative.validate();
         return negative;
     }

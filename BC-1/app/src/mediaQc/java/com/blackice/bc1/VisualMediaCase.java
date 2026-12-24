@@ -55,6 +55,7 @@ final class VisualMediaCase {
     private final Bitmap[] displayed = new Bitmap[3];
     private File playedProxy;
     private boolean exactCompletionIdentity;
+    private double visualizerRms;
     private ExoPlayer observedPlayer;
     private PlayFrameReceipt queued;
     private final long[] releasedUs = {-1, -1, -1};
@@ -533,6 +534,14 @@ final class VisualMediaCase {
     private int[] reference(EditProject fixed, long ms, File path, JSONArray files) throws Exception {
         Bitmap frame = LayerCapture.render(context, fixed, fixed.clips.get(0).id, ms, 360);
         try {
+            if (MediaFixtures.visualizerCase(fixed.name) && !fixed.overlays.isEmpty()) {
+                Bitmap composite = frame.copy(Bitmap.Config.ARGB_8888, true);
+                try {
+                    drawFixtureVisualizer(composite, ms >= 1100 && ms < 2600);
+                    save(composite, path, files);
+                    return pixels(composite);
+                } finally { composite.recycle(); }
+            }
             if (MediaFixtures.textPathCase(fixed.name) && !fixed.overlays.isEmpty()) {
                 // LayerCapture intentionally returns only the selected source layer.
                 // The title fixture is a two-layer composition, not a clip effect.
@@ -549,6 +558,40 @@ final class VisualMediaCase {
             save(frame, path, files);
             return pixels(frame);
         } finally { frame.recycle(); }
+    }
+
+    // The existing red.mp4 fixture is a constant-amplitude sine. In the
+    // interior of its decoded audio, peak = RMS * sqrt(2); all 32 bars
+    // should have this height. Outside the placed trim only quiet bars
+    // remain. Do not call AudioWaveform, AudioVisualizer or OverlayPainter.
+    private void drawFixtureVisualizer(Bitmap frame, boolean active) {
+        float unit = Math.min(frame.getWidth(), frame.getHeight());
+        float width = .72f * unit;
+        float height = Math.max(.008f * unit,
+                active ? .28f * unit * (float)(visualizerRms * Math.sqrt(2)) : 0);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFFFF00FF);
+        paint.setStrokeWidth(width / 32 * .55f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        Canvas canvas = new Canvas(frame);
+        canvas.translate(frame.getWidth() / 2f, frame.getHeight() / 2f);
+        canvas.scale(1.5f, 4f);
+        for (int i = 0; i < 32; i++) {
+            float x = width * ((i + .5f) / 32 - .5f);
+            canvas.drawLine(x, -height, x, height, paint);
+        }
+    }
+
+    private void checkVisualizer(JSONObject sample, int index, int[] observed, int[][] expected) throws Exception {
+        boolean active = index == 1;
+        int[] opposite = expected[active ? 0 : 1];
+        double other = distance(observed, opposite), signal = distance(expected[index], opposite);
+        assertTrue("Audio Visualizer: quiet and active references must differ", signal > 1);
+        assertTrue("Audio Visualizer: wrong source-time window",
+                sample.getDouble("actual") + .015 * signal < other);
+        assertTrue("Audio Visualizer: visible bars required", sample.getDouble("reference_signal") > 1);
+        sample.put("reference_audio_active", active).put("source_rms", visualizerRms)
+                .put("other_window_error", other).put("window_signal", signal);
     }
 
     // Independent oracle for the deliberately fixed, centered, single-line
@@ -758,12 +801,32 @@ final class VisualMediaCase {
         // Fast-changing geometry and stochastic effects must corroborate the
         // original running native copy, not infer its PTS from request time.
         boolean part2Parameters = MediaFixtures.part2ParameterCase(id);
-        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters || MediaFixtures.textPathCase(id);
+        boolean visualizer = MediaFixtures.visualizerCase(id);
+        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters || MediaFixtures.textPathCase(id) || visualizer;
         boolean lab = MotionFixtures.labCase(id);
         boolean pulse = MotionFixtures.labPulse(id);
         boolean motion = id.startsWith("keyframe/") || lab;
         EditProject p = motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);
+        File visualizerSource = null;
+        if (visualizer) {
+            visualizerSource = new File(dir, "visualizer-source.mp4");
+            try (java.io.InputStream source = inst.getContext().getAssets().open("red.mp4")) {
+                Files.copy(source, visualizerSource.toPath());
+            }
+            visualizerRms = AudioCases.fixtureRms(visualizerSource);
+            assertTrue("Unexpected decoded fixture RMS", visualizerRms > .078 && visualizerRms < .099);
+            EditProject.Clip audio = new com.blackice.bc1.editor.MediaImporter(context)
+                    .importClip(android.net.Uri.fromFile(visualizerSource), true);
+            audio.audioOnly = true;
+            audio.track = EditProject.AUDIO_FIRST;
+            audio.startMs = 1100; audio.inMs = 500; audio.outMs = 2000;
+            p.clips.add(audio);
+            EditProject.Overlay layer = com.blackice.bc1.editor.AudioVisualizer.create(audio.id, 0, 4000, 0xFFFF00FF);
+            layer.scale = 1.5f; layer.heightScale = 4f;
+            p.overlays.add(layer);
+            p.validate();
+        }
         assertEquals(4000, p.durationMs());
         ProjectStore store = new ProjectStore(context);
         store.save(p);
@@ -772,6 +835,20 @@ final class VisualMediaCase {
             assertEquals("CURVED TITLE",p.overlays.get(0).text);
             assertEquals(.95f,p.overlays.get(0).textPath.bend,.00001f);
             assertEquals(.2f,p.overlays.get(0).textPath.offset,.00001f);
+        }
+        if (visualizer) {
+            p = store.load(p.id);
+            assertEquals(2, p.clips.size());
+            assertEquals(1, p.overlays.size());
+            EditProject.Clip audio = p.clips.get(1);
+            assertTrue(audio.audioOnly);
+            assertEquals(1100, audio.startMs);
+            assertEquals(500, audio.inMs); assertEquals(2000, audio.outMs);
+            assertEquals(audio.id, p.overlays.get(0).visualizerClipId);
+            assertEquals(0, p.overlays.get(0).visualizerStyle);
+            assertEquals(4f, p.overlays.get(0).heightScale, .00001f);
+            assertEquals(evidence(visualizerSource).getString("sha256"),
+                    evidence(new File(android.net.Uri.parse(audio.uri).getPath())).getString("sha256"));
         }
         boolean grain = MediaFixtures.grainCase(id);
         if (grain) {
@@ -890,6 +967,7 @@ final class VisualMediaCase {
                 if (pts >= 0) assertTrue("Off-grid video timestamp " + pts, Math.abs(pts - frameTimeUs[i]) <= 1000);
             }
             JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
+            if (visualizer) { playFiles.put(evidence(visualizerSource)); exportFiles.put(evidence(visualizerSource)); }
             for (int i = 0; i < 3; i++) {
                 save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
                 save(displayed[i], new File(dir, "screen-" + i + ".png"), playFiles);
@@ -955,6 +1033,10 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if (visualizer) {
+                        checkVisualizer(live.getJSONObject(i), i, actual[i], expected);
+                        checkVisualizer(encoded.getJSONObject(i), i, decoded[i], expected);
+                    }
                     if (noTitle != null) {
                         checkTitle(live.getJSONObject(i), actual[i], expected[i], control, noTitle);
                         checkTitle(encoded.getJSONObject(i), decoded[i], expected[i], control, noTitle);
@@ -1014,7 +1096,13 @@ final class VisualMediaCase {
                 // A pulse intentionally returns to the initial image. Require the
                 // middle frame to differ from both held endpoints on both routes,
                 // rather than applying the monotonic-ramp assertion to a pulse.
-                if(pulse){
+                if (visualizer) {
+                    // The source is placed only in the middle window, not a ramp.
+                    double change = distance(expected[1], expected[0]);
+                    for (int[][] frames : new int[][][]{actual,decoded})
+                        assertTrue("Frozen Audio Visualizer", distance(frames[1], frames[0]) > .30 * change
+                                && distance(frames[1], frames[2]) > .30 * change);
+                } else if(pulse){
                     double change=distance(expected[1],control);
                     assertTrue("Pulse did not return to its original state",distance(expected[2],control)<=1.0);
                     assertTrue("Pulse reference has no visible peak",change>12);
@@ -1106,7 +1194,7 @@ final class VisualMediaCase {
         String where = id + (play ? " Play " : " export ") + times[i];
         assertTrue(where + " reference error " + error + " > " + limit, error <= limit);
         assertTrue(where + " border error " + borderError + " > " + limit, borderError <= limit);
-        if ((MotionFixtures.labPulse(id) ? i == 1 : i == 2) || id.endsWith("/static") || signal > 12) {
+        if (MediaFixtures.visualizerCase(id) || (MotionFixtures.labPulse(id) ? i == 1 : i == 2) || id.endsWith("/static") || signal > 12) {
             assertTrue(where + " no visible improvement over bypass: error " + error + ", bypass " + bypassError,
                     error < bypassError && bypassError - error > .015 * signal);
         }

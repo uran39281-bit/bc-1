@@ -33,7 +33,7 @@ def plan():
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
               and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']
               and case not in GATE['PART2_PARAMETER_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"],
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"] - GATE["VISUALIZER_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -64,6 +64,8 @@ def plan():
     for n, case in zip((6,4,2,5,3,0,1,7,6,4), sorted(GATE["PART2_PARAMETER_CASES"])):
         batches[n].append([case])
     for n, case in zip((7,6), sorted(GATE["TEXT_PATH_CASES"])):
+        batches[n].append([case])
+    for n, case in zip((5,7), sorted(GATE["VISUALIZER_CASES"])):
         batches[n].append([case])
     return batches
 
@@ -121,6 +123,7 @@ def verify_row(folder, row, case):
     audio = case.startswith('keyframe/Volume/') or case == 'scenario/audio-volume'
     pulse = case.startswith('motion-lab/zoom-pulse/')
     text_path = case in GATE['TEXT_PATH_CASES']
+    visualizer = case in GATE['VISUALIZER_CASES']
     for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
         data = row[phase]
         check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
@@ -158,6 +161,13 @@ def verify_row(folder, row, case):
                   samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
         else:
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
+            if visualizer:
+                controls.add('visualizer-source.mp4')
+                hashes = {item['path']: item['sha256'] for item in data['evidence']}
+                check(controls <= names, 'Audio Visualizer: missing decoded-audio source or reference')
+                check(all(len({hashes[f'reference-{n}.png'], hashes['reference-1.png'],
+                                   hashes['bypass.png']}) == 3 for n in (0,2)),
+                      'Audio Visualizer: controls must distinguish quiet, active and absent bars')
             if text_path:
                 controls.add('no-title.png')
                 hashes = {item['path']: item['sha256'] for item in data['evidence']}
@@ -208,8 +218,18 @@ def verify_row(folder, row, case):
                 border = s.get('border_error')
                 check(type(border) in (int, float) and 0 <= border <= s['tolerance'],
                       'Missing or out-of-tolerance border comparison')
-                if (n == 1 if pulse else n == 2) or case.endswith('/static') or signal > 12:
+                if visualizer or (n == 1 if pulse else n == 2) or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if visualizer:
+                    active = s.get('reference_audio_active')
+                    rms = s.get('source_rms')
+                    other = s.get('other_window_error')
+                    window_signal = s.get('window_signal')
+                    check(type(active) is bool and active == (n == 1)
+                          and type(rms) in (int,float) and .078 < rms < .099
+                          and type(window_signal) in (int,float) and 1 < window_signal <= 255
+                          and type(other) in (int,float) and s['actual'] + .015 * window_signal < other <= 255,
+                          'Audio Visualizer: missing or ambiguous source-time response')
                 if text_path:
                     no_title_signal = s.get('no_title_signal')
                     straight_signal = s.get('straight_title_signal')
@@ -316,12 +336,18 @@ def verify_row(folder, row, case):
                         strength = s.get('reference_strength')
                         check(type(strength) in (int, float) and abs(strength - target) < 1e-6,
                               'Missing or incorrect pasted Light strength')
-            if pulse:
+            if visualizer:
+                check(all(s['reference_signal'] > 1 for s in samples), 'Audio Visualizer: missing visible bars')
+            elif pulse:
                 check(samples[0]['reference_signal'] <= 1 and samples[2]['reference_signal'] <= 1
                       and samples[1]['reference_signal'] > 12,
                       'Motion Lab pulse must visibly peak and return to base')
             else:
                 check(samples[-1]['reference_signal'] > 1, 'No effect in reference')
+    if visualizer:
+        def source_hash(phase):
+            return next(item['sha256'] for item in row[phase]['evidence'] if item['path'] == 'visualizer-source.mp4')
+        check(source_hash('playback') == source_hash('export'), 'Audio Visualizer: source changed between routes')
     if audio:
         from audio_evidence import verify
         verify(folder, row)
