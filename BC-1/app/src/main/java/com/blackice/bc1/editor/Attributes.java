@@ -33,7 +33,7 @@ public final class Attributes {
             JSONObject j=new JSONObject();
             if((categories&TRANSFORM)!=0) j.put("transform",transform(o.x,o.y,o.scale,o.aspect,o.rotation,o.skewX,o.skewY,o.anchorX,o.anchorY,o.flipH,o.flipV).put("heightScale",o.heightScale));
             if((categories&EFFECTS)!=0) j.put("effects",new JSONObject().put("opacity",o.opacity).put("stack",o.effectsJson()));
-            if((categories&STYLE)!=0) j.put("style",new JSONObject().put("font",o.font).put("color",o.color).put("alignment",o.alignment)
+            if((categories&STYLE)!=0) j.put("style",new JSONObject().put("font",o.font).put("textPath",o.textPath==null?JSONObject.NULL:ProjectStore.writeTextPath(o.textPath)).put("color",o.color).put("alignment",o.alignment)
                     .put("borderWidth",o.borderWidth).put("borderColor",o.borderColor).put("shadow",o.shadow).put("blend",o.blend)
                     .put("fill",o.fill==null?JSONObject.NULL:styleFill(o.fill,categories).json()));
             if((categories&ANIMATION)!=0) j.put("animation",ProjectStoreAccess.motion(o.motion));
@@ -70,6 +70,7 @@ public final class Attributes {
             if(e!=null&&(requested&EFFECTS)!=0){if(e.has("stack"))applyStack(e,o,0,1f);o.opacity=f(e,"opacity");applied|=EFFECTS;}
             JSONObject s=data.optJSONObject("style");
             if(s!=null&&(requested&STYLE)!=0){o.font=s.getString("font");o.color=s.getInt("color");o.alignment=s.getInt("alignment");o.borderWidth=f(s,"borderWidth");o.borderColor=s.getInt("borderColor");o.shadow=f(s,"shadow");o.blend=s.getInt("blend");
+                if(o.isText()&&s.has("textPath"))o.textPath=ProjectStore.readTextPath(s.optJSONObject("textPath"));
                 if(s.has("fill"))o.fill=styleFill(FillStyle.read(s.optJSONObject("fill")),requested);
                 applied|=STYLE;}
             JSONArray a=data.optJSONArray("animation");

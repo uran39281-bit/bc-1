@@ -27,7 +27,19 @@ PART2_PARAMETER_CASES = {f'effect/{effect}/{layer}/parameter-keys'
 
 
 
+TEXT_PATH_CASES = {f'text-path/{layer}/static' for layer in ('image','video')}
+
 class CoverageTests(unittest.TestCase):
+    def test_text_path_appends_two_routes_without_rotating_429(self):
+        plan=media['plan']()
+        rows=[case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1,431)
+        self.assertEqual(len(set(rows)-TEXT_PATH_CASES)+1,429)
+        for n,case in zip((7,6),sorted(TEXT_PATH_CASES)):
+            self.assertEqual(plan[n][-1],[case])
+            self.assertEqual(rows.count(case),1)
+        self.assertTrue(TEXT_PATH_CASES <= media['GATE']['inventory']()[0])
+
     def test_rgb_split_angles_extend_existing_batches(self):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
@@ -84,12 +96,12 @@ class CoverageTests(unittest.TestCase):
                  for variant in ('fine-grain', 'coarse-grain')}
         preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in grain)]
                      for shard in batches]
-        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES)] for shard in preceding]
+        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)] for shard in preceding]
         self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in preceding))
         self.assertEqual(sum(len(batch) for shard in preceding for batch in shard) + 1, 403)
 
     def test_grain_variants_append_four_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
                    for shard in media['plan']()]
         expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
                           for variant in ('fine-grain', 'coarse-grain'))
@@ -101,7 +113,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 407)
 
     def test_bw_levels_append_six_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
                    for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in enumerate(sorted(BW_BASE_CASES)):
@@ -113,7 +125,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 413)
 
     def test_dark_mask_appends_six_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES | TEXT_PATH_CASES)]
                    for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in zip((6,7,4,5,2,3), sorted(DARK_CASES)):
@@ -124,6 +136,8 @@ class CoverageTests(unittest.TestCase):
     def test_new_creative_parameters_append_ten_image_video_routes(self):
         plan = media['plan']()
         rows = [case for shard in plan for batch in shard for case in batch]
+        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in TEXT_PATH_CASES)] for shard in plan]
+        rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1, 429)
         for n, shard in enumerate(plan):
             appended = [[case] for index, case in zip((6,4,2,5,3,0,1,7,6,4),

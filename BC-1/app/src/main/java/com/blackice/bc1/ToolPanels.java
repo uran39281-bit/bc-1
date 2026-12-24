@@ -208,7 +208,7 @@ final class ToolPanels {
         if(c!=null&&c.image){Collections.addAll(t,"Duration: "+EditorActivity.seconds(c.durationMs())+" s","Transform","Opacity","Effects","Universal Color Picker","Animation","Duplicate");return t;}
         if(c!=null){Collections.addAll(t,"Split","Trim","Slip","Speed: "+trimZero(c.speed)+"×","Extract Audio","Transform","Opacity","Effects","Universal Color Picker","Volume","Noise reduction","Equalizer","Loudness normalization","Animation","Duplicate");return t;}
         if(o.adjustment){Collections.addAll(t,"Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Duplicate");return t;}
-        if(o.imageUri==null&&o.shape==0){Collections.addAll(t,"Edit Text","Font","Size","Color","Alignment","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation");return t;}
+        if(o.isText()){Collections.addAll(t,"Edit Text","Font","Size","Color","Alignment","Text Along Path","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation");return t;}
         if(o.shape>0){Collections.addAll(t,"Color","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation","Duplicate");return t;}
         Collections.addAll(t,"Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation","Duplicate");return t;
     }
@@ -273,6 +273,7 @@ final class ToolPanels {
                 }else a.effectCatalog.openKeyer();
                 return;
             case "Edit Text":open("Edit Text",this::textPanel);return;
+            case "Text Along Path":open("Text Along Path",this::textPathPanel);return;
             case "Font":open("Font",this::fontPanel);return;
             case "Size":open("Size",()->{
                 EditProject.Overlay o=a.overlay();
@@ -556,9 +557,21 @@ final class ToolPanels {
         a.inspector.addView(a.note("Shapes share a square-sized area and keep their natural proportions. Link dimensions in Move & Transform to resize uniformly."));
     }
     private void textPanel(){
-        EditProject.Overlay o=a.overlay();if(o==null)return;
+        EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
+        a.inspector.addView(a.button("Text Along Path",v->runTool("Text Along Path")));
         EditText text=new EditText(a);text.setText(o.text);text.setTextColor(EditorActivity.TEXT);text.setMinLines(2);text.setContentDescription("Layer text");a.inspector.addView(text);
         a.inspector.addView(a.button("Apply text",v->{if(!a.layerEditable())return;String value=text.getText().toString();a.edit("Text updated",()->{if(value.isEmpty()||value.length()>200)throw new IllegalArgumentException("Use 1 to 200 characters.");o.text=value;});}));
+    }
+    private void textPathPanel(){
+        EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
+        if(o.textPath==null){
+            a.inspector.addView(a.button("Enable curved text",v->{if(a.layerEditable())a.edit("Text path enabled",()->o.textPath=new TextPath(.65f,0,false));}));
+            return;
+        }
+        valueRow("Bend",o.textPath.bend,-1,1,.65f,100,"%",v->o.textPath=o.textPath.bend(v),null,0,1);
+        valueRow("Path offset",o.textPath.offset,-1,1,0,100,"%",v->o.textPath=o.textPath.offset(v),null,0,1);
+        a.inspector.addView(a.button(o.textPath.reverse?"Direction: reverse":"Direction: forward",v->{if(a.layerEditable())a.edit("Text path direction",()->o.textPath=o.textPath.reversed());}));
+        a.inspector.addView(a.button("Reset to straight text",v->{if(a.layerEditable())a.edit("Text path reset",()->o.textPath=null);}));
     }
     private void fontPanel(){
         EditProject.Overlay o=a.overlay();if(o==null)return;String[] fonts={"sans-serif-medium","serif","monospace"},names={"Sans serif","Serif","Monospace"};

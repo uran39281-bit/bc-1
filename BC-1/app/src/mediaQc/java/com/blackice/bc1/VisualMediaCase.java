@@ -696,7 +696,7 @@ final class VisualMediaCase {
         // Fast-changing geometry and stochastic effects must corroborate the
         // original running native copy, not infer its PTS from request time.
         boolean part2Parameters = MediaFixtures.part2ParameterCase(id);
-        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters;
+        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters || MediaFixtures.textPathCase(id);
         boolean lab = MotionFixtures.labCase(id);
         boolean pulse = MotionFixtures.labPulse(id);
         boolean motion = id.startsWith("keyframe/") || lab;
@@ -705,6 +705,12 @@ final class VisualMediaCase {
         assertEquals(4000, p.durationMs());
         ProjectStore store = new ProjectStore(context);
         store.save(p);
+        if(MediaFixtures.textPathCase(id)){
+            p=store.load(p.id);assertEquals(1,p.overlays.size());
+            assertEquals("CURVED TITLE",p.overlays.get(0).text);
+            assertEquals(.95f,p.overlays.get(0).textPath.bend,.00001f);
+            assertEquals(.2f,p.overlays.get(0).textPath.offset,.00001f);
+        }
         boolean grain = MediaFixtures.grainCase(id);
         if (grain) {
             p = store.load(p.id);

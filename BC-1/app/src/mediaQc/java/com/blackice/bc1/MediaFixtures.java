@@ -33,7 +33,9 @@ final class MediaFixtures {
             "scenario/tone-copy", "scenario/imported-lut", "scenario/rgb-curves",
             "scenario/picker-remove", "scenario/picker-keep", "scenario/picker-replace",
             "scenario/picker-brightness-only", "scenario/picker-multiple-samples",
-            "scenario/stack-order", "scenario/stack-mix-bypass"));
+            "scenario/stack-order", "scenario/stack-mix-bypass",
+            "text-path/image/static", "text-path/video/static"));
+    static boolean textPathCase(String id){return id.startsWith("text-path/");}
     private static final Pattern EFFECT =
             Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys|preset-keys)");
 
@@ -181,7 +183,7 @@ final class MediaFixtures {
         boolean namedGrain = grain.matches();
         boolean catalog = match.matches();
         if (!catalog && !namedGrain && !VARIANTS.contains(id)) throw new IllegalArgumentException(id);
-        boolean still = namedGrain ? "image".equals(grain.group(1)) : !catalog || "image".equals(match.group(2));
+        boolean still = textPathCase(id) ? id.contains("/image/") : namedGrain ? "image".equals(grain.group(1)) : !catalog || "image".equals(match.group(2));
         File source = still ? image : video;
         EditProject.Clip clip = new MediaImporter(context).importClip(Uri.fromFile(source), false);
         if (clip.image != still || clip.audioOnly || clip.width != 320 || clip.height != 180
@@ -200,7 +202,12 @@ final class MediaFixtures {
         project.frameRate = 30;
         project.setCanvasRatio("16:9");
         project.clips.add(clip);
-        if (namedGrain) {
+        if(textPathCase(id)){
+            EditProject.Overlay title=new EditProject.Overlay();
+            title.text="CURVED TITLE";title.x=title.y=0;title.scale=2.1f;title.color=0xFFFFD020;
+            title.textPath=new com.blackice.bc1.editor.TextPath(.95f,.2f,false);
+            title.endMs=DURATION_MS;project.overlays.add(title);
+        } else if (namedGrain) {
             String label = id.contains("/fine-grain/") ? "Fine Grain" : "Coarse Grain";
             EffectGroups.Preset preset = EffectGroups.entry(42).presetForSearch(label);
             if (preset == null || preset.id != 42) throw new AssertionError("Missing " + label);
@@ -433,7 +440,10 @@ final class MediaFixtures {
         EditProject reference = animated.copy();
         EditProject.Clip clip = reference.clips.get(0);
         double u = Math.max(0d, Math.min(1d, (timelineMs - START_MS) / (double)(END_MS - START_MS)));
-        if (grainCase(animated.name)) {
+        if(textPathCase(animated.name)){
+            // Rebuild the authored curve independently of the saved control values.
+            reference.overlays.get(0).textPath=new com.blackice.bc1.editor.TextPath(.95f,.2f,false);
+        } else if (grainCase(animated.name)) {
             // Independently reconstruct the expected controls without copying the applied preset.
             setReferenceGrain(clip, grainSize(animated.name));
         } else if (part2ParameterCase(animated.name)) {
@@ -527,6 +537,7 @@ final class MediaFixtures {
     static EditProject bypass(EditProject project) {
         EditProject negative = project.copy();
         clear(negative.clips.get(0));
+        if(textPathCase(project.name))negative.overlays.get(0).textPath=null;
         negative.validate();
         return negative;
     }

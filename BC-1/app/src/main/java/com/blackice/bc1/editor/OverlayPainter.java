@@ -80,8 +80,9 @@ public final class OverlayPainter {
                 String text=lines[line]; paint.setTextSize(size); float measure=paint.measureText(text);
                 float fitted=measure>width*.9f?size*width*.9f/measure:size;paint.setTextSize(fitted/scale);
                 float y=(line-(lines.length-1)/2f)*size*1.25f/scale;
-                if(stroke>0){Paint outline=new Paint(paint);outline.clearShadowLayer();outline.setShader(null);outline.setStyle(Paint.Style.STROKE);outline.setStrokeWidth(stroke/scale);outline.setColor(o.borderColor);outline.setAlpha(Math.round(opacity*255));canvas.drawText(text,0,y,outline);}
-                canvas.drawText(text,0,y,paint);
+                TextPathLayout path=o.textPath==null||text.isEmpty()?null:new TextPathLayout(o.textPath,paint,text,y,o.alignment);
+                if(stroke>0){Paint outline=new Paint(paint);outline.clearShadowLayer();outline.setShader(null);outline.setStyle(Paint.Style.STROKE);outline.setStrokeWidth(stroke/scale);outline.setColor(o.borderColor);outline.setAlpha(Math.round(opacity*255));if(path==null)canvas.drawText(text,0,y,outline);else path.draw(canvas,text,outline);}
+                if(path==null)canvas.drawText(text,0,y,paint);else path.draw(canvas,text,paint);
             }
         }
         paint.reset();canvas.restore();

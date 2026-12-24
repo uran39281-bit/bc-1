@@ -62,6 +62,50 @@ public class WorkspaceV2Test {
         assertTrue("Focused native window must be presented before pixel deadlines start: "+state[0],presented.get());
     }
 
+    @Test public void curvedTextDrawsAndSurvivesProjectAndStyleRoundTrip()throws Exception{
+        EditProject p=new EditProject();EditProject.Overlay title=new EditProject.Overlay();
+        title.text="CURVED TITLE";title.x=title.y=0;title.scale=1;p.overlays.add(title);
+        OverlayPainter painter=new OverlayPainter(inst.getTargetContext(),p);
+        Bitmap flat=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888);
+        Bitmap curved=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888);
+        Bitmap shifted=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888);
+        try{
+            painter.draw(new Canvas(flat),640,360,title,0);
+            String old=ProjectStore.encode(p),flatKey=new PreviewIdentity(p).whole();
+            assertNull(ProjectStore.decode(old).overlays.get(0).textPath);
+            title.textPath=new TextPath(.9f,0,false);
+            painter.draw(new Canvas(curved),640,360,title,0);
+            assertNotEquals(flatKey,new PreviewIdentity(p).whole());
+            assertTrue("Curve must change visible glyph pixels, not just stored state",changedGlyphs(flat,curved)>100);
+            title.textPath=title.textPath.offset(.8f);
+            painter.draw(new Canvas(shifted),640,360,title,0);
+            assertTrue("Offset moves visible glyphs along their baseline",changedGlyphs(curved,shifted)>100);
+            assertTrue("Curved text retains visible glyphs",whitePixels(curved)>100);
+            EditProject.Overlay saved=ProjectStore.decode(ProjectStore.encode(p)).overlays.get(0);
+            assertEquals(title.text,saved.text);assertEquals(.9f,saved.textPath.bend,.001f);
+            assertEquals(.8f,saved.textPath.offset,.001f);
+            assertEquals(.8f,saved.copy().textPath.offset,.001f);
+            EditProject.Overlay pasted=new EditProject.Overlay();pasted.text="EDITABLE";
+            assertEquals(Attributes.STYLE,Attributes.of(saved,Attributes.STYLE).applyTo(pasted,Attributes.STYLE));
+            assertEquals("EDITABLE",pasted.text);assertEquals(.9f,pasted.textPath.bend,.001f);
+            saved.textPath=saved.textPath.reversed();shifted.eraseColor(Color.TRANSPARENT);
+            painter.draw(new Canvas(shifted),640,360,saved,0);
+            assertTrue("Reverse direction still renders glyphs",whitePixels(shifted)>100);
+            saved.textPath=null;shifted.eraseColor(Color.TRANSPARENT);
+            painter.draw(new Canvas(shifted),640,360,saved,0);
+            assertTrue("Reset restores exact legacy rendering",flat.sameAs(shifted));
+        }finally{flat.recycle();curved.recycle();shifted.recycle();}
+    }
+    private static int whitePixels(Bitmap b){
+        int n=0;for(int y=0;y<b.getHeight();y++)for(int x=0;x<b.getWidth();x++)
+            if(Color.alpha(b.getPixel(x,y))>220&&Color.red(b.getPixel(x,y))>220)n++;return n;
+    }
+    private static int changedGlyphs(Bitmap a,Bitmap b){
+        int n=0;for(int y=0;y<a.getHeight();y++)for(int x=0;x<a.getWidth();x++){
+            int aa=a.getPixel(x,y),bb=b.getPixel(x,y);
+            if((Color.alpha(aa)>220&&Color.red(aa)>220)!=(Color.alpha(bb)>220&&Color.red(bb)>220))n++;
+        }return n;
+    }
     private static void verifyTextAction(EditorActivity a, View media){
         int edits=a.undo.size(),overlays=a.project.overlays.size();
         View action=described(media,"Text settings");
@@ -120,6 +164,16 @@ public class WorkspaceV2Test {
                     a.deselect();a.tab=0;a.addDrawer.category=2;a.renderInspector();text(a.getWindow().getDecorView(),"+ Title").performClick();
                     assertEquals(2,a.project.overlays.size());assertEquals("BLACK ICE",a.project.overlays.get(1).text);
                     if(wide){a.moreAction("Edit Text");assertNotNull(text(a.inspector,"Apply text"));a.panels.back();}else{described(a.inspector,"Media Settings: Text & Style").performClick();assertNotNull("Text tools",text(a.inspector,"Edit Text"));assertNotNull(text(a.inspector,"Font"));}
+                    a.panels.runTool("Edit Text");
+                    assertNotNull(text(a.inspector,"Text Along Path"));
+                    text(a.inspector,"Text Along Path").performClick();
+                    text(a.inspector,"Enable curved text").performClick();
+                    assertNotNull(a.project.overlays.get(1).textPath);
+                    assertNotNull(field(a.inspector,"Bend exact value in %"));
+                    text(a.inspector,"Direction: forward").performClick();
+                    assertTrue(a.project.overlays.get(1).textPath.reverse);
+                    text(a.inspector,"Reset to straight text").performClick();
+                    assertNull(a.project.overlays.get(1).textPath);
                     // Multi-select and group.
                     a.toggleMulti(-1,0);assertEquals(2,a.multiCount());assertNotNull(startsWith(a.getWindow().getDecorView(),"2 layers selected"));a.multiAction("Group");
                     assertNotNull(a.project.overlays.get(0).group);assertEquals(a.project.overlays.get(0).group,a.project.overlays.get(1).group);

@@ -33,7 +33,7 @@ def plan():
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
               and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']
               and case not in GATE['PART2_PARAMETER_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"],
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -62,6 +62,8 @@ def plan():
     # Append isolated cases to existing worker slots. The two short workers
     # (6 and 4 in run 586) receive an additional case.
     for n, case in zip((6,4,2,5,3,0,1,7,6,4), sorted(GATE["PART2_PARAMETER_CASES"])):
+        batches[n].append([case])
+    for n, case in zip((7,6), sorted(GATE["TEXT_PATH_CASES"])):
         batches[n].append([case])
     return batches
 
