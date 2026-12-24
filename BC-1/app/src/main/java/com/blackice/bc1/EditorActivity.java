@@ -1033,7 +1033,12 @@ public final class EditorActivity extends Activity {
     }
     void moreMenu(){
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();boolean multi=multiCount()>1;java.util.List<String> items=new ArrayList<>();
-        if(multi)java.util.Collections.addAll(items,"Align starts","Align ends","Match duration","Close gaps on selected tracks","Group","Ungroup","Copy attributes…","Paste attributes…","Save as element","Duplicate","Delete");
+        if(multi){
+            java.util.List<Integer> sources=selectedClips();
+            if(selectedOverlays().isEmpty()&&sources.size()>=2&&sources.size()<=4
+                    &&sources.stream().allMatch(i->project.clips.get(i).supportsEffects()))items.add("Split Screen…");
+            java.util.Collections.addAll(items,"Align starts","Align ends","Match duration","Close gaps on selected tracks","Group","Ungroup","Copy attributes…","Paste attributes…","Save as element","Duplicate","Delete");
+        }
         else{
             if(o!=null){if(!o.adjustment&&o.imageUri==null&&o.shape==0)java.util.Collections.addAll(items,"Edit Text","Font","Size","Color","Alignment");else if(o.shape>0)items.add("Color");items.add("Duration");}
             if(c!=null&&c.image)items.add("Duration");
@@ -1074,6 +1079,7 @@ public final class EditorActivity extends Activity {
             case "Hide layer":case "Show layer":case "Mute layer":toggleTrackFlag(c,o,"hide");break;
             case "Locate selected layer":locateSelected();break;
             case "Center on canvas":if(layerEditable())edit("Centered on canvas",()->alignLayer(0,0,true,true));break;
+            case "Split Screen…":splitScreenChoices();break;
             case "Select multiple…":tell("Long-press timeline clips (or Ctrl/Shift-click) to add them to the selection.");if(multiCount()==0){if(selected>=0)multiClips.add(selected);else if(selectedOverlay>=0)multiOverlays.add(selectedOverlay);}renderInspector();break;
             case "Delete":deleteSelection();break;
             default:multiAction(name);break;
@@ -1103,6 +1109,24 @@ public final class EditorActivity extends Activity {
             case "Duplicate":edit("Layers duplicated",()->{java.util.List<Integer> cs=new ArrayList<>(clips);cs.sort(java.util.Collections.reverseOrder());for(int i:cs)LayerOps.duplicateAbove(project,i);java.util.List<Integer> os=new ArrayList<>(overlays);os.sort(java.util.Collections.reverseOrder());for(int i:os)LayerOps.duplicateOverlay(project,i,false);multiClips.clear();multiOverlays.clear();});break;
             case "Delete":deleteSelection();break;
         }
+    }
+    /** Place separately timed image/video sources in fitted screen cells. */
+    void splitScreenChoices(){
+        if(!layerEditable())return;
+        if(!selectedOverlays().isEmpty()){tell("Select video or image clips on separate timeline tracks.");return;}
+        final java.util.List<Integer> clips=selectedClips();
+        final SplitScreenLayout.Layout[] choices=SplitScreenLayout.choices(clips.size());
+        if(choices.length==0){tell("Select two, three or four visual clips.");return;}
+        final String projectId=project.id;
+        final java.util.List<String> ids=new ArrayList<>();
+        for(int i:clips)ids.add(project.clips.get(i).id);
+        String[] labels=new String[choices.length];for(int i=0;i<labels.length;i++)labels[i]=choices[i].label;
+        new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Split Screen · fit clips")
+                .setItems(labels,(d,i)->{
+                    if(!layerEditable()||!projectId.equals(project.id)||!selectedOverlays().isEmpty()||!clips.equals(selectedClips())){tell("Selection changed. Open Split Screen again.");return;}
+                    for(int n=0;n<clips.size();n++)if(clips.get(n)>=project.clips.size()||!ids.get(n).equals(project.clips.get(clips.get(n)).id)){tell("Selection changed. Open Split Screen again.");return;}
+                    edit("Split Screen applied",()->SplitScreenLayout.apply(project,clips,choices[i]));
+                }).setNegativeButton("Cancel",null).show();
     }
     static final String[] ATTRIBUTE_NAMES=Attributes.NAMES;
     void copyAttributes(){

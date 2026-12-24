@@ -36,6 +36,8 @@ final class MediaFixtures {
             "scenario/stack-order", "scenario/stack-mix-bypass",
             "text-path/image/static", "text-path/video/static",
             "audio-visualizer/image/source-window", "audio-visualizer/video/source-window"));
+    static boolean splitScreenCase(String id){return id.startsWith("split-screen/");}
+    static int splitCount(String id){return Integer.parseInt(id.split("/")[1]);}
     static boolean visualizerCase(String id){return id.startsWith("audio-visualizer/");}
     static boolean textPathCase(String id){return id.startsWith("text-path/");}
     private static final Pattern EFFECT =
@@ -176,6 +178,12 @@ final class MediaFixtures {
             }
         }
         ids.addAll(VARIANTS);
+        for(int count=2;count<=4;count++)for(String layer:new String[]{"image","video"})
+            ids.add("split-screen/"+count+"/"+layer+"/static");
+        for(String layer:new String[]{"image","video"}){
+            ids.add("split-screen/2/stacked/"+layer+"/static");
+            ids.add("split-screen/3/three-top/"+layer+"/static");
+        }
         return Collections.unmodifiableList(ids);
     }
 
@@ -540,6 +548,7 @@ final class MediaFixtures {
     /** Remove the effects entirely to avoid depending on the bypass shader. */
     static EditProject bypass(EditProject project) {
         EditProject negative = project.copy();
+        if(splitScreenCase(project.name))negative.name=project.name+"/bypass";
         clear(negative.clips.get(0));
         if(textPathCase(project.name))negative.overlays.get(0).textPath=null;
         if(visualizerCase(project.name))negative.overlays.clear();

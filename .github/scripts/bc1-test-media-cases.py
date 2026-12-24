@@ -31,9 +31,31 @@ TEXT_PATH_CASES = {f'text-path/{layer}/static' for layer in ('image','video')}
 
 VISUALIZER_CASES = {f'audio-visualizer/{layer}/source-window' for layer in ('image','video')}
 
+SPLIT_SCREEN_CASES = {f'split-screen/{count}/{layer}/static'
+                      for count in (2,3,4) for layer in ('image','video')} | {
+    f'split-screen/{count}/{layout}/{layer}/static'
+    for count,layout in ((2,'stacked'),(3,'three-top')) for layer in ('image','video')}
+
+def before_split_plan():
+    # Run all earlier additive slot/count assertions against the same pre-growth inventory.
+    return [[batch for batch in shard if not (len(batch)==1 and batch[0] in SPLIT_SCREEN_CASES)]
+            for shard in media['plan']()]
+
 class CoverageTests(unittest.TestCase):
+    def test_split_screen_adds_ten_routes_to_433(self):
+        plan=media['plan']()
+        rows=[case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1,443)
+        self.assertEqual(len(set(rows)-SPLIT_SCREEN_CASES)+1,433)
+        for n,case in enumerate(sorted(SPLIT_SCREEN_CASES)):
+            self.assertEqual(rows.count(case),1)
+        for n in range(len(plan)):
+            tail=[[case] for i,case in enumerate(sorted(SPLIT_SCREEN_CASES)) if i % len(plan)==n]
+            self.assertEqual(plan[n][-len(tail):],tail)
+        self.assertTrue(SPLIT_SCREEN_CASES <= media['GATE']['inventory']()[0])
+
     def test_visualizer_adds_two_routes_to_431(self):
-        plan = media['plan']()
+        plan = before_split_plan()
         rows = [case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1, 433)
         self.assertEqual(len(set(rows)-VISUALIZER_CASES)+1, 431)
@@ -43,7 +65,7 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(VISUALIZER_CASES <= media['GATE']['inventory']()[0])
 
     def test_text_path_appends_two_routes_without_rotating_429(self):
-        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in VISUALIZER_CASES)] for shard in media['plan']()]
+        plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in VISUALIZER_CASES)] for shard in before_split_plan()]
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1,431)
         self.assertEqual(len(set(rows)-TEXT_PATH_CASES)+1,429)
@@ -53,7 +75,7 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(TEXT_PATH_CASES <= media['GATE']['inventory']()[0])
 
     def test_rgb_split_angles_extend_existing_batches(self):
-        plan = media['plan']()
+        plan = before_split_plan()
         rows = [case for shard in plan for batch in shard for case in batch]
         for n, layer in enumerate(('image', 'video')):
             case = f'effect/46/{layer}/parameter-keys'
@@ -62,7 +84,7 @@ class CoverageTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(rows)), 374)
 
     def test_named_exposure_is_additive(self):
-        rows = [case for shard in media['plan']() for batch in shard for case in batch] + [media['OPACITY']]
+        rows = [case for shard in before_split_plan() for batch in shard for case in batch] + [media['OPACITY']]
         named = {f'effect/66/{layer}/parameter-keys' for layer in ('image', 'video')}
         self.assertTrue(named <= set(rows))
         self.assertGreaterEqual(len(set(rows) - named), 369)
@@ -72,7 +94,7 @@ class CoverageTests(unittest.TestCase):
                     self.assertIn(f'effect/{effect}/{layer}/{scenario}', rows)
 
     def test_catalog_growth_appends_without_rotating_existing_slots(self):
-        plan = media['plan']()
+        plan = before_split_plan()
         rows = [case for shard in plan for batch in shard for case in batch]
         growth = {f'effect/{effect}/{layer}/{scenario}'
                   for effect in (81, 82, 83, 84, 85)
@@ -87,7 +109,7 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(plan[4+n][7][-1], f'effect/46/{layer}/parameter-keys')
 
     def test_paste_cases_keep_existing_batch_slots(self):
-        plan = media['plan']()
+        plan = before_split_plan()
         rows = [case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(set(rows)), len(rows))
         for n, layer in enumerate(('image', 'video')):
@@ -96,7 +118,7 @@ class CoverageTests(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 372)
 
     def test_motion_lab_appends_eight_image_video_routes(self):
-        batches = media['plan']()
+        batches = before_split_plan()
         expected = {f'motion-lab/{preset}/{layer}'
                     for preset in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up')
                     for layer in ('image', 'video')}
@@ -114,7 +136,7 @@ class CoverageTests(unittest.TestCase):
 
     def test_grain_variants_append_four_image_video_routes(self):
         batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
-                   for shard in media['plan']()]
+                   for shard in before_split_plan()]
         expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
                           for variant in ('fine-grain', 'coarse-grain'))
         rows = [case for shard in batches for batch in shard for case in batch]
@@ -126,7 +148,7 @@ class CoverageTests(unittest.TestCase):
 
     def test_bw_levels_append_six_image_video_routes(self):
         batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
-                   for shard in media['plan']()]
+                   for shard in before_split_plan()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in enumerate(sorted(BW_BASE_CASES)):
             self.assertEqual(rows.count(case), 1)
@@ -138,7 +160,7 @@ class CoverageTests(unittest.TestCase):
 
     def test_dark_mask_appends_six_image_video_routes(self):
         batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES)]
-                   for shard in media['plan']()]
+                   for shard in before_split_plan()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in zip((6,7,4,5,2,3), sorted(DARK_CASES)):
             self.assertEqual(rows.count(case), 1)
@@ -146,7 +168,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 419)
 
     def test_new_creative_parameters_append_ten_image_video_routes(self):
-        plan = media['plan']()
+        plan = before_split_plan()
         rows = [case for shard in plan for batch in shard for case in batch]
         plan=[[batch for batch in shard if not (len(batch)==1 and batch[0] in TEXT_PATH_CASES | VISUALIZER_CASES)] for shard in plan]
         rows=[case for shard in plan for batch in shard for case in batch]
@@ -277,6 +299,39 @@ class CoverageTests(unittest.TestCase):
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            for split_case in sorted(SPLIT_SCREEN_CASES):
+                split = copy.deepcopy(original)
+                split['id'] = split_case
+                count = int(split_case.split('/')[1])
+                extension = 'png' if '/image/' in split_case else 'mp4'
+                with self.assertRaisesRegex(ValueError, 'Split Screen'):
+                    media['verify_row'](folder, split, split_case)
+                for key in ('playback','export'):
+                    for i in range(count):
+                        split[key]['evidence'].append(record(f'panel-{i}.{extension}'))
+                    for sample in split[key]['samples']:
+                        sample['panel_errors']=[1]*count
+                media['verify_row'](folder, split, split_case)
+                for key in ('playback','export'):
+                    for errors in ([1]*(count-1),[1]*(count-1)+[16], [1]*(count-1)+[float('nan')]):
+                        invalid=copy.deepcopy(split)
+                        invalid[key]['samples'][1]['panel_errors']=errors
+                        with self.assertRaisesRegex(ValueError, 'Split Screen'):
+                            media['verify_row'](folder, invalid, split_case)
+                # Distinct filenames and valid hashes are insufficient if they
+                # are aliases for one source.
+                duplicate=folder/f'panel-{count-1}.{extension}'
+                prior=duplicate.read_bytes()
+                repeated=(folder/f'panel-0.{extension}').read_bytes()
+                try:
+                    duplicate.write_bytes(repeated)
+                    for key in ('playback','export'):
+                        for item in split[key]['evidence']:
+                            if item['path']==duplicate.name:
+                                item['sha256']=hashlib.sha256(repeated).hexdigest()
+                    with self.assertRaisesRegex(ValueError, 'Split Screen'):
+                        media['verify_row'](folder, split, split_case)
+                finally:duplicate.write_bytes(prior)
             for visual_case in sorted(VISUALIZER_CASES):
                 visual = copy.deepcopy(original)
                 visual['id'] = visual_case

@@ -30,6 +30,10 @@ PART2_PARAMETER_CASES = frozenset(f"effect/{effect}/{layer}/parameter-keys"
 
 TEXT_PATH_CASES = frozenset(f"text-path/{layer}/static" for layer in ("image","video"))
 
+SPLIT_SCREEN_CASES = frozenset(
+    [f"split-screen/{count}/{layer}/static" for count in (2,3,4) for layer in ("image","video")]
+    + [f"split-screen/{count}/{layout}/{layer}/static" for count,layout in ((2,"stacked"),(3,"three-top")) for layer in ("image","video")])
+
 VISUALIZER_CASES = frozenset(f"audio-visualizer/{layer}/source-window" for layer in ("image","video"))
 
 def require(condition, message):
@@ -66,7 +70,7 @@ def inventory():
         cases.add(f"scenario/{variant}")
     require(BW_LEVELS_BASE_CASES <= cases, "B&W Levels routes missing from the catalog")
     require(DARK_MASK_BASE_CASES <= cases, "Dark Mask routes missing from the catalog")
-    return cases | EXPOSURE_CASES | RGB_SPLIT_CASES | MOTION_LAB_CASES | GRAIN_CASES | BW_LEVELS_PARAMETER_CASES | DARK_MASK_PARAMETER_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES, entries, properties
+    return cases | EXPOSURE_CASES | RGB_SPLIT_CASES | MOTION_LAB_CASES | GRAIN_CASES | BW_LEVELS_PARAMETER_CASES | DARK_MASK_PARAMETER_CASES | PART2_PARAMETER_CASES | TEXT_PATH_CASES | VISUALIZER_CASES | SPLIT_SCREEN_CASES, entries, properties
 
 def verify_sample(sample):
     require(isinstance(sample, dict), "invalid measurement")

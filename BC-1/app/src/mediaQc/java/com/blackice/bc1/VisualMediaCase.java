@@ -531,7 +531,84 @@ final class VisualMediaCase {
         } finally { out.recycle(); }
     }
 
+    private EditProject splitProject(String id, File dir) throws Exception {
+        EditProject p=new EditProject();p.name=id;p.previewHeight=360;p.frameRate=30;p.setCanvasRatio("16:9");
+        boolean still=id.contains("/image/");int count=MediaFixtures.splitCount(id);
+        String[] sources={"warm.mp4","cool.mp4","red.mp4","blue.mp4"};
+        for(int i=0;i<count;i++){
+            File video=new File(dir,"panel-"+i+".mp4");
+            try(java.io.InputStream asset=inst.getContext().getAssets().open(sources[i])){
+                Files.copy(asset,video.toPath());
+            }
+            File input=video;
+            if(still){
+                input=new File(dir,"panel-"+i+".png");
+                try(MediaMetadataRetriever reader=new MediaMetadataRetriever()){
+                    reader.setDataSource(video.getPath());
+                    Bitmap frame=reader.getFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull("Panel source could not be decoded",frame);
+                    try{save(frame,input,new JSONArray());}finally{frame.recycle();}
+                }
+                assertTrue(video.delete());
+            }
+            EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context).importClip(
+                    android.net.Uri.fromFile(input),false);
+            assertEquals(still,clip.image);assertEquals(320,clip.width);assertEquals(180,clip.height);
+            clip.track=i;clip.startMs=0;clip.volume=0;
+            // Existing red/blue sources are three seconds. Use their first two
+            // seconds at half speed to test independent timing for four seconds.
+            clip.speed=(!still&&i>=2)?.5f:1f;
+            clip.inMs=0;clip.outMs=(!still&&i>=2)?2000:4000;
+            assertTrue(clip.sourceDurationMs>=clip.outMs);
+            p.clips.add(clip);
+        }
+        java.util.List<Integer> selected=new java.util.ArrayList<>();
+        for(int i=0;i<count;i++)selected.add(i);
+        com.blackice.bc1.editor.SplitScreenLayout.Layout layout=id.contains("/stacked/")?
+            com.blackice.bc1.editor.SplitScreenLayout.Layout.STACKED:id.contains("/three-top/")?
+            com.blackice.bc1.editor.SplitScreenLayout.Layout.THREE_TOP:count==2?
+            com.blackice.bc1.editor.SplitScreenLayout.Layout.SIDE_BY_SIDE:count==3?
+            com.blackice.bc1.editor.SplitScreenLayout.Layout.THREE_LEFT:
+            com.blackice.bc1.editor.SplitScreenLayout.Layout.GRID;
+        com.blackice.bc1.editor.SplitScreenLayout.apply(p,selected,layout);
+        p.validate();return p;
+    }
+
+    // Independent oracle: decode each distinct source at the requested time,
+    // place it in a fixed reference rectangle; never read the applied transform.
+    private int[] splitReference(EditProject p,long ms,File file,JSONArray evidence) throws Exception {
+        int count=p.clips.size();
+        int[][] cells=splitCells(p.name,count);
+        boolean bypass=p.name.endsWith("/bypass");
+        Bitmap composite=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);
+        try{
+            composite.eraseColor(Color.BLACK);Canvas canvas=new Canvas(composite);
+            for(int i=bypass?count-1:0;i<count;i++){
+                EditProject.Clip clip=p.clips.get(i);
+                // Read the original test file independently of the imported copy.
+                String path=new File(file.getParentFile(),"panel-"+i+(clip.image?".png":".mp4")).getPath();
+                Bitmap source;
+                if(clip.image)source=android.graphics.BitmapFactory.decodeFile(path);
+                else try(MediaMetadataRetriever reader=new MediaMetadataRetriever()){
+                    reader.setDataSource(path);
+                    source=reader.getFrameAtTime(Math.round(ms*clip.speed*1000),MediaMetadataRetriever.OPTION_CLOSEST);
+                }
+                assertNotNull("Missing independent decoded panel "+i,source);
+                try{
+                    int[] c=bypass?new int[]{0,0,W,H}:cells[i];
+                    android.graphics.RectF box=new android.graphics.RectF(c[0],c[1],c[2],c[3]);
+                    float scale=Math.min(box.width()/source.getWidth(),box.height()/source.getHeight());
+                    float w=source.getWidth()*scale,h=source.getHeight()*scale;
+                    canvas.drawBitmap(source,null,new android.graphics.RectF(box.centerX()-w/2,box.centerY()-h/2,
+                            box.centerX()+w/2,box.centerY()+h/2),new Paint(Paint.FILTER_BITMAP_FLAG));
+                }finally{source.recycle();}
+            }
+            save(composite,file,evidence);return pixels(composite);
+        }finally{composite.recycle();}
+    }
+
     private int[] reference(EditProject fixed, long ms, File path, JSONArray files) throws Exception {
+        if(MediaFixtures.splitScreenCase(fixed.name))return splitReference(fixed,ms,path,files);
         Bitmap frame = LayerCapture.render(context, fixed, fixed.clips.get(0).id, ms, 360);
         try {
             if (MediaFixtures.visualizerCase(fixed.name) && !fixed.overlays.isEmpty()) {
@@ -802,11 +879,12 @@ final class VisualMediaCase {
         // original running native copy, not infer its PTS from request time.
         boolean part2Parameters = MediaFixtures.part2ParameterCase(id);
         boolean visualizer = MediaFixtures.visualizerCase(id);
-        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters || MediaFixtures.textPathCase(id) || visualizer;
+        boolean splitScreen = MediaFixtures.splitScreenCase(id);
+        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters || MediaFixtures.textPathCase(id) || visualizer || splitScreen;
         boolean lab = MotionFixtures.labCase(id);
         boolean pulse = MotionFixtures.labPulse(id);
         boolean motion = id.startsWith("keyframe/") || lab;
-        EditProject p = motion ? MotionFixtures.create(context, id, image, video)
+        EditProject p = splitScreen ? splitProject(id,dir) : motion ? MotionFixtures.create(context, id, image, video)
                 : MediaFixtures.create(context, id, image, video);
         File visualizerSource = null;
         if (visualizer) {
@@ -830,6 +908,11 @@ final class VisualMediaCase {
         assertEquals(4000, p.durationMs());
         ProjectStore store = new ProjectStore(context);
         store.save(p);
+        if(splitScreen){
+            p=store.load(p.id);assertEquals(MediaFixtures.splitCount(id),p.clips.size());
+            java.util.Set<String> uris=new java.util.HashSet<>();
+            for(EditProject.Clip clip:p.clips)assertTrue("Split Screen source repeated",uris.add(clip.uri));
+        }
         if(MediaFixtures.textPathCase(id)){
             p=store.load(p.id);assertEquals(1,p.overlays.size());
             assertEquals("CURVED TITLE",p.overlays.get(0).text);
@@ -968,6 +1051,10 @@ final class VisualMediaCase {
             }
             JSONArray playFiles = new JSONArray(), exportFiles = new JSONArray();
             if (visualizer) { playFiles.put(evidence(visualizerSource)); exportFiles.put(evidence(visualizerSource)); }
+            if(splitScreen)for(int i=0;i<p.clips.size();i++){
+                File source=new File(dir,"panel-"+i+(p.clips.get(i).image?".png":".mp4"));
+                playFiles.put(evidence(source));exportFiles.put(evidence(source));
+            }
             for (int i = 0; i < 3; i++) {
                 save(played[i], new File(dir, "play-" + i + ".png"), playFiles);
                 save(displayed[i], new File(dir, "screen-" + i + ".png"), playFiles);
@@ -1033,6 +1120,10 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if(splitScreen){
+                        checkPanels(live.getJSONObject(i),actual[i],expected[i],id,p.clips.size());
+                        checkPanels(encoded.getJSONObject(i),decoded[i],expected[i],id,p.clips.size());
+                    }
                     if (visualizer) {
                         checkVisualizer(live.getJSONObject(i), i, actual[i], expected);
                         checkVisualizer(encoded.getJSONObject(i), i, decoded[i], expected);
@@ -1148,6 +1239,34 @@ final class VisualMediaCase {
             for (Bitmap b : played) if (b != null) b.recycle();
             for (Bitmap b : displayed) if (b != null) b.recycle();
         }
+    }
+
+    // Explicit oracle geometry; deliberately not read from SplitScreenLayout or the project transform.
+    private static int[][] splitCells(String id,int count){
+        if(id.contains("/stacked/"))return new int[][]{{0,0,160,45},{0,45,160,90}};
+        if(id.contains("/three-top/"))return new int[][]{{0,0,160,45},{0,45,80,90},{80,45,160,90}};
+        return count==2?new int[][]{{0,0,80,90},{80,0,160,90}}:
+               count==3?new int[][]{{0,0,80,90},{80,0,160,45},{80,45,160,90}}:
+               new int[][]{{0,0,80,45},{80,0,160,45},{0,45,80,90},{80,45,160,90}};
+    }
+
+    private static void checkPanels(JSONObject row,int[] observed,int[] expected,String id,int count)throws Exception{
+        int[][] cells=splitCells(id,count);
+        assertEquals(count,cells.length);
+        JSONArray errors=new JSONArray();
+        for(int[] cell:cells){
+            int cx=(cell[0]+cell[2])/2,cy=(cell[1]+cell[3])/2;
+            double error=0;
+            for(int y=cy-5;y<=cy+5;y++)for(int x=cx-5;x<=cx+5;x++){
+                int a=observed[y*W+x],b=expected[y*W+x];
+                error+=Math.abs(Color.red(a)-Color.red(b))+Math.abs(Color.green(a)-Color.green(b))
+                        +Math.abs(Color.blue(a)-Color.blue(b));
+            }
+            error/=363;
+            assertTrue("Missing or incorrect independent Split Screen panel: "+error,error<=15);
+            errors.put(error);
+        }
+        row.put("panel_errors",errors);
     }
 
     // Distinguish levels from neutral grayscale, not only from the original color source.

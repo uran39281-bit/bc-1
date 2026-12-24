@@ -33,7 +33,7 @@ def plan():
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
               and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']
               and case not in GATE['PART2_PARAMETER_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"] - GATE["VISUALIZER_CASES"],
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"] - GATE["VISUALIZER_CASES"] - GATE["SPLIT_SCREEN_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -67,6 +67,8 @@ def plan():
         batches[n].append([case])
     for n, case in zip((5,7), sorted(GATE["VISUALIZER_CASES"])):
         batches[n].append([case])
+    for n, case in enumerate(sorted(GATE["SPLIT_SCREEN_CASES"])):
+        batches[n % SHARDS].append([case])
     return batches
 
 
@@ -124,6 +126,7 @@ def verify_row(folder, row, case):
     pulse = case.startswith('motion-lab/zoom-pulse/')
     text_path = case in GATE['TEXT_PATH_CASES']
     visualizer = case in GATE['VISUALIZER_CASES']
+    split_screen = case in GATE['SPLIT_SCREEN_CASES']
     for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
         data = row[phase]
         check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
@@ -161,6 +164,14 @@ def verify_row(folder, row, case):
                   samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
         else:
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
+            if split_screen:
+                count = int(case.split('/')[1])
+                ext = 'png' if '/image/' in case else 'mp4'
+                panels = {f'panel-{i}.{ext}' for i in range(count)}
+                hashes = {item['path']: item['sha256'] for item in data['evidence']}
+                check(panels <= names and len({hashes[name] for name in panels}) == count,
+                      'Split Screen requires distinct source media evidence')
+                controls |= panels
             if visualizer:
                 controls.add('visualizer-source.mp4')
                 hashes = {item['path']: item['sha256'] for item in data['evidence']}
@@ -220,6 +231,12 @@ def verify_row(folder, row, case):
                       'Missing or out-of-tolerance border comparison')
                 if visualizer or (n == 1 if pulse else n == 2) or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if split_screen:
+                    errors = s.get('panel_errors')
+                    count = int(case.split('/')[1])
+                    check(type(errors) is list and len(errors) == count and
+                          all(type(e) in (int,float) and 0 <= e <= 15 for e in errors),
+                          'Split Screen requires every panel to match its independent decoded source')
                 if visualizer:
                     active = s.get('reference_audio_active')
                     rms = s.get('source_rms')

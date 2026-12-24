@@ -122,6 +122,84 @@ public final class UiGuardianPhoneRegressionTest {
         }
     }
 
+    @Test public void splitScreenMenuArrangesSelectedImagesAndSupportsUndoRedoReload()throws Exception{
+        configurePhone(1f);
+        EditProject project=fixture();
+        project.setCanvasRatio("16:9");
+        EditProject.Clip first=project.clips.get(0);
+        first.width=320;first.height=180;first.x=.2f;
+        File image=File.createTempFile("split-screen-phone-",".png",context.getFilesDir());mediaFiles.add(image);
+        Bitmap bitmap=Bitmap.createBitmap(160,320,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xffce6329);
+        try(FileOutputStream output=new FileOutputStream(image)){
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));
+        }finally{bitmap.recycle();}
+        EditProject.Clip second=new EditProject.Clip();second.image=true;second.name="Second source";
+        second.uri=Uri.fromFile(image).toString();second.track=1;second.width=160;second.height=320;
+        second.outMs=second.sourceDurationMs=4000;second.y=.1f;
+        project.clips.add(second);new ProjectStore(context).save(project);
+        String[] originalIds={first.id,second.id};
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);int[] undoBefore={0};
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.toggleMulti(1,-1);
+                assertEquals(java.util.Arrays.asList(0,1),a.selectedClips());
+                undoBefore[0]=a.undo.size();
+                a.moreMenu();
+            });
+            tapDialogItem("Split Screen…");
+            tapDialogItem("Side by side");
+            scene.onActivity(a->{
+                assertEquals("Exactly one undoable layout edit",undoBefore[0]+1,a.undo.size());
+                assertEquals(-.5f,a.project.clips.get(0).x,0);
+                assertEquals(.5f,a.project.clips.get(1).x,0);
+                assertEquals(0f,a.project.clips.get(1).y,0);
+                assertEquals(.5f,a.project.clips.get(0).scale,0);
+                assertEquals(first.effects().size(),a.project.clips.get(0).effects().size());
+                assertEquals(originalIds[0],a.project.clips.get(0).id);
+                assertEquals(originalIds[1],a.project.clips.get(1).id);
+                a.undo(false);
+                assertEquals(.2f,a.project.clips.get(0).x,.00001f);
+                assertEquals(.1f,a.project.clips.get(1).y,.00001f);
+                assertEquals(1f,a.project.clips.get(0).scale,0);
+                a.undo(true);
+                assertEquals(-.5f,a.project.clips.get(0).x,0);
+                assertEquals(.5f,a.project.clips.get(1).x,0);
+                a.saveNow();
+            });
+            long deadline=SystemClock.elapsedRealtime()+15000;
+            EditProject saved=null;
+            do{
+                saved=new ProjectStore(context).load(project.id);
+                if(saved.clips.get(0).x==-.5f&&saved.clips.get(1).x==.5f)break;
+                Thread.sleep(50);
+            }while(SystemClock.elapsedRealtime()<deadline);
+            assertNotNull(saved);
+            assertEquals(-.5f,saved.clips.get(0).x,0);
+            assertEquals(.5f,saved.clips.get(1).x,0);
+            assertEquals(first.uri,saved.clips.get(0).uri);assertEquals(second.uri,saved.clips.get(1).uri);
+            assertEquals(originalIds[0],saved.clips.get(0).id);assertEquals(originalIds[1],saved.clips.get(1).id);
+        }
+    }
+
+    /** Tap the real dialog row, not the implementation callback. */
+    private void tapDialogItem(String label)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        do{
+            h.inst.waitForIdleSync();
+            AccessibilityNodeInfo root=h.inst.getUiAutomation().getRootInActiveWindow();
+            if(root!=null){
+                for(AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){
+                    if(!label.contentEquals(node.getText()==null?"":node.getText())||!node.isVisibleToUser())continue;
+                    Rect bounds=new Rect();node.getBoundsInScreen(bounds);
+                    if(!bounds.isEmpty()){tap(bounds.exactCenterX(),bounds.exactCenterY());return;}
+                }
+            }
+            Thread.sleep(50);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        fail("Native dialog did not present "+label);
+    }
+
     private static void searchBlur(EditorActivity a){
         View search=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...");
         assertTrue("The real catalog search is present",search instanceof EditText);
