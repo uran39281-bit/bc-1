@@ -687,6 +687,17 @@ final class VisualMediaCase {
         assertEquals(4000, p.durationMs());
         ProjectStore store = new ProjectStore(context);
         store.save(p);
+        boolean grain = MediaFixtures.grainCase(id);
+        if (grain) {
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(1, p.clips.get(0).effects().size());
+            assertEquals(42, p.clips.get(0).effects().get(0).type);
+            float[] values = p.clips.get(0).effects().get(0).resolved();
+            assertEquals(MediaFixtures.grainSize(id), values[0], .00001f);
+            assertEquals(.5f, values[1], .00001f);
+            assertEquals(.92f, p.clips.get(0).effects().get(0).intensity, .00001f);
+        }
         boolean rgbSplit = MediaFixtures.rgbSplitCase(id);
         boolean parameterCase = rgbSplit || MediaFixtures.exposureCase(id);
         if (parameterCase) {
@@ -746,6 +757,7 @@ final class VisualMediaCase {
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
                 float[] parameter = new float[3], strength = new float[3];
+                int[][] alternateGrain = grain ? new int[3][] : null;
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
@@ -757,6 +769,11 @@ final class VisualMediaCase {
                     }
                     expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                    if (grain) {
+                        alternateGrain[i] = reference(MediaFixtures.otherGrain(p), ms,
+                                new File(dir, "alternate-grain-" + i + ".png"), playFiles);
+                        exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                    }
                     actual[i] = pixels(played[i]);
                     Bitmap frame = retriever.getFrameAtTime(frameTimeUs[i], MediaMetadataRetriever.OPTION_CLOSEST);
                     assertNotNull("Missing decoded frame " + ms, frame);
@@ -772,6 +789,10 @@ final class VisualMediaCase {
                         double v=MotionFixtures.labValue(id,frameTimeUs[i]/1000);
                         live.getJSONObject(i).put("motion_lab_value",v);
                         encoded.getJSONObject(i).put("motion_lab_value",v);
+                    }
+                    if (grain) {
+                        checkGrain(live.getJSONObject(i), id, actual[i], expected[i], alternateGrain[i]);
+                        checkGrain(encoded.getJSONObject(i), id, decoded[i], expected[i], alternateGrain[i]);
                     }
                     if (parameterCase) {
                         String field = rgbSplit ? "reference_angle" : "reference_exposure";
@@ -836,6 +857,19 @@ final class VisualMediaCase {
 
     // Require every sampled image, including the interpolated middle, to select
     // its own reference over both alternatives. A two-state jump must fail.
+    private static void checkGrain(JSONObject sample, String id, int[] observed,
+                                   int[] expected, int[] alternate) throws Exception {
+        double alternateError = distance(observed, alternate);
+        double error = distance(observed, expected);
+        assertTrue("Selected grain must match its own reference better than the other variant",
+                error < alternateError);
+        assertTrue("Grain variants must be visually distinct", distance(expected, alternate) > 1);
+        sample.put("reference_grain_size", MediaFixtures.grainSize(id))
+                .put("reference_grain_speed", .5)
+                .put("other_grain_error", alternateError)
+                .put("grain_variant_signal", distance(expected, alternate));
+    }
+
     private static void checkParameter(JSONObject sample, String field, float value, int index,
                                        int[] observed, int[][] expected) throws Exception {
         double other = Math.min(distance(observed, expected[(index + 1) % 3]),

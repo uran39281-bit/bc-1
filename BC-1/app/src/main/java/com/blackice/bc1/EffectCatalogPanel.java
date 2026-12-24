@@ -289,7 +289,7 @@ final class EffectCatalogPanel {
         minimumResultsWidth=minimumBodyWidth=-1;
         selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
         if(!intentValid(target()))clearIntent();
-        catalogTitle.setText(replaceId!=null?"Replace effect":"Effect Catalog");
+        catalogTitle.setText(replaceId!=null?"Replace effect":"Test Effects");
         String hint=null;
         if(target()==null)hint=a.multiCount()>1?"Select just one visual layer.":
                 a.clip()!=null?"Use Audio for this layer.":
@@ -301,7 +301,7 @@ final class EffectCatalogPanel {
             TextView notice=a.note(hint);notice.setTag("effect-target-hint");notice.setTextSize(12);
             results.addView(notice);
         }
-        if(category<0&&query.trim().isEmpty()){
+        if(category<0&&query.trim().isEmpty()&&EffectGroups.all().size()>10){
             EffectCardGrid grid=new EffectCardGrid(a);
             for(int i=0;i<EffectCatalogBrowser.CATEGORIES.length;i++){
                 final int c=i,artHeight=a.dp(a.mobile==null?84:60);Illustration art=new Illustration(ART[i]);
@@ -343,7 +343,7 @@ final class EffectCatalogPanel {
             }
         }
         if(!query.isEmpty())results.addView(a.button("Clear search",v->search.setText("")));
-        TextView availability=a.note("Add up to three effects per visual layer. Previews use sample images. Tune the result in the Effects panel.");availability.setTextSize(11);results.addView(availability);
+        TextView availability=a.note("Only the implemented Part 2 test effects are shown here. Motion Lab and Audio Visualizer remain in their existing tools.");availability.setTextSize(11);results.addView(availability);
         if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
         if(previews!=null)previews.refreshSoon();
         if(host!=null)UiGuardian.schedule(host,"Effect catalog");
@@ -369,7 +369,10 @@ final class EffectCatalogPanel {
         boolean inserting=intentValid(clip), replacing=inserting&&replaceId!=null;
         int match=entry.name.equalsIgnoreCase(query.trim())?0:entry.modeForSearch(query);
         int initial=previewModes.containsKey(entry.defaultId())?previewModes.get(entry.defaultId()):match!=0?match:current==null||inserting?entry.defaultId():current.type;
-        EffectGroups.Preset preset=entry.presetForSearch(query);
+        EffectGroups.Preset requestedPreset=entry.presetForSearch(query);
+        // Each visible grain card applies its own preset even without a search.
+        final EffectGroups.Preset preset=entry.defaultId()==42 && entry.presets(42).size()==1
+                ? entry.presets(42).get(0) : requestedPreset;
         boolean allowed=false;for(EffectGroups.Mode mode:modes)allowed|=mode.id==initial;if(!allowed)initial=entry.defaultId();
         final int[] selectedMode={initial};
         final EffectPreviewPlayer.Preview preview=previews.create(a,initial);preview.setReducedMotion(a.reducedMotion);
@@ -411,7 +414,7 @@ final class EffectCatalogPanel {
             int selected=selectedMode[0];
             boolean applied=current!=null&&current.type==selected;
             String title=entry.name;
-            if(preset!=null&&preset.id==selected)title+=" · "+preset.label;
+            if(preset!=null&&preset.id==selected&&!entry.name.equals(preset.label))title+=" · "+preset.label;
             if(selected==11&&match==11&&!query.trim().equalsIgnoreCase("Ice Grade")&&!query.trim().equalsIgnoreCase(entry.name))title+=" · Tone Copy & LUT";
             if(selected==20&&match==20&&!query.trim().equalsIgnoreCase("Levels")&&!query.trim().equalsIgnoreCase(entry.name))title+=" · RGB curves";
             action.setText(title);
@@ -470,7 +473,7 @@ final class EffectCatalogPanel {
     }
     private void apply(EffectGroups.Entry entry,String expectedLayer,int id,EffectGroups.Preset preset,boolean modeChosen){
         EditProject.EffectLayer layer=target();
-        if(layer==null||!layer.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id))return;
+        if(layer==null||!layer.id.equals(expectedLayer)||!a.layerEditable()||!entry.has(id)||!EffectGroups.testAllows(id))return;
         boolean inserting=intentValid(layer);
         String replace=inserting?replaceId:null;
         EffectInstance existing=inserting?null:applied(layer,entry);

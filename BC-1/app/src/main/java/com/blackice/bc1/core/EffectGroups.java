@@ -132,7 +132,9 @@ public final class EffectGroups {
                 words("afterimage", "ghost", "motion trail", "repeat", "streak")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
-        new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),
+        new Entry("Film Grain", 3, modes(m("Film Grain", 42)),
+                presets(new Preset("Fine Grain", 42, .45f, .5f),
+                        new Preset("Coarse Grain", 42, .95f, .5f)), words("noise")),
         new Entry("Particles", 3, modes(m("Particles", 62)), NONE, words("dust", "specks")),
         // Mask & Reveal · 2
         new Entry("Universal Color Picker", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),
@@ -144,26 +146,49 @@ public final class EffectGroups {
                 words("mask", "reveal", "circle", "rectangle", "linear", "feather")),
     };
 
+    // This isolated test app lists only the requested, implemented effects.
+    // Keep the original engine IDs and lookup table for project compatibility.
+    private static final Entry RGB = new Entry("RGB Split", 2, modes(m("RGB Split",46)), NONE,
+            words("chromatic aberration"));
+    private static final Entry GRAIN_FINE = new Entry("Fine Grain", 3, modes(m("Film Grain",42)),
+            presets(new Preset("Fine Grain",42,.45f,.5f)), words("grain","noise"));
+    private static final Entry GRAIN_COARSE = new Entry("Coarse Grain", 3, modes(m("Film Grain",42)),
+            presets(new Preset("Coarse Grain",42,.95f,.5f)), words("grain","noise"));
+    private static final Entry CHROMA = new Entry("Chroma Key", 4, modes(m("Any Color",69)),
+            presets(new Preset("Green",69,1f/3f,.5f,.5f,.5f),new Preset("Blue",69,2f/3f,.5f,.5f,.5f)),
+            words("advanced chroma key","eyedropper","replace color","green screen","blue screen"));
+    private static Entry original(int id) {
+        for(Entry e:ENTRIES)if(e.has(id))return e;
+        throw new IllegalArgumentException("Missing effect "+id);
+    }
+    private static final Entry[] TEST_ENTRIES = {
+            RGB, original(81), original(84), GRAIN_FINE, GRAIN_COARSE, CHROMA, original(82)
+    };
+    public static boolean testAllows(int id) {
+        for(Entry e:TEST_ENTRIES)if(e.has(id))return true;
+        return false;
+    }
+
     /** Old opacity effects remain editable in-place. New layers use Blending & Opacity. */
     private static final Entry OPACITY = new Entry("Opacity", 4, modes(legacy("Opacity", 5)), NONE, words("transparency"));
     public static boolean opensLayerOpacity(String query) {
         String q=query==null?"":query.trim().toLowerCase(Locale.ROOT);
-        return q.length()>=3 && (OPACITY.matches(q)||"blending & opacity".contains(q));
+        return false; // No unrelated effect shortcut in TEST APP01.
     }
 
     private EffectGroups() {}
 
-    public static List<Entry> all() { return Collections.unmodifiableList(Arrays.asList(ENTRIES)); }
+    public static List<Entry> all() { return Collections.unmodifiableList(Arrays.asList(TEST_ENTRIES)); }
 
     /** Entries in a category (all categories when negative) whose names, modes or old names match the query. */
     public static List<Entry> entries(int category, String query) {
         List<Entry> out = new ArrayList<>();
-        for (Entry e : ENTRIES) if ((category < 0 || e.category == category) && e.matches(query)) out.add(e);
+        for (Entry e : TEST_ENTRIES) if ((category < 0 || e.category == category) && e.matches(query)) out.add(e);
         return out;
     }
 
     /** The entry an effect id belongs to, or null for None and unknown ids. */
-    public static Entry entry(int id) { if(id==5)return OPACITY; for (Entry e : ENTRIES) if (e.has(id)) return e; return null; }
+    public static Entry entry(int id) { if(id==5)return OPACITY; if(id==46)return RGB; if(id==69)return CHROMA; for (Entry e : ENTRIES) if (e.has(id)) return e; return null; }
 
     /** "Blur · Motion" for a mode of a multi-mode entry; the entry name when the effect is its only current mode. */
     public static String title(int id) {

@@ -1,0 +1,70 @@
+name: TEST APP01 restricted effects
+on:
+  push:
+    branches: ['test-apk/part2-effects-test01']
+    paths: ['BC-1/**', '.github/workflows/test-app01-effects.yml']
+permissions:
+  contents: read
+jobs:
+  test-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install SDK and build tools
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Generate existing QC chart media
+        run: python3 .github/scripts/bc1-chart.py
+      - name: Restricted catalog tests and signed experimental APK
+        working-directory: BC-1
+        run: |
+          gradle --no-daemon -Pbc1Lite testDebugUnitTest --tests 'com.blackice.bc1.core.RestrictedEffectCatalogTest'
+          gradle --no-daemon -Pbc1Lite assembleDebug assembleDebugAndroidTest
+      - name: Record exact package, version, signature and source
+        run: |
+          mkdir -p test-app01
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk test-app01/TEST-APP01-effects.apk
+          cp BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk test-app01/instrumentation.apk
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/aapt2" dump badging test-app01/TEST-APP01-effects.apk | tee test-app01/badging.txt
+          grep -F "package: name='com.blackice.bc1.testapp01' versionCode='1' versionName='1.5.16-test01'" test-app01/badging.txt
+          grep -F "application-label:'TEST APP01'" test-app01/badging.txt
+          "$TOOLS/apksigner" verify --verbose --print-certs test-app01/TEST-APP01-effects.apk | tee test-app01/signature.txt
+          "$TOOLS/zipalign" -c -P 16 4 test-app01/TEST-APP01-effects.apk
+          printf '%s\n' "$GITHUB_SHA" > test-app01/source-commit.txt
+          (cd test-app01 && sha256sum TEST-APP01-effects.apk instrumentation.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-APP01-effects-build
+          path: test-app01/
+          retention-days: 30
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -c 'set -euo pipefail; adb install test-app01/TEST-APP01-effects.apk; adb install -t test-app01/instrumentation.apk; apk_path=$(adb shell pm path com.blackice.bc1.testapp01 | tr -d "\r" | sed "s/^package://"); adb pull "$apk_path" test-app01/installed.apk; cmp test-app01/TEST-APP01-effects.apk test-app01/installed.apk; rm test-app01/installed.apk; adb shell am instrument -w -r -e class com.blackice.bc1.RestrictedEffectsDeviceTest com.blackice.bc1.testapp01.test/androidx.test.runner.AndroidJUnitRunner | tee test-app01/device-test.txt; grep -Fx "OK (5 tests)" test-app01/device-test.txt; adb exec-out run-as com.blackice.bc1.testapp01 tar -cf - files/qa > test-app01/native-evidence.tar'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TEST-APP01-effects-device-evidence
+          path: |
+            test-app01/device-test.txt
+            test-app01/native-evidence.tar
+            BC-1/app/build/test-results/testDebugUnitTest/

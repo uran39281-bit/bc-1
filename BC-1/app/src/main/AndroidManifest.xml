@@ -21,12 +21,12 @@
         android:name=".CrashLogs"
         android:allowBackup="false"
         android:label="${appLabel}"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@android:drawable/ic_menu_info_details"
+        android:roundIcon="@android:drawable/ic_menu_info_details"
         android:theme="@style/BlackIceTheme"
         android:resizeableActivity="true"
         android:usesCleartextTraffic="false">
-        <activity android:name=".HomeActivity" android:label="${launcherLabel}" android:exported="true" android:theme="@style/BlackIceLaunchTheme"
+        <activity android:name=".HomeActivity" android:label="${launcherLabel}" android:exported="true" android:theme="@style/BlackIceTheme"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|density|fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

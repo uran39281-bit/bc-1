@@ -30,15 +30,15 @@ final class DesktopHeader extends ViewGroup {
         back.setTag("desktop-header-back");
         add(back);
         logo = new ImageView(a);
-        logo.setImageResource(R.drawable.ic_black_ice);
+        logo.setVisibility(View.GONE);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setContentDescription("BLACK ICE BI logo");
+        logo.setContentDescription(null);
         add(logo);
         brand = a.column();
         brand.setTag("desktop-header-project");
         brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.setPadding(a.dp(4), 0, a.dp(4), 0);
-        wordmark = a.label("BLACK ICE", 17, BlackIceTheme.TEXT, true);
+        wordmark = a.label("TEST APP01", 17, BlackIceTheme.TEXT, true);
         wordmark.setTag("desktop-header-brand");
         wordmark.setLetterSpacing(.22f);
         wordmark.setSingleLine(true);
@@ -104,7 +104,7 @@ final class DesktopHeader extends ViewGroup {
                 ? a.dp(Math.max(600, getResources().getConfiguration().screenWidthDp)) : MeasureSpec.getSize(widthSpec);
         available = Math.max(1, available);
         back.measure(MeasureSpec.makeMeasureSpec(a.dp(48), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(a.dp(48), MeasureSpec.EXACTLY));
-        logo.measure(MeasureSpec.makeMeasureSpec(a.dp(38), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(a.dp(38), MeasureSpec.EXACTLY));
+        logo.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));
         for (View action : new View[]{clock, save, settings, export}) natural(action, available);
         natural(status, Math.min(available, a.dp(160 * Math.max(1f, getResources().getConfiguration().fontScale))));
         int brandMinimum = Math.max(a.dp(128), (int)Math.ceil(Layout.getDesiredWidth(wordmark.getText(), wordmark.getPaint()))

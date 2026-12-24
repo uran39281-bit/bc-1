@@ -53,7 +53,7 @@ public final class HomeActivity extends Activity {
             scrollY=saved.getInt("scroll");anchorId=saved.getString("anchor");anchorOffset=saved.getInt("offset");}
         build();if(saved!=null&&saved.getBundle("new-project-form")!=null)NewProjectDialog.show(this,project->work("Creating project…",()->{store.save(project);return project;},true),saved.getBundle("new-project-form"));
     }
-    @Override protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(()->{if(resumed&&!isDestroyed()&&!isFinishing()){ReleaseNotes.maybeShow(this);refresh();}});}
+    @Override protected void onResume(){super.onResume();resumed=true;getWindow().getDecorView().post(()->{if(resumed&&!isDestroyed()&&!isFinishing()){refresh();}});}
     @Override protected void onPause(){resumed=false;super.onPause();}
     @Override protected void onDestroy(){ReleaseNotes.dismiss(this);NewProjectDialog.dismiss(this);io.shutdown();thumbnails.close();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle out){NewProjectDialog.save(this,out);captureScroll();out.putString("query",query);out.putString("destination",destination);
@@ -137,8 +137,7 @@ public final class HomeActivity extends Activity {
     private void navigate(String next){captureScroll();scrolls.put(destination,scrollY);anchors.put(destination,anchorId);offsets.put(destination,anchorOffset);
         destination=next;scrollY=scrolls.getOrDefault(next,0);anchorId=anchors.get(next);anchorOffset=offsets.getOrDefault(next,0);build();}
     private View branding(boolean stacked){LinearLayout box=stacked?column():row();box.setGravity(Gravity.CENTER_VERTICAL|(stacked?Gravity.CENTER_HORIZONTAL:Gravity.START));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");box.addView(logo,new LinearLayout.LayoutParams(dp(stacked?64:44),dp(stacked?64:52)));
-        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("BLACK ICE",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("V I D E O  E D I T O R",stacked?8:9,MUTED,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
+        LinearLayout words=column();words.setGravity(Gravity.CENTER_VERTICAL);TextView name=text("TEST APP01",stacked?22:24,TEXT,true);name.setSingleLine(true);words.addView(name);TextView sub=text("EFFECTS TEST",stacked?8:9,MUTED,false);sub.setSingleLine(true);words.addView(sub);box.addView(words,new LinearLayout.LayoutParams(-2,-2));return box;}
     private View nav(String name,boolean sidebar){TextView t=action(name,v->navigate(name));boolean selected=name.equals(destination);BlackIceTheme.styleControl(t,selected);t.setTextSize(16);t.setGravity(Gravity.CENTER);
         Drawable glyph=new V1Icon(name.equals("Projects")?"Folder":name,BlackIceTheme.ICE);glyph.setBounds(0,0,dp(26),dp(26));if(sidebar)t.setCompoundDrawables(glyph,null,null,null);else t.setCompoundDrawables(null,glyph,null,null);t.setCompoundDrawablePadding(dp(5));t.setSelected(selected);return t;}
     private void refresh(){if(busy)return;captureScroll();final int token=++generation;loading=true;failure=null;renderList();io.execute(()->{
@@ -362,7 +361,6 @@ public final class HomeActivity extends Activity {
         preferenceToggle("Timeline snapping","snapping",true);
         preferenceToggle("Lock editing and layout","ui-locked",false);
         content.addView(action("Keyboard shortcuts",v->Shortcuts.show(this)),new LinearLayout.LayoutParams(-1,dp(56)));
-        content.addView(action("Patch notes",v->ReleaseNotes.show(this,false)),new LinearLayout.LayoutParams(-1,dp(56)));
         content.addView(action("Diagnostics and crash logs",v->CrashLogs.show(this)),new LinearLayout.LayoutParams(-1,dp(56)));
         content.addView(action("Open existing settings",v->{String id=getSharedPreferences(EditorActivity.PREFS,MODE_PRIVATE).getString("last-project",null);if(id==null&&!entries.isEmpty())for(ProjectStore.Summary e:entries)if(e.error==null){id=e.id;break;}
             if(id==null){error("Create or open a project to access the editor’s project-dependent settings.");return;}launch(id,true);}),new LinearLayout.LayoutParams(-1,dp(56)));

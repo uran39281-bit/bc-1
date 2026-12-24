@@ -857,7 +857,6 @@ public final class EditorActivity extends Activity {
             addAction("Restore project bundle",()->pick(RESTORE,"*/*"));
             addAction("Projects / New / Rename",()->projectsMenu());
             addAction("Keyboard & Mouse Mapping",()->Shortcuts.show(this));
-            addAction("Patch Notes",()->ReleaseNotes.show(this,false));
             SharedPreferences options=getSharedPreferences(PREFS,MODE_PRIVATE);
             addAction("Frame counter • "+(frameCounter?"On":"Off"),()->{frameCounter=!frameCounter;options.edit().putBoolean("frame-counter",frameCounter).apply();syncPosition();refreshSettingsWindow();});
             boolean clockOn=options.getBoolean("show-work-clock",true);
@@ -988,8 +987,7 @@ public final class EditorActivity extends Activity {
             return;
         }
         header.addView(headerIcon("Back","Back to Projects",v->saveAndProjects()));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.ic_black_ice);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setContentDescription("BLACK ICE BI logo");header.addView(logo,new LinearLayout.LayoutParams(dp(38),dp(38)));
-        LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("BLACK ICE",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);
+        LinearLayout brand=column();brand.setPadding(dp(8),0,dp(4),0);TextView wordmark=label("TEST APP01",wideLayout?17:14,TEXT,true);wordmark.setLetterSpacing(wideLayout?.22f:.08f);wordmark.setSingleLine(true);wordmark.setAutoSizeTextTypeUniformWithConfiguration(10,wideLayout?17:14,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.addView(wordmark);
         projectLabel=label(project.name+(dirty?" •":""),10,MUTED,false);projectLabel.setMaxLines(1);projectLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.addView(projectLabel);brand.setContentDescription(project.name);brand.setMinimumHeight(dp(52));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(labelledIcon("Settings","Settings","Settings",v->showSettingsWindow()));

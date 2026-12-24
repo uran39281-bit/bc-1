@@ -13,7 +13,7 @@ android {
     ndkVersion "27.2.12479018"
 
     defaultConfig {
-        applicationId 'com.blackice.bc1'
+        applicationId 'com.blackice.bc1.testapp01'
         // Use a parallel preview install when the earlier signing key is unavailable.
         if (project.hasProperty('bc1SideBySide')) applicationIdSuffix '.preview'
         // ICE Lite test builds install beside the released app and never touch its projects.
@@ -22,12 +22,12 @@ android {
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // Part 2 must coexist with the accepted Part 1 preview60 installation.
         if (project.hasProperty('bc1Part2')) applicationIdSuffix '.part2'
-        def baseLabel = litePackage ? 'BLACK ICE Lite' : 'BLACK ICE'
+        def baseLabel = 'TEST APP01'
         manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Part2') ? 'BLACK ICE Part 2' : baseLabel]
         minSdk 26
         targetSdk 35
-        versionCode 60
-        versionName '1.5.16'
+        versionCode 1
+        versionName '1.5.16-test01'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters.addAll(project.hasProperty('bc1Abis') ? project.property('bc1Abis').toString().split(',').toList() : ['arm64-v8a','x86_64']) }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
