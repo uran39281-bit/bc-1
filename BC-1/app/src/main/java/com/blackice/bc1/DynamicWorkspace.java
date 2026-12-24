@@ -249,8 +249,7 @@ final class DynamicWorkspace {
 
     /** Portrait redistributes the existing preview/timeline budget, leaving the default untouched. */
     int mobileTimelineHeight(int originalTimeline,int originalPreview) {
-        if(requestedTimeline<=0)return originalTimeline;
-        return a.dp(WorkspaceGeometry.timeline(requestedTimeline,toDp(originalTimeline+originalPreview),90));
+        return WorkspaceGeometry.portraitTimelinePixels(requestedTimeline,originalTimeline,originalPreview,a.getResources().getDisplayMetrics().density);
     }
 
     int mobilePanelWidth(int original,int available) {

@@ -14,17 +14,45 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class PhoneMediaSpaceTest {
     static void chooseSpace(EditorActivity a,int choice){android.app.AlertDialog dialog=a.chooseSpace();android.widget.ListView options=dialog.getListView();assertTrue("Native layout option is actionable",options.performItemClick(options.getChildAt(choice),choice,options.getAdapter().getItemId(choice)));}
+    /** Capture a presented, measured view, not a LayoutParams request from an earlier frame. */
+    private static void waitSpace(WorkspaceV2Test h,ActivityScenario<EditorActivity> scenario,int focus)throws Exception{
+        h.waitPresented(scenario);
+        int[] previous=null;int stable=0;
+        long deadline=android.os.SystemClock.elapsedRealtime()+10000;
+        do{
+            final int[][] sample={null};
+            scenario.onActivity(a->{
+                if(!a.portraitPhone() || a.portraitWorkspaceFocus!=focus || !a.mobile.stage.hasWindowFocus())return;
+                View stage=a.mobile.stage,preview=a.phonePreview,timeline=a.phoneTimelineArea,transport=a.phoneTransport;
+                if(stage.getWidth()<=0||stage.getHeight()<=0||preview.getHeight()<=0||
+                        preview.getHeight()!=preview.getLayoutParams().height||
+                        timeline.getHeight()!=timeline.getLayoutParams().height||
+                        transport.getHeight()!=transport.getLayoutParams().height)return;
+                sample[0]=new int[]{stage.getWidth(),stage.getHeight(),preview.getHeight(),timeline.getHeight(),transport.getHeight()};
+            });
+            if(sample[0]!=null&&java.util.Arrays.equals(previous,sample[0]))stable++;else stable=0;
+            previous=sample[0];
+            if(stable>=4)return;
+            Thread.sleep(75);
+        }while(android.os.SystemClock.elapsedRealtime()<deadline);
+        fail("Portrait choice "+focus+" never reached stable native geometry: "+java.util.Arrays.toString(previous));
+    }
     @Test public void mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss() throws Exception {
         WorkspaceV2Test h=new WorkspaceV2Test();String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
-        try{for(boolean small:new boolean[]{false,true}){
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(h.inst.getTargetContext(),EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+        for(boolean small:new boolean[]{false,true}){
+            // The preceding dynamic-workspace tests deliberately persist manual resizing.
+            // Establish the clean preset, not a customized layout mislabeled as Balanced.
+            h.inst.getTargetContext().getSharedPreferences(DynamicWorkspace.PREFS,0).edit()
+                    .remove("mobile-portrait.timeline").remove("mobile-portrait.drawer-height").commit();
             h.shell("wm size "+(small?"1080x1920":"1080x2340"));h.shell("wm density "+(small?"480":"420"));
-            EditProject p=new EditProject();p.name="Phone media space";
+            EditProject p=fixtures.track(new EditProject());p.name="Phone media space";
             File picture=new File(h.inst.getTargetContext().getFilesDir(),"phone-space.png");Bitmap bitmap=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xFF2879A2);try(OutputStream out=new FileOutputStream(picture)){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();
             EditProject.Clip asset=new EditProject.Clip();asset.name="Footage";asset.uri=android.net.Uri.fromFile(picture).toString();asset.image=true;asset.sourceDurationMs=asset.outMs=3500;p.library.add(asset);
             new ProjectStore(h.inst.getTargetContext()).save(p);
             h.inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",p.id).putString("mode","PHONE").putBoolean("ui-locked",false).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();
             try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
-                h.waitLoaded(scenario);scenario.onActivity(a->a.mobile.openAdd(0));Thread.sleep(300);
+                h.waitLoaded(scenario);waitSpace(h,scenario,0);scenario.onActivity(a->a.mobile.openAdd(0));waitSpace(h,scenario,0);
                 scenario.onActivity(a->{assertFalse(a.wideLayout);assertEquals(0,a.tab);
                     assertEquals("Drawer is anchored after two real rows",PortraitWorkspaceTest.rect(a.phoneTimelineArea).top+a.dp(30)+2*a.timeline.rowHeight(),PortraitWorkspaceTest.rect(a.mobile.sheet).top);
                     assertTrue("Timeline remains flexible below preview",a.phoneTimelineArea.getHeight()>a.dp(100));
@@ -34,13 +62,31 @@ public class PhoneMediaSpaceTest {
                 });
                 h.capture(small?"v111-phone-small-picker":"v111-phone-picker");
                 java.util.concurrent.atomic.AtomicInteger balanced=new java.util.concurrent.atomic.AtomicInteger();
+                java.util.concurrent.atomic.AtomicReference<Rect> stageBounds=new java.util.concurrent.atomic.AtomicReference<>();
                 java.util.concurrent.atomic.AtomicReference<View> stableStage=new java.util.concurrent.atomic.AtomicReference<>(),stableSurface=new java.util.concurrent.atomic.AtomicReference<>();
-                scenario.onActivity(a->{View surface=a.surface;a.mediaAction(a.project.library.get(0),"Add to main sequence at playhead");assertEquals(1,a.tab);assertEquals(1,a.project.clips.size());assertEquals(3500,a.project.durationMs());assertSame("Opening/closing drawer retains preview surface",surface,a.surface);assertEquals(View.VISIBLE,a.phoneTransport.getVisibility());});h.inst.waitForIdleSync();Thread.sleep(250);scenario.onActivity(a->{balanced.set(a.phonePreview.getLayoutParams().height);stableStage.set(a.mobile.stage);stableSurface.set(a.surface);chooseSpace(a,2);});Thread.sleep(250);
-                scenario.onActivity(a->{assertSame("A portrait space preset retains the measured stage",stableStage.get(),a.mobile.stage);assertSame("A portrait space preset retains the render surface",stableSurface.get(),a.surface);assertEquals(2,a.portraitWorkspaceFocus);assertTrue("Explicit preview expansion uses available space: balanced="+balanced.get()+", expanded="+a.phonePreview.getLayoutParams().height+", stage="+a.mobile.stage.getHeight(),a.phonePreview.getLayoutParams().height>=balanced.get());if(a.mobile.stage.getHeight()>a.dp(650))assertTrue(a.phonePreview.getLayoutParams().height>balanced.get());chooseSpace(a,1);});Thread.sleep(250);
-                scenario.onActivity(a->{assertSame("Timeline preset retains the measured stage",stableStage.get(),a.mobile.stage);assertEquals(1,a.portraitWorkspaceFocus);assertEquals("Portrait choices do not change the wide preference",0,a.workspaceFocus);assertTrue("Explicit timeline expansion reduces preview: balanced="+balanced.get()+", expanded="+a.phonePreview.getLayoutParams().height+", stage="+a.mobile.stage.getHeight(),a.phonePreview.getLayoutParams().height<balanced.get());chooseSpace(a,0);});Thread.sleep(250);
-                scenario.onActivity(a->{assertSame("Balanced preset retains the measured stage",stableStage.get(),a.mobile.stage);assertSame("Balanced preset retains the render surface",stableSurface.get(),a.surface);assertEquals("Balanced choice restores the reference size",balanced.get(),a.phonePreview.getLayoutParams().height);a.tab=0;a.renderInspector();a.onKeyDown(KeyEvent.KEYCODE_BACK,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BACK));assertEquals(1,a.tab);assertEquals(3500,a.project.durationMs());a.saveNow();});
+                scenario.onActivity(a->{View surface=a.surface;a.mediaAction(a.project.library.get(0),"Add to main sequence at playhead");assertEquals(1,a.tab);assertEquals(1,a.project.clips.size());assertEquals(3500,a.project.durationMs());assertSame("Opening/closing drawer retains preview surface",surface,a.surface);assertEquals(View.VISIBLE,a.phoneTransport.getVisibility());});waitSpace(h,scenario,0);
+                scenario.onActivity(a->{
+                    assertEquals("Initial fixture has no manual timeline override",0,a.workspace.savedTimelineDp());
+                    // A no-op resize to the current dp size must not steal pixels from preview.
+                    balanced.set(a.phonePreview.getHeight());
+                    a.workspace.resizeTimelineDp(a.workspace.timelineHeightDp());
+                });waitSpace(h,scenario,0);
+                scenario.onActivity(a->{
+                    assertEquals("No-op resize preserves exact preview pixels",balanced.get(),a.phonePreview.getHeight());
+                    chooseSpace(a,0);
+                });waitSpace(h,scenario,0);
+                scenario.onActivity(a->{
+                    assertEquals("Balanced resets manual timeline preference",0,a.workspace.savedTimelineDp());
+                    assertEquals("Explicit Balanced retains exact reference pixels",balanced.get(),a.phonePreview.getHeight());
+                    stableStage.set(a.mobile.stage);stableSurface.set(a.surface);stageBounds.set(PortraitWorkspaceTest.rect(a.mobile.stage));chooseSpace(a,2);
+                });waitSpace(h,scenario,2);
+                scenario.onActivity(a->{assertSame("A portrait space preset retains the measured stage",stableStage.get(),a.mobile.stage);assertSame("A portrait space preset retains the render surface",stableSurface.get(),a.surface);assertEquals(2,a.portraitWorkspaceFocus);assertTrue("Explicit preview expansion uses available space: balanced="+balanced.get()+", expanded="+a.phonePreview.getLayoutParams().height+", stage="+a.mobile.stage.getHeight(),a.phonePreview.getLayoutParams().height>=balanced.get());if(a.mobile.stage.getHeight()>a.dp(650))assertTrue(a.phonePreview.getLayoutParams().height>balanced.get());chooseSpace(a,1);});waitSpace(h,scenario,1);
+                scenario.onActivity(a->{assertSame("Timeline preset retains the measured stage",stableStage.get(),a.mobile.stage);assertEquals(1,a.portraitWorkspaceFocus);assertEquals("Portrait choices do not change the wide preference",0,a.workspaceFocus);assertTrue("Explicit timeline expansion reduces preview: balanced="+balanced.get()+", expanded="+a.phonePreview.getLayoutParams().height+", stage="+a.mobile.stage.getHeight(),a.phonePreview.getLayoutParams().height<balanced.get());chooseSpace(a,0);});waitSpace(h,scenario,0);
+                scenario.onActivity(a->{assertSame("Balanced preset retains the measured stage",stableStage.get(),a.mobile.stage);assertSame("Balanced preset retains the render surface",stableSurface.get(),a.surface);assertEquals("Preset must restore the reference stage bounds before comparing its preview",stageBounds.get(),PortraitWorkspaceTest.rect(a.mobile.stage));
+                    assertEquals("Balanced choice restores the reference size",balanced.get(),a.phonePreview.getLayoutParams().height);
+                    assertEquals("Balanced choice restores the measured preview pixels",balanced.get(),a.phonePreview.getHeight());a.tab=0;a.renderInspector();a.onKeyDown(KeyEvent.KEYCODE_BACK,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BACK));assertEquals(1,a.tab);assertEquals(3500,a.project.durationMs());a.saveNow();});
                 Thread.sleep(500);scenario.recreate();h.waitLoaded(scenario);scenario.onActivity(a->{assertEquals(1,a.project.clips.size());assertEquals(3500,a.project.durationMs());assertEquals(1,a.project.library.size());});
             }
-        }}finally{h.shell("wm size "+size);h.shell("wm density "+density);h.inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();}
+        }}finally{h.shell("wm size "+size);h.shell("wm density "+density);}
     }
 }

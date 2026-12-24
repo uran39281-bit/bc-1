@@ -50,4 +50,24 @@ public final class WorkspaceGeometryTest {
         assertEquals(71,WorkspaceGeometry.timeline(240,251,180));
         assertEquals(1,WorkspaceGeometry.timeline(240,90,180));
     }
+
+    @Test public void portraitTimelineAtCurrentDpKeepsExactMeasuredPixels() {
+        // 420dpi: native six-row viewport is 805 px, which rounds to 307dp.
+        // Converting that dp back gives 806px, stealing a pixel from preview.
+        assertEquals(805,WorkspaceGeometry.portraitTimelinePixels(307,805,500,2.625f));
+        assertEquals(883,WorkspaceGeometry.portraitTimelinePixels(294,883,497,3f));
+        assertEquals(805,WorkspaceGeometry.portraitTimelinePixels(0,805,500,2.625f));
+    }
+
+    @Test public void customPortraitTimelineNeverConsumesPreviewThroughRounding() {
+        for(float density:new float[]{1f,1.5f,2f,2.625f,2.75f,3f,3.5f}) {
+            int minimum=Math.round(90*density);
+            for(int preview=minimum;preview<minimum+20;preview++)
+                for(int timeline=350;timeline<370;timeline++) {
+                    int result=WorkspaceGeometry.portraitTimelinePixels(10000,timeline,preview,density);
+                    assertEquals("Pixel budget must retain the full 90dp preview",timeline+preview-minimum,result);
+                }
+        }
+    }
+
 }

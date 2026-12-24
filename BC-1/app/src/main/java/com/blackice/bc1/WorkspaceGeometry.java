@@ -56,4 +56,14 @@ final class WorkspaceGeometry {
         int maximum = Math.max(1, available - Math.max(0, minimumWorkspace));
         return clamp(desired, Math.min(88, maximum), maximum);
     }
+
+    /** Resize in pixels after reading the persisted dp request. Avoid a second rounding of
+     * the measured pixel budget: it can shift the balanced frame by a pixel even when the
+     * user selects its existing dp size, or leave less than 90dp for the preview. */
+    static int portraitTimelinePixels(int requestedDp,int originalTimeline,int originalPreview,float density) {
+        if(requestedDp<=0 || requestedDp==Math.round(originalTimeline/density))return originalTimeline;
+        int max=Math.max(1,originalTimeline+originalPreview-Math.round(90*density));
+        return clamp(Math.round(requestedDp*density),Math.min(Math.round(88*density),max),max);
+    }
+
 }
