@@ -72,8 +72,26 @@ final class NativeDispatcherWindows {
     }
 
     boolean containsTarget(int left,int top,int right,int bottom){
-        for(int[] r:appRegion)if(left>=r[0]&&top>=r[1]&&right<=r[2]&&bottom<=r[3])return true;
-        return false;
+        if(left>=right||top>=bottom)return false;
+        // A Region may be decomposed into adjacent rectangles (for example
+        // narrow top bands around a cutout). Prove every slab of the target
+        // is covered by the union, without accepting even a one-pixel gap.
+        for(int y=top;y<bottom;){
+            int next=bottom;
+            for(int[] r:appRegion){
+                if(r[1]>y&&r[1]<next)next=r[1];
+                if(r[3]>y&&r[3]<next)next=r[3];
+            }
+            for(int x=left;x<right;){
+                int covered=x;
+                for(int[] r:appRegion)
+                    if(r[1]<=y&&r[3]>=next&&r[0]<=x&&r[2]>covered)covered=r[2];
+                if(covered==x)return false;
+                x=covered;
+            }
+            y=next;
+        }
+        return true;
     }
 
     int[][] combine(int[][] accessibility){

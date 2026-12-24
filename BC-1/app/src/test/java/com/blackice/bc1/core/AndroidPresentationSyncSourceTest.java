@@ -40,11 +40,34 @@ public class AndroidPresentationSyncSourceTest {
         String accessibility=source("AccessibilityPolishTest.java");
         String hit=method(accessibility,"private void activateEdge(","private void activateKeyboard(");
         String wait=method(accessibility,"private void awaitLayout(","private JSONObject capture(");
-        assertTrue("Native activation still requires two stable committed frames",hit.contains("new NativeHitStability(2)")&&hit.contains("registerFrameCommitCallback"));
+        // The native gate now requires the same two committed frames plus a
+        // 500 ms continuously clear input region. Reject the old count-only
+        // constructor as well as one-frame or shortened quiet gates.
+        assertTrue("Native activation requires two stable committed frames and the full quiet interval",
+                hit.contains("new NativeHitStability(2,500)")&&hit.contains("registerFrameCommitCallback"));
         assertTrue("Native activation still requires focus and completed layout",hit.contains("target.hasWindowFocus()")&&hit.contains("!target.isLayoutRequested()"));
         assertFalse("Periodic editor accessibility work must not consume the hit-test deadline",hit.contains("getUiAutomation().waitForIdle"));
         assertTrue("Two committed frames still prove stable presentation",wait.contains("new PresentedLayoutStability(2)")&&wait.contains("registerFrameCommitCallback"));
         assertTrue("Focus and layout completion assertions remain strict",wait.contains("view.hasWindowFocus()")&&wait.contains("!view.isLayoutRequested()"));
         assertFalse("Periodic editor accessibility work must not consume the presentation deadline",wait.contains("getUiAutomation().waitForIdle"));
+    }
+
+    @Test public void nativeEdgeChecksIndependentRoutingAndActualArrival()throws Exception{
+        String hit=method(source("AccessibilityPolishTest.java"),"private void activateEdge(","private void activateKeyboard(");
+        assertTrue("The initial sample must use both native and accessibility blockers",
+                hit.contains("NativeDispatcherWindows.parse(nativeDump,editor,0)")&&
+                hit.contains("dispatch.combine(accessibility)")&&hit.contains("dispatch.containsTarget("));
+        int finalSample=hit.indexOf("NativeDispatcherWindows.parse(h.shell(\"dumpsys input\"),editor,0)");
+        int inject=hit.indexOf("h.inst.sendPointerSync(event)");
+        assertTrue("Independently revalidate the native hit before injecting its original edge pointer",
+                finalSample>=0&&inject>finalSample&&hit.contains("last.containsTarget(")&&
+                hit.contains("NativeHitStability.obscuredBottom(hit.left,hit.top,hit.right,hit.bottom,last.blockers)"));
+        assertTrue("Do not substitute a synthetic click for the original native edge gesture",
+                hit.contains("point[1]=visible.bottom-a.dp(1)")&&
+                hit.contains("new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}")&&
+                !hit.contains(".performClick("));
+        assertTrue("Both native events must actually arrive at the editor",
+                hit.contains("assertEquals(\"One native DOWN arrived at the editor\",1,downs.get())")&&
+                hit.contains("assertEquals(\"One native UP arrived at the editor\",1,ups.get())"));
     }
 }

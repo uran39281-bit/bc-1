@@ -282,6 +282,32 @@ public final class AccessibilityPolishTest {
         assertTrue(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,650));
     }
 
+    @Test public void dispatcherRegionRequiresFullCoverageAcrossNativeRectangles(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
+        String editor="    0: name='c797a "+app+"', id=501, displayId=0, inputConfig=0, alpha=1.00, frame=[0,0][200,160], touchableRegion=%s, ownerPid=2803, ownerUid=10209, hasToken=true\n";
+        NativeDispatcherWindows bands=NativeDispatcherWindows.parse(prefix+
+                String.format(java.util.Locale.ROOT,editor,"[40,0][160,80]|[0,80][200,160]"),app,0);
+        assertNotNull(bands);
+        assertTrue("A fully covered action can span native region bands",bands.containsTarget(60,60,140,100));
+        assertFalse("A corner cutout still invalidates a partially covered action",bands.containsTarget(20,60,140,100));
+        assertFalse("An empty rectangle is never an injectable target",bands.containsTarget(60,60,60,100));
+        NativeDispatcherWindows joined=NativeDispatcherWindows.parse(prefix+
+                String.format(java.util.Locale.ROOT,editor,"[0,0][100,160]|[100,0][200,160]"),app,0);
+        assertNotNull(joined);
+        assertTrue("Adjacent rectangles cover the whole action",joined.containsTarget(50,50,150,120));
+        NativeDispatcherWindows gap=NativeDispatcherWindows.parse(prefix+
+                String.format(java.util.Locale.ROOT,editor,"[0,0][100,160]|[101,0][200,160]"),app,0);
+        assertNotNull(gap);
+        assertFalse("One missing pixel in the native region cannot pass",gap.containsTarget(50,50,150,120));
+        NativeDispatcherWindows hole=NativeDispatcherWindows.parse(prefix+
+                String.format(java.util.Locale.ROOT,editor,"[0,0][200,80]|[0,80][99,81]|[100,80][200,81]|[0,81][200,160]"),app,0);
+        assertNotNull(hole);
+        assertFalse("A one-pixel interior hole cannot pass",hole.containsTarget(20,60,180,100));
+        assertTrue("A neighboring fully covered action is still reachable",hole.containsTarget(20,60,90,100));
+        assertFalse("An action extending past the region is not fully covered",hole.containsTarget(20,60,201,100));
+    }
+
     @Test public void presentedLayoutGateRequiresSameTargetAndBoundsAcrossFrames(){
         PresentedLayoutStability gate=new PresentedLayoutStability(2);
         Object first=new Object(),replacement=new Object();
