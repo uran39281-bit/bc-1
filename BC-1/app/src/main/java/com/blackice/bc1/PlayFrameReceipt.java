@@ -110,11 +110,14 @@ final class PlayFrameReceipt {
      * stochastic effects, even when effect strength itself is static.
      * Motion Tile drifts in source time: run 576 captured frame 16 but named
      * frame 12 (400000 us). Run 575 similarly mislabeled Zoom Pulse by two
-     * frames. Both encoded routes matched their fixed-time reference. */
+     * frames. Both encoded routes matched their fixed-time reference.
+     * Run 584 Skew Y trim/seek/resume captured decoded frame 63 but
+     * labelled it 47, although both the prepared proxy and export were
+     * correct at frame 47. All transform keyframes need that same guard. */
     static boolean requiresHeldConfirmation(String caseId) {
         return caseId.startsWith("effect/42/") || caseId.startsWith("effect/8/")
                 || caseId.startsWith("effect/37/") || caseId.startsWith("effect/81/")
-                || caseId.startsWith("motion-lab/");
+                || caseId.startsWith("motion-lab/") || caseId.startsWith("keyframe/");
     }
 
     /** Only accept an exact copy whose complete interval belongs to one visible

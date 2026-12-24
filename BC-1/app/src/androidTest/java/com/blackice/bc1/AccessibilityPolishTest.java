@@ -138,7 +138,8 @@ public final class AccessibilityPolishTest {
                     document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
-                scene.onActivity(a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
+                auditKeyboardTargets(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),
+                        a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
                 scene.onActivity(a->{
                     assertNotNull("The fixture starts with a selected visual layer",a.effectCatalog.target());
                     assertFalse(a.effectCatalog.target().hasEffects());
@@ -153,14 +154,14 @@ public final class AccessibilityPolishTest {
                     a.effectCatalog.close();
                 });
                 awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
-                scene.onActivity(a->{
+                auditKeyboardTargets(scene,a->a.inspector.findViewWithTag("effects-back"),a->{
                     assertEquals("Effects",a.panels.title());unchanged(a,document[0],history);
                     for(View action:new View[]{a.inspector.findViewWithTag("effects-back"),WorkspaceV2Test.text(a.inspector,"Add Effects")}){
                         assertNotNull(action);assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
                         UiGuardian.Report report=UiGuardian.scan(action);assertEquals(report.summary(),0,report.issues);
                     }
-                    a.panels.back();
                 });
+                scene.onActivity(a->a.panels.back());
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
                 activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
                 awaitLayout(scene,a->"Blending & Opacity".equals(a.panels.title())?a.inspector:null);
@@ -169,7 +170,8 @@ public final class AccessibilityPolishTest {
                     unchanged(a,document[0],history);a.panels.back();a.mobile.openAdd(0);
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"));
-                scene.onActivity(a->{counts[1]=auditWrappers(a,true,minimum)-1;assertEquals("Five media filters and Text remain present",6,counts[1]);});
+                auditKeyboardTargets(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"),
+                        a->{counts[1]=auditWrappers(a,true,minimum)-1;assertEquals("Five media filters and Text remain present",6,counts[1]);});
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Image"),InputDevice.SOURCE_TOUCHSCREEN);
                 scene.onActivity(a->{assertEquals(MediaFilter.Kind.IMAGE,a.mediaKind);unchanged(a,document[0],history);});
                 activateEdge(scene,a->WorkspaceV2Test.described(a.inspector,"Filter Audio"),InputDevice.SOURCE_MOUSE);
@@ -301,6 +303,26 @@ public final class AccessibilityPolishTest {
             "no_timeline_insertion",true,"private_copies",true,"polite_status",true)));
     }
 
+    // Focus enumeration depends on the native root's current touch mode even
+    // when requesting FOCUSABLES_ALL. Enter keyboard mode for this structural
+    // audit and restore the original mode before any actual input test.
+    private void auditKeyboardTargets(ActivityScenario<EditorActivity> scene,
+            Function<EditorActivity,View> find,java.util.function.Consumer<EditorActivity> audit)throws Exception{
+        boolean[] wasTouch={false};
+        scene.onActivity(a->wasTouch[0]=a.getWindow().getDecorView().isInTouchMode());
+        h.inst.setInTouchMode(false);
+        try{
+            awaitLayout(scene,a->a.getWindow().getDecorView().isInTouchMode()?null:find.apply(a));
+            scene.onActivity(a->{
+                assertFalse("Audit the native keyboard traversal in keyboard mode",a.getWindow().getDecorView().isInTouchMode());
+                audit.accept(a);
+            });
+        }finally{
+            h.inst.setInTouchMode(wasTouch[0]);
+        }
+        awaitLayout(scene,a->a.getWindow().getDecorView().isInTouchMode()==wasTouch[0]?find.apply(a):null);
+    }
+
     private static int auditWrappers(EditorActivity a,boolean filters,float[] minimum){
         ArrayList<PhoneActionView> actions=new ArrayList<>();collectActions(a.inspector,actions);
         ArrayList<Rect> occupied=new ArrayList<>();float font=a.getResources().getConfiguration().fontScale;
@@ -327,6 +349,9 @@ public final class AccessibilityPolishTest {
         if(action instanceof PhoneActionView){
             PhoneActionView wrapper=(PhoneActionView)action;
             assertFalse("Decorative artwork is not a second keyboard target",wrapper.text.isFocusable());
+            assertFalse("A touch click must not be consumed requesting focus",wrapper.isFocusableInTouchMode());
+            assertEquals("Decorative descendants cannot enter traversal",ViewGroup.FOCUS_BLOCK_DESCENDANTS,wrapper.getDescendantFocusability());
+            assertFalse("Focus enumeration requires actual keyboard mode",wrapper.isInTouchMode());
             ArrayList<View> focusStops=new ArrayList<>();
             wrapper.addFocusables(focusStops,View.FOCUS_FORWARD,View.FOCUSABLES_ALL);
             assertEquals("Exactly one focus stop per visible action",

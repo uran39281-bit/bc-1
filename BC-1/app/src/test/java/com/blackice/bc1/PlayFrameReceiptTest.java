@@ -4,6 +4,43 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PlayFrameReceiptTest {
+    @Test public void run584TrimmedSkewCannotAcceptUncorroboratedFutureBuffer() {
+        // Real run 584: Play matched decoded frame 63 (2100000 us);
+        // the receipt named frame 47 (1566666 us) at clock 1569 ms.
+        // Both proxy and export matched the independent frame-47 reference.
+        // Synthetic callback timings model that mismatch, not CI telemetry.
+        long ms = 1_000_000L;
+        PlayFrameReceipt q = new PlayFrameReceipt();
+        q.record(1566666, 1540 * ms, 1510 * ms);
+        long requested = q.captureReadyResult(1569, 1500, 2060, 1569 * ms);
+        assertEquals(1566666L, requested);
+        assertTrue(q.sameFrameForReadback(requested, 1569 * ms, 1571 * ms, false));
+        assertTrue(PlayCaptureRetry.validCompletedWindow(1569, 1569, requested, 1500, 2060));
+
+        boolean exact = PlayFrameReceipt.requiresHeldConfirmation("keyframe/Skew Y/trim-seek-resume");
+        // A held copy with different pixels cannot corroborate the running copy.
+        long confirmed = exact ? q.confirmedReadbackPts(requested, 1572 * ms, 1575 * ms, false) : requested;
+        assertEquals(-1L, confirmed);
+        assertTrue(PlayCaptureRetry.shouldRetry(confirmed < 0, 0, 0, 3,
+                0, 1569, 1569, requested, 1500, 2060));
+        // Even matching pixels cannot name a settled frame outside the original
+        // receipt/clock bound or sample window.
+        q.record(2100000, 2100 * ms, 2090 * ms);
+        assertEquals(-1L, q.confirmedReadbackPts(requested, 2120 * ms, 2125 * ms, true));
+        assertFalse(PlayCaptureRetry.validCompletedWindow(1569, 1569, 2100000, 1500, 2060));
+        assertFalse(PlayCaptureRetry.shouldRetry(true, 0, 0, 3,
+                31, 1569, 1569, requested, 1500, 2060));
+        // Ordinary valid running captures still retain their own exact receipt.
+        PlayFrameReceipt stable = new PlayFrameReceipt();
+        stable.record(1566666, 1540 * ms, 1510 * ms);
+        assertEquals(1566666L, stable.confirmedReadbackPts(requested, 1572 * ms, 1575 * ms, true));
+        for (String type : new String[]{"Position", "Scale", "Rotation", "Skew X", "Skew Y"}) {
+            for (String mode : new String[]{"image", "video", "trim-seek-resume"}) {
+                assertTrue(PlayFrameReceipt.requiresHeldConfirmation("keyframe/" + type + "/" + mode));
+            }
+        }
+    }
+
     @Test public void temporalMotionTileRequiresHeldConfirmationEvenAtStaticIntensity() {
         // Motion Tile drifts in source time independently of keyframed intensity.
         for (String media : new String[]{"image", "video"}) {
