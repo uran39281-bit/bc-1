@@ -27,31 +27,97 @@ final class HdrSoftwareProxy {
             File dir = new File(context.getCacheDir(), "bc1-hdr-sdr-v1");
             if (!dir.isDirectory() && !dir.mkdirs())
                 throw new java.io.IOException("Could not create the HDR proxy cache.");
-            File proxy = new File(dir, key(source) + ".mp4");
+            File proxy = target(dir, source);
             synchronized (LOCK) {
-                if (proxy.length() <= 1000) {
+                if (!verifiedSdr(context, proxy)) {
                     proxy.delete();
                     File staged = new File(dir, proxy.getName() + ".new");
                     staged.delete();
                     ReverseTranscoder.transcodeSdr(context, source.uri, inMs, outMs, staged,
                             () -> false, ignored -> { });
-                    if (proxy.exists() && !proxy.delete())
-                        throw new java.io.IOException("Could not replace stale HDR proxy.");
-                    if (!staged.renameTo(proxy))
-                        throw new java.io.IOException("Could not publish the HDR proxy.");
+                    try {
+                        if (!verifiedSdr(context, staged))
+                            throw new java.io.IOException("HDR conversion did not produce a readable SDR video.");
+                        if (proxy.exists() && !proxy.delete())
+                            throw new java.io.IOException("Could not replace stale HDR proxy.");
+                        if (!staged.renameTo(proxy))
+                            throw new java.io.IOException("Could not publish the HDR proxy.");
+                    } finally { staged.delete(); }
                 }
             }
-            EditProject render = project.copy();
-            EditProject.Clip clip = render.clips.get(0);
-            long duration = outMs - inMs;
-            clip.uri = Uri.fromFile(proxy).toString();
-            clip.inMs = 0;
-            clip.outMs = duration;
-            clip.sourceDurationMs = duration;
-            return render;
+            return renderWithProxy(project, Uri.fromFile(proxy).toString());
         } catch (Exception e) {
             throw new IllegalStateException("This emulator cannot prepare the HDR source safely.", e);
         }
+    }
+
+    /** Read only the already-prepared, same-range intermediate; never restart a
+     * decoder in response to a Media3 muxer watchdog. Called on the recovery worker. */
+    static EditProject cached(Context context, EditProject project) {
+        if (project.clips.size() != 1) return project;
+        try {
+            File proxy = target(new File(context.getCacheDir(), "bc1-hdr-sdr-v1"),
+                    project.clips.get(0));
+            synchronized (LOCK) {
+                if (!verifiedSdr(context, proxy)) return project;
+                return renderWithProxy(project, Uri.fromFile(proxy).toString());
+            }
+        } catch (Exception unavailable) { return project; }
+    }
+
+    private static File target(File directory, EditProject.Clip clip) throws Exception {
+        return new File(directory, key(clip) + ".mp4");
+    }
+
+    /** The existing trimmed derivative begins at zero; the editor still owns the
+     * original source clock. Translate the detached render's motion and all effect
+     * parameter curves so that evaluating the same timeline time is equivalent. */
+    static EditProject renderWithProxy(EditProject project, String proxyUri) {
+        EditProject render = project.copy();
+        EditProject.Clip clip = render.clips.get(0);
+        long inMs = clip.inMs, duration = clip.outMs - inMs;
+        clip.remapSourceKeys(inMs, 0, false);
+        clip.uri = proxyUri;
+        clip.inMs = 0;
+        clip.outMs = duration;
+        clip.sourceDurationMs = duration;
+        return render;
+    }
+
+    /** Positive SDR validation adopted from the accepted build60 recovery rule.
+     * Missing or unreadable metadata is not evidence of a tone-mapped source. */
+    static boolean verifiedSdr(Context context, EditProject project) {
+        if (project.clips.size() != 1) return false;
+        Uri uri = Uri.parse(project.clips.get(0).uri);
+        String path = uri.getPath();
+        return "file".equals(uri.getScheme()) && path != null
+                && verifiedSdr(context, new File(path));
+    }
+
+    private static boolean verifiedSdr(Context context, File file) {
+        if (!file.isFile() || file.length() <= 1000) return false;
+        MediaExtractor probe = new MediaExtractor();
+        try {
+            probe.setDataSource(context, Uri.fromFile(file), null);
+            for (int i = 0; i < probe.getTrackCount(); i++) {
+                MediaFormat format = probe.getTrackFormat(i);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+                if (mime == null || !mime.startsWith("video/")) continue;
+                if (!MediaFormat.MIMETYPE_VIDEO_AVC.equals(mime)
+                        || !format.containsKey(MediaFormat.KEY_COLOR_TRANSFER)
+                        || format.getInteger(MediaFormat.KEY_COLOR_TRANSFER) != MediaFormat.COLOR_TRANSFER_SDR_VIDEO
+                        || (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)
+                            && format.getInteger(MediaFormat.KEY_COLOR_STANDARD) != MediaFormat.COLOR_STANDARD_BT709)
+                        || (format.containsKey(MediaFormat.KEY_COLOR_RANGE)
+                            && format.getInteger(MediaFormat.KEY_COLOR_RANGE) != MediaFormat.COLOR_RANGE_LIMITED))
+                    return false;
+                probe.selectTrack(i);
+                return probe.getSampleTime() >= 0;
+            }
+        } catch (Exception unreadable) {
+            android.util.Log.w("BC1Hdr", "Could not validate SDR recovery intermediate", unreadable);
+        } finally { probe.release(); }
+        return false;
     }
 
     private static boolean hasAudio(Context context, String uri) {

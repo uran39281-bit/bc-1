@@ -240,10 +240,14 @@ public final class PreviewProxy implements AutoCloseable {
         final File target=partial;final java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();coreStop=stop;
         new Thread(()->{
             try{
-                // ICE Lite has no HDR tone mapping. A recovery must not silently change HDR colors.
-                if(recovering&&com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,snapshot))
-                    throw new IOException("This HDR preview stalled. Lower preview quality and retry; your project is preserved.");
-                new com.blackice.bc1.engine.bc.BcExporter(context,snapshot,
+                // CompositionFactory has already prepared a tone-mapped source for
+                // this emulator route. Recover only from the exact cached, positively
+                // verified SDR intermediate; never send original HDR to ICE Lite.
+                EditProject renderSource = recovering ? HdrPreviewRecovery.select(snapshot,
+                        p -> com.blackice.bc1.engine.bc.HdrCheck.anyHdr(context,p),
+                        p -> HdrSoftwareProxy.cached(context,p),
+                        p -> HdrSoftwareProxy.verifiedSdr(context,p)) : snapshot;
+                new com.blackice.bc1.engine.bc.BcExporter(context,renderSource,
                         com.blackice.bc1.core.ExportPlanner.fixed(snapshot.previewHeight,snapshot.frameRate,com.blackice.bc1.core.VideoCodec.H264,snapshot.ratioName()),
                         stop,p->{
                             if(target.length()>BUDGET||directory.getUsableSpace()<16L*1024*1024)
