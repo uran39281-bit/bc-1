@@ -86,6 +86,7 @@ jobs:
           python3 .github/scripts/bc1-v1516-identity-test.py
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
+          python3 .github/scripts/bc1-test-native-geometry.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
         run: gradle --no-daemon -Pbc1Part2 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
@@ -164,8 +165,8 @@ jobs:
           arch: x86_64
           target: google_apis
           # A 320x640 base screen clamps the required 2340px portrait override.
-          # Change only the Part 2 preflight worker's base skin.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ github.ref_name == 'black-ice-v1.5.16-part2' && matrix.phase == 'preflight' && '-skin 480x800' || '' }}
+          # Both Part 2 workers run the same strict PhoneMediaSpaceTest fixture.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ github.ref_name == 'black-ice-v1.5.16-part2' && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
           disable-animations: true
           script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.part2 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
