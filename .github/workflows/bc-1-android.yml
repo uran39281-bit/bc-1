@@ -163,7 +163,9 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # A 320x640 base screen clamps the required 2340px portrait override.
+          # Change only the Part 2 preflight worker's base skin.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ github.ref_name == 'black-ice-v1.5.16-part2' && matrix.phase == 'preflight' && '-skin 480x800' || '' }}
           disable-animations: true
           script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.part2 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4

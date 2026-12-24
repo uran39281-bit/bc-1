@@ -14,6 +14,23 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class PhoneMediaSpaceTest {
     static void chooseSpace(EditorActivity a,int choice){android.app.AlertDialog dialog=a.chooseSpace();android.widget.ListView options=dialog.getListView();assertTrue("Native layout option is actionable",options.performItemClick(options.getChildAt(choice),choice,options.getAdapter().getItemId(choice)));}
+    private static void configureDisplay(WorkspaceV2Test h, int height, int density) throws Exception {
+        String size = "1080x" + height;
+        h.shell("wm size " + size);
+        h.shell("wm density " + density);
+        assertEquals("WindowManager must apply the requested portrait display", size, h.override(h.shell("wm size")));
+        assertEquals("WindowManager must apply portrait density", Integer.toString(density), h.override(h.shell("wm density")));
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void assertDisplay(EditorActivity a, int height, int density) {
+        Point real = new Point();
+        a.getWindowManager().getDefaultDisplay().getRealSize(real);
+        assertEquals("Activity must receive the real portrait width", 1080, real.x);
+        assertEquals("Activity must receive the real portrait height", height, real.y);
+        assertEquals("Activity must receive the requested density", density, a.getResources().getConfiguration().densityDpi);
+    }
+
     /** Capture a presented, measured view, not a LayoutParams request from an earlier frame. */
     private static void waitSpace(WorkspaceV2Test h,ActivityScenario<EditorActivity> scenario,int focus)throws Exception{
         h.waitPresented(scenario);
@@ -45,7 +62,8 @@ public class PhoneMediaSpaceTest {
             // Establish the clean preset, not a customized layout mislabeled as Balanced.
             h.inst.getTargetContext().getSharedPreferences(DynamicWorkspace.PREFS,0).edit()
                     .remove("mobile-portrait.timeline").remove("mobile-portrait.drawer-height").commit();
-            h.shell("wm size "+(small?"1080x1920":"1080x2340"));h.shell("wm density "+(small?"480":"420"));
+            int displayHeight = small ? 1920 : 2340, displayDensity = small ? 480 : 420;
+            configureDisplay(h, displayHeight, displayDensity);
             EditProject p=fixtures.track(new EditProject());p.name="Phone media space";
             File picture=new File(h.inst.getTargetContext().getFilesDir(),"phone-space.png");Bitmap bitmap=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xFF2879A2);try(OutputStream out=new FileOutputStream(picture)){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();
             EditProject.Clip asset=new EditProject.Clip();asset.name="Footage";asset.uri=android.net.Uri.fromFile(picture).toString();asset.image=true;asset.sourceDurationMs=asset.outMs=3500;p.library.add(asset);
@@ -53,7 +71,7 @@ public class PhoneMediaSpaceTest {
             h.inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",p.id).putString("mode","PHONE").putBoolean("ui-locked",false).putInt("workspace-focus",0).putInt("portrait-workspace-focus",0).commit();
             try(ActivityScenario<EditorActivity> scenario=ActivityScenario.launch(EditorActivity.class)){
                 h.waitLoaded(scenario);waitSpace(h,scenario,0);scenario.onActivity(a->a.mobile.openAdd(0));waitSpace(h,scenario,0);
-                scenario.onActivity(a->{assertFalse(a.wideLayout);assertEquals(0,a.tab);
+                scenario.onActivity(a->{assertDisplay(a,displayHeight,displayDensity);assertFalse(a.wideLayout);assertEquals(0,a.tab);
                     assertEquals("Drawer is anchored after two real rows",PortraitWorkspaceTest.rect(a.phoneTimelineArea).top+a.dp(30)+2*a.timeline.rowHeight(),PortraitWorkspaceTest.rect(a.mobile.sheet).top);
                     assertTrue("Timeline remains flexible below preview",a.phoneTimelineArea.getHeight()>a.dp(100));
                     assertEquals(View.VISIBLE,a.phoneTransport.getVisibility());assertEquals(View.GONE,a.phoneTimelineTools.getVisibility());
@@ -68,6 +86,7 @@ public class PhoneMediaSpaceTest {
                 scenario.onActivity(a->{
                     assertEquals("Initial fixture has no manual timeline override",0,a.workspace.savedTimelineDp());
                     // A no-op resize to the current dp size must not steal pixels from preview.
+                    stageBounds.set(PortraitWorkspaceTest.rect(a.mobile.stage));
                     balanced.set(a.phonePreview.getHeight());
                     a.workspace.resizeTimelineDp(a.workspace.timelineHeightDp());
                 });waitSpace(h,scenario,0);
@@ -77,6 +96,8 @@ public class PhoneMediaSpaceTest {
                 });waitSpace(h,scenario,0);
                 scenario.onActivity(a->{
                     assertEquals("Balanced resets manual timeline preference",0,a.workspace.savedTimelineDp());
+                    assertDisplay(a,displayHeight,displayDensity);
+                    assertEquals("Explicit Balanced retains reference stage bounds",stageBounds.get(),PortraitWorkspaceTest.rect(a.mobile.stage));
                     assertEquals("Explicit Balanced retains exact reference pixels",balanced.get(),a.phonePreview.getHeight());
                     stableStage.set(a.mobile.stage);stableSurface.set(a.surface);stageBounds.set(PortraitWorkspaceTest.rect(a.mobile.stage));chooseSpace(a,2);
                 });waitSpace(h,scenario,2);
