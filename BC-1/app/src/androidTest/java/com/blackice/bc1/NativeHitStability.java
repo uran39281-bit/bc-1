@@ -19,9 +19,25 @@ final class NativeHitStability {
 
     boolean observe(Object target,boolean ready,int left,int top,int right,int bottom,
             int safeLeft,int safeTop,int safeRight,int safeBottom){
+        return observe(target,ready,left,top,right,bottom,safeLeft,safeTop,safeRight,safeBottom,new int[0][]);
+    }
+
+    // Insets describe the app's layout, not necessarily the currently touchable
+    // system windows. An animated taskbar may occupy a larger region.
+    static int obscuredBottom(int left,int top,int right,int bottom,int[][] windows){
+        int covered=0;
+        for(int[] w:windows){
+            if(left<w[2]&&right>w[0]&&top<w[3]&&bottom>w[1])
+                covered=Math.max(covered,bottom-w[1]);
+        }
+        return covered;
+    }
+
+    boolean observe(Object target,boolean ready,int left,int top,int right,int bottom,
+            int safeLeft,int safeTop,int safeRight,int safeBottom,int[][] higherWindows){
         boolean inside=left>=safeLeft&&top>=safeTop&&right<=safeRight&&bottom<=safeBottom
                 &&right>left&&bottom>top&&safeRight>safeLeft&&safeBottom>safeTop;
-        if(target==null||!ready||!inside){reset();return false;}
+        if(target==null||!ready||!inside||obscuredBottom(left,top,right,bottom,higherWindows)>0){reset();return false;}
         // A drawer rebuild may replace a view without moving its rectangle.
         boolean unchanged=sampledTarget==target&&this.left==left&&this.top==top&&this.right==right&&this.bottom==bottom
                 &&this.safeLeft==safeLeft&&this.safeTop==safeTop&&this.safeRight==safeRight&&this.safeBottom==safeBottom;

@@ -13,6 +13,19 @@ case "$*" in
   'get-serialno') echo "${MOCK_SERIAL:-emulator-5554}";;
   'shell dumpsys window')
     if [[ $MOCK_MODE == broken ]]; then exit 2; fi
+    if [[ $MOCK_MODE == watch-* ]]; then
+      n=$(cat "$MOCK_POLLS"); echo $((n+1)) > "$MOCK_POLLS"
+      case $n in
+        0) echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.part2/.EditorActivity}';;
+        1) if [[ $MOCK_MODE == watch-app ]]; then
+             echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.part2}'
+           else
+             echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}'
+           fi;;
+        *) echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.part2/.EditorActivity}'; touch "$MOCK_STOP";;
+      esac
+      exit 0
+    fi
     cat "$MOCK_STATE";;
   'shell am force-stop --user 0 com.google.android.apps.nexuslauncher'|'shell am force-stop --user 0 com.google.android.apps.messaging')
     [[ $* == "shell am force-stop --user 0 ${MOCK_TARGET:-com.google.android.apps.nexuslauncher}" ]] || exit 4
@@ -61,4 +74,22 @@ run different emulator-5554 true "$messaging" 1 1 'different external ANR not tr
 run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Error: com.google.android.apps.messaging}' 1 0 'messaging crash dialog untouched'
 run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.google.android.apps.messaging.other}' 1 0 'lookalike package untouched'
 run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.android.systemui}' 1 0 'unknown external ANR untouched'
+# A clean boot is not enough: run 582 presented a Launcher ANR during the
+# native editor suite, then Wait brought it back. Exercise the watch lifecycle,
+# deliberately leave all BLACK ICE errors unrecovered.
+export MOCK_POLLS="$work/polls" MOCK_STOP="$work/stop" MOCK_TARGET=com.google.android.apps.nexuslauncher
+for scenario in watch-late-launcher watch-app; do
+  export MOCK_MODE=$scenario MOCK_SERIAL=emulator-5554 GITHUB_ACTIONS=true
+  echo 0 > "$MOCK_COUNT"; echo 0 > "$MOCK_POLLS"; rm -f "$MOCK_STOP"
+  status=0
+  timeout 10 bash "$here/bc1-recover-launcher.sh" --watch "$work/watch-log" "$MOCK_STOP" || status=$?
+  expected=0; stops=1
+  if [[ $scenario == watch-app ]]; then expected=1; stops=0; fi
+  if [[ $status == "$expected" && $(cat "$MOCK_COUNT") == "$stops" && $(cat "$MOCK_POLLS") -ge 2 ]]; then
+    echo "PASS $scenario"
+  else
+    echo "FAIL $scenario (exit=$status, stops=$(cat "$MOCK_COUNT"))"
+    failed=$((failed+1))
+  fi
+done
 exit "$((failed != 0))"

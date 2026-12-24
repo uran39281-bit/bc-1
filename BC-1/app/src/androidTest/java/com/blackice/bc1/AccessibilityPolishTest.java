@@ -1,6 +1,7 @@
 package com.blackice.bc1;
 
 import android.app.Activity;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -52,9 +54,14 @@ public final class AccessibilityPolishTest {
     private ProjectFixtureScope fixtures;
     private String oldSize,oldDensity,oldFont;
     private Boolean oldTouchMode;
+    private Integer oldAccessibilityFlags;
 
     @Before public void preserveState()throws Exception{
         context=h.inst.getTargetContext();
+        AccessibilityServiceInfo service=h.inst.getUiAutomation().getServiceInfo();
+        oldAccessibilityFlags=service.flags;
+        service.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        h.inst.getUiAutomation().setServiceInfo(service);
         fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS,"keyboard-shortcuts");
         oldSize=h.override(h.shell("wm size"));oldDensity=h.override(h.shell("wm density"));
         oldFont=h.shell("settings get system font_scale").trim();
@@ -71,7 +78,14 @@ public final class AccessibilityPolishTest {
                 finally{if(oldFont!=null)h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
             }
         }finally{
-            try{if(oldTouchMode!=null)h.inst.setInTouchMode(oldTouchMode);}
+            try{
+                if(oldAccessibilityFlags!=null){
+                    AccessibilityServiceInfo service=h.inst.getUiAutomation().getServiceInfo();
+                    service.flags=oldAccessibilityFlags;
+                    h.inst.getUiAutomation().setServiceInfo(service);
+                }
+                if(oldTouchMode!=null)h.inst.setInTouchMode(oldTouchMode);
+            }
             finally{
                 try{if(fixtures!=null)fixtures.close();}
                 finally{for(File source:sources)source.delete();}
@@ -190,6 +204,22 @@ public final class AccessibilityPolishTest {
         assertTrue("The changed surface can settle independently",gate.observe(action,true,20,82,180,132,0,0,200,160));
     }
 
+    @Test public void nativeHitGateRejectsTaskbarBeyondReportedInsets(){
+        NativeHitStability gate=new NativeHitStability(2);
+        Object action=new Object();
+        int[][] taskbar={{0,112,200,160}};
+        // All app-reported safe bounds still contain the action. The native
+        // system window (run 582 InputDispatcher Taskbar) overlaps its edge.
+        assertEquals(18,NativeHitStability.obscuredBottom(20,80,180,130,taskbar));
+        assertFalse(gate.observe(action,true,20,80,180,130,0,0,200,160,taskbar));
+        assertFalse(gate.observe(action,true,20,80,180,130,0,0,200,160,taskbar));
+        int[][] clear={{0,132,200,160}};
+        assertEquals(0,NativeHitStability.obscuredBottom(20,80,180,130,clear));
+        assertFalse(gate.observe(action,true,20,80,180,130,0,0,200,160,clear));
+        assertTrue(gate.observe(action,true,20,80,180,130,0,0,200,160,clear));
+        assertFalse("Returning taskbar immediately invalidates the hit",gate.observe(action,true,20,80,180,130,0,0,200,160,taskbar));
+    }
+
     @Test public void nativeHitGateRequiresSameTargetAcrossCommittedFrames(){
         NativeHitStability gate=new NativeHitStability(2);
         Object first=new Object(),replacement=new Object();
@@ -294,6 +324,31 @@ public final class AccessibilityPolishTest {
         assertTrue("Phone target height is at least 48dp",action.getHeight()>=a.dp(48));
         assertTrue("Actual target remains actionable and keyboard focusable",action.isClickable()&&action.isFocusable());
     }
+    // Query the actual interactive window stack off the app thread. The
+    // foreground application's insets alone missed a real Taskbar window.
+    private int[][] higherWindows(){
+        java.util.List<AccessibilityWindowInfo> windows=h.inst.getUiAutomation().getWindows();
+        try{
+            int appLayer=Integer.MIN_VALUE;
+            for(AccessibilityWindowInfo window:windows){
+                if(window.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION||!window.isFocused())continue;
+                AccessibilityNodeInfo root=window.getRoot();
+                if(root!=null){
+                    try{if(root.getPackageName()!=null&&context.getPackageName().contentEquals(root.getPackageName()))appLayer=window.getLayer();}
+                    finally{root.recycle();}
+                }
+            }
+            if(appLayer==Integer.MIN_VALUE)return null;
+            ArrayList<int[]> blockers=new ArrayList<>();
+            for(AccessibilityWindowInfo window:windows){
+                if(window.getLayer()<=appLayer)continue;
+                Rect bounds=new Rect();window.getBoundsInScreen(bounds);
+                if(!bounds.isEmpty())blockers.add(new int[]{bounds.left,bounds.top,bounds.right,bounds.bottom});
+            }
+            return blockers.toArray(new int[0][]);
+        }finally{for(AccessibilityWindowInfo window:windows)window.recycle();}
+    }
+
     private void activateEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source)throws Exception{
         reveal(scene,find);float[] point=new float[2];
         // The first cold launch may have a measured drawer while the splash window is
@@ -314,6 +369,8 @@ public final class AccessibilityPolishTest {
             });
             if(observed[0]==null){Thread.sleep(16);continue;}
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
+            int[][] blockers=higherWindows();
+            if(blockers==null){stability.reset();Thread.sleep(50);continue;}
             scene.onActivity(a->{
                 View target=find.apply(a);
                 if(target==null||target!=observed[0]){stability.reset();return;}
@@ -327,11 +384,22 @@ public final class AccessibilityPolishTest {
                 }
                 boolean ready=target.hasWindowFocus()&&target.isShown()&&!target.isLayoutRequested()
                         &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled();
+                int obscured=NativeHitStability.obscuredBottom(current.left,current.top,current.right,current.bottom,blockers);
+                if(obscured>0){
+                    stability.reset();
+                    // Reveal the *same whole target*, including the original
+                    // one-dp bottom-edge hit point. Never retry a delivered tap.
+                    target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),
+                            target.getHeight()+obscured+a.dp(2)),true);
+                    android.util.Log.i("BC1DeviceTest","Waiting for unobscured native hit: "+current+" covered="+obscured);
+                    return;
+                }
                 if(!stability.observe(target,ready,current.left,current.top,current.right,current.bottom,
-                        safe.left,safe.top,safe.right,safe.bottom))return;
+                        safe.left,safe.top,safe.right,safe.bottom,blockers))return;
                 Rect visible=fullyVisible(target);
                 point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
             });
+            if(!settled[0])Thread.sleep(50);
         }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
         assertTrue("Phone action must have stable native hit bounds",settled[0]);
         long down=SystemClock.uptimeMillis();
