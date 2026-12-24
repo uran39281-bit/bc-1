@@ -20,8 +20,7 @@ public final class Attributes {
             if((categories&EFFECTS)!=0&&!EditProject.audioTrack(c.track)) j.put("effects",new JSONObject().put("effect",c.effect).put("intensity",c.intensity).put("opacity",c.opacity)
                     .put("chroma",c.chroma).put("keyColor",c.keyColor).put("keyTolerance",c.keyTolerance).put("keySoftness",c.keySoftness).put("keySpill",c.keySpill).put("fx",fxArray(c)).put("stack",stack(c)));
             if((categories&ANIMATION)!=0) {
-                Motion relative=c.motion.copy();
-                Keyframes.shift(relative,-c.inMs);
+                Motion relative=SourceClock.motion(c.motion,c.inMs,0,1d,false);
                 j.put("animation",ProjectStoreAccess.motion(relative));
             }
             if((j.has("animation")||j.has("effects"))&&c.speed!=1f)j.put("curveRate",c.speed);
@@ -47,6 +46,22 @@ public final class Attributes {
     }
     /** Applies the requested categories that this target supports; returns those applied. */
     public int applyTo(EditProject.Clip c,int requested) {
+        EditProject.Clip staged=c.copy(false);
+        int applied=applyToDetached(staged,requested);
+        if((applied&TRANSFORM)!=0){
+            c.x=staged.x;c.y=staged.y;c.scale=staged.scale;c.aspect=staged.aspect;c.heightScale=staged.heightScale;
+            c.rotation=staged.rotation;c.skewX=staged.skewX;c.skewY=staged.skewY;
+            c.anchorX=staged.anchorX;c.anchorY=staged.anchorY;c.flipH=staged.flipH;c.flipV=staged.flipV;
+        }
+        if((applied&EFFECTS)!=0){
+            c.adoptEffects(staged);c.opacity=staged.opacity;c.chroma=staged.chroma;
+            c.keyColor=staged.keyColor;c.keyTolerance=staged.keyTolerance;
+            c.keySoftness=staged.keySoftness;c.keySpill=staged.keySpill;
+        }
+        if((applied&(EFFECTS|ANIMATION))!=0)c.motion=staged.motion;
+        return applied;
+    }
+    private int applyToDetached(EditProject.Clip c,int requested) {
         int applied=0;
         try {
             JSONObject t=data.optJSONObject("transform");
@@ -62,6 +77,22 @@ public final class Attributes {
         return applied;
     }
     public int applyTo(EditProject.Overlay o,int requested) {
+        EditProject.Overlay staged=o.copy(false);
+        int applied=applyToDetached(staged,requested);
+        if((applied&TRANSFORM)!=0){
+            o.x=staged.x;o.y=staged.y;o.scale=staged.scale;o.aspect=staged.aspect;o.heightScale=staged.heightScale;
+            o.rotation=staged.rotation;o.skewX=staged.skewX;o.skewY=staged.skewY;
+            o.anchorX=staged.anchorX;o.anchorY=staged.anchorY;o.flipH=staged.flipH;o.flipV=staged.flipV;
+        }
+        if((applied&EFFECTS)!=0){o.adoptEffects(staged);o.opacity=staged.opacity;}
+        if((applied&STYLE)!=0){
+            o.font=staged.font;o.color=staged.color;o.alignment=staged.alignment;o.borderWidth=staged.borderWidth;
+            o.borderColor=staged.borderColor;o.shadow=staged.shadow;o.blend=staged.blend;o.textPath=staged.textPath;o.fill=staged.fill;
+        }
+        if((applied&(EFFECTS|ANIMATION))!=0)o.motion=staged.motion;
+        return applied;
+    }
+    private int applyToDetached(EditProject.Overlay o,int requested) {
         int applied=0;
         try {
             JSONObject t=data.optJSONObject("transform");
@@ -102,21 +133,15 @@ public final class Attributes {
         return rate;
     }
     private static Motion retime(Motion source,long inMs,double ratio) {
-        Motion mapped=new Motion();
-        for(int p=0;p<Motion.COUNT;p++)for(Motion.Key key:source.curves.get(p)){
-            Motion.Key copy=key.copy();
-            copy.timeMs=inMs+Math.round(key.timeMs*ratio);
-            mapped.put(p,copy);
-        }
-        return mapped;
+        return SourceClock.motion(source,0,inMs,ratio,false);
     }
     private static JSONArray stack(EditProject.Clip c)throws JSONException{
         JSONArray all=new JSONArray();
         for(EffectInstance e:c.effects()){
             EffectInstance copy=e.copy(false);
             copy.remapParameters(c.inMs,0,1d);
-            Keyframes.shift(copy.motion,-c.inMs);
-            for(EffectInstance saved:copy.savedModes())Keyframes.shift(saved.motion,-c.inMs);
+            copy.motion=SourceClock.motion(copy.motion,c.inMs,0,1d,false);
+            for(EffectInstance saved:copy.savedModes())saved.motion=SourceClock.motion(saved.motion,c.inMs,0,1d,false);
             all.put(copy.json());
         }
         return all;

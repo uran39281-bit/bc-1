@@ -41,8 +41,20 @@ public final class EffectInstance {
         return false;
     }
     void remapParameters(long fromMs,long toMs,double ratio){
-        if(parameterMotion!=null)parameterMotion.remap(fromMs,toMs,ratio);
-        for(EffectInstance saved:modes.values())saved.remapParameters(fromMs,toMs,ratio);
+        SourceClock.checkRatio(ratio);
+        Map<EffectParameterMotion,EffectParameterMotion> staged=new IdentityHashMap<>();
+        stageParameterRemap(fromMs,toMs,ratio,staged);
+        for(Map.Entry<EffectParameterMotion,EffectParameterMotion> entry:staged.entrySet())
+            entry.getKey().replaceWith(entry.getValue());
+    }
+    private void stageParameterRemap(long fromMs,long toMs,double ratio,
+                                     Map<EffectParameterMotion,EffectParameterMotion> staged){
+        if(parameterMotion!=null){
+            EffectParameterMotion mapped=parameterMotion.copy();
+            mapped.remap(fromMs,toMs,ratio);
+            staged.put(parameterMotion,mapped);
+        }
+        for(EffectInstance saved:modes.values())saved.stageParameterRemap(fromMs,toMs,ratio,staged);
     }
     public float strength(long sourceMs){return motion.value(Motion.INTENSITY,sourceMs,intensity);}
     public boolean hasMode(int mode){return mode==type||modes.containsKey(mode);}

@@ -89,6 +89,36 @@ public final class EditProject {
             out.firstSlot=firstSlot==null?null:firstSlot.copy(false);
             for(EffectInstance e:additionalEffects)out.additionalEffects.add(e.copy(fresh));
         }
+        /** Publish only after the caller has successfully edited a detached
+         * copy. All live effect identities and legacy primary fields stay consistent. */
+        final void adoptEffects(EffectLayer staged) {
+            effect=staged.effect;intensity=staged.intensity;fx=staged.fx;fxEffect=staged.fxEffect;
+            primaryEffectId=staged.primaryEffectId;primaryEffectEnabled=staged.primaryEffectEnabled;
+            firstSlot=staged.firstSlot;
+            additionalEffects.clear();additionalEffects.addAll(staged.additionalEffects);
+        }
+
+        /** Entire layer/source-clock change is staged before publication, including
+         * every retained sibling and the primary's shared strength track. */
+        final void remapSourceKeys(long from,long to,boolean dropBeforeTrim) {
+            if(from==to)return;
+            Motion mapped=SourceClock.motion(motion,from,to,1d,dropBeforeTrim);
+            List<EffectInstance> slots=new ArrayList<>();
+            for(EffectInstance live:effects()){
+                EffectInstance slot=live.copy(false);
+                slot.remapParameters(from,to,1d);
+                slot.motion=SourceClock.motion(live.motion,from,to,1d,dropBeforeTrim);
+                for(EffectInstance saved:slot.savedModes())
+                    saved.motion=SourceClock.motion(saved.motion,from,to,1d,dropBeforeTrim);
+                slots.add(slot);
+            }
+            motion=mapped;
+            if(!slots.isEmpty()){
+                setFirst(slots.remove(0));
+                additionalEffects.clear();additionalEffects.addAll(slots);
+            }
+        }
+
         /** Effect controls (0..1) for the effect id in fxEffect; ignored when the clip's effect has changed since (defaults apply). */
         public float[] fx; public int fxEffect;
         /** The four values the shader reads for this clip's current effect. */
@@ -241,7 +271,7 @@ public final class EditProject {
         /** A new timeline layer receives new layer/effect identities. */
         public Clip copy() { return copy(true); }
         /** Session/render/recovery snapshots detach state while retaining the same document identities. */
-        private Clip copy(boolean newIdentities) {
+        Clip copy(boolean newIdentities) {
             Clip c = new Clip(); if(!newIdentities)c.id=id;c.audio=audio.copy();c.gapMs=gapMs; c.uri=uri; c.nestedSource=nestedSource; c.name=name; c.image=image;c.audioOnly=audioOnly;
             c.track=track;c.startMs=startMs;c.fadeInMs=fadeInMs;c.fadeOutMs=fadeOutMs;c.x=x;c.y=y;c.scale=scale;c.rotation=rotation;c.chroma=chroma;c.keyColor=keyColor;c.keyTolerance=keyTolerance;c.keySoftness=keySoftness;c.keySpill=keySpill;c.motion=motion.copy();
             c.heightScale=heightScale;c.aspect=aspect;c.skewX=skewX;c.skewY=skewY;c.anchorX=anchorX;c.anchorY=anchorY;c.flipH=flipH;c.flipV=flipV;c.width=width;c.height=height;c.group=group;
@@ -279,16 +309,21 @@ public final class EditProject {
         @Override public boolean supportsEffects(){return visualizerClipId==null;}
         /** Both the base animation and every additional effect start at the new in-point. */
         public void trimKeys(long offset){
-            Keyframes.splitAt(motion,offset);
-            if(fill!=null)fill.split(offset);
-            for(EffectInstance e:effects()){
-                if(e.motion!=motion)Keyframes.splitAt(e.motion,offset);
-                e.remapParameters(offset,0,1d);
-                for(EffectInstance saved:e.savedModes())Keyframes.splitAt(saved.motion,offset);
+            FillStyle mappedFill=fill==null?null:fill.copy();
+            if(mappedFill!=null){
+                // Fill uses the same overlay-local clock; check before split
+                // to avoid a wrapped offset or partial layer edit.
+                for(FillStyle.Track t:mappedFill.tracks())for(long time:t.keys.keySet())
+                    SourceClock.time(time,offset,0,1d);
+                for(long time:mappedFill.structures.tailMap(offset,false).keySet())
+                    SourceClock.time(time,offset,0,1d);
+                mappedFill.split(offset);
             }
+            remapSourceKeys(offset,0,false);
+            fill=mappedFill;
         }
         public Overlay copy(){return copy(true);}
-        private Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.textPath=textPath;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
+        Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.textPath=textPath;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
         public String label(){if(visualizerClipId!=null)return "Audio visualizer";if(name!=null&&!name.isEmpty())return name;if(adjustment)return "Adjustment layer";if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
     }
     public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars"};

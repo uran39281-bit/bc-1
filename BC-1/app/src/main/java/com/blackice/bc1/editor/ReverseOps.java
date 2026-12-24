@@ -1,8 +1,5 @@
 package com.blackice.bc1.editor;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Footage direction as a project edit. Reversing swaps the clip's source for a derived reversed file (made by
  * ReverseTranscoder) and keeps the forward source on the clip, so Restore Forward goes back to the same original
@@ -31,11 +28,7 @@ public final class ReverseOps {
         if (c.reversed) throw new IllegalArgumentException("This footage is already reversed.");
         if (derivativeUri == null || derivativeMs <= 0) throw new IllegalArgumentException("The reversed footage is not ready.");
         long base = c.inMs, span = c.outMs - c.inMs;
-        shift(c.motion,-base);for(EffectInstance e:c.effects()){
-            if(!c.primary(e.id))shift(e.motion,-base);
-            e.remapParameters(base,0,1d);
-            for(EffectInstance saved:e.savedModes())shift(saved.motion,-base);
-        }
+        c.remapSourceKeys(base,0,true);
         c.forwardUri = c.uri; c.forwardName = c.name; c.forwardSourceDurationMs = c.sourceDurationMs;
         c.reverseBaseMs = base; c.reverseSpanMs = span;
         c.audio.clearDucking(); // source timing has changed
@@ -66,11 +59,7 @@ public final class ReverseOps {
         long in = c.reverseBaseMs + (c.reverseSpanMs - c.outMs), out = c.reverseBaseMs + (c.reverseSpanMs - c.inMs);
         in = Math.max(0, Math.min(in, c.forwardSourceDurationMs)); out = Math.max(in, Math.min(out, c.forwardSourceDurationMs));
         if (out <= in) throw new IllegalArgumentException("Nothing is left to restore.");
-        shift(c.motion,in-c.inMs);for(EffectInstance e:c.effects()){
-            if(!c.primary(e.id))shift(e.motion,in-c.inMs);
-            e.remapParameters(c.inMs,in,1d);
-            for(EffectInstance saved:e.savedModes())shift(saved.motion,in-c.inMs);
-        }
+        c.remapSourceKeys(c.inMs,in,true);
         c.audio.clearDucking();
         c.uri = c.forwardUri; c.name = c.forwardName == null ? c.name : c.forwardName; c.sourceDurationMs = c.forwardSourceDurationMs;
         c.inMs = in; c.outMs = out;
@@ -79,15 +68,6 @@ public final class ReverseOps {
 
     /** Preserve signed effect offsets through both reverse and restore. */
     static void shift(Motion motion, long delta) {
-        if (delta == 0) return;
-        for (int property = 0; property < Motion.COUNT; property++) {
-            List<Motion.Key> kept = new ArrayList<>();
-            for (Motion.Key key : motion.curves.get(property)) {
-                long t = key.timeMs + delta;
-                if (t < 0 && property != Motion.INTENSITY) continue;
-                key.timeMs = t; kept.add(key);
-            }
-            motion.curves.get(property).clear(); motion.curves.get(property).addAll(kept);
-        }
+        if(delta!=0)SourceClock.replace(motion,SourceClock.motion(motion,0,delta,1d,true));
     }
 }
