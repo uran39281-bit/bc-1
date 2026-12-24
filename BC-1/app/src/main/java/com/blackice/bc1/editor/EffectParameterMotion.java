@@ -27,11 +27,9 @@ public final class EffectParameterMotion {
         check(control);
         Motion track=tracks.get(control);
         if(track==null)return null;
-        Motion.Key found=null;
-        for(Motion.Key key:track.curves.get(Motion.INTENSITY)){
-            long distance=Math.abs(sourceMs-key.timeMs);
-            if(distance<=tolerance && (found==null||distance<Math.abs(sourceMs-found.timeMs)))found=key;
-        }
+        // Use the shared exact/nearest selection, including tie and
+        // overflow behavior, rather than reimplementing the hit tolerance.
+        Motion.Key found=Keyframes.keyAt(track,Motion.INTENSITY,sourceMs,tolerance);
         return found==null?null:found.copy();
     }
     public void put(int control, Motion.Key key) {

@@ -19,7 +19,17 @@ public final class Motion {
  public void put(int property,Key key){List<Key> keys=curves.get(property);keys.removeIf(k->k.timeMs==key.timeMs);keys.add(key);keys.sort(Comparator.comparingLong(k->k.timeMs));}
  public boolean animated(){for(List<Key> keys:curves)if(!keys.isEmpty())return true;return false;}
  public float value(int property,long time,float fallback){List<Key> keys=curves.get(property);if(keys.isEmpty())return fallback;Key a=keys.get(0);if(time<=a.timeMs)return a.value;
-  for(int i=1;i<keys.size();i++){Key b=keys.get(i);if(time==b.timeMs)return b.value;if(time<b.timeMs&&b.timeMs>a.timeMs){float t=(float)(time-a.timeMs)/(b.timeMs-a.timeMs);return (float)((double)a.value+((double)b.value-a.value)*ease(t,a));}a=b;}return a.value;
+  for(int i=1;i<keys.size();i++){Key b=keys.get(i);if(time==b.timeMs)return b.value;if(time<b.timeMs&&b.timeMs>a.timeMs){float t=intervalProgress(a.timeMs,time,b.timeMs);return (float)((double)a.value+((double)b.value-a.value)*ease(t,a));}a=b;}return a.value;
+ }
+ /** The ordered differences are unsigned when a retained interval spans more
+  * than Long.MAX_VALUE ms. Subtract first to keep narrow intervals at large
+  * timestamps precise; retain the legacy float calculation for normal clips. */
+ private static float intervalProgress(long start,long time,long end){
+  long length=end-start,elapsed=time-start;
+  return length>0?(float)elapsed/length:(float)(unsignedDistance(elapsed)/unsignedDistance(length));
+ }
+ private static double unsignedDistance(long distance){
+  return distance>=0?(double)distance:0x1.0p63+(double)(distance&Long.MAX_VALUE);
  }
  private static float bez(float t,float a,float b){float q=1-t;return 3*q*q*t*a+3*q*t*t*b+t*t*t;}
  public static float ease(float x,Key k){x=Math.max(0,Math.min(1,x));if(x==0||x==1)return x;int preset=Keyframes.easingOf(k);if(preset>=0)return (float)progress(x,preset);float low=0,high=1;for(int i=0;i<20;i++){float t=(low+high)*.5f;if(bez(t,k.x1,k.x2)<x)low=t;else high=t;}return bez((low+high)*.5f,k.y1,k.y2);}
