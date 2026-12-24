@@ -64,9 +64,9 @@ final class AudioEncoder {
         List<long[]> samples = new ArrayList<>();
         MediaFormat outputFormat = null;
         long offset = 0;
-        try (FileOutputStream out = new FileOutputStream(temp)) {
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            codec.start();
+        try (AutoCloseable owned = AacRecovery.ownCodec(codec::stop, codec::release);
+             FileOutputStream out = new FileOutputStream(temp)) {
+            AacRecovery.startCodec(() -> codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE), codec::start);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             float[] block = new float[2 * 1024];
             long framesQueued = 0, total = Math.max(1, mixer.totalFrames() - mixer.position());
@@ -112,12 +112,9 @@ final class AudioEncoder {
                 codec.releaseOutputBuffer(index, false);
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true;
             }
-        } catch (Exception e) {
+        } catch (Exception | Error e) {
             temp.delete();
             throw e;
-        } finally {
-            try { codec.stop(); } catch (Exception ignored) { }
-            codec.release();
         }
         if (outputFormat == null || samples.isEmpty()) { temp.delete(); throw new IllegalStateException("AAC encoder produced no audio"); }
         return new Encoded(outputFormat, temp, samples);
