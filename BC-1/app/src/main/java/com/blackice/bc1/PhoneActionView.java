@@ -23,6 +23,9 @@ final class PhoneActionView extends FrameLayout {
         text.setFocusableInTouchMode(false);text.setFocusable(false);
         setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
     }
+    // Text artwork and programmatic activation both forward here. Framework
+    // performClick alone does not guard disabled views as native input does.
+    @Override public boolean performClick(){return isEnabled()&&super.performClick();}
     @Override public boolean onInterceptTouchEvent(android.view.MotionEvent event){return true;}
     void active(EditorActivity a,boolean on){setSelected(on);BlackIceTheme.styleTab(text,on);text.setBackground(a.buttonBackground(on));}
     @Override public void setEnabled(boolean enabled){super.setEnabled(enabled);if(text!=null)text.setEnabled(enabled);}

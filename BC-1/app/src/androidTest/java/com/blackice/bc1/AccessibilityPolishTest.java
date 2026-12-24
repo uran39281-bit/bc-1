@@ -135,6 +135,19 @@ public final class AccessibilityPolishTest {
                 scene.onActivity(a->{
                     if(oldTouchMode==null)oldTouchMode=a.getWindow().getDecorView().isInTouchMode();
                     assertTrue(a.portraitPhone());assertEquals(project.id,a.project.id);a.selectClip(0,false);a.panels.reset();a.renderInspector();
+                    // A real native wrapper has an explicitly forwarded artwork click.
+                    // Disabled commands must stay inactive through either direct route.
+                    java.util.concurrent.atomic.AtomicInteger invocations=new java.util.concurrent.atomic.AtomicInteger();
+                    PhoneActionView action=new PhoneActionView(a,"Activation probe",null,false,40,invocations::incrementAndGet);
+                    action.setEnabled(false);
+                    assertFalse(action.performClick());
+                    action.text.performClick();
+                    assertEquals("Neither disabled activation route executes the action",0,invocations.get());
+                    action.setEnabled(true);
+                    assertTrue(action.performClick());
+                    assertEquals("Enabled wrapper activates exactly once",1,invocations.get());
+                    assertTrue(action.text.performClick());
+                    assertEquals("Enabled artwork forwards exactly once",2,invocations.get());
                     document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
@@ -326,7 +339,9 @@ public final class AccessibilityPolishTest {
     private static int auditWrappers(EditorActivity a,boolean filters,float[] minimum){
         ArrayList<PhoneActionView> actions=new ArrayList<>();collectActions(a.inspector,actions);
         ArrayList<Rect> occupied=new ArrayList<>();float font=a.getResources().getConfiguration().fontScale;
+        int enabled=0,disabled=0;
         for(PhoneActionView action:actions){
+            if(action.isEnabled())enabled++;else disabled++;
             assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
             String label=String.valueOf(action.getContentDescription());
             int painted=filters?(label.startsWith("Filter ")||label.equals("Text settings"))?36:34:label.startsWith("Media Settings:")||label.equals("More footage tools")?32:40;
@@ -335,6 +350,8 @@ public final class AccessibilityPolishTest {
             assertTrue("Painted frame remains inside the full target",bounds(action).contains(bounds(action.text)));
             Rect current=bounds(action);for(Rect other:occupied)assertFalse("Native action targets do not overlap",Rect.intersects(current,other));occupied.add(current);
         }
+        assertTrue("The fixture includes actionable keyboard stops",enabled>0);
+        if(!filters)assertTrue("The initial layer fixture includes disabled actions too",disabled>0);
         return actions.size();
     }
     private static void collectActions(View root,ArrayList<PhoneActionView> into){
@@ -354,8 +371,18 @@ public final class AccessibilityPolishTest {
             assertFalse("Focus enumeration requires actual keyboard mode",wrapper.isInTouchMode());
             ArrayList<View> focusStops=new ArrayList<>();
             wrapper.addFocusables(focusStops,View.FOCUS_FORWARD,View.FOCUSABLES_ALL);
-            assertEquals("Exactly one focus stop per visible action",
-                    java.util.Collections.singletonList(wrapper),focusStops);
+            assertEquals("Artwork and wrapper share enabled state",wrapper.isEnabled(),wrapper.text.isEnabled());
+            // Android excludes disabled views even from FOCUSABLES_ALL.
+            // Run 584's VF....C.. state lacks the enabled E flag. Keep an
+            // exact singleton for enabled actions and require no focus stop
+            // (including decorative descendants) for disabled actions.
+            if(wrapper.isEnabled()){
+                assertEquals("Exactly one focus stop per enabled visible action",
+                        java.util.Collections.singletonList(wrapper),focusStops);
+            }else{
+                assertEquals("Disabled visible actions cannot capture keyboard focus",
+                        java.util.Collections.emptyList(),focusStops);
+            }
         }
     }
     // Query the actual interactive window stack off the app thread. The

@@ -31,28 +31,57 @@ public class PhoneMediaSpaceTest {
         assertEquals("Activity must receive the requested density", density, a.getResources().getConfiguration().densityDpi);
     }
 
-    /** Capture a presented, measured view, not a LayoutParams request from an earlier frame. */
+    // Sample the actual screen-space geometry and bar insets, including the
+    // window after a dialog is dismissed. A stable height alone can match a
+    // transient taskbar configuration before its last inset update is drawn.
+    private static String geometry(EditorActivity a,int focus){
+        if(!a.portraitPhone()||a.portraitWorkspaceFocus!=focus||!a.mobile.stage.hasWindowFocus())return null;
+        View stage=a.mobile.stage,preview=a.phonePreview,timeline=a.phoneTimelineArea,transport=a.phoneTransport;
+        View decor=stage.getRootView();WindowInsets insets=decor.getRootWindowInsets();
+        if(insets==null||decor.isLayoutRequested()||stage.getWidth()<=0||stage.getHeight()<=0||preview.getHeight()<=0||
+                preview.getHeight()!=preview.getLayoutParams().height||
+                timeline.getHeight()!=timeline.getLayoutParams().height||
+                transport.getHeight()!=transport.getLayoutParams().height)return null;
+        StringBuilder sample=new StringBuilder(insets.toString());
+        for(View view:new View[]{decor,stage,preview,timeline,transport}){
+            if(!view.isAttachedToWindow()||!view.isShown()||view.isLayoutRequested())return null;
+            sample.append('|').append(PortraitWorkspaceTest.rect(view));
+            sample.append(':').append(view.getPaddingLeft()).append(',').append(view.getPaddingTop())
+                    .append(',').append(view.getPaddingRight()).append(',').append(view.getPaddingBottom());
+        }
+        return sample.toString();
+    }
+    /** Wait for committed native frames and an unchanged window/inset budget.
+     * Do not rebase the reference or allow pixel drift after a preset. */
     private static void waitSpace(WorkspaceV2Test h,ActivityScenario<EditorActivity> scenario,int focus)throws Exception{
         h.waitPresented(scenario);
-        int[] previous=null;int stable=0;
+        String previous=null;int stable=0;long since=0;
         long deadline=android.os.SystemClock.elapsedRealtime()+10000;
         do{
-            final int[][] sample={null};
+            final String[] before={null},after={null};
+            java.util.concurrent.CountDownLatch committed=new java.util.concurrent.CountDownLatch(1);
             scenario.onActivity(a->{
-                if(!a.portraitPhone() || a.portraitWorkspaceFocus!=focus || !a.mobile.stage.hasWindowFocus())return;
-                View stage=a.mobile.stage,preview=a.phonePreview,timeline=a.phoneTimelineArea,transport=a.phoneTransport;
-                if(stage.getWidth()<=0||stage.getHeight()<=0||preview.getHeight()<=0||
-                        preview.getHeight()!=preview.getLayoutParams().height||
-                        timeline.getHeight()!=timeline.getLayoutParams().height||
-                        transport.getHeight()!=transport.getLayoutParams().height)return;
-                sample[0]=new int[]{stage.getWidth(),stage.getHeight(),preview.getHeight(),timeline.getHeight(),transport.getHeight()};
+                before[0]=geometry(a,focus);if(before[0]==null)return;
+                View decor=a.mobile.stage.getRootView();
+                decor.getViewTreeObserver().registerFrameCommitCallback(
+                        ()->decor.postOnAnimation(()->decor.postOnAnimation(committed::countDown)));
+                decor.invalidate();
             });
-            if(sample[0]!=null&&java.util.Arrays.equals(previous,sample[0]))stable++;else stable=0;
-            previous=sample[0];
-            if(stable>=4)return;
+            if(before[0]!=null&&committed.await(2,java.util.concurrent.TimeUnit.SECONDS)){
+                scenario.onActivity(a->after[0]=geometry(a,focus));
+            }
+            long now=android.os.SystemClock.elapsedRealtime();
+            if(after[0]!=null&&after[0].equals(before[0])){
+                if(after[0].equals(previous))stable++;else{stable=1;since=now;}
+            }else{stable=0;since=now;}
+            previous=after[0];
+            if(stable>=4&&now-since>=1000){
+                android.util.Log.i("PhoneMediaSpace","Committed preset "+focus+": "+previous);
+                return;
+            }
             Thread.sleep(75);
         }while(android.os.SystemClock.elapsedRealtime()<deadline);
-        fail("Portrait choice "+focus+" never reached stable native geometry: "+java.util.Arrays.toString(previous));
+        fail("Portrait choice "+focus+" never reached stable committed native geometry: "+previous);
     }
     @Test public void mediaBrowserHasSpaceAndReturnsToEditingWithoutProjectLoss() throws Exception {
         WorkspaceV2Test h=new WorkspaceV2Test();String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
