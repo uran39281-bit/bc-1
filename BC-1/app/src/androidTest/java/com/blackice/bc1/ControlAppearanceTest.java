@@ -127,8 +127,55 @@ public final class ControlAppearanceTest {
             h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_SHIFT_LEFT);
             h.inst.setInTouchMode(true);
             awaitNoTooltipWindows(window[0]);
+            // Detaching the popup does not retire its compositor buffer. Keep the
+            // actual native pixels/geometry assertions, but wait for presentation.
+            awaitNoAppToasts();
             capture("restored","Native pointer cancel/exit, Shift tooltip dismissal and touch mode restore the resting controls",window[0],idle(buttons[0]),idle(buttons[1]));
             scene.onActivity(a->{assertTrue("Cancelled press keeps the existing Settings window",a.settingsDialog.isShowing());assertEquals("Cancelled press never changes the project",1,a.project.overlays.size());a.settingsDialog.dismiss();});
+        }
+    }
+
+    @Test public void transientSurfaceFenceRejectsRetiredWindowsAndLateToasts()throws Exception{
+        // Synthetic service records test the readiness predicate, not the native pixels.
+        // Actual toast and tooltip captures above and in TemplateConsistencyTest remain mandatory.
+        String pkg=context.getPackageName(),clear="Current Notification Manager state:\n",
+            app=pkg+"/com.blackice.bc1.EditorActivity#71\nStatusBar#12\n",
+            queued=clear+" Toast Queue:\n TextToastRecord{1 "+pkg+"}\n\n";
+        assertNull(NativeTransientSurfaceFence.blocker(clear,app,clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(queued,app,clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,app,queued,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,app+"Toast#92\n",clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,app+"VRI[Tooltip]#95(BLAST)\n",clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,app+"Surface(name=112 Toast)/@3 - animation-leash of window_animation#99\n",clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,"Permission Denial",clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,"StatusBar#12\n",clear,pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear,app,"Permission Denial",pkg));
+        assertNotNull(NativeTransientSurfaceFence.blocker(clear+" Toast Queue:\n unknown format\n",app,clear,pkg));
+        assertNull(NativeTransientSurfaceFence.blocker(clear,app+"TooltipTestActivity#2\nToastPreview#4\n",clear,pkg));
+
+        NativeTransientSurfaceFence.QuietWindow quiet=new NativeTransientSurfaceFence.QuietWindow();
+        assertFalse(quiet.observe(0,null));assertFalse(quiet.observe(750,null)); // not enough samples
+        assertTrue(quiet.observe(800,null));
+        assertFalse(quiet.observe(850,"Tooltip compositor layer remains")); // reset, never reuse old quiet time
+        assertFalse(quiet.observe(900,null));assertFalse(quiet.observe(1200,null));assertTrue(quiet.observe(1650,null));
+
+        // A retired WM window may still have a layer while its queue is empty.
+        // Simulate the independently delayed compositor and then a second toast.
+        long[] now={0};
+        NativeTransientSurfaceFence.await(command->{
+            if(command.endsWith("--list"))return app+(now[0]<1100?"VRI[Tooltip]#95\n":"");
+            return now[0]>=1500&&now[0]<1800?queued:clear;
+        },()->now[0],ms->now[0]+=ms,pkg,4000);
+        assertTrue("The late queue resets the compositor quiet interval",now[0]>=2550);
+
+        now[0]=0;
+        try{
+            NativeTransientSurfaceFence.await(command->command.endsWith("--list")?app+"Toast#92\n":clear,
+                ()->now[0],ms->now[0]+=ms,pkg,2000);
+            fail("A persistent compositor obstruction must fail, never bypass assertions");
+        }catch(AssertionError e){
+            assertTrue(e.getMessage().contains("Native transient surfaces"));
+            assertTrue(now[0]>=2000);
         }
     }
 
@@ -351,11 +398,8 @@ public final class ControlAppearanceTest {
         finally{h.inst.runOnMainSync(()->{if(root.getViewTreeObserver().isAlive()){root.getViewTreeObserver().removeOnWindowFocusChangeListener(focus[0]);root.getViewTreeObserver().unregisterFrameCommitCallback(committed);}});}
     }
     private void awaitNoAppToasts()throws Exception{
-        String packageName=context.getPackageName();assertTrue(packageName.matches("[A-Za-z0-9_.]+"));long deadline=SystemClock.elapsedRealtime()+20000,quiet=-1;
-        while(SystemClock.elapsedRealtime()<deadline){String dump=h.shell("dumpsys notification --package "+packageName);assertTrue(dump.contains("Current Notification Manager state"));boolean inQueue=false,queued=false;
-            for(String line:dump.split("\n")){if(line.trim().equals("Toast Queue:")){inQueue=true;continue;}if(inQueue&&line.trim().isEmpty())break;if(inQueue&&line.contains(packageName)){queued=true;break;}}
-            long now=SystemClock.elapsedRealtime();if(queued)quiet=-1;else if(quiet<0)quiet=now;else if(now-quiet>=750)return;Thread.sleep(100);
-        }fail("App Toast queue did not clear before the native state captures");
+        NativeTransientSurfaceFence.await(h::shell,SystemClock::elapsedRealtime,Thread::sleep,
+            context.getPackageName(),20000);
     }
 
     private static void completeText(TextView text){Layout layout=text.getLayout();assertNotNull(layout);int last=layout.getLineCount()-1;assertTrue(last>=0);

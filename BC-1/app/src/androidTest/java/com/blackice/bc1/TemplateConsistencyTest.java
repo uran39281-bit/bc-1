@@ -384,7 +384,7 @@ public final class TemplateConsistencyTest {
     });}
 
     private <A extends Activity> void capture(ActivityScenario<A> scene,String name,Function<A,View> scope)throws Exception{
-        h.inst.waitForIdleSync();awaitNoAppToasts();h.inst.getUiAutomation().waitForIdle(250,5000);awaitPresentedFrame(scene,scope);
+        h.inst.waitForIdleSync();h.inst.getUiAutomation().waitForIdle(250,5000);awaitNoAppToasts();awaitPresentedFrame(scene,scope);
         AtomicReference<JSONObject> record=new AtomicReference<>();ArrayList<PixelSample> samples=new ArrayList<>();
         try{
             scene.onActivity(a->{try{
@@ -409,7 +409,7 @@ public final class TemplateConsistencyTest {
                     .put("guardian_issues",guardian.issues).put("guardian_geometry_issues",geometryIssues).put("guardian_warnings",warnings)
                     .put("guardian_examined",guardian.examined).put("guardian_scan_partial",guardian.examined>=300)
                     .put("guardian_scope","Actual visible native subtree; compact wide targets and grouped gaps remain explicit review warnings")
-                    .put("presentation_synchronized",true).put("toast_queue_drained",true).put("no_new_position_slider",true)
+                    .put("presentation_synchronized",true).put("toast_queue_drained",true).put("transient_compositor_layers_drained",true).put("no_new_position_slider",true)
                     .put("frame_commit_received",true).put("same_bitmap_verified",false)
                     .put("physical_device_tested",false).put("pixel_assertions_passed",false));
             }catch(Exception error){throw new AssertionError(error);}});
@@ -553,21 +553,8 @@ public final class TemplateConsistencyTest {
         h.inst.waitForIdleSync();scene.onActivity(a->{assertSame("Capture retains the measured native subtree",root[0],scope.apply(a));assertTrue(root[0].hasWindowFocus());});
     }
     private void awaitNoAppToasts()throws Exception{
-        String packageName=context.getPackageName();assertTrue(packageName.matches("[A-Za-z0-9_.]+"));
-        long deadline=SystemClock.elapsedRealtime()+20000,quietSince=-1;
-        while(SystemClock.elapsedRealtime()<deadline){
-            String dump=h.shell("dumpsys notification --package "+packageName);
-            assertTrue("Native notification state is available",dump.contains("Current Notification Manager state"));
-            boolean queued=false,inQueue=false;
-            for(String line:dump.split("\n")){
-                if(line.trim().equals("Toast Queue:")){inQueue=true;continue;}
-                if(inQueue&&line.trim().isEmpty())break;
-                if(inQueue){assertTrue("Recognized native Toast record",line.contains("ToastRecord{"));if(line.contains(packageName)){queued=true;break;}}
-            }
-            long now=SystemClock.elapsedRealtime();if(queued)quietSince=-1;else if(quietSince<0)quietSince=now;else if(now-quietSince>=750)return;
-            Thread.sleep(150);
-        }
-        fail("App Toast queue did not clear before the native template screenshot");
+        NativeTransientSurfaceFence.await(h::shell,SystemClock::elapsedRealtime,Thread::sleep,
+            context.getPackageName(),20000);
     }
     private File qaDirectory(){File directory=new File(context.getFilesDir(),"qa");assertTrue(directory.isDirectory()||directory.mkdirs());return directory;}
     private void writeGeometry()throws Exception{
