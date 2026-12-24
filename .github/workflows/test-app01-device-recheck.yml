@@ -1,0 +1,48 @@
+name: TEST APP01 exact APK device recheck
+on:
+  push:
+    branches: ['test-apk/part2-effects-test01']
+    paths: ['.github/workflows/test-app01-device-recheck.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  device-recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TEST-APP01-effects-build
+          path: test-app01
+          run-id: 51476073311
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify original signed test candidate
+        run: |
+          cd test-app01
+          sha256sum -c SHA256SUMS.txt
+          grep -Fx eea53f3d4f575382fa8be392c340f583424ba24e source-commit.txt
+          echo '66e8de66507fe877a57a4e315115c9879000a8ed367ff36b7d83a64ffb078199  TEST-APP01-effects.apk' | sha256sum -c -
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            bash -c 'set -euo pipefail; adb shell wm size 720x1280; adb shell wm density 320; adb shell wm size | tee test-app01/display.txt; adb shell wm density | tee -a test-app01/display.txt; grep -q 720x1280 test-app01/display.txt; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb install test-app01/TEST-APP01-effects.apk; adb install -t test-app01/instrumentation.apk; apk_path=$(adb shell pm path com.blackice.bc1.testapp01 | tr -d "\r" | sed "s/^package://"); adb pull "$apk_path" test-app01/installed.apk; cmp test-app01/TEST-APP01-effects.apk test-app01/installed.apk; rm test-app01/installed.apk; status=0; timeout 850s adb shell am instrument -w -r -e class com.blackice.bc1.RestrictedEffectsDeviceTest com.blackice.bc1.testapp01.test/androidx.test.runner.AndroidJUnitRunner | tee test-app01/device-test.txt || status=1; adb exec-out run-as com.blackice.bc1.testapp01 tar -cf - files/qa > test-app01/native-evidence.tar || status=1; grep -Fx "OK (5 tests)" test-app01/device-test.txt || status=1; exit "$status"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TEST-APP01-exact-device-recheck
+          path: |
+            test-app01/display.txt
+            test-app01/device-test.txt
+            test-app01/native-evidence.tar
