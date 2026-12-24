@@ -244,6 +244,81 @@ public class EffectPreviewTest {
         }
     }
 
+
+    // Native input covers hit testing and parent interception, which performClick bypasses.
+    private void tapCardLabel(ActivityScenario<EditorActivity> scene,String description,String label)throws Exception {
+        h.waitPresented(scene);
+        scene.onActivity(a->{
+            View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),description);
+            assertNotNull(description,card);assertTrue("The selected layer enables this card",card.isEnabled());
+            View name=WorkspaceV2Test.text(card,label);assertNotNull(label,name);
+            name.requestRectangleOnScreen(new Rect(0,0,name.getWidth(),name.getHeight()),true);
+        });
+        h.inst.waitForIdleSync();
+        int[] point=new int[2];
+        scene.onActivity(a->{
+            View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),description);
+            assertNotNull(description,card);
+            View name=WorkspaceV2Test.text(card,label);assertNotNull(label,name);
+            Rect visible=new Rect();
+            assertTrue("The visible label must have a nonempty touch target",name.getLocalVisibleRect(visible)&&!visible.isEmpty());
+            name.getLocationOnScreen(point);point[0]+=visible.centerX();point[1]+=visible.centerY();
+        });
+        h.shell("input tap "+point[0]+" "+point[1]);
+        h.inst.waitForIdleSync();
+    }
+
+    private void nativeImageLayerTap(boolean overlay)throws Exception {
+        Context context=h.inst.getTargetContext();
+        String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+            h.shell("wm size 720x1280");h.shell("wm density 320");
+            assertEquals("720x1280",h.override(h.shell("wm size")));assertEquals("320",h.override(h.shell("wm density")));
+            EditProject project=fixtures.track(fixture(context));
+            if(overlay){
+                EditProject.Overlay img=new EditProject.Overlay();img.imageUri=project.clips.get(0).uri;
+                img.text="";img.name="Image overlay";img.endMs=4000;project.overlays.add(img);
+            }
+            new ProjectStore(context).save(project);
+            context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                .putString("mode","PHONE").putBoolean("ui-locked",false).putBoolean("reduced-motion",true).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitPresented(scene);
+                scene.onActivity(a->{
+                    android.graphics.Point real=new android.graphics.Point();a.getWindowManager().getDefaultDisplay().getRealSize(real);
+                    assertEquals(720,real.x);assertEquals(1280,real.y);assertFalse(a.wideLayout);
+                    if(overlay)a.selectOverlay(0);else a.selectClip(0,false);
+                    a.panels.category("Effects");
+                    assertTrue(a.effectCatalog.showing);assertNotNull(a.effectCatalog.target());
+                    WorkspaceV2Test.field(a.getWindow().getDecorView(),"Search effects...").setText("Fine Grain");
+                });
+                h.capture(overlay?"part2-overlay-before-native-effect":"part2-clip-before-native-effect");
+                tapCardLabel(scene,"Film Grain · Fine Grain. Apply effect.","Film Grain · Fine Grain");
+                h.capture(overlay?"part2-overlay-after-native-effect":"part2-clip-after-native-effect");
+                scene.onActivity(a->{
+                    EditProject.EffectLayer target=overlay?a.overlay():a.clip();
+                    assertNotNull(target);assertEquals("A physical tap must add to the selected image layer",1,target.effects().size());
+                    assertEquals(42,target.effects().get(0).type);assertEquals(.45f,target.effectParams()[0],.0001f);
+                    if(overlay)assertFalse("The background remains unchanged",a.project.clips.get(0).hasEffects());
+                    assertFalse("The phone must reveal the applied controls",a.effectCatalog.showing);
+                    a.effectCatalog.chooseFor(null);
+                    WorkspaceV2Test.field(a.getWindow().getDecorView(),"Search effects...").setText("RGB Split");
+                });
+                tapCardLabel(scene,"Glitch & CRT. Apply effect.","Glitch & CRT");
+                scene.onActivity(a->{
+                    EditProject.EffectLayer target=overlay?a.overlay():a.clip();
+                    assertEquals("Second physical tap appends rather than replaces",2,target.effects().size());
+                    assertEquals(42,target.effects().get(0).type);assertEquals(46,target.effects().get(1).type);
+                    if(overlay)assertFalse(a.project.clips.get(0).hasEffects());
+                });
+            }
+        }finally{h.shell("wm size "+size);h.shell("wm density "+density);}
+    }
+
+    @Test public void physicalTapAppliesEffectsToImageClip()throws Exception{nativeImageLayerTap(false);}
+    @Test public void physicalTapAppliesEffectsToImageOverlay()throws Exception{nativeImageLayerTap(true);}
+
     @Test public void advancedColorToolsOpenInTheInspectorAndStackDragUsesActualRows()throws Exception{
         Context context=h.inst.getTargetContext();
         try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){

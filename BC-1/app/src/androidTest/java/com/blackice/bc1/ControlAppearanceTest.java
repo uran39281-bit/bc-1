@@ -64,6 +64,8 @@ public final class ControlAppearanceTest {
         oldFont=h.shell("settings get system font_scale").trim();
         context.getSharedPreferences(ReleaseNotes.PREFS,0).edit().putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit();
         h.shell("wm size 824x1784");h.shell("wm density 320");h.shell("settings put system font_scale 1.0");
+        assertEquals("WindowManager must apply the requested control test display","824x1784",h.override(h.shell("wm size")));
+        assertEquals("WindowManager must apply the control test density","320",h.override(h.shell("wm density")));
         long deadline=SystemClock.elapsedRealtime()+15000;
         while(SystemClock.elapsedRealtime()<deadline){
             Configuration config=context.getResources().getConfiguration();
@@ -95,12 +97,11 @@ public final class ControlAppearanceTest {
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
             h.waitLoaded(scene);scene.onActivity(a->{oldTouchMode=a.getWindow().getDecorView().isInTouchMode();a.selectOverlay(0);a.panels.reset();a.renderInspector();});
             h.inst.setInTouchMode(true);awaitNoAppToasts();
-            View[] window=new View[1];Control[] disabled=new Control[1];
-            scene.onActivity(a->window[0]=a.getWindow().getDecorView());awaitFrame(window[0]);
-            scene.onActivity(a->{View input=WorkspaceV2Test.described(a.inspector,"Media Settings: Effects");assertTrue(input instanceof PhoneActionView);
-                disabled[0]=new Control(input,((PhoneActionView)input).text);assertFalse(input.isEnabled());});
-            hover(disabled[0]);
-            capture("disabled","Native mouse hover over the locked layer’s Effects action",window[0],expect(disabled[0],"disabled",BlackIceTheme.CONTROL_FILL,BlackIceTheme.CONTROL_DISABLED_BORDER));
+            View[] window=new View[1];
+            scene.onActivity(a->window[0]=a.getWindow().getDecorView());
+            Control disabled=awaitInitialDisabledControl(scene,window[0]);
+            hover(disabled);
+            capture("disabled","Native mouse hover over the locked layer’s Effects action",window[0],expect(disabled,"disabled",BlackIceTheme.CONTROL_FILL,BlackIceTheme.CONTROL_DISABLED_BORDER));
             movePointerAway();
 
             scene.onActivity(a->a.settingsPanel());h.inst.waitForIdleSync();scene.onActivity(a->window[0]=a.settingsDialog.getWindow().getDecorView());awaitFrame(window[0]);
@@ -155,9 +156,53 @@ public final class ControlAppearanceTest {
         }
     }
 
+    // The catalog worker changes display overrides between native tests. A single committed
+    // frame can occur while WindowManager still applies the new stage/insets. Establish the
+    // first geometry before injecting any input; never retry or re-baseline after an event.
+    private Control awaitInitialDisabledControl(ActivityScenario<EditorActivity> scene,View window)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+15000,stableSince=-1;
+        String previous=null,last="No rendered control";
+        View previousInput=null;
+        do{
+            awaitFrame(window);
+            Control[] sample=new Control[1];String[] state=new String[1];boolean[] ready={false};
+            scene.onActivity(a->{
+                android.graphics.Point actual=new android.graphics.Point();a.getWindowManager().getDefaultDisplay().getRealSize(actual);
+                assertEquals(824,actual.x);assertEquals(1784,actual.y);
+                assertEquals(320,a.getResources().getDisplayMetrics().densityDpi);
+                View input=WorkspaceV2Test.described(a.inspector,"Media Settings: Effects");
+                if(!(input instanceof PhoneActionView)){state[0]="Disabled Effects action not presented";return;}
+                assertFalse(input.isEnabled());
+                TextView label=((PhoneActionView)input).text;
+                state[0]=geometry(input)+"; label="+rect(label);
+                Rect visible=new Rect();
+                ready[0]=window.hasWindowFocus()&&input.isShown()&&label.isShown()&&input.getGlobalVisibleRect(visible)
+                    &&!visible.isEmpty()&&!input.isLayoutRequested()&&!label.isLayoutRequested()&&!window.isLayoutRequested();
+                if(ready[0])sample[0]=new Control(input,label);
+            });
+            long now=SystemClock.elapsedRealtime();last=state[0];
+            if(!ready[0]||sample[0].input!=previousInput||!last.equals(previous)){stableSince=-1;}
+            else if(stableSince<0)stableSince=now;
+            else if(now-stableSince>=750)return sample[0];
+            previous=last;previousInput=sample[0]==null?null:sample[0].input;
+            Thread.sleep(50);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        throw new AssertionError("Initial disabled control did not reach stable native geometry before input: "+last);
+    }
+    private static String geometry(View view){
+        StringBuilder result=new StringBuilder();
+        for(View v=view;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null){
+            result.append(v.getClass().getSimpleName()).append('=').append(rect(v))
+                .append(" scroll=").append(v.getScrollX()).append(',').append(v.getScrollY()).append(';');
+        }
+        android.view.WindowInsets insets=view.getRootWindowInsets();
+        if(insets!=null&&Build.VERSION.SDK_INT>=30)result.append(" insets=").append(insets.getInsets(android.view.WindowInsets.Type.systemBars()));
+        return result.toString();
+    }
+
     private static final class Control {
-        final View input;final TextView label;final Rect bounds,labelBounds;final Drawable background;
-        Control(View input,TextView label){this.input=input;this.label=label;bounds=rect(input);labelBounds=rect(label);background=label.getBackground();
+        final View input;final TextView label;final Rect bounds,labelBounds;final Drawable background;final String initialGeometry;
+        Control(View input,TextView label){this.input=input;this.label=label;bounds=rect(input);labelBounds=rect(label);background=label.getBackground();initialGeometry=geometry(input);
             assertTrue("An actual production control uses the shared surface",background instanceof BlackIceTheme.CompactSurface);}
     }
     private static final class Expected {
@@ -186,7 +231,7 @@ public final class ControlAppearanceTest {
 
     private static PixelAudit measure(Expected expected)throws Exception{
         Control control=expected.control;View input=control.input;TextView text=control.label;float density=text.getResources().getDisplayMetrics().density;
-        assertEquals("Interaction never moves or resizes the native target",control.bounds,rect(input));assertEquals(control.labelBounds,rect(text));
+        assertEquals("Interaction never moves or resizes the native target; before="+control.initialGeometry+"; after="+geometry(input),control.bounds,rect(input));assertEquals(control.labelBounds,rect(text));
         assertSame("State transitions update the existing background",control.background,text.getBackground());
         assertEquals("Interaction never fades the whole control",1f,input.getAlpha(),.001f);assertEquals(1f,text.getAlpha(),.001f);
         assertTrue("The shared target width is at least 48dp",input.getWidth()>=48*density);assertTrue("The shared target height is at least 48dp",input.getHeight()>=48*density);
