@@ -301,6 +301,68 @@ public final class AccessibilityPolishTest {
         assertTrue(NativeDispatcherWindows.routingEvidence("Permission Denial").contains("header missing"));
     }
 
+    @Test public void dispatcherParsesRecordedUnquotedScaledDisplay(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        // Run 51625719758 editor-regressions and preflight captured unquoted
+        // window names, physical touch regions, and separate display/window
+        // transforms. Strip volatile process names/tokens, preserve geometry.
+        String[] dumps={
+                recordedScaledDispatcher(app,"2.6034","2.6000","-31.2407",12,307,640,18,622),
+                recordedScaledDispatcher(app,"2.0813","2.0800","-114.4715",55,424,800,23,777)};
+        for(String dump:dumps){
+            NativeDispatcherWindows nativeWindows=NativeDispatcherWindows.parse(dump,app,0);
+            assertNotNull("A recorded API 35 native routing stack must be recognized",nativeWindows);
+            assertTrue("The editor region must be in logical injection coordinates",
+                    nativeWindows.containsTarget(30,100,730,1550));
+            assertFalse(nativeWindows.containsTarget(30,100,800,1550));
+            assertEquals("Only the status bar is a touchable blocker",1,nativeWindows.blockers.length);
+            assertEquals("Status bar overlaps the top in logical pixels",0,NativeHitStability.obscuredBottom(30,100,730,1550,nativeWindows.blockers));
+            assertTrue(NativeHitStability.obscuredBottom(30,0,730,30,nativeWindows.blockers)>0);
+        }
+        NativeDispatcherWindows taskbar=NativeDispatcherWindows.parse(
+                dumps[0].replace("touchableRegion=<empty>, ownerPid=", "touchableRegion=[12,622][307,640], ownerPid="),app,0);
+        assertNotNull(taskbar);
+        assertEquals("A reappearing native Taskbar still blocks the bottom edge",13,
+                NativeHitStability.obscuredBottom(30,1550,730,1630,taskbar.blockers));
+    }
+
+    private static String recordedScaledDispatcher(String app,String sx,String sy,String tx,
+            int left,int right,int bottom,int status,int taskbar){
+        String area="["+left+",0]["+right+","+bottom+"]";
+        return "Input Dispatcher State:\n  FocusedWindows:\n    displayId=0, name='editor "+app+"'\n"+
+                "  TouchStatesByDisplay:\n    0 :       Windows:\n        0 : name='StatusBar', targetFlags=0x0\n"+
+                "  Display: 0\n    logicalSize=768x1664\n        transform (ROT_0) (SCALE TRANSLATE)\n"+
+                "            "+sx+" -0.0000 "+tx+"\n            -0.0000 "+sy+" 0.0000\n            0.0000 0.0000 1.0000\n"+
+                "    Windows:\n"+
+                "      0: name=[Gesture Monitor] swipe-up, id=75, displayId=0, inputConfig=TRUSTED_OVERLAY | SPY, touchableRegion="+area+", ownerPid=1\n"+
+                "      1: name=fixture Taskbar, id=98, displayId=0, inputConfig=NOT_FOCUSABLE | TRUSTED_OVERLAY | WATCH_OUTSIDE_TOUCH, frame=["+left+","+taskbar+"]["+right+","+bottom+"], touchableRegion=<empty>, ownerPid=1\n"+
+                "    transform (ROT_0) (SCALE TRANSLATE)\n        "+sx+" 0.0000 "+tx+"\n        0.0000 "+sy+" -1616.0000\n        0.0000 0.0000 1.0000\n"+
+                "      2: name=fixture StatusBar, id=86, displayId=0, inputConfig=NOT_FOCUSABLE, touchableRegion=["+left+",0]["+right+","+status+"], ownerPid=1\n"+
+                "      3: name=fixture "+app+", id=621, displayId=0, inputConfig=0x0, touchableRegion="+area+", ownerPid=2\n"+
+                "    transform (ROT_0) (SCALE TRANSLATE)\n        9.0000 0.0000 999.0000\n        0.0000 9.0000 999.0000\n        0.0000 0.0000 1.0000\n";
+    }
+
+    @Test public void dispatcherTransformsRotatedRegionsAndFailsClosedOnMissingGeometry(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        String prefix="Input Dispatcher State:\n  Display: 0\n    logicalSize=160x200\n"+
+                "        transform (ROT_90) (ROTATE TRANSLATE)\n            0 -1 160\n            1 0 0\n            0 0 1\n"+
+                "    Windows:\n";
+        String taskbar="      0: name=fixture Taskbar, id=9, displayId=0, inputConfig=0x0, touchableRegion=[140,0][200,160], ownerPid=1\n";
+        String editor="      1: name=fixture "+app+", id=10, displayId=0, inputConfig=0x0, touchableRegion=[0,0][200,160], ownerPid=2\n";
+        NativeDispatcherWindows rotated=NativeDispatcherWindows.parse(prefix+taskbar+editor,app,0);
+        assertNotNull(rotated);
+        assertTrue(rotated.containsTarget(10,10,150,190));
+        assertEquals(30,NativeHitStability.obscuredBottom(10,100,150,170,rotated.blockers));
+        assertFalse(rotated.containsTarget(10,10,170,190));
+        assertNull("A malformed matrix is not identity",NativeDispatcherWindows.parse(prefix.replace("0 -1 160","0 -1 missing")+taskbar+editor,app,0));
+        assertNull("A sheared matrix cannot safely become a rectangular window",NativeDispatcherWindows.parse(prefix.replace("0 -1 160","1 -1 160")+taskbar+editor,app,0));
+        assertNull("A modern stack without its display transform is unknown",NativeDispatcherWindows.parse("Input Dispatcher State:\n  Display: 0\n    logicalSize=160x200\n    Windows:\n"+taskbar+editor,app,0));
+        assertNull("Unquoted missing display transform is unknown even without dimensions",NativeDispatcherWindows.parse("Input Dispatcher State:\n  Display: 0\n    Windows:\n"+taskbar+editor,app,0));
+        assertNull("Incomplete quoted names fail closed",NativeDispatcherWindows.parse(prefix+taskbar.replace("fixture Taskbar","'")+editor,app,0));
+        assertNull("An ActivityRecord input sink is not the editor",NativeDispatcherWindows.parse(prefix+editor.replace("inputConfig=0x0","inputConfig=NO_INPUT_CHANNEL"),app,0));
+        assertNull("Window names belonging to another display cannot stand in for this one",NativeDispatcherWindows.parse(prefix.replace("Display: 0","Display: 1")+taskbar+editor,app,0));
+    }
+
     @Test public void dispatcherRegionRequiresFullCoverageAcrossNativeRectangles(){
         String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
         String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
@@ -495,7 +557,7 @@ public final class AccessibilityPolishTest {
         // just one DOWN/UP, one dp from the edge, after that exact hit box is presented.
         long deadline=SystemClock.elapsedRealtime()+10000;
         boolean[] settled={false};NativeHitStability stability=new NativeHitStability(2,500);
-        String lastNativeDump=null;
+        String lastNativeDump=null;String[] lastHitState={"No complete routing sample"};
         String editor=context.getPackageName()+"/"+EditorActivity.class.getName();
         do{
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
@@ -521,7 +583,7 @@ public final class AccessibilityPolishTest {
             if(accessibility==null||dispatch==null){
                 android.util.Log.i("BC1DeviceTest","Native hit snapshot unavailable: accessibility="+(accessibility!=null)+" dispatcher="+(dispatch!=null));
                 if(dispatch==null)for(String line:nativeDump.split("\\R")){
-                    if(line.contains("name='")&&(line.contains(editor)||line.contains(" Taskbar'")))
+                    if(line.contains("name=")&&(line.contains(editor)||line.contains(" Taskbar")))
                         android.util.Log.i("BC1DeviceTest","Relevant native window: "+line.trim());
                 }
                 stability.reset();Thread.sleep(50);continue;
@@ -542,6 +604,10 @@ public final class AccessibilityPolishTest {
                         &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled()
                         &&dispatch.containsTarget(current.left,current.top,current.right,current.bottom);
                 int obscured=NativeHitStability.obscuredBottom(current.left,current.top,current.right,current.bottom,blockers);
+                lastHitState[0]="target="+current+" safe="+safe+" ready="+ready+" covered="+obscured
+                        +" nativeApp="+java.util.Arrays.deepToString(dispatch.appRegion)
+                        +" nativeBlockers="+java.util.Arrays.deepToString(dispatch.blockers)
+                        +" accessibilityBlockers="+java.util.Arrays.deepToString(accessibility);
                 if(obscured>0){
                     stability.reset();
                     // Reveal the *same whole target*, including the original
@@ -575,6 +641,7 @@ public final class AccessibilityPolishTest {
             if(!settled[0])Thread.sleep(50);
         }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
         if(!settled[0]){
+            android.util.Log.i("BC1DeviceTest","Last native hit state: "+lastHitState[0]);
             // Save the real native routing section from the failed fixture.
             // A focused-window name alone cannot diagnose a missing window list.
             java.io.File qa=new java.io.File(context.getFilesDir(),"qa");
