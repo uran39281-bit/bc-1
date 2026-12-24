@@ -23,17 +23,20 @@ final class NativeDispatcherWindows {
     static NativeDispatcherWindows parse(String dump,String editor,int displayId){
         if(dump==null||!dump.contains("Input Dispatcher State:"))return null;
         ArrayList<int[]> blockers=new ArrayList<>();
-        boolean dispatcher=false,windows=false;
+        boolean dispatcher=false,windows=false;int windowIndent=-1;
         for(String line:dump.split("\\R")){
             String trimmed=line.trim();
             if(trimmed.equals("Input Dispatcher State:")){dispatcher=true;continue;}
             if(!dispatcher)continue;
-            if(trimmed.equals("Windows:")){windows=true;continue;}
-            if(!windows)continue;
+            if(trimmed.equals("Windows:")){windows=true;windowIndent=line.indexOf('W');continue;}
+            if(!windows||trimmed.isEmpty())continue;
+            int indent=0;while(indent<line.length()&&Character.isWhitespace(line.charAt(indent)))indent++;
+            if(indent<windowIndent||(indent==windowIndent&&!trimmed.matches("\\d+:.*"))){windows=false;continue;}
             Matcher window=WINDOW.matcher(line);
             if(!window.matches()){
-                // Do not silently discard a window with a changed dump format.
-                if(trimmed.matches("\\d+: name=.*")&&trimmed.contains("displayId="+displayId+","))return null;
+                // A malformed numbered window above the editor cannot be
+                // silently ignored, even if its displayId field is missing.
+                if(trimmed.matches("\\d+:.*"))return null;
                 continue;
             }
             if(!window.group(2).equals(Integer.toString(displayId)))continue;
@@ -53,6 +56,22 @@ final class NativeDispatcherWindows {
             for(int[] rect:region)blockers.add(rect);
         }
         return null;
+    }
+
+    // Capture diagnostic routing metadata from the synthetic instrumentation
+    // fixture, not the reader's device identifiers or recent input event queues.
+    // A missing header is reported explicitly and cannot become a clear route.
+    static String routingEvidence(String dump){
+        if(dump==null)return "Input dispatcher dump unavailable";
+        int header=dump.indexOf("Input Dispatcher State:");
+        if(header<0)return "Input dispatcher header missing; characters="+dump.length();
+        String section=dump.substring(header);
+        int cut=section.length();
+        for(String marker:new String[]{"\n  RecentQueue:", "\n  PendingEvent:", "\n  InboundQueue:"}){
+            int pos=section.indexOf(marker);if(pos>=0)cut=Math.min(cut,pos);
+        }
+        int limit=Math.min(cut,96000);
+        return section.substring(0,limit)+(limit<cut?"\n[bounded routing evidence]":"");
     }
 
     private static int[][] rectangles(String text){

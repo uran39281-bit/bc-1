@@ -282,6 +282,25 @@ public final class AccessibilityPolishTest {
         assertTrue(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,650));
     }
 
+    @Test public void dispatcherDoesNotAcceptUnknownRowsOrLaterNonWindowRecords(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
+        String editor="      2: name='c797a "+app+"', id=501, displayId=0, inputConfig=0, touchableRegion=[0,0][200,160], ownerPid=2803\n";
+        assertNotNull(NativeDispatcherWindows.parse(prefix+editor,app,0));
+        assertNull("An unknown top window must not disappear from routing",
+                NativeDispatcherWindows.parse(prefix+"      1: name='Taskbar', unknown format\n"+editor,app,0));
+        assertNull("A later unrelated section is not the native window stack",
+                NativeDispatcherWindows.parse(prefix+"  RecentQueue:\n"+editor,app,0));
+    }
+    @Test public void dispatcherEvidenceExcludesInputReaderAndEventQueues(){
+        String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
+        String editor="      2: name='fixture EditorActivity', id=501, displayId=0, inputConfig=0, touchableRegion=[0,0][200,160], ownerPid=2803\n";
+        String evidence=NativeDispatcherWindows.routingEvidence("input reader details\n"+prefix+editor+"  RecentQueue:\nprivate event");
+        assertTrue(evidence.contains(editor.trim()));
+        assertFalse(evidence.contains("input reader details"));assertFalse(evidence.contains("private event"));
+        assertTrue(NativeDispatcherWindows.routingEvidence("Permission Denial").contains("header missing"));
+    }
+
     @Test public void dispatcherRegionRequiresFullCoverageAcrossNativeRectangles(){
         String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
         String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
@@ -476,6 +495,7 @@ public final class AccessibilityPolishTest {
         // just one DOWN/UP, one dp from the edge, after that exact hit box is presented.
         long deadline=SystemClock.elapsedRealtime()+10000;
         boolean[] settled={false};NativeHitStability stability=new NativeHitStability(2,500);
+        String lastNativeDump=null;
         String editor=context.getPackageName()+"/"+EditorActivity.class.getName();
         do{
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
@@ -496,6 +516,7 @@ public final class AccessibilityPolishTest {
             // InputDispatcher's independent native z-order and real touch regions
             // must agree before the original bottom-edge pointer can be injected.
             String nativeDump=h.shell("dumpsys input");
+            lastNativeDump=nativeDump;
             NativeDispatcherWindows dispatch=NativeDispatcherWindows.parse(nativeDump,editor,0);
             if(accessibility==null||dispatch==null){
                 android.util.Log.i("BC1DeviceTest","Native hit snapshot unavailable: accessibility="+(accessibility!=null)+" dispatcher="+(dispatch!=null));
@@ -553,6 +574,14 @@ public final class AccessibilityPolishTest {
             }
             if(!settled[0])Thread.sleep(50);
         }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
+        if(!settled[0]){
+            // Save the real native routing section from the failed fixture.
+            // A focused-window name alone cannot diagnose a missing window list.
+            java.io.File qa=new java.io.File(context.getFilesDir(),"qa");
+            if(qa.isDirectory()||qa.mkdirs())
+                java.nio.file.Files.write(new java.io.File(qa,"part2-native-hit-routing.txt").toPath(),
+                        NativeDispatcherWindows.routingEvidence(lastNativeDump).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
         assertTrue("Phone action must have stable unobscured InputDispatcher hit bounds",settled[0]);
         android.util.Log.i("BC1DeviceTest","Injecting one native edge pointer at "+point[0]+","+point[1]+" source="+source);
         // Observe actual arrival without substituting a click, consuming any

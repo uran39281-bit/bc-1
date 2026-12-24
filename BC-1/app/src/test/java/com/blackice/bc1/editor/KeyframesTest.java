@@ -20,6 +20,53 @@ public class KeyframesTest {
         Keyframes.delete(m,Motion.X,3000,10);assertEquals(2,m.curves.get(Motion.X).size());
         try{Keyframes.delete(m,Motion.X,2222,10);fail();}catch(IllegalArgumentException expected){}
     }
+    @Test public void closeKeysEditAndCopyTheExactOrNearestAuthoredKey() {
+        Motion m=new Motion();
+        Motion.Key a=new Motion.Key(1000,.2f),b=new Motion.Key(1010,.8f);
+        Keyframes.ease(a,1);Keyframes.ease(b,2);m.put(Motion.OPACITY,a);m.put(Motion.OPACITY,b);
+        assertEquals(b.id,Keyframes.keyAt(m,Motion.OPACITY,1010,16).id);
+        assertEquals(b.id,Keyframes.keyAt(m,Motion.OPACITY,1008,16).id);
+        assertEquals(a.id,Keyframes.keyAt(m,Motion.OPACITY,1005,16).id);
+        assertEquals(Keyframes.ON_KEY,Keyframes.state(m,Motion.OPACITY,1008,16));
+        assertEquals(Keyframes.ANIMATED,Keyframes.state(m,Motion.OPACITY,1030,16));
+        assertFalse(Keyframes.set(m,Motion.OPACITY,1010,.6f,16));
+        assertEquals(.2f,a.value,1e-6);assertEquals(.6f,b.value,1e-6);
+        assertEquals(1,Keyframes.easingOf(a));assertEquals(2,Keyframes.easingOf(b));
+        Keyframes.Clip clip=Keyframes.copy(m,1008,16,Motion.OPACITY);
+        assertEquals(b.id,clip.keys.get(Motion.OPACITY).get(0).id);
+        Keyframes.paste(m,clip,2000);
+        assertEquals(.6f,m.value(Motion.OPACITY,2000,0),1e-6);
+        assertEquals(2,Keyframes.easingOf(Keyframes.keyAt(m,Motion.OPACITY,2000,0)));
+    }
+    @Test public void closeKeysMoveEaseDeleteAndToggleOnlyTheSelectedKey() {
+        Motion m=new Motion();
+        Motion.Key a=new Motion.Key(1000,.2f),b=new Motion.Key(1010,.8f);
+        m.put(Motion.OPACITY,a);m.put(Motion.OPACITY,b);
+        assertEquals(1,Keyframes.easeAll(m,1009,16,Keyframes.curve(3)));
+        assertEquals(0,Keyframes.easingOf(a));assertEquals(3,Keyframes.easingOf(b));
+        assertEquals(1,Keyframes.moveAll(m,1010,1020,16));
+        assertEquals(a.id,Keyframes.keyAt(m,Motion.OPACITY,1000,0).id);
+        assertEquals(b.id,Keyframes.keyAt(m,Motion.OPACITY,1020,0).id);
+        assertEquals(1,Keyframes.deleteAll(m,1018,25));
+        assertEquals(a.id,m.curves.get(Motion.OPACITY).get(0).id);
+        m.put(Motion.OPACITY,b);
+        Keyframes.toggle(m,Motion.OPACITY,1010,1,16);
+        assertEquals(a.id,m.curves.get(Motion.OPACITY).get(0).id);
+        m.put(Motion.OPACITY,b);
+        Keyframes.delete(m,Motion.OPACITY,1009,16);
+        assertEquals(a.id,m.curves.get(Motion.OPACITY).get(0).id);
+        assertEquals(1,m.curves.get(Motion.OPACITY).size());
+    }
+    @Test public void extremeTimestampDifferencesDoNotOverflowIntoHitTolerance() {
+        Motion m=new Motion();
+        Motion.Key a=new Motion.Key(-100,.2f),b=new Motion.Key(1000,.8f);
+        m.put(Motion.OPACITY,a);m.put(Motion.OPACITY,b);
+        assertTrue(Keyframes.keyAt(m,Motion.OPACITY,Long.MAX_VALUE-99,16)==null);
+        assertTrue(Keyframes.keyAt(m,Motion.OPACITY,Long.MIN_VALUE+1000,16)==null);
+        assertEquals(Keyframes.ANIMATED,Keyframes.state(m,Motion.OPACITY,Long.MAX_VALUE-99,16));
+        assertEquals(a.id,Keyframes.keyAt(m,Motion.OPACITY,-100,0).id);
+        assertTrue(Keyframes.keyAt(m,Motion.OPACITY,-100,-1)==null);
+    }
     @Test public void easingPresetsAreRecognised() {
         Motion.Key k=new Motion.Key(0,0);for(int i=0;i<Keyframes.EASINGS.length;i++){Keyframes.ease(k,i);assertEquals(i,Keyframes.easingOf(k));}
         k.x1=.3f;assertEquals(-1,Keyframes.easingOf(k));

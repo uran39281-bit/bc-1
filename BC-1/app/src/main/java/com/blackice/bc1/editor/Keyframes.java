@@ -14,12 +14,22 @@ public final class Keyframes {
     public static int state(Motion m,int property,long time,long tolerance) {
         List<Motion.Key> keys=m.curves.get(property);
         if(keys.isEmpty()) return STATIC;
-        for(Motion.Key k:keys) if(Math.abs(k.timeMs-time)<=tolerance) return ON_KEY;
-        return ANIMATED;
+        return keyAt(m,property,time,tolerance)!=null?ON_KEY:ANIMATED;
     }
     public static Motion.Key keyAt(Motion m,int property,long time,long tolerance) {
-        for(Motion.Key k:m.curves.get(property)) if(Math.abs(k.timeMs-time)<=tolerance) return k;
-        return null;
+        // Imported or retimed curves can contain multiple authored keys inside
+        // one UI hit tolerance. Select the nearest; an exact hit must win.
+        Motion.Key best=null;long bestDistance=Long.MAX_VALUE;
+        for(Motion.Key k:m.curves.get(property)){
+            long distance=k.timeMs>=time?k.timeMs-time:time-k.timeMs;
+            // A negative difference here is an overflow, not a valid hit.
+            if(distance<0||distance>tolerance)continue;
+            if(best==null||distance<bestDistance||(distance==bestDistance&&k.timeMs<best.timeMs)){
+                best=k;bestDistance=distance;
+                if(distance==0)break;
+            }
+        }
+        return best;
     }
     /** Enables animation: the first key holds the current value at the playhead. */
     public static void enable(Motion m,int property,long time,float current) {
