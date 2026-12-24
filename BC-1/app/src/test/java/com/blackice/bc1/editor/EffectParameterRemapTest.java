@@ -55,4 +55,21 @@ public class EffectParameterRemapTest {
         assertEquals(last.id,m.keys(0).get(0).id);
         assertEquals(200,m.keys(0).get(0).timeMs);
     }
+
+    @Test public void wideClockCanLandOnBothSignedLongBoundaries() {
+        // The intermediate difference itself does not fit in a long.
+        assertEquals(Long.MAX_VALUE,SourceClock.time(Long.MAX_VALUE,-1,-1,1d));
+        assertEquals(Long.MIN_VALUE,SourceClock.time(Long.MIN_VALUE,1,1,1d));
+        // Scaling the entire signed domain must preserve the half-up tie rule
+        // at both ends, even when the elapsed source time cannot fit.
+        assertEquals(0,SourceClock.time(Long.MAX_VALUE,Long.MIN_VALUE,Long.MIN_VALUE,.5));
+        assertEquals(0,SourceClock.time(Long.MIN_VALUE,Long.MAX_VALUE,Long.MAX_VALUE,.5));
+    }
+
+    @Test public void wideClockRejectsBothAdjacentOutOfRangeResults() {
+        try {SourceClock.time(Long.MAX_VALUE,-1,0,1d);fail("Beyond MAX_VALUE");}
+        catch(IllegalArgumentException expected) {}
+        try {SourceClock.time(Long.MIN_VALUE,1,0,1d);fail("Below MIN_VALUE");}
+        catch(IllegalArgumentException expected) {}
+    }
 }

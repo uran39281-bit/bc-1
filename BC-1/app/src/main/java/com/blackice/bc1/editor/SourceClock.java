@@ -29,7 +29,12 @@ final class SourceClock {
             BigInteger offset=ratio==1d?elapsed:new BigDecimal(elapsed)
                     .multiply(new BigDecimal(ratio)).add(new BigDecimal("0.5"))
                     .setScale(0,RoundingMode.FLOOR).toBigIntegerExact();
-            return BigInteger.valueOf(toMs).add(offset).longValueExact();
+            BigInteger result=BigInteger.valueOf(toMs).add(offset);
+            // BigInteger.longValueExact is Android API 31, but BLACK ICE
+            // supports API 26+. bitLength excludes the sign bit, so 63 bits
+            // represent exactly the signed long domain (including MIN_VALUE).
+            if(result.bitLength()>63)throw new ArithmeticException("source clock overflow");
+            return result.longValue();
         }catch(ArithmeticException invalid){
             throw new IllegalArgumentException("Key is outside the destination source clock",invalid);
         }
