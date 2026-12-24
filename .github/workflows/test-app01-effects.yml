@@ -22,6 +22,8 @@ jobs:
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Install media tools with existing authenticated retry
+        run: bash .github/scripts/bc1-install-media-tools.sh
       - name: Generate existing QC chart media
         run: python3 .github/scripts/bc1-chart.py
       - name: Restricted catalog tests and signed experimental APK
