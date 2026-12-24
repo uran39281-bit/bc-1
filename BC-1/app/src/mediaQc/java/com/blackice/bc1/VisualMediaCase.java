@@ -535,6 +535,22 @@ final class VisualMediaCase {
         } finally { frame.recycle(); }
     }
 
+    // Dark Mask has a simple independent oracle: scale the opaque fixture's
+    // bypass RGB directly, not a second render through the shader under test.
+    private static int[] darkReference(int[] control, String id, long ms, File path, JSONArray files)
+            throws Exception {
+        double factor = 1 - MediaFixtures.darkStrength(id, ms) * MediaFixtures.darkDim(id, ms);
+        int[] result = new int[control.length];
+        for (int n = 0; n < control.length; n++) {
+            int c = control[n];
+            result[n] = Color.rgb((int)Math.round(Color.red(c)*factor),
+                    (int)Math.round(Color.green(c)*factor), (int)Math.round(Color.blue(c)*factor));
+        }
+        Bitmap reference = Bitmap.createBitmap(result, W, H, Bitmap.Config.ARGB_8888);
+        try { save(reference, path, files); } finally { reference.recycle(); }
+        return result;
+    }
+
     // Compare two-pixel RGB blocks. Keep the perimeter separate so the large
     // interior cannot hide an incorrect black strip along a video edge.
     static double distance(int[] a, int[] b) {
@@ -699,6 +715,26 @@ final class VisualMediaCase {
             assertEquals(.5f, values[1], .00001f);
             assertEquals(.92f, p.clips.get(0).effects().get(0).intensity, .00001f);
         }
+        boolean darkMask = MediaFixtures.darkMaskCase(id);
+        if (darkMask) {
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(1, p.clips.get(0).effects().size());
+            EffectInstance dark = p.clips.get(0).effects().get(0);
+            assertEquals(87, dark.type);
+            assertEquals(.5f, dark.resolved()[0], .00001f);
+            assertEquals(.92f, dark.intensity, .00001f);
+            if (id.endsWith("/intensity-keys") || MediaFixtures.darkParameterCase(id)) {
+                boolean dim = MediaFixtures.darkParameterCase(id);
+                java.util.List<Motion.Key> keys = dim ? dark.parameterMotion().keys(0)
+                        : dark.motion.curves.get(Motion.INTENSITY);
+                assertEquals(2, keys.size());
+                assertEquals(MediaFixtures.START_MS, keys.get(0).timeMs);
+                assertEquals(MediaFixtures.END_MS, keys.get(1).timeMs);
+                assertEquals(dim ? .1f : 0f, keys.get(0).value, .00001f);
+                assertEquals(dim ? .9f : .92f, keys.get(1).value, .00001f);
+            }
+        }
         boolean bwLevels = MediaFixtures.bwLevelsCase(id);
         if (bwLevels) {
             p = store.load(p.id);
@@ -784,12 +820,17 @@ final class VisualMediaCase {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
                     long ms = frameTimeUs[i] / 1000;
-                    EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
-                    if (parameterCase) {
-                        parameter[i] = frozen.clips.get(0).fx[0];
-                        strength[i] = frozen.clips.get(0).intensity;
+                    File referenceFile = new File(dir, "reference-" + i + ".png");
+                    if (darkMask) {
+                        expected[i] = darkReference(control, id, ms, referenceFile, playFiles);
+                    } else {
+                        EditProject frozen = motion ? MotionFixtures.freeze(p, ms) : MediaFixtures.freeze(p, ms);
+                        if (parameterCase) {
+                            parameter[i] = frozen.clips.get(0).fx[0];
+                            strength[i] = frozen.clips.get(0).intensity;
+                        }
+                        expected[i] = reference(frozen, ms, referenceFile, playFiles);
                     }
-                    expected[i] = reference(frozen, ms, new File(dir, "reference-" + i + ".png"), playFiles);
                     exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                     if (grain) {
                         alternateGrain[i] = reference(MediaFixtures.otherGrain(p), ms,
@@ -820,6 +861,18 @@ final class VisualMediaCase {
                     if (grain) {
                         checkGrain(live.getJSONObject(i), id, actual[i], expected[i], alternateGrain[i]);
                         checkGrain(encoded.getJSONObject(i), id, decoded[i], expected[i], alternateGrain[i]);
+                    }
+                    if (darkMask) {
+                        double mix = MediaFixtures.darkStrength(id, frameTimeUs[i]/1000);
+                        double dim = MediaFixtures.darkDim(id, frameTimeUs[i]/1000);
+                        for (JSONObject row : new JSONObject[]{live.getJSONObject(i), encoded.getJSONObject(i)}) {
+                            row.put("reference_dark_strength", mix).put("reference_dark_dim", dim)
+                                    .put("reference_dark_factor", 1-mix*dim);
+                        }
+                        if (MediaFixtures.darkParameterCase(id)) {
+                            checkParameter(live.getJSONObject(i), "reference_dark_dim", (float)dim, i, actual[i], expected);
+                            checkParameter(encoded.getJSONObject(i), "reference_dark_dim", (float)dim, i, decoded[i], expected);
+                        }
                     }
                     if (bwLevels) {
                         double mix=MediaFixtures.bwStrength(id,frameTimeUs[i]/1000);

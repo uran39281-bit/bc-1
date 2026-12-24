@@ -140,7 +140,7 @@ public final class EffectGroups {
         // Mask & Reveal · 2
         new Entry("Universal Color Picker", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),
                 presets(new Preset("Green", 69, 1f / 3f, .5f, .5f, .5f), new Preset("Blue", 69, 2f / 3f, .5f, .5f, .5f)), words("green screen", "blue screen", "keying", "brightness key", "replace color", "eyedropper", "keep only", "remove color")),
-        new Entry("Shape & Gradient Mask", 4, modes(m("Shape", 82), m("Gradient", 83)),
+        new Entry("Shape & Gradient Mask", 4, modes(m("Shape", 82), m("Gradient", 83), m("Dark Mask", 87)),
                 presets(new Preset("Circle", 82, 0f, .55f, .5f, .5f),
                         new Preset("Rectangle", 82, 1f, .55f, .5f, .5f),
                         new Preset("Soft Gradient", 83, 0f, .5f, .35f, 0f)),

@@ -7,6 +7,20 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
+    @Test public void darkMaskAppendsToExistingMaskCard() {
+        EffectGroups.Entry mask = EffectGroups.entry(82);
+        assertSame(mask, EffectGroups.entry(83));
+        assertSame(mask, EffectGroups.entry(87));
+        assertEquals(82, mask.defaultId());
+        assertEquals(Arrays.asList("Shape", "Gradient", "Dark Mask"), labels(mask.choices(82)));
+        assertEquals(Collections.singletonList(mask), EffectGroups.entries(-1, "Dark Mask"));
+        assertEquals(87, mask.modeForSearch("Dark Mask"));
+        assertEquals("Dim", EffectCatalog.params(87)[0].name);
+        assertEquals(1, EffectCatalog.paramCount(87));
+        assertArrayEquals(new float[]{.5f, 0f, 0f, 0f}, EffectCatalog.resolve(87, null), 0f);
+        assertEquals(1f, EffectCatalog.defaultStrength(87), 0f);
+    }
+
     @Test public void blackAndWhiteLevelsAppendsWithoutReplacingLegacyModes() {
         EffectGroups.Entry bw = EffectGroups.entry(4);
         assertSame(bw, EffectGroups.entry(61));
@@ -35,7 +49,7 @@ public class EffectGroupsTest {
         }
         assertArrayEquals(new int[]{11, 5, 7, 3, 2}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
-        assertEquals(86, ids.size());
+        assertEquals(87, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
         assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
         assertTrue(EffectGroups.opensLayerOpacity(" transparency "));

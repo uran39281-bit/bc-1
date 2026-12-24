@@ -40,6 +40,24 @@ final class MediaFixtures {
     private static final Pattern GRAIN =
             Pattern.compile("effect/42/(image|video)/(fine-grain|coarse-grain)/static");
 
+    static boolean darkMaskCase(String id) {
+        return id.matches("effect/87/(image|video)/(static|intensity-keys|parameter-keys)");
+    }
+
+    static boolean darkParameterCase(String id) {
+        return darkMaskCase(id) && id.endsWith("/parameter-keys");
+    }
+
+    static double darkStrength(String id, long ms) {
+        if (!darkMaskCase(id)) throw new IllegalArgumentException(id);
+        return id.endsWith("/intensity-keys") ? .92 * levelsProgress(ms) : .92;
+    }
+
+    static double darkDim(String id, long ms) {
+        if (!darkMaskCase(id)) throw new IllegalArgumentException(id);
+        return darkParameterCase(id) ? .1 + .8 * levelsProgress(ms) : .5;
+    }
+
     static boolean bwLevelsCase(String id) {
         return id.matches("effect/86/(image|video)/(static|intensity-keys|parameter-keys)");
     }
@@ -93,7 +111,7 @@ final class MediaFixtures {
                 String prefix = "effect/" + type + "/" + media + "/";
                 ids.add(prefix + "static");
                 ids.add(prefix + "intensity-keys");
-                if (type == 46 || type == 66 || type == 86) ids.add(prefix + "parameter-keys");
+                if (type == 46 || type == 66 || type == 86 || type == 87) ids.add(prefix + "parameter-keys");
                 if (type == 66) ids.add(prefix + "preset-keys");
                 if (type == 42) {
                     ids.add(prefix + "fine-grain/static");
@@ -142,7 +160,12 @@ final class MediaFixtures {
             int type = Integer.parseInt(match.group(1));
             if (EffectGroups.entry(type) == null) throw new IllegalArgumentException(id);
             EffectInstance effect = clip.effect(clip.addEffect(type));
-            if (bwParameterCase(id)) {
+            if (darkParameterCase(id)) {
+                controls(effect);
+                effect.intensity = .92f;
+                effect.parameterMotion().put(0, new Motion.Key(START_MS, .1f));
+                effect.parameterMotion().put(0, new Motion.Key(END_MS, .9f));
+            } else if (bwParameterCase(id)) {
                 controls(effect);
                 effect.intensity = .92f;
                 effect.parameterMotion().put(2, new Motion.Key(START_MS, .15f));
@@ -242,6 +265,7 @@ final class MediaFixtures {
             case 67: e.params = new float[]{.98f, .23f}; break;
             case 68: e.params = new float[]{.12f, .28f}; break;
             case 86: e.params = new float[]{.25f, .75f, .7f}; break;
+            case 87: e.params = new float[]{.5f}; break;
             default:
                 if (e.type >= 70 && e.type <= 77)
                     e.params = new float[]{.95f, .10f, .15f};

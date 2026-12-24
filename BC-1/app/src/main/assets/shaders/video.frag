@@ -335,6 +335,9 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
         return a;
     }
 #endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 87
+    if(e==87){a.rgb*=1.0-k*uParams.x*a.a;return a;} // Dark Mask: retain source alpha
+#endif
     return a;
 }
 void main() {

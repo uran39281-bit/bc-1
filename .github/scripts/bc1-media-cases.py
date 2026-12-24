@@ -31,8 +31,8 @@ def plan():
     # each new image/video Play/export case mandatory.
     growth = {case for case in required
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
-              and case not in GATE['BW_LEVELS_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"],
+              and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']}
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -56,6 +56,8 @@ def plan():
         batches[n % SHARDS].append([case])
     for n, case in enumerate(sorted(GATE["BW_LEVELS_PARAMETER_CASES"])):
         batches[n + 4].append([case])
+    for n, case in zip((6,7,4,5,2,3), sorted(GATE["DARK_MASK_CASES"])):
+        batches[n].append([case])
     return batches
 
 
@@ -235,6 +237,19 @@ def verify_row(folder, row, case):
                         alternate = s.get('other_reference_error')
                         check(type(alternate) in (int, float) and s['actual'] < alternate <= 255,
                               'Missing or ambiguous B&W Levels keyframe')
+                if case in GATE['DARK_MASK_CASES']:
+                    progress = min(1, max(0, (pts // 1000 - 900) / 1900))
+                    mix = .92 * progress if case.endswith('/intensity-keys') else .92
+                    dim = .1 + .8 * progress if case in GATE['DARK_MASK_PARAMETER_CASES'] else .5
+                    for key, target in (('reference_dark_strength', mix), ('reference_dark_dim', dim),
+                                        ('reference_dark_factor', 1-mix*dim)):
+                        val = s.get(key)
+                        check(type(val) in (int, float) and abs(val-target) < 1e-6,
+                              'Missing or incorrect Dark Mask reference: ' + key)
+                    if case in GATE['DARK_MASK_PARAMETER_CASES']:
+                        alternate = s.get('other_reference_error')
+                        check(type(alternate) in (int, float) and s['actual'] < alternate <= 255,
+                              'Missing or ambiguous Dark Mask keyframe')
                 if case in GATE['RGB_SPLIT_CASES']:
                     target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     angle = s.get('reference_angle')

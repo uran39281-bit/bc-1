@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "30ff6e2816813467a0507e36da5d4b4d94188cf646cd69a91c1af3e72391173c",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "5ead7d1326054be5cdedd1dff2a0d98d193687c3e9e1cf226c916e1054202b2f",
+    "app/src/main/assets/shaders/video.frag": "34738baa2bdd6d45e631e99eedeff1526a83e0881c647548e2f8234b79b433f0",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "69b4981fea39d6d2f35d17bc0f8661384c491be9febcce512eb1989998f25b87",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7693,6 +7693,86 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 12.344263,
         "fractionPixelsChangedAtLeast2": 0.896839
+      }
+    },
+    {
+      "id": 87,
+      "name": "Dark Mask",
+      "category": "Edges & Keying",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.5,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Dim",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-087.gif",
+      "poster": "effect-087.webp",
+      "source": {
+        "file": "35_daylight_portrait.jpg",
+        "sha256": "e80ab8a4817b174715d67a5d9e05b25b061684125b9e5a773fc3f3e076608df7",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 67.712494,
+        "maxDifferenceRgb255": 128,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2896,
+      "posterSha256": "2dee3572f4f6078556636d2a7a237ef6226eefd88bfda25a9bfbf1e58d7f9b8a",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50929,
+      "sha256": "1afb22dd3898465052825bf60ec183b141194c001b721614e7cd0142f453ecf7",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 66.014694,
+        "fractionPixelsChangedAtLeast2": 0.998816
       }
     }
   ]

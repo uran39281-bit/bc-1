@@ -245,7 +245,7 @@ def run(root):
         85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
     }
     linked = measured = 0
-    for effect in range(87):
+    for effect in range(88):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body
@@ -277,6 +277,17 @@ def run(root):
                             for bg in ((None,) if single else (None, (20,70,180))):
                                 render(program, effect, single, pixel, strength, opacity, 1, bg, params, rgb)
                                 measured += 1
+            if effect == 87:
+                # Dimming operates on straight RGB according to the original source
+                # alpha, without modifying that alpha or the layer's own opacity.
+                for pixel in ((200,120,60,255), (200,120,60,128), (200,120,60,0)):
+                    for dim in (0,.5,1):
+                        for strength in (0,.5,1):
+                            rgb = tuple(round(c*(1-strength*dim*pixel[3]/255)) for c in pixel[:3])
+                            for opacity in (0,.5,1):
+                                for bg in ((None,) if single else (None, (20,70,180))):
+                                    render(program, effect, single, pixel, strength, opacity, 1, bg, (dim,0,0,0), rgb)
+                                    measured += 1
             if effect == 84 and not single:
                 echo_copy_readback(program)
             gl.glUseProgram(0)

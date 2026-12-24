@@ -268,6 +268,28 @@ public class EffectPreviewTest {
         }
     }
 
+    @Test public void darkMaskModeAppliesToImageAndExposesDim()throws Exception {
+        Context context=h.inst.getTargetContext();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){
+            EditProject project=fixtures.track(fixture(context));
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                    .putBoolean("ui-locked",false).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);
+                scene.onActivity(a->{
+                    a.selectClip(0,false);a.panels.category("Effects");
+                    searchAndApply(a,"Dark Mask","Shape & Gradient Mask. Apply effect.");
+                    assertEquals(1,a.clip().effects().size());
+                    assertEquals(87,a.clip().effect);
+                    assertArrayEquals(new float[]{.5f,0f,0f,0f},a.clip().effects().get(0).resolved(),.0001f);
+                    assertNotNull("Dim",WorkspaceV2Test.described(a.inspector,"Dim"));
+                    a.undo(false);
+                    assertTrue(a.clip().effects().isEmpty());
+                });
+            }
+        }
+    }
+
     // Native input covers hit testing and parent interception, which performClick bypasses.
     private void tapCardLabel(ActivityScenario<EditorActivity> scene,String description,String label)throws Exception {
         h.waitPresented(scene);
