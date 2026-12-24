@@ -265,6 +265,48 @@ class CoverageTests(unittest.TestCase):
             case = 'effect/25/image/intensity-keys'
             original = dict(id=case, status='PASS', playback=phase(True), export=phase(False))
             media['verify_row'](folder, original, case)
+            for text_case in sorted(TEXT_PATH_CASES):
+                title = copy.deepcopy(original)
+                title['id'] = text_case
+                # A renamed single-layer case cannot certify an overlay.
+                with self.assertRaisesRegex(ValueError, 'Text Along Path'):
+                    media['verify_row'](folder, title, text_case)
+                for key in ('playback', 'export'):
+                    title[key]['evidence'].append(record('no-title.png'))
+                    for sample in title[key]['samples']:
+                        sample.update(no_title_signal=19, straight_title_signal=17, no_title_error=18)
+                media['verify_row'](folder, title, text_case)
+                for key in ('playback', 'export'):
+                    for field, value in [('reference_signal', 0), ('no_title_signal', 1),
+                                         ('straight_title_signal', float('nan')), ('no_title_error', 1),
+                                         ('no_title_error', float('inf'))]:
+                        invalid = copy.deepcopy(title)
+                        invalid[key]['samples'][0][field] = value
+                        with self.assertRaisesRegex(ValueError, 'Text Along Path'):
+                            media['verify_row'](folder, invalid, text_case)
+                    for field in ('no_title_signal', 'straight_title_signal', 'no_title_error'):
+                        invalid = copy.deepcopy(title)
+                        del invalid[key]['samples'][1][field]
+                        with self.assertRaisesRegex(ValueError, 'Text Along Path'):
+                            media['verify_row'](folder, invalid, text_case)
+                # A hash-correct but identical bare/straight/curve image is not a
+                # control. Verify all three pairs with genuinely matching hashes.
+                for name, same_as in [('bypass.png', 'no-title.png'), ('reference-0.png', 'no-title.png'),
+                                      ('reference-0.png', 'bypass.png')]:
+                    duplicate = copy.deepcopy(title)
+                    path = folder / name
+                    prior = path.read_bytes()
+                    try:
+                        payload = (folder / same_as).read_bytes()
+                        path.write_bytes(payload)
+                        for key in ('playback', 'export'):
+                            for item in duplicate[key]['evidence']:
+                                if item['path'] == name:
+                                    item['sha256'] = hashlib.sha256(payload).hexdigest()
+                        with self.assertRaisesRegex(ValueError, 'Text Along Path'):
+                            media['verify_row'](folder, duplicate, text_case)
+                    finally:
+                        path.write_bytes(prior)
             for layer in ('image', 'video'):
                 rgb = copy.deepcopy(original)
                 rgb['id'] = f'effect/46/{layer}/parameter-keys'

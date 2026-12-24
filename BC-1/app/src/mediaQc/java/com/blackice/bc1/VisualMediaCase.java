@@ -7,6 +7,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PathMeasure;
+import android.graphics.Typeface;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -530,9 +533,68 @@ final class VisualMediaCase {
     private int[] reference(EditProject fixed, long ms, File path, JSONArray files) throws Exception {
         Bitmap frame = LayerCapture.render(context, fixed, fixed.clips.get(0).id, ms, 360);
         try {
+            if (MediaFixtures.textPathCase(fixed.name) && !fixed.overlays.isEmpty()) {
+                // LayerCapture intentionally returns only the selected source layer.
+                // The title fixture is a two-layer composition, not a clip effect.
+                // Draw a separate expected title over the source, independent of
+                // the production OverlayPainter, TextPath and TextPathLayout.
+                assertEquals(1, fixed.overlays.size());
+                Bitmap composite = frame.copy(Bitmap.Config.ARGB_8888, true);
+                try {
+                    drawFixtureTitle(composite, fixed.overlays.get(0).textPath != null);
+                    save(composite, path, files);
+                    return pixels(composite);
+                } finally { composite.recycle(); }
+            }
             save(frame, path, files);
             return pixels(frame);
         } finally { frame.recycle(); }
+    }
+
+    // Independent oracle for the deliberately fixed, centered, single-line
+    // CURVED TITLE fixture: 210% scale, 95% upward bend, +20% path offset.
+    // Do not read the authored style or run the shared production path layout,
+    // so a broken project reload, renderer, or path parameter is observable.
+    private static void drawFixtureTitle(Bitmap frame, boolean curved) {
+        final String title = "CURVED TITLE";
+        final float scale = 2.1f;
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        paint.setColor(0xFFFFD020);
+        float width = frame.getWidth(), height = frame.getHeight();
+        float nominal = Math.min(width, height) * .065f * scale;
+        paint.setTextSize(nominal);
+        float measured = paint.measureText(title);
+        paint.setTextSize(Math.min(nominal, nominal * width * .9f / measured) / scale);
+        paint.setShadowLayer(3 / scale, 0, 2 / scale, Color.BLACK);
+        Canvas canvas = new Canvas(frame);
+        canvas.translate(width / 2, height / 2);
+        canvas.scale(scale, scale);
+        if (curved) {
+            float advance = paint.measureText(title);
+            float span = Math.max(advance * 1.5f, paint.getTextSize() * 4);
+            Path curve = new Path();
+            curve.moveTo(-span / 2, 0);
+            curve.quadTo(0, -.475f * span, span / 2, 0);
+            float start = Math.max(0, new PathMeasure(curve, false).getLength() - advance) * .6f;
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawTextOnPath(title, curve, start, 0, paint);
+        } else {
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(title, 0, 0, paint);
+        }
+    }
+
+    private static void checkTitle(JSONObject sample, int[] observed, int[] curved,
+                                   int[] straight, int[] bare) throws Exception {
+        double noTitleSignal = distance(curved, bare), straightSignal = distance(straight, bare);
+        double noTitleError = distance(observed, bare);
+        assertTrue("Text Along Path: both title controls must be visibly present and distinct",
+                noTitleSignal > 1 && straightSignal > 1 && distance(curved, straight) > 1);
+        assertTrue("Text Along Path: missing title matches better than the expected curve",
+                noTitleError - sample.getDouble("actual") > .015 * noTitleSignal);
+        sample.put("no_title_signal", noTitleSignal).put("straight_title_signal", straightSignal)
+                .put("no_title_error", noTitleError);
     }
 
     // Dark Mask has a simple independent oracle: scale the opaque fixture's
@@ -845,6 +907,13 @@ final class VisualMediaCase {
                 int[] control = reference(motion ? MotionFixtures.bypass(p) : MediaFixtures.bypass(p),
                         0, new File(dir, "bypass.png"), playFiles);
                 exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                int[] noTitle = null;
+                if (MediaFixtures.textPathCase(id)) {
+                    EditProject bare = MediaFixtures.bypass(p);
+                    bare.overlays.clear();
+                    noTitle = reference(bare, 0, new File(dir, "no-title.png"), playFiles);
+                    exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                }
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
                 float[] parameter = new float[3], strength = new float[3];
                 int[][] alternateGrain = grain ? new int[3][] : null;
@@ -886,6 +955,10 @@ final class VisualMediaCase {
                 for (int i = 0; i < 3; i++) {
                     live.put(sample(id, i, actual[i], expected, control, true));
                     encoded.put(sample(id, i, decoded[i], expected, control, false));
+                    if (noTitle != null) {
+                        checkTitle(live.getJSONObject(i), actual[i], expected[i], control, noTitle);
+                        checkTitle(encoded.getJSONObject(i), decoded[i], expected[i], control, noTitle);
+                    }
                     if(lab){
                         double v=MotionFixtures.labValue(id,frameTimeUs[i]/1000);
                         live.getJSONObject(i).put("motion_lab_value",v);

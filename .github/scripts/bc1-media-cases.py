@@ -120,6 +120,7 @@ def verify_row(folder, row, case):
     check(row.get('id') == case and row.get('status') == 'PASS', f'{case} missing or failed')
     audio = case.startswith('keyframe/Volume/') or case == 'scenario/audio-volume'
     pulse = case.startswith('motion-lab/zoom-pulse/')
+    text_path = case in GATE['TEXT_PATH_CASES']
     for phase, method in [('playback', 'running-surface-or-audio-capture'), ('export', 'decoded-export')]:
         data = row[phase]
         check(data['method'] == method and data['test_id'] and data['metric'], f'{case} {phase} missing method')
@@ -157,6 +158,14 @@ def verify_row(folder, row, case):
                   samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
         else:
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
+            if text_path:
+                controls.add('no-title.png')
+                hashes = {item['path']: item['sha256'] for item in data['evidence']}
+                check(controls <= names, 'Text Along Path: missing curved, straight or bare reference')
+                for n in range(3):
+                    check(len({hashes['no-title.png'], hashes['bypass.png'],
+                               hashes[f'reference-{n}.png']}) == 3,
+                          'Text Along Path: reference controls have identical evidence')
             if case in GATE['GRAIN_CASES']:
                 controls |= {f'alternate-grain-{n}.png' for n in range(3)}
             if case in GATE['BW_LEVELS_CASES']:
@@ -177,7 +186,7 @@ def verify_row(folder, row, case):
                     index = (queued * 30 + 500_000) // 1_000_000
                     check(abs(queued - index * 1_000_000 // 30) <= 1000, 'Off-grid frame timestamp')
                 else:
-                    check(source == 'direct-clock' and queued == -1 and case.endswith('/video/static')
+                    check(source == 'direct-clock' and queued == -1 and case.startswith('effect/') and case.endswith('/video/static')
                           and int(case.split('/')[1]) not in {28,32,33,35,37,42,44,45,62,*range(70,78)},
                           'Missing queued frame timestamp for prepared playback')
                     index = (capture * 30 + 500) // 1000
@@ -201,6 +210,15 @@ def verify_row(folder, row, case):
                       'Missing or out-of-tolerance border comparison')
                 if (n == 1 if pulse else n == 2) or case.endswith('/static') or signal > 12:
                     check(s['bypass_error'] - s['actual'] > .015 * signal, 'Bypass matches as well as effect')
+                if text_path:
+                    no_title_signal = s.get('no_title_signal')
+                    straight_signal = s.get('straight_title_signal')
+                    no_title_error = s.get('no_title_error')
+                    check(1 < signal <= 255 and type(no_title_signal) in (int, float)
+                          and 1 < no_title_signal <= 255 and type(straight_signal) in (int, float)
+                          and 1 < straight_signal <= 255 and type(no_title_error) in (int, float)
+                          and s['actual'] + .015 * no_title_signal < no_title_error <= 255,
+                          'Text Along Path: missing or ambiguous visible title controls')
                 if case in GATE["MOTION_LAB_CASES"]:
                     frame_ms = pts // 1000
                     def eased(t):
