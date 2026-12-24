@@ -18,6 +18,10 @@ final class PhoneActionView extends FrameLayout {
         BlackIceTheme.styleTab(text,false);
         text.setDuplicateParentStateEnabled(true);text.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);addView(text,new FrameLayout.LayoutParams(-1,Math.min(touchHeight(a)-a.dp(4),a.dp(paintedHeight*a.getResources().getConfiguration().fontScale)),Gravity.CENTER));
         setForeground(new RippleDrawable(ColorStateList.valueOf(0x337CD5F3),null,null));setOnClickListener(v->action.run());text.setOnClickListener(v->performClick());
+        // Artwork forwards existing explicit clicks, but is never a second navigation stop.
+        // setOnClickListener can make a TextView focusable (FOCUSABLE_AUTO).
+        text.setFocusableInTouchMode(false);text.setFocusable(false);
+        setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
     }
     @Override public boolean onInterceptTouchEvent(android.view.MotionEvent event){return true;}
     void active(EditorActivity a,boolean on){setSelected(on);BlackIceTheme.styleTab(text,on);text.setBackground(a.buttonBackground(on));}

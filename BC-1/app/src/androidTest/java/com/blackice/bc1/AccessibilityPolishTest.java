@@ -163,6 +163,7 @@ public final class AccessibilityPolishTest {
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
                 activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
+                awaitLayout(scene,a->"Blending & Opacity".equals(a.panels.title())?a.inspector:null);
                 scene.onActivity(a->{
                     assertEquals("Keyboard activation opens the actual category","Blending & Opacity",a.panels.title());
                     unchanged(a,document[0],history);a.panels.back();a.mobile.openAdd(0);
@@ -323,6 +324,14 @@ public final class AccessibilityPolishTest {
         assertTrue("Phone target width is at least 48dp",action.getWidth()>=a.dp(48));
         assertTrue("Phone target height is at least 48dp",action.getHeight()>=a.dp(48));
         assertTrue("Actual target remains actionable and keyboard focusable",action.isClickable()&&action.isFocusable());
+        if(action instanceof PhoneActionView){
+            PhoneActionView wrapper=(PhoneActionView)action;
+            assertFalse("Decorative artwork is not a second keyboard target",wrapper.text.isFocusable());
+            ArrayList<View> focusStops=new ArrayList<>();
+            wrapper.addFocusables(focusStops,View.FOCUS_FORWARD,View.FOCUSABLES_ALL);
+            assertEquals("Exactly one focus stop per visible action",
+                    java.util.Collections.singletonList(wrapper),focusStops);
+        }
     }
     // Query the actual interactive window stack off the app thread. The
     // foreground application's insets alone missed a real Taskbar window.
@@ -415,7 +424,47 @@ public final class AccessibilityPolishTest {
     }
     private void activateKeyboard(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         reveal(scene,find);h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);h.inst.waitForIdleSync();
-        scene.onActivity(a->{View target=find.apply(a);assertTrue(target.isEnabled());assertTrue("Native focus can reach the actual action",target.requestFocus());assertSame(target,a.getCurrentFocus());});
+        // TAB changes Android touch mode. A local requestFocus immediately after TAB
+        // is not proof the same native window/target receives the activation: run 583
+        // had queued touch-mode events and a taskbar transition at this point.
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        PresentedLayoutStability focusReady=new PresentedLayoutStability(2);
+        boolean[] requested={false},settled={false};
+        do{
+            h.inst.waitForIdleSync();
+            View[] observed={null};Rect[] prior={null};CountDownLatch committed=new CountDownLatch(1);
+            scene.onActivity(a->{
+                View target=find.apply(a);
+                if(target==null||!target.hasWindowFocus()||target.isInTouchMode()||!target.isShown()
+                        ||!target.isEnabled()||target.isLayoutRequested()){
+                    focusReady.reset();return;
+                }
+                if(!requested[0]){
+                    assertTrue("Native focus can reach the actual action",target.requestFocus());
+                    assertSame(target,a.getCurrentFocus());
+                    requested[0]=true;
+                }
+                observed[0]=target;prior[0]=bounds(target);View root=target.getRootView();
+                root.getViewTreeObserver().registerFrameCommitCallback(
+                        ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
+                root.invalidate();
+            });
+            if(observed[0]==null){Thread.sleep(50);continue;}
+            if(!committed.await(5,TimeUnit.SECONDS)){focusReady.reset();continue;}
+            boolean nativeWindow=higherWindows()!=null;
+            scene.onActivity(a->{
+                View target=find.apply(a);Rect current=target==null?null:bounds(target);
+                boolean focused=target==observed[0]&&nativeWindow&&target.hasWindowFocus()
+                        &&!target.isInTouchMode()&&target.isShown()&&target.isEnabled()
+                        &&target.isAttachedToWindow()&&!target.isLayoutRequested()
+                        &&target==a.getCurrentFocus()&&prior[0].equals(current);
+                settled[0]=focusReady.observe(target,focused,current==null?0:current.left,current==null?0:current.top,
+                        current==null?0:current.right,current==null?0:current.bottom);
+            });
+            if(!settled[0])Thread.sleep(50);
+        }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
+        assertTrue("Native keyboard target retains focus across two committed frames",settled[0]);
+        // One real activation. Never substitute performClick or retry a delivered key.
         h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);h.inst.waitForIdleSync();
     }
     private void reveal(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{

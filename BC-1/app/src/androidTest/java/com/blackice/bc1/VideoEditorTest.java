@@ -195,8 +195,14 @@ public class VideoEditorTest {
         int color=frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);frame.recycle();return color;
     }
     @Test public void everyVideoTransitionExportsCorrectEndpointsAndMidpoint() throws Exception {
+        boolean previousTracing=DebugTraceUtil.enableTracing;
+        try{
+        DebugTraceUtil.enableTracing=true;
         for(int type=0;type<7;type++) {
-            File file=export(project(type),180);
+            DebugTraceUtil.reset();
+            File file=null;
+            try{
+            file=export(project(type),180);
             try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
                 r.setDataSource(file.getPath());int first=pixel(r,500),last=pixel(r,3000),middle=pixel(r,1750);
                 assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
@@ -204,8 +210,21 @@ public class VideoEditorTest {
                 if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
                 if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
                 long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
-            }finally{file.delete();}
+            }
+            }catch(Exception|AssertionError failure){
+                // Keep actual graph events. Run 583 had a 120s no-sample failure with
+                // tracing disabled; codec allocation alone cannot identify the stalled track.
+                try{
+                    File qa=new File(context.getFilesDir(),"qa");
+                    if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create transition evidence directory");
+                    String evidence="Transition: "+type+"\n"+android.util.Log.getStackTraceString(failure)
+                            +"\nMedia3 trace:\n"+DebugTraceUtil.generateTraceSummary()+"\n";
+                    java.nio.file.Files.write(new File(qa,"transition-export-failure.txt").toPath(),evidence.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }catch(Exception diagnosticFailure){failure.addSuppressed(diagnosticFailure);}
+                throw failure;
+            }finally{if(file!=null)file.delete();}
         }
+        }finally{DebugTraceUtil.enableTracing=previousTracing;}
     }
     @Test public void projectRoundTripEditsMusicTextAnd1080pExport() throws Exception {
         EditProject p=project(0);p.split(0,1000);p.clips.get(0).effect=11;
