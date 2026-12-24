@@ -15,6 +15,11 @@ MOTION_LAB_CASES = frozenset(f"motion-lab/{name}/{layer}"
                              for layer in ("image", "video"))
 GRAIN_CASES = frozenset(f"effect/42/{layer}/{variant}/static" for layer in ("image", "video")
                          for variant in ("fine-grain", "coarse-grain"))
+BW_LEVELS_BASE_CASES = frozenset(f"effect/86/{layer}/{scenario}" for layer in ("image", "video")
+                            for scenario in ("static", "intensity-keys"))
+BW_LEVELS_PARAMETER_CASES = frozenset(f"effect/86/{layer}/parameter-keys" for layer in ("image", "video"))
+BW_LEVELS_CASES = BW_LEVELS_BASE_CASES | BW_LEVELS_PARAMETER_CASES
+
 def require(condition, message):
     if not condition:
         raise SystemExit("RELEASE BLOCKED: " + message)
@@ -47,7 +52,8 @@ def inventory():
                     "picker-multiple-samples", "stack-order", "stack-mix-bypass",
                     "opacity-0-to-100-3883ms", "opacity-hdr-compat", "audio-volume"):
         cases.add(f"scenario/{variant}")
-    return cases | EXPOSURE_CASES | RGB_SPLIT_CASES | MOTION_LAB_CASES | GRAIN_CASES, entries, properties
+    require(BW_LEVELS_BASE_CASES <= cases, "B&W Levels routes missing from the catalog")
+    return cases | EXPOSURE_CASES | RGB_SPLIT_CASES | MOTION_LAB_CASES | GRAIN_CASES | BW_LEVELS_PARAMETER_CASES, entries, properties
 
 def verify_sample(sample):
     require(isinstance(sample, dict), "invalid measurement")

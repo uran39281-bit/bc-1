@@ -100,7 +100,8 @@ def setup_quad():
     require(gl.glGetError() == 0, "Quad initialisation failed")
 
 
-def render(program, effect, single, pixel, strength, opacity, matte, background=None):
+def render(program, effect, single, pixel, strength, opacity, matte, background=None,
+           params=None, expected_rgb=None):
     gl.glUseProgram(program)
 
     def uniform(name, *values):
@@ -114,7 +115,9 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
     uniform("uShape", 1, 1, 0, 0)
     uniform("uAspect", 1)
     uniform("uTexel", 1 / SIZE, 1 / SIZE)
-    if effect == 69:
+    if params is not None:
+        uniform("uParams", *params)
+    elif effect == 69:
         uniform("uParams", 1 / 3, .5, .5, 0)
     elif effect == 82:
         uniform("uParams", 0, .55, .5, .5)
@@ -146,11 +149,12 @@ def render(program, effect, single, pixel, strength, opacity, matte, background=
     error = gl.glGetError()
     require(error == 0, f"{label} GLES error {error:#x}")
     alpha = opacity * matte * pixel[3] / 255
+    rgb = pixel[:3] if expected_rgb is None else expected_rgb
     if single or background is not None:
         bg = background or (0, 0, 0)
-        expected = [round(pixel[i] * alpha + bg[i] * (1 - alpha)) for i in range(3)] + [255]
+        expected = [round(rgb[i] * alpha + bg[i] * (1 - alpha)) for i in range(3)] + [255]
     else:
-        expected = [*pixel[:3], round(255 * alpha)]
+        expected = [*rgb, round(255 * alpha)]
     require(all(abs(a - b) <= 2 for a, b in zip(out, expected)),
             f"{label} expected {expected}, got {list(out)}")
 
@@ -241,7 +245,7 @@ def run(root):
         85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
     }
     linked = measured = 0
-    for effect in range(86):
+    for effect in range(87):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body
@@ -255,6 +259,24 @@ def run(root):
                     for bg in ((None,) if single else (None, (20, 70, 180))):
                         render(program, effect, single, pixel, strength, opacity, matte, bg)
                         measured += 1
+            if effect == 86:
+                # Fixed independently predicted grayscale levels, including neutral,
+                # clipped endpoints, midpoint adjustment and a translucent source.
+                for pixel, params, gray in (
+                    ((128,128,128,255), (0,1,.5,0), 128),
+                    ((32,32,32,255), (.25,.75,.5,0), 0),
+                    ((224,224,224,128), (.25,.75,.5,0), 255),
+                    ((128,128,128,128), (0,1,.75,0), 181),
+                    ((128,128,128,255), (0,1,.25,0), 64),
+                    ((128,128,128,255), (.75,.25,.5,0), 0),
+                    ((255,0,0,128), (0,1,.5,0), 54),
+                ):
+                    for strength in (0,.5,1):
+                        rgb = tuple(round(c*(1-strength)+gray*strength) for c in pixel[:3])
+                        for opacity in (0,.5,1):
+                            for bg in ((None,) if single else (None, (20,70,180))):
+                                render(program, effect, single, pixel, strength, opacity, 1, bg, params, rgb)
+                                measured += 1
             if effect == 84 and not single:
                 echo_copy_readback(program)
             gl.glUseProgram(0)

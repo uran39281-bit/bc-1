@@ -7,6 +7,22 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
+    @Test public void blackAndWhiteLevelsAppendsWithoutReplacingLegacyModes() {
+        EffectGroups.Entry bw = EffectGroups.entry(4);
+        assertSame(bw, EffectGroups.entry(61));
+        assertSame(bw, EffectGroups.entry(86));
+        assertEquals(4, bw.defaultId());
+        assertEquals(Arrays.asList("Standard", "Channel Mixer", "B&W Levels"), labels(bw.choices(4)));
+        assertEquals(Collections.singletonList(bw), EffectGroups.entries(-1, "B&W Levels"));
+        assertEquals(86, bw.modeForSearch("B&W Levels"));
+        assertEquals("B&W Levels", EffectCatalog.name(86));
+        assertEquals(3, EffectCatalog.paramCount(86));
+        assertArrayEquals(new float[]{0f, 1f, .5f, 0f}, EffectCatalog.resolve(86, null), 0f);
+        assertEquals("Black point", EffectCatalog.params(86)[0].name);
+        assertEquals("White point", EffectCatalog.params(86)[1].name);
+        assertEquals("Midtones", EffectCatalog.params(86)[2].name);
+    }
+
     @Test public void partTwoCardsAndLegacyOpacityCoverEveryEffectOnce() {
         assertEquals(28, EffectGroups.all().size());
         int[] perCategory = new int[EffectGroups.CATEGORIES.length];
@@ -19,7 +35,7 @@ public class EffectGroupsTest {
         }
         assertArrayEquals(new int[]{11, 5, 7, 3, 2}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
-        assertEquals(85, ids.size());
+        assertEquals(86, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
         assertTrue(EffectGroups.opensLayerOpacity("Opacity"));
         assertTrue(EffectGroups.opensLayerOpacity(" transparency "));

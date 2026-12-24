@@ -324,6 +324,17 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
             sum+=texture(uInput,clamp(uv-offset,vec2(0.0),vec2(1.0))).rgb*w;weight+=w;}
         a.rgb=mix(a.rgb,sum/weight,k);return a;} // Trails
 #endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 86
+    if(e==86){
+        // Keep crossed levels finite and monotonic with one 8-bit code of headroom.
+        float black=min(uParams.x,254.0/255.0);
+        float white=max(black+1.0/255.0,uParams.y);
+        float level=clamp((bcLuma(a.rgb)-black)/(white-black),0.0,1.0);
+        float gray=pow(level,exp2((.5-uParams.z)*4.0));
+        a.rgb=mix(a.rgb,vec3(gray),k);
+        return a;
+    }
+#endif
     return a;
 }
 void main() {

@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "a0fbacb1e3d19f4f0dc3226b400b50f993902c24aa1408fe959a02019e970f32",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "8c5aaeac052bbc07b987e08766d039a564993a49f7c2dd1292cdeee856b12bf6",
+    "app/src/main/assets/shaders/video.frag": "30ff6e2816813467a0507e36da5d4b4d94188cf646cd69a91c1af3e72391173c",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "5ead7d1326054be5cdedd1dff2a0d98d193687c3e9e1cf226c916e1054202b2f",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7603,6 +7603,96 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 18.944721,
         "fractionPixelsChangedAtLeast2": 0.793679
+      }
+    },
+    {
+      "id": 86,
+      "name": "B&W Levels",
+      "category": "Color & Light",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.0,
+        1.0,
+        0.5,
+        0.0
+      ],
+      "controls": [
+        {
+          "name": "Black point",
+          "default": 0.0,
+          "angle": false
+        },
+        {
+          "name": "White point",
+          "default": 1.0,
+          "angle": false
+        },
+        {
+          "name": "Midtones",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-086.gif",
+      "poster": "effect-086.webp",
+      "source": {
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 12.984199,
+        "maxDifferenceRgb255": 140,
+        "fractionPixelsChangedAtLeast2": 0.999373,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 2688,
+      "posterSha256": "aba6cecd8e9020f78104d300582a850c3db77ca58fd569f4cfe66ea818eea95b",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 39479,
+      "sha256": "b4e0231876210677cca6659976a7f90585c613245a7dbab190429a3b2a18a796",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 12.344263,
+        "fractionPixelsChangedAtLeast2": 0.896839
       }
     }
   ]

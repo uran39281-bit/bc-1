@@ -14,6 +14,12 @@ from unittest.mock import patch
 media = runpy.run_path(str(Path(__file__).with_name('bc1-media-cases.py')))
 
 
+BW_BASE_CASES = {f'effect/86/{layer}/{scenario}' for layer in ('image', 'video')
+            for scenario in ('static', 'intensity-keys')}
+BW_PARAMETER_CASES = {f'effect/86/{layer}/parameter-keys' for layer in ('image', 'video')}
+BW_CASES = BW_BASE_CASES | BW_PARAMETER_CASES
+
+
 class CoverageTests(unittest.TestCase):
     def test_rgb_split_angles_extend_existing_batches(self):
         plan = media['plan']()
@@ -71,11 +77,13 @@ class CoverageTests(unittest.TestCase):
                  for variant in ('fine-grain', 'coarse-grain')}
         preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in grain)]
                      for shard in batches]
+        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES)] for shard in preceding]
         self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in preceding))
         self.assertEqual(sum(len(batch) for shard in preceding for batch in shard) + 1, 403)
 
     def test_grain_variants_append_four_image_video_routes(self):
-        batches = media['plan']()
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES)]
+                   for shard in media['plan']()]
         expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
                           for variant in ('fine-grain', 'coarse-grain'))
         rows = [case for shard in batches for batch in shard for case in batch]
@@ -84,6 +92,17 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(batches[n][-1], [case])
             self.assertTrue(batches[n][-2][0].startswith('motion-lab/'))
         self.assertEqual(len(rows) + 1, 407)
+
+    def test_bw_levels_append_six_image_video_routes(self):
+        batches = media['plan']()
+        rows = [case for shard in batches for batch in shard for case in batch]
+        for n, case in enumerate(sorted(BW_BASE_CASES)):
+            self.assertEqual(rows.count(case), 1)
+            self.assertEqual(batches[n][-1], [case])
+        for n, case in enumerate(sorted(BW_PARAMETER_CASES)):
+            self.assertEqual(rows.count(case), 1)
+            self.assertEqual(batches[n+4][-1], [case])
+        self.assertEqual(len(rows) + 1, 413)
 
     def test_exact_partition(self):
         plan = media['plan']()
@@ -249,6 +268,37 @@ class CoverageTests(unittest.TestCase):
                         bad[key]['samples'][1][field] = invalid
                         with self.assertRaises(ValueError):
                             media['verify_row'](folder, bad, bad['id'])
+            for bw_case in sorted(BW_CASES):
+                levels = copy.deepcopy(original)
+                levels['id'] = bw_case
+                with self.assertRaises(ValueError):
+                    media['verify_row'](folder, levels, bw_case)
+                for key in ('playback', 'export'):
+                    levels[key]['evidence'].extend(record(f'neutral-levels-{n}.png') for n in range(3))
+                    for sample in levels[key]['samples']:
+                        ms = sample['frame_time_us'] // 1000
+                        progress = min(1, max(0, (ms - 900) / 1900))
+                        mix = .92 * progress if bw_case.endswith('/intensity-keys') else .92
+                        mid = .15 + .75 * progress if bw_case in BW_PARAMETER_CASES else .7
+                        sample.update(reference_bw_black=.25, reference_bw_white=.75, reference_bw_midtone=mid,
+                                      reference_bw_strength=mix, neutral_levels_error=30, levels_control_signal=10)
+                        if bw_case in BW_PARAMETER_CASES:
+                            sample['other_reference_error'] = 30
+                media['verify_row'](folder, levels, bw_case)
+                for key in ('playback', 'export'):
+                    for field, bad_value in [('reference_bw_black', None), ('reference_bw_white', 1),
+                                             ('reference_bw_midtone', .5), ('reference_bw_strength', 0),
+                                             ('neutral_levels_error', 1), ('levels_control_signal', 1)]:
+                        bad = copy.deepcopy(levels)
+                        bad[key]['samples'][-1][field] = bad_value
+                        with self.assertRaisesRegex(ValueError, 'B&W Levels'):
+                            media['verify_row'](folder, bad, bw_case)
+                    if bw_case in BW_PARAMETER_CASES:
+                        for invalid in (None, 0, float('inf')):
+                            bad = copy.deepcopy(levels)
+                            bad[key]['samples'][1]['other_reference_error'] = invalid
+                            with self.assertRaisesRegex(ValueError, 'B&W Levels'):
+                                media['verify_row'](folder, bad, bw_case)
             for variant, size in (('fine-grain', .45), ('coarse-grain', .95)):
                 for layer in ('image', 'video'):
                     grain = copy.deepcopy(original)

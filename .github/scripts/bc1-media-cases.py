@@ -30,8 +30,9 @@ def plan():
     # shards. This preserves every existing evidence slot while still making
     # each new image/video Play/export case mandatory.
     growth = {case for case in required
-              if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"],
+              if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
+              and case not in GATE['BW_LEVELS_CASES']}
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -51,6 +52,10 @@ def plan():
         batches[n % SHARDS].append([case])
     for n, case in enumerate(sorted(GATE["GRAIN_CASES"])):
         batches[n % SHARDS].append([case])
+    for n, case in enumerate(sorted(GATE["BW_LEVELS_BASE_CASES"])):
+        batches[n % SHARDS].append([case])
+    for n, case in enumerate(sorted(GATE["BW_LEVELS_PARAMETER_CASES"])):
+        batches[n + 4].append([case])
     return batches
 
 
@@ -145,6 +150,8 @@ def verify_row(folder, row, case):
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
             if case in GATE['GRAIN_CASES']:
                 controls |= {f'alternate-grain-{n}.png' for n in range(3)}
+            if case in GATE['BW_LEVELS_CASES']:
+                controls |= {f'neutral-levels-{n}.png' for n in range(3)}
             files = ({f'{kind}-{n}.png' for kind in ('play', 'screen') for n in range(3)}
                      if phase == 'playback' else {'export.mp4'})
             check(names == files | controls, f'Missing {phase} media or controls')
@@ -208,6 +215,26 @@ def verify_row(folder, row, case):
                           and type(other) in (int, float) and s['actual'] < other <= 255
                           and type(signal) in (int, float) and 1 < signal <= 255,
                           'Missing or ambiguous named grain variant')
+                if case in GATE['BW_LEVELS_CASES']:
+                    progress = min(1, max(0, (pts // 1000 - 900) / 1900))
+                    target = .92 * progress if case.endswith('/intensity-keys') else .92
+                    midtone = s.get('reference_bw_midtone')
+                    target_mid = .15 + .75 * progress if case in GATE['BW_LEVELS_PARAMETER_CASES'] else .7
+                    strength = s.get('reference_bw_strength')
+                    other = s.get('neutral_levels_error')
+                    signal = s.get('levels_control_signal')
+                    check(s.get('reference_bw_black') == .25 and s.get('reference_bw_white') == .75
+                          and type(midtone) in (int, float) and abs(midtone - target_mid) < 1e-6
+                          and type(strength) in (int, float)
+                          and abs(strength - target) < 1e-6 and type(other) in (int, float)
+                          and 0 <= other <= 255 and type(signal) in (int, float) and 0 <= signal <= 255,
+                          'Missing or incorrect B&W Levels reference')
+                    if target >= .6:
+                        check(1 < signal and s['actual'] < other, 'B&W Levels indistinguishable from neutral grayscale')
+                    if case in GATE['BW_LEVELS_PARAMETER_CASES']:
+                        alternate = s.get('other_reference_error')
+                        check(type(alternate) in (int, float) and s['actual'] < alternate <= 255,
+                              'Missing or ambiguous B&W Levels keyframe')
                 if case in GATE['RGB_SPLIT_CASES']:
                     target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     angle = s.get('reference_angle')

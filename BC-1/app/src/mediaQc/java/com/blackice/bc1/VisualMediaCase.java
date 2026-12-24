@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 import androidx.test.core.app.ActivityScenario;
 import com.blackice.bc1.editor.EditProject;
+import com.blackice.bc1.editor.EffectInstance;
 import com.blackice.bc1.editor.Motion;
 import com.blackice.bc1.editor.ProjectStore;
 import com.blackice.bc1.engine.bc.BcExporter;
@@ -698,6 +699,26 @@ final class VisualMediaCase {
             assertEquals(.5f, values[1], .00001f);
             assertEquals(.92f, p.clips.get(0).effects().get(0).intensity, .00001f);
         }
+        boolean bwLevels = MediaFixtures.bwLevelsCase(id);
+        if (bwLevels) {
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(1,p.clips.get(0).effects().size());
+            EffectInstance levels=p.clips.get(0).effects().get(0);
+            assertEquals(86,levels.type);
+            float[] values=levels.resolved();
+            assertEquals(.25f,values[0],.00001f);assertEquals(.75f,values[1],.00001f);assertEquals(.7f,values[2],.00001f);
+            if (id.endsWith("/intensity-keys")) assertEquals(2,levels.motion.curves.get(Motion.INTENSITY).size());
+            if (MediaFixtures.bwParameterCase(id)) {
+                assertEquals(.92f, levels.intensity, .00001f);
+                java.util.List<Motion.Key> keys=levels.parameterMotion().keys(2);
+                assertEquals(2, keys.size());
+                assertEquals(MediaFixtures.START_MS, keys.get(0).timeMs);
+                assertEquals(MediaFixtures.END_MS, keys.get(1).timeMs);
+                assertEquals(.15f, keys.get(0).value, .00001f);
+                assertEquals(.9f, keys.get(1).value, .00001f);
+            }
+        }
         boolean rgbSplit = MediaFixtures.rgbSplitCase(id);
         boolean parameterCase = rgbSplit || MediaFixtures.exposureCase(id);
         if (parameterCase) {
@@ -758,6 +779,7 @@ final class VisualMediaCase {
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
                 float[] parameter = new float[3], strength = new float[3];
                 int[][] alternateGrain = grain ? new int[3][] : null;
+                int[][] neutralLevels = bwLevels ? new int[3][] : null;
                 for (int i = 0; i < 3; i++) {
                     // Freeze at the actual export frame, never at an in-between time.
                     // An 8 ms offset can move every dot in an animated halftone grid.
@@ -772,6 +794,11 @@ final class VisualMediaCase {
                     if (grain) {
                         alternateGrain[i] = reference(MediaFixtures.otherGrain(p), ms,
                                 new File(dir, "alternate-grain-" + i + ".png"), playFiles);
+                        exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
+                    }
+                    if (bwLevels) {
+                        neutralLevels[i] = reference(MediaFixtures.neutralLevels(p, ms), ms,
+                                new File(dir, "neutral-levels-" + i + ".png"), playFiles);
                         exportFiles.put(playFiles.getJSONObject(playFiles.length() - 1));
                     }
                     actual[i] = pixels(played[i]);
@@ -793,6 +820,16 @@ final class VisualMediaCase {
                     if (grain) {
                         checkGrain(live.getJSONObject(i), id, actual[i], expected[i], alternateGrain[i]);
                         checkGrain(encoded.getJSONObject(i), id, decoded[i], expected[i], alternateGrain[i]);
+                    }
+                    if (bwLevels) {
+                        double mix=MediaFixtures.bwStrength(id,frameTimeUs[i]/1000);
+                        double midtone=MediaFixtures.bwMidtone(id,frameTimeUs[i]/1000);
+                        checkLevels(live.getJSONObject(i),mix,midtone,actual[i],expected[i],neutralLevels[i]);
+                        checkLevels(encoded.getJSONObject(i),mix,midtone,decoded[i],expected[i],neutralLevels[i]);
+                        if (MediaFixtures.bwParameterCase(id)) {
+                            checkParameter(live.getJSONObject(i),"reference_bw_midtone",(float)midtone,i,actual[i],expected);
+                            checkParameter(encoded.getJSONObject(i),"reference_bw_midtone",(float)midtone,i,decoded[i],expected);
+                        }
                     }
                     if (parameterCase) {
                         String field = rgbSplit ? "reference_angle" : "reference_exposure";
@@ -853,6 +890,17 @@ final class VisualMediaCase {
             for (Bitmap b : played) if (b != null) b.recycle();
             for (Bitmap b : displayed) if (b != null) b.recycle();
         }
+    }
+
+    // Distinguish levels from neutral grayscale, not only from the original color source.
+    private static void checkLevels(JSONObject sample,double mix,double midtone,int[] observed,int[] intended,int[] neutral)throws Exception{
+        double other=distance(observed,neutral),signal=distance(intended,neutral);
+        if(mix>=.6){
+            assertTrue("Non-default levels must visibly differ from neutral grayscale",signal>1);
+            assertTrue("Frame must match the selected levels better than neutral grayscale",sample.getDouble("actual")<other);
+        }
+        sample.put("reference_bw_black",.25).put("reference_bw_white",.75).put("reference_bw_midtone",midtone)
+            .put("reference_bw_strength",mix).put("neutral_levels_error",other).put("levels_control_signal",signal);
     }
 
     // Every sampled frame must distinguish the selected grain size from the other preset.
