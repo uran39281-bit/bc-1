@@ -249,6 +249,39 @@ public final class AccessibilityPolishTest {
         assertTrue(gate.observe(replacement,true,20,80,180,130,0,0,200,160));
     }
 
+    @Test public void dispatcherHitGateRejectsNativeTaskbarMissingFromAccessibility(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
+        String editor="    3: name='c797a "+app+"', id=501, displayId=0, inputConfig=0, alpha=1.00, frame=[0,0][200,160], touchableRegion=[0,0][200,160], ownerPid=2803, ownerUid=10209, hasToken=true\n";
+        String taskbar="    1: name='1f8ef1 Taskbar', id=500, displayId=0, inputConfig=NOT_FOCUSABLE, alpha=1.00, frame=[0,100][200,160], touchableRegion=[0,112][200,160], ownerPid=1212, ownerUid=10179, hasToken=true\n";
+        String spy="    0: name='PointerEventDispatcher0', id=490, displayId=0, inputConfig=SPY, alpha=1.00, frame=[0,0][200,160], touchableRegion=[0,0][200,160], ownerPid=556, ownerUid=1000, hasToken=true\n";
+        int[][] accessible=new int[0][];
+        NativeDispatcherWindows blocked=NativeDispatcherWindows.parse(prefix+spy+taskbar+editor,app,0);
+        assertNotNull(blocked);
+        assertTrue(blocked.containsTarget(20,80,180,130));
+        assertEquals("Taskbar overlaps the full edge despite a clear accessibility stack",18,
+                NativeHitStability.obscuredBottom(20,80,180,130,blocked.combine(accessible)));
+        assertFalse("An app-region mismatch is never a safe hit",blocked.containsTarget(20,80,220,130));
+        NativeDispatcherWindows clear=NativeDispatcherWindows.parse(prefix+spy+
+                taskbar.replace("NOT_FOCUSABLE","NOT_VISIBLE")+editor,app,0);
+        assertNotNull(clear);
+        assertEquals(0,clear.combine(accessible).length);
+        NativeDispatcherWindows split=NativeDispatcherWindows.parse(prefix+taskbar.replace("[0,112][200,160]","[0,112][10,160]|[190,112][200,160]")+editor,app,0);
+        assertNotNull(split);assertEquals(2,split.blockers.length);
+        assertEquals(0,NativeHitStability.obscuredBottom(20,80,180,130,split.combine(accessible)));
+        assertNull("Missing native window snapshot must fail closed",NativeDispatcherWindows.parse(prefix+taskbar,app,0));
+        assertNull("Malformed touchable region must fail closed",NativeDispatcherWindows.parse(prefix+taskbar.replace("[0,112][200,160]","?")+editor,app,0));
+        assertNull("Unsupported service output must fail closed",NativeDispatcherWindows.parse("Permission Denial",app,0));
+        NativeHitStability gate=new NativeHitStability(2,500);
+        Object button=new Object();
+        assertFalse(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,0));
+        assertFalse("Two close samples cannot prove Taskbar retirement",gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,70));
+        assertFalse(gate.observeAt(button,true,20,80,180,130,0,0,200,160,blocked.blockers,100));
+        assertFalse(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,150));
+        assertFalse(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,649));
+        assertTrue(gate.observeAt(button,true,20,80,180,130,0,0,200,160,clear.blockers,650));
+    }
+
     @Test public void presentedLayoutGateRequiresSameTargetAndBoundsAcrossFrames(){
         PresentedLayoutStability gate=new PresentedLayoutStability(2);
         Object first=new Object(),replacement=new Object();
@@ -416,7 +449,8 @@ public final class AccessibilityPolishTest {
         // still exiting or the drawer's restored scroll position is being applied. Inject
         // just one DOWN/UP, one dp from the edge, after that exact hit box is presented.
         long deadline=SystemClock.elapsedRealtime()+10000;
-        boolean[] settled={false};NativeHitStability stability=new NativeHitStability(2);
+        boolean[] settled={false};NativeHitStability stability=new NativeHitStability(2,500);
+        String editor=context.getPackageName()+"/"+EditorActivity.class.getName();
         do{
             Rect[] prior={null};View[] observed={null};CountDownLatch shown=new CountDownLatch(1);
             scene.onActivity(a->{
@@ -430,8 +464,22 @@ public final class AccessibilityPolishTest {
             });
             if(observed[0]==null){Thread.sleep(16);continue;}
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
-            int[][] blockers=higherWindows();
-            if(blockers==null){stability.reset();Thread.sleep(50);continue;}
+            int[][] accessibility=higherWindows();
+            // CI591's InputDispatcher observed a Taskbar target which the
+            // prior accessibility-only precondition did not reject.
+            // InputDispatcher's independent native z-order and real touch regions
+            // must agree before the original bottom-edge pointer can be injected.
+            String nativeDump=h.shell("dumpsys input");
+            NativeDispatcherWindows dispatch=NativeDispatcherWindows.parse(nativeDump,editor,0);
+            if(accessibility==null||dispatch==null){
+                android.util.Log.i("BC1DeviceTest","Native hit snapshot unavailable: accessibility="+(accessibility!=null)+" dispatcher="+(dispatch!=null));
+                if(dispatch==null)for(String line:nativeDump.split("\\R")){
+                    if(line.contains("name='")&&(line.contains(editor)||line.contains(" Taskbar'")))
+                        android.util.Log.i("BC1DeviceTest","Relevant native window: "+line.trim());
+                }
+                stability.reset();Thread.sleep(50);continue;
+            }
+            int[][] blockers=dispatch.combine(accessibility);
             scene.onActivity(a->{
                 View target=find.apply(a);
                 if(target==null||target!=observed[0]){stability.reset();return;}
@@ -444,7 +492,8 @@ public final class AccessibilityPolishTest {
                     if(!safe.intersect(xy[0]+bars.left,xy[1]+bars.top,xy[0]+root.getWidth()-bars.right,xy[1]+root.getHeight()-bars.bottom))safe.setEmpty();
                 }
                 boolean ready=target.hasWindowFocus()&&target.isShown()&&!target.isLayoutRequested()
-                        &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled();
+                        &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&target.isEnabled()
+                        &&dispatch.containsTarget(current.left,current.top,current.right,current.bottom);
                 int obscured=NativeHitStability.obscuredBottom(current.left,current.top,current.right,current.bottom,blockers);
                 if(obscured>0){
                     stability.reset();
@@ -460,19 +509,66 @@ public final class AccessibilityPolishTest {
                 Rect visible=fullyVisible(target);
                 point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
             });
+            if(settled[0]){
+                // One final independent native snapshot immediately before the
+                // first injection. No retry is ever allowed after a DOWN.
+                NativeDispatcherWindows last=NativeDispatcherWindows.parse(h.shell("dumpsys input"),editor,0);
+                Rect hit=prior[0];
+                if(last==null||!last.containsTarget(hit.left,hit.top,hit.right,hit.bottom)
+                        ||NativeHitStability.obscuredBottom(hit.left,hit.top,hit.right,hit.bottom,last.blockers)>0){
+                    settled[0]=false;stability.reset();
+                }else scene.onActivity(a->{
+                    View target=find.apply(a);
+                    if(target!=observed[0]||!target.hasWindowFocus()||!target.isShown()
+                            ||!target.isEnabled()||target.isLayoutRequested()||!hit.equals(bounds(target))){
+                        settled[0]=false;stability.reset();
+                    }
+                });
+            }
             if(!settled[0])Thread.sleep(50);
         }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
-        assertTrue("Phone action must have stable native hit bounds",settled[0]);
-        long down=SystemClock.uptimeMillis();
-        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
-            MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;
-            pointer.toolType=source==InputDevice.SOURCE_MOUSE?MotionEvent.TOOL_TYPE_MOUSE:MotionEvent.TOOL_TYPE_FINGER;
-            MotionEvent.PointerCoords coordinate=new MotionEvent.PointerCoords();coordinate.x=point[0];coordinate.y=point[1];coordinate.pressure=action==MotionEvent.ACTION_UP?0:1;coordinate.size=1;
-            MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,1,new MotionEvent.PointerProperties[]{pointer},new MotionEvent.PointerCoords[]{coordinate},0,
-                source==InputDevice.SOURCE_MOUSE&&action==MotionEvent.ACTION_DOWN?MotionEvent.BUTTON_PRIMARY:0,1,1,0,0,source,0);
-            try{h.inst.sendPointerSync(event);}finally{event.recycle();}
+        assertTrue("Phone action must have stable unobscured InputDispatcher hit bounds",settled[0]);
+        android.util.Log.i("BC1DeviceTest","Injecting one native edge pointer at "+point[0]+","+point[1]+" source="+source);
+        // Observe actual arrival without substituting a click, consuming any
+        // event, or altering the view's handlers. A Taskbar ACTION_OUTSIDE
+        // rejection alone cannot establish whether the editor got the tap.
+        android.view.Window.Callback[] original={null},observer={null};
+        java.util.concurrent.atomic.AtomicInteger downs=new java.util.concurrent.atomic.AtomicInteger(),
+                ups=new java.util.concurrent.atomic.AtomicInteger();
+        scene.onActivity(a->{
+            original[0]=a.getWindow().getCallback();
+            observer[0]=(android.view.Window.Callback)java.lang.reflect.Proxy.newProxyInstance(
+                    android.view.Window.Callback.class.getClassLoader(),
+                    new Class<?>[]{android.view.Window.Callback.class},(proxy,method,args)->{
+                        MotionEvent motion="dispatchTouchEvent".equals(method.getName())?(MotionEvent)args[0]:null;
+                        if(motion!=null){
+                            int action=motion.getActionMasked();
+                            if(action==MotionEvent.ACTION_DOWN)downs.incrementAndGet();
+                            if(action==MotionEvent.ACTION_UP)ups.incrementAndGet();
+                            android.util.Log.i("BC1DeviceTest","Native editor arrival action="+action+
+                                    " raw="+motion.getRawX()+","+motion.getRawY()+" source="+motion.getSource());
+                        }
+                        try{return method.invoke(original[0],args);}
+                        catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
+                    });
+            a.getWindow().setCallback(observer[0]);
+        });
+        try{
+            long down=SystemClock.uptimeMillis();
+            for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+                MotionEvent.PointerProperties pointer=new MotionEvent.PointerProperties();pointer.id=0;
+                pointer.toolType=source==InputDevice.SOURCE_MOUSE?MotionEvent.TOOL_TYPE_MOUSE:MotionEvent.TOOL_TYPE_FINGER;
+                MotionEvent.PointerCoords coordinate=new MotionEvent.PointerCoords();coordinate.x=point[0];coordinate.y=point[1];coordinate.pressure=action==MotionEvent.ACTION_UP?0:1;coordinate.size=1;
+                MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,1,new MotionEvent.PointerProperties[]{pointer},new MotionEvent.PointerCoords[]{coordinate},0,
+                    source==InputDevice.SOURCE_MOUSE&&action==MotionEvent.ACTION_DOWN?MotionEvent.BUTTON_PRIMARY:0,1,1,0,0,source,0);
+                try{h.inst.sendPointerSync(event);}finally{event.recycle();}
+            }
+            h.inst.waitForIdleSync();
+        }finally{
+            scene.onActivity(a->{if(a.getWindow().getCallback()==observer[0])a.getWindow().setCallback(original[0]);});
         }
-        h.inst.waitForIdleSync();
+        assertEquals("One native DOWN arrived at the editor",1,downs.get());
+        assertEquals("One native UP arrived at the editor",1,ups.get());
     }
     private void activateKeyboard(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         reveal(scene,find);h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);h.inst.waitForIdleSync();
@@ -572,6 +668,11 @@ public final class AccessibilityPolishTest {
             });
             if(ready[0])return;Thread.sleep(50);
         }while(SystemClock.elapsedRealtime()<deadline);
+        scene.onActivity(a->{
+            View view=find.apply(a);
+            android.util.Log.e("BC1DeviceTest","Native layout timeout panel="+a.panels.title()+" catalog="+a.effectCatalog.showing+
+                    " focus="+a.hasWindowFocus()+" view="+(view==null?"absent":bounds(view)+" shown="+view.isShown()+" requested="+view.isLayoutRequested()));
+        });
         fail("Native accessibility test surface did not finish layout");
     }
     private JSONObject capture(ActivityScenario<EditorActivity> scene,String name,Function<EditorActivity,View> find)throws Exception{
