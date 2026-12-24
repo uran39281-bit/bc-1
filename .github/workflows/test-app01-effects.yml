@@ -61,7 +61,7 @@ jobs:
           target: google_apis
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c 'set -euo pipefail; adb install test-app01/TEST-APP01-effects.apk; adb install -t test-app01/instrumentation.apk; apk_path=$(adb shell pm path com.blackice.bc1.testapp01 | tr -d "\r" | sed "s/^package://"); adb pull "$apk_path" test-app01/installed.apk; cmp test-app01/TEST-APP01-effects.apk test-app01/installed.apk; rm test-app01/installed.apk; adb shell am instrument -w -r -e class com.blackice.bc1.RestrictedEffectsDeviceTest com.blackice.bc1.testapp01.test/androidx.test.runner.AndroidJUnitRunner | tee test-app01/device-test.txt; grep -Fx "OK (5 tests)" test-app01/device-test.txt; adb exec-out run-as com.blackice.bc1.testapp01 tar -cf - files/qa > test-app01/native-evidence.tar'
+          script: bash -c 'set -euo pipefail; adb install test-app01/TEST-APP01-effects.apk; adb install -t test-app01/instrumentation.apk; adb shell wm size 720x1280; adb shell wm density 320; apk_path=$(adb shell pm path com.blackice.bc1.testapp01 | tr -d "\r" | sed "s/^package://"); adb pull "$apk_path" test-app01/installed.apk; cmp test-app01/TEST-APP01-effects.apk test-app01/installed.apk; rm test-app01/installed.apk; adb shell am instrument -w -r -e class com.blackice.bc1.RestrictedEffectsDeviceTest com.blackice.bc1.testapp01.test/androidx.test.runner.AndroidJUnitRunner | tee test-app01/device-test.txt; grep -Fx "OK (7 tests)" test-app01/device-test.txt; adb exec-out run-as com.blackice.bc1.testapp01 tar -cf - files/qa > test-app01/native-evidence.tar'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
