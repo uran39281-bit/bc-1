@@ -31,8 +31,9 @@ def plan():
     # each new image/video Play/export case mandatory.
     growth = {case for case in required
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
-              and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"],
+              and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']
+              and case not in GATE['PART2_PARAMETER_CASES']}
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -57,6 +58,10 @@ def plan():
     for n, case in enumerate(sorted(GATE["BW_LEVELS_PARAMETER_CASES"])):
         batches[n + 4].append([case])
     for n, case in zip((6,7,4,5,2,3), sorted(GATE["DARK_MASK_CASES"])):
+        batches[n].append([case])
+    # Append isolated cases to existing worker slots. The two short workers
+    # (6 and 4 in run 586) receive an additional case.
+    for n, case in zip((6,4,2,5,3,0,1,7,6,4), sorted(GATE["PART2_PARAMETER_CASES"])):
         batches[n].append([case])
     return batches
 
@@ -250,6 +255,25 @@ def verify_row(folder, row, case):
                         alternate = s.get('other_reference_error')
                         check(type(alternate) in (int, float) and s['actual'] < alternate <= 255,
                               'Missing or ambiguous Dark Mask keyframe')
+                if case in GATE['PART2_PARAMETER_CASES']:
+                    # Independent expectation, not an authored key value or
+                    # reference supplied by the device. The clip authors source
+                    # keys relative to its nonzero source trim and fixed strength.
+                    effect = int(case.split('/')[1])
+                    control, start, end = {81: (0, .3, .7), 82: (1, .1, .9),
+                                           83: (1, .1, .9), 84: (0, .1, .9),
+                                           85: (0, .1, .9)}[effect]
+                    target = start + (end-start) * min(1, max(0, (pts // 1000 - 900) / 1900))
+                    actual_value, strength = s.get('reference_part2_value'), s.get('reference_part2_strength')
+                    alternate = s.get('other_reference_error')
+                    check(type(s.get('reference_part2_control')) is int
+                          and s['reference_part2_control'] == control
+                          and type(s.get('reference_part2_trim_ms')) is int
+                          and s['reference_part2_trim_ms'] == (1000 if '/image/' in case else 150)
+                          and type(actual_value) in (int, float) and abs(actual_value-target) < 1e-6
+                          and type(strength) in (int, float) and abs(strength-.92) < 1e-6
+                          and type(alternate) in (int, float) and s['actual'] < alternate <= 255,
+                          'Missing or ambiguous Part 2 named-control keyframe')
                 if case in GATE['RGB_SPLIT_CASES']:
                     target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     angle = s.get('reference_angle')

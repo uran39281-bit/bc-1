@@ -22,6 +22,9 @@ DARK_BASE_CASES = {f'effect/87/{layer}/{scenario}' for layer in ('image', 'video
                    for scenario in ('static', 'intensity-keys')}
 DARK_PARAMETER_CASES = {f'effect/87/{layer}/parameter-keys' for layer in ('image', 'video')}
 DARK_CASES = DARK_BASE_CASES | DARK_PARAMETER_CASES
+PART2_PARAMETER_CASES = {f'effect/{effect}/{layer}/parameter-keys'
+                         for effect in (81, 82, 83, 84, 85) for layer in ('image', 'video')}
+
 
 
 class CoverageTests(unittest.TestCase):
@@ -81,12 +84,12 @@ class CoverageTests(unittest.TestCase):
                  for variant in ('fine-grain', 'coarse-grain')}
         preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in grain)]
                      for shard in batches]
-        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES)] for shard in preceding]
+        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES)] for shard in preceding]
         self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in preceding))
         self.assertEqual(sum(len(batch) for shard in preceding for batch in shard) + 1, 403)
 
     def test_grain_variants_append_four_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in BW_CASES | DARK_CASES | PART2_PARAMETER_CASES)]
                    for shard in media['plan']()]
         expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
                           for variant in ('fine-grain', 'coarse-grain'))
@@ -98,7 +101,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 407)
 
     def test_bw_levels_append_six_image_video_routes(self):
-        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES)]
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in DARK_CASES | PART2_PARAMETER_CASES)]
                    for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in enumerate(sorted(BW_BASE_CASES)):
@@ -110,12 +113,25 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(rows) + 1, 413)
 
     def test_dark_mask_appends_six_image_video_routes(self):
-        batches = media['plan']()
+        batches = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in PART2_PARAMETER_CASES)]
+                   for shard in media['plan']()]
         rows = [case for shard in batches for batch in shard for case in batch]
         for n, case in zip((6,7,4,5,2,3), sorted(DARK_CASES)):
             self.assertEqual(rows.count(case), 1)
             self.assertEqual(batches[n][-1], [case])
         self.assertEqual(len(rows) + 1, 419)
+
+    def test_new_creative_parameters_append_ten_image_video_routes(self):
+        plan = media['plan']()
+        rows = [case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1, 429)
+        for n, shard in enumerate(plan):
+            appended = [[case] for index, case in zip((6,4,2,5,3,0,1,7,6,4),
+                                                     sorted(PART2_PARAMETER_CASES)) if index == n]
+            self.assertEqual(shard[-len(appended):], appended)
+        self.assertTrue(all(rows.count(case) == 1 for case in PART2_PARAMETER_CASES))
+        self.assertEqual(len(set(rows) - PART2_PARAMETER_CASES)+1, 419)
+        self.assertTrue(PART2_PARAMETER_CASES <= media['GATE']['inventory']()[0])
 
     def test_exact_partition(self):
         plan = media['plan']()
@@ -281,6 +297,32 @@ class CoverageTests(unittest.TestCase):
                         bad[key]['samples'][1][field] = invalid
                         with self.assertRaises(ValueError):
                             media['verify_row'](folder, bad, bad['id'])
+            for case_id in sorted(PART2_PARAMETER_CASES):
+                creative = copy.deepcopy(original)
+                creative['id'] = case_id
+                # A renamed static/intensity result is not parameter evidence.
+                with self.assertRaisesRegex(ValueError, 'Part 2 named-control'):
+                    media['verify_row'](folder, creative, case_id)
+                effect = int(case_id.split('/')[1])
+                control = 1 if effect in (82, 83) else 0
+                start, end = (.3, .7) if effect == 81 else (.1, .9)
+                for phase in ('playback', 'export'):
+                    for sample in creative[phase]['samples']:
+                        progress = min(1, max(0, (sample['frame_time_us'] // 1000 - 900) / 1900))
+                        sample.update(reference_part2_control=control, reference_part2_value=start+(end-start)*progress,
+                                      reference_part2_strength=.92, reference_part2_trim_ms=1000 if "/image/" in case_id else 150,
+                                      other_reference_error=30)
+                media['verify_row'](folder, creative, case_id)
+                for phase in ('playback', 'export'):
+                    for field, invalid in [('reference_part2_control', 2), ('reference_part2_control', True),
+                                           ('reference_part2_value', start), ('reference_part2_value', None),
+                                           ('reference_part2_value', float('nan')), ('reference_part2_strength', 0),
+                                           ('reference_part2_trim_ms', 0), ('reference_part2_trim_ms', None),
+                                           ('other_reference_error', 1), ('other_reference_error', float('inf'))]:
+                        bad = copy.deepcopy(creative)
+                        bad[phase]['samples'][1][field] = invalid
+                        with self.assertRaisesRegex(ValueError, 'Part 2 named-control'):
+                            media['verify_row'](folder, bad, case_id)
             for dark_case in sorted(DARK_CASES):
                 dark = copy.deepcopy(original)
                 dark['id'] = dark_case

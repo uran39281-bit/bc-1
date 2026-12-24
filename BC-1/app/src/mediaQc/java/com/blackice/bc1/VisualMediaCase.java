@@ -695,7 +695,8 @@ final class VisualMediaCase {
     void run(String id, File image, File video, File dir) throws Exception {
         // Fast-changing geometry and stochastic effects must corroborate the
         // original running native copy, not infer its PTS from request time.
-        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id);
+        boolean part2Parameters = MediaFixtures.part2ParameterCase(id);
+        exactCompletionIdentity = PlayFrameReceipt.requiresHeldConfirmation(id) || part2Parameters;
         boolean lab = MotionFixtures.labCase(id);
         boolean pulse = MotionFixtures.labPulse(id);
         boolean motion = id.startsWith("keyframe/") || lab;
@@ -753,6 +754,32 @@ final class VisualMediaCase {
                 assertEquals(MediaFixtures.END_MS, keys.get(1).timeMs);
                 assertEquals(.15f, keys.get(0).value, .00001f);
                 assertEquals(.9f, keys.get(1).value, .00001f);
+            }
+        }
+        if (part2Parameters) {
+            p = store.load(p.id);
+            assertEquals(id, p.name);
+            assertEquals(1, p.clips.get(0).effects().size());
+            EffectInstance creative = p.clips.get(0).effects().get(0);
+            int type = MediaFixtures.part2Type(id), control = MediaFixtures.part2Control(type);
+            long trim = MediaFixtures.part2Trim(id);
+            assertEquals(trim, p.clips.get(0).inMs);
+            assertEquals(trim + MediaFixtures.DURATION_MS, p.clips.get(0).outMs);
+            assertEquals(type, creative.type);
+            assertEquals(.92f, creative.intensity, .00001f);
+            assertFalse("No strength animation in a named-control test", creative.motion.animated());
+            assertArrayEquals(MediaFixtures.part2Params(type, .5f), creative.resolved(), .00001f);
+            for (int c = 0; c < 4; c++) {
+                java.util.List<Motion.Key> keys = creative.parameterMotion().keys(c);
+                if (c != control) {
+                    assertTrue("Unexpected additional parameter curve", keys.isEmpty());
+                    continue;
+                }
+                assertEquals(2, keys.size());
+                assertEquals(trim + MediaFixtures.START_MS, keys.get(0).timeMs);
+                assertEquals(trim + MediaFixtures.END_MS, keys.get(1).timeMs);
+                assertEquals(MediaFixtures.part2Start(type), keys.get(0).value, .00001f);
+                assertEquals(MediaFixtures.part2End(type), keys.get(1).value, .00001f);
             }
         }
         boolean rgbSplit = MediaFixtures.rgbSplitCase(id);
@@ -882,6 +909,17 @@ final class VisualMediaCase {
                         if (MediaFixtures.bwParameterCase(id)) {
                             checkParameter(live.getJSONObject(i),"reference_bw_midtone",(float)midtone,i,actual[i],expected);
                             checkParameter(encoded.getJSONObject(i),"reference_bw_midtone",(float)midtone,i,decoded[i],expected);
+                        }
+                    }
+                    if (part2Parameters) {
+                        int type = MediaFixtures.part2Type(id);
+                        float value = MediaFixtures.part2Value(type, frameTimeUs[i]/1000);
+                        checkParameter(live.getJSONObject(i), "reference_part2_value", value, i, actual[i], expected);
+                        checkParameter(encoded.getJSONObject(i), "reference_part2_value", value, i, decoded[i], expected);
+                        for (JSONObject sample : new JSONObject[]{live.getJSONObject(i), encoded.getJSONObject(i)}) {
+                            sample.put("reference_part2_control", MediaFixtures.part2Control(type))
+                                    .put("reference_part2_strength", .92)
+                                    .put("reference_part2_trim_ms", MediaFixtures.part2Trim(id));
                         }
                     }
                     if (parameterCase) {

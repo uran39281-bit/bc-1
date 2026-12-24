@@ -100,6 +100,58 @@ final class MediaFixtures {
         return "effect/46/image/parameter-keys".equals(id) || "effect/46/video/parameter-keys".equals(id);
     }
 
+    static boolean part2ParameterCase(String id) {
+        return id.matches("effect/8[1-5]/(image|video)/parameter-keys");
+    }
+
+    static int part2Type(String id) {
+        if (!part2ParameterCase(id)) throw new IllegalArgumentException(id);
+        return Integer.parseInt(id.split("/")[1]);
+    }
+
+    static long part2Trim(String id) {
+        if (!part2ParameterCase(id)) throw new IllegalArgumentException(id);
+        // The fixture video is 4.2s long, and a still has a longer source
+        // clock. Keep 4s visible without testing an untrimmed time origin.
+        return id.contains("/image/") ? 1000L : 150L;
+    }
+
+    static int part2Control(int type) {
+        switch (type) {
+            case 81: case 84: case 85: return 0;
+            case 82: case 83: return 1;
+            default: throw new IllegalArgumentException("Not a new creative mode: " + type);
+        }
+    }
+
+    static float part2Start(int type) {
+        part2Control(type);
+        return type == 81 ? .3f : .1f;
+    }
+
+    static float part2End(int type) {
+        part2Control(type);
+        return type == 81 ? .7f : .9f;
+    }
+
+    static float part2Value(int type, long ms) {
+        double progress = Math.max(0d, Math.min(1d, (ms - START_MS) / (double)(END_MS - START_MS)));
+        return (float)(part2Start(type) * (1d - progress) + part2End(type) * progress);
+    }
+
+    // One control varies while the others remain fixed, including zero tile
+    // drift. A frame cannot pass simply by changing time or effect strength.
+    static float[] part2Params(int type, float value) {
+        switch (type) {
+            case 81: return new float[]{value, .5f, .5f, 0f}; // Tile scale
+            case 82: return new float[]{0f, value, .5f, .5f}; // Shape size
+            case 83: return new float[]{0f, value, .35f, 0f}; // Gradient position
+            case 84: return new float[]{value, .08f, .9f, .85f}; // Echo distance
+            case 85: return new float[]{value, 0f, .5f, .9f}; // Trails length
+            default: throw new IllegalArgumentException("Not a new creative mode: " + type);
+        }
+    }
+
     private MediaFixtures() {}
 
     static List<String> ids() {
@@ -111,7 +163,7 @@ final class MediaFixtures {
                 String prefix = "effect/" + type + "/" + media + "/";
                 ids.add(prefix + "static");
                 ids.add(prefix + "intensity-keys");
-                if (type == 46 || type == 66 || type == 86 || type == 87) ids.add(prefix + "parameter-keys");
+                if (type == 46 || type == 66 || (type >= 81 && type <= 87)) ids.add(prefix + "parameter-keys");
                 if (type == 66) ids.add(prefix + "preset-keys");
                 if (type == 42) {
                     ids.add(prefix + "fine-grain/static");
@@ -135,7 +187,12 @@ final class MediaFixtures {
         if (clip.image != still || clip.audioOnly || clip.width != 320 || clip.height != 180
                 || clip.sourceDurationMs < DURATION_MS)
             throw new AssertionError("Wrong source media for " + id);
-        clip.outMs = DURATION_MS;
+        if (part2ParameterCase(id)) {
+            clip.inMs = part2Trim(id);
+            if (clip.sourceDurationMs < clip.inMs + DURATION_MS)
+                throw new AssertionError("Creative parameter source cannot be trimmed");
+            clip.outMs = clip.inMs + DURATION_MS;
+        } else clip.outMs = DURATION_MS;
         clip.volume = 0;
         EditProject project = new EditProject();
         project.name = id;
@@ -160,7 +217,12 @@ final class MediaFixtures {
             int type = Integer.parseInt(match.group(1));
             if (EffectGroups.entry(type) == null) throw new IllegalArgumentException(id);
             EffectInstance effect = clip.effect(clip.addEffect(type));
-            if (darkParameterCase(id)) {
+            if (part2ParameterCase(id)) {
+                effect.intensity = .92f;
+                effect.params = part2Params(type, .5f);
+                effect.parameterMotion().put(part2Control(type), new Motion.Key(clip.inMs + START_MS, part2Start(type)));
+                effect.parameterMotion().put(part2Control(type), new Motion.Key(clip.inMs + END_MS, part2End(type)));
+            } else if (darkParameterCase(id)) {
                 controls(effect);
                 effect.intensity = .92f;
                 effect.parameterMotion().put(0, new Motion.Key(START_MS, .1f));
@@ -374,6 +436,15 @@ final class MediaFixtures {
         if (grainCase(animated.name)) {
             // Independently reconstruct the expected controls without copying the applied preset.
             setReferenceGrain(clip, grainSize(animated.name));
+        } else if (part2ParameterCase(animated.name)) {
+            // Rebuild a static instance from the mathematical reference;
+            // don't evaluate or copy the animation under test.
+            int type = part2Type(animated.name);
+            clear(clip);
+            EffectInstance fixed = clip.effect(clip.addEffect(type));
+            fixed.intensity = .92f;
+            fixed.params = part2Params(type, part2Value(type, timelineMs));
+            clip.updateEffect(fixed);
         } else if (bwLevelsCase(animated.name)) {
             // Reconstruct the desired parameter values and strength rather than
             // copying the potentially corrupted persisted effect or its keyframes.
