@@ -216,6 +216,34 @@ public class EffectPreviewTest {
             });
         }finally{prefs.edit().putString("last-project",last).commit();}
     }
+    @Test public void namedGrainPresetsApplyToOneSlotAndUndo()throws Exception {
+        Context context=h.inst.getTargetContext();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){
+            EditProject project=fixtures.track(fixture(context));
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                    .putBoolean("ui-locked",false).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitLoaded(scene);
+                scene.onActivity(a->{
+                    a.selectClip(0,false);a.panels.category("Effects");
+                    searchAndApply(a,"Fine Grain","Film Grain · Fine Grain. Apply effect.");
+                    assertEquals(42,a.clip().effect);
+                    assertEquals(.45f,a.clip().effectParams()[0],.0001f);
+                    assertEquals(.5f,a.clip().effectParams()[1],.0001f);
+                    String slot=a.clip().effects().get(0).id;
+                    searchAndApply(a,"Coarse Grain","Film Grain · Coarse Grain. Applied. Open settings.");
+                    assertEquals(1,a.clip().effects().size());
+                    assertEquals(slot,a.clip().effects().get(0).id);
+                    assertEquals(.95f,a.clip().effectParams()[0],.0001f);
+                    assertEquals(.5f,a.clip().effectParams()[1],.0001f);
+                    a.undo(false);
+                    assertEquals(slot,a.clip().effects().get(0).id);
+                    assertEquals(.45f,a.clip().effectParams()[0],.0001f);
+                });
+            }
+        }
+    }
+
     @Test public void advancedColorToolsOpenInTheInspectorAndStackDragUsesActualRows()throws Exception{
         Context context=h.inst.getTargetContext();
         try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS)){

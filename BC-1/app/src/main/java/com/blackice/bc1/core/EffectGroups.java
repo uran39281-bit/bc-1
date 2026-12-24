@@ -132,7 +132,9 @@ public final class EffectGroups {
                 words("afterimage", "ghost", "motion trail", "repeat", "streak")),
         // Patterns & Texture · 3
         new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
-        new Entry("Film Grain", 3, modes(m("Film Grain", 42)), NONE, words("noise")),
+        new Entry("Film Grain", 3, modes(m("Film Grain", 42)),
+                presets(new Preset("Fine Grain", 42, .45f, .5f),
+                        new Preset("Coarse Grain", 42, .95f, .5f)), words("noise")),
         new Entry("Particles", 3, modes(m("Particles", 62)), NONE, words("dust", "specks")),
         // Mask & Reveal · 2
         new Entry("Universal Color Picker", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),

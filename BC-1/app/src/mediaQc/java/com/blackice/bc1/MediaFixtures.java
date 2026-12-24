@@ -37,6 +37,16 @@ final class MediaFixtures {
     private static final Pattern EFFECT =
             Pattern.compile("effect/([1-9][0-9]*)/(image|video)/(static|intensity-keys|parameter-keys|preset-keys)");
 
+    private static final Pattern GRAIN =
+            Pattern.compile("effect/42/(image|video)/(fine-grain|coarse-grain)/static");
+
+    static boolean grainCase(String id) { return GRAIN.matcher(id).matches(); }
+
+    static float grainSize(String id) {
+        if (!grainCase(id)) throw new IllegalArgumentException(id);
+        return id.contains("/fine-grain/") ? .45f : .95f;
+    }
+
     static boolean presetCase(String id) {
         return "effect/66/image/preset-keys".equals(id) || "effect/66/video/preset-keys".equals(id);
     }
@@ -63,6 +73,10 @@ final class MediaFixtures {
                 ids.add(prefix + "intensity-keys");
                 if (type == 46 || type == 66) ids.add(prefix + "parameter-keys");
                 if (type == 66) ids.add(prefix + "preset-keys");
+                if (type == 42) {
+                    ids.add(prefix + "fine-grain/static");
+                    ids.add(prefix + "coarse-grain/static");
+                }
             }
         }
         ids.addAll(VARIANTS);
@@ -71,9 +85,11 @@ final class MediaFixtures {
 
     static EditProject create(Context context, String id, File image, File video) throws Exception {
         Matcher match = EFFECT.matcher(id);
+        Matcher grain = GRAIN.matcher(id);
+        boolean namedGrain = grain.matches();
         boolean catalog = match.matches();
-        if (!catalog && !VARIANTS.contains(id)) throw new IllegalArgumentException(id);
-        boolean still = !catalog || "image".equals(match.group(2));
+        if (!catalog && !namedGrain && !VARIANTS.contains(id)) throw new IllegalArgumentException(id);
+        boolean still = namedGrain ? "image".equals(grain.group(1)) : !catalog || "image".equals(match.group(2));
         File source = still ? image : video;
         EditProject.Clip clip = new MediaImporter(context).importClip(Uri.fromFile(source), false);
         if (clip.image != still || clip.audioOnly || clip.width != 320 || clip.height != 180
@@ -87,7 +103,16 @@ final class MediaFixtures {
         project.frameRate = 30;
         project.setCanvasRatio("16:9");
         project.clips.add(clip);
-        if (rgbSplitCase(id)) {
+        if (namedGrain) {
+            String label = id.contains("/fine-grain/") ? "Fine Grain" : "Coarse Grain";
+            EffectGroups.Preset preset = EffectGroups.entry(42).presetForSearch(label);
+            if (preset == null || preset.id != 42) throw new AssertionError("Missing " + label);
+            String slot = clip.addEffect(42);
+            MenuHost.setPreset(clip, slot, preset, 0, 0);
+            EffectInstance effect = clip.effect(slot);
+            effect.intensity = .92f;
+            clip.updateEffect(effect);
+        } else if (rgbSplitCase(id)) {
             applyRgbSplit(clip);
         } else if (presetCase(id)) {
             pasteLight(clip);
@@ -294,7 +319,10 @@ final class MediaFixtures {
         EditProject reference = animated.copy();
         EditProject.Clip clip = reference.clips.get(0);
         double u = Math.max(0d, Math.min(1d, (timelineMs - START_MS) / (double)(END_MS - START_MS)));
-        if (rgbSplitCase(animated.name)) {
+        if (grainCase(animated.name)) {
+            // Independently reconstruct the expected controls without copying the applied preset.
+            setReferenceGrain(clip, grainSize(animated.name));
+        } else if (rgbSplitCase(animated.name)) {
             // Rebuild the expected half-turn without the saved modes or their keys.
             clear(clip);
             EffectInstance split = clip.effect(clip.addEffect(46));
@@ -336,6 +364,21 @@ final class MediaFixtures {
         }
         reference.validate();
         return reference;
+    }
+
+    static EditProject otherGrain(EditProject animated) {
+        EditProject reference = animated.copy();
+        setReferenceGrain(reference.clips.get(0), grainSize(animated.name) == .45f ? .95f : .45f);
+        reference.validate();
+        return reference;
+    }
+
+    private static void setReferenceGrain(EditProject.Clip clip, float size) {
+        clear(clip);
+        EffectInstance effect = clip.effect(clip.addEffect(42));
+        effect.intensity = .92f;
+        effect.params = new float[]{size, .5f};
+        clip.updateEffect(effect);
     }
 
     /** Remove the effects entirely to avoid depending on the bypass shader. */

@@ -31,7 +31,7 @@ def plan():
     # each new image/video Play/export case mandatory.
     growth = {case for case in required
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"],
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"],
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -48,6 +48,8 @@ def plan():
     # Append each new preset route to a separate batch; preserve every
     # existing case and device evidence slot.
     for n, case in enumerate(sorted(GATE["MOTION_LAB_CASES"])):
+        batches[n % SHARDS].append([case])
+    for n, case in enumerate(sorted(GATE["GRAIN_CASES"])):
         batches[n % SHARDS].append([case])
     return batches
 
@@ -141,6 +143,8 @@ def verify_row(folder, row, case):
                   samples[0]['actual'] < samples[1]['actual'] < samples[2]['actual'], 'HDR fade failed')
         else:
             controls = {'bypass.png'} | {f'reference-{n}.png' for n in range(3)}
+            if case in GATE['GRAIN_CASES']:
+                controls |= {f'alternate-grain-{n}.png' for n in range(3)}
             files = ({f'{kind}-{n}.png' for kind in ('play', 'screen') for n in range(3)}
                      if phase == 'playback' else {'export.mp4'})
             check(names == files | controls, f'Missing {phase} media or controls')
@@ -195,6 +199,15 @@ def verify_row(folder, row, case):
                     value = s.get("motion_lab_value")
                     check(type(value) in (int, float) and abs(value-target) < 1e-6,
                           "Missing or incorrect Motion Lab reference")
+                if case in GATE['GRAIN_CASES']:
+                    size = .45 if '/fine-grain/' in case else .95
+                    other = s.get('other_grain_error')
+                    signal = s.get('grain_variant_signal')
+                    check(type(s.get('reference_grain_size')) in (int, float)
+                          and abs(s['reference_grain_size'] - size) < 1e-6 and s.get('reference_grain_speed') == .5
+                          and type(other) in (int, float) and s['actual'] < other <= 255
+                          and type(signal) in (int, float) and 1 < signal <= 255,
+                          'Missing or ambiguous named grain variant')
                 if case in GATE['RGB_SPLIT_CASES']:
                     target = .5 * min(1, max(0, (pts // 1000 - 900) / 1900))
                     angle = s.get('reference_angle')

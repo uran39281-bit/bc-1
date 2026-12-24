@@ -67,8 +67,23 @@ class CoverageTests(unittest.TestCase):
                   if case.startswith('motion-lab/')]
         self.assertEqual(set(actual), expected)
         self.assertEqual(len(actual), len(expected))
-        self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in batches))
-        self.assertEqual(sum(len(batch) for shard in batches for batch in shard) + 1, 403)
+        grain = {f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
+                 for variant in ('fine-grain', 'coarse-grain')}
+        preceding = [[batch for batch in shard if not (len(batch) == 1 and batch[0] in grain)]
+                     for shard in batches]
+        self.assertTrue(all(len(shard[-1]) == 1 and shard[-1][0] in expected for shard in preceding))
+        self.assertEqual(sum(len(batch) for shard in preceding for batch in shard) + 1, 403)
+
+    def test_grain_variants_append_four_image_video_routes(self):
+        batches = media['plan']()
+        expected = sorted(f'effect/42/{layer}/{variant}/static' for layer in ('image', 'video')
+                          for variant in ('fine-grain', 'coarse-grain'))
+        rows = [case for shard in batches for batch in shard for case in batch]
+        for n, case in enumerate(expected):
+            self.assertEqual(rows.count(case), 1)
+            self.assertEqual(batches[n][-1], [case])
+            self.assertTrue(batches[n][-2][0].startswith('motion-lab/'))
+        self.assertEqual(len(rows) + 1, 407)
 
     def test_exact_partition(self):
         plan = media['plan']()
@@ -234,6 +249,30 @@ class CoverageTests(unittest.TestCase):
                         bad[key]['samples'][1][field] = invalid
                         with self.assertRaises(ValueError):
                             media['verify_row'](folder, bad, bad['id'])
+            for variant, size in (('fine-grain', .45), ('coarse-grain', .95)):
+                for layer in ('image', 'video'):
+                    grain = copy.deepcopy(original)
+                    grain['id'] = f'effect/42/{layer}/{variant}/static'
+                    # Existing checks must refuse a renamed generic/static case.
+                    with self.assertRaises(ValueError):
+                        media['verify_row'](folder, grain, grain['id'])
+                    for phase in ('playback', 'export'):
+                        for n in range(3):
+                            path = folder / f'alternate-grain-{n}.png'
+                            path.write_bytes(b'negative-test-only')
+                            grain[phase]['evidence'].append(dict(path=path.name,
+                                sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+                        for sample in grain[phase]['samples']:
+                            sample.update(reference_grain_size=size, reference_grain_speed=.5,
+                                          other_grain_error=30, grain_variant_signal=10)
+                    media['verify_row'](folder, grain, grain['id'])
+                    for phase in ('playback', 'export'):
+                        for field, invalid in [('reference_grain_size', 0), ('reference_grain_speed', None),
+                                               ('other_grain_error', 0), ('grain_variant_signal', 1)]:
+                            bad = copy.deepcopy(grain)
+                            bad[phase]['samples'][1][field] = invalid
+                            with self.assertRaisesRegex(ValueError, 'grain variant'):
+                                media['verify_row'](folder, bad, bad['id'])
             for name in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up'):
                 for layer in ('image', 'video'):
                     lab = copy.deepcopy(original)
