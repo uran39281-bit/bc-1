@@ -46,6 +46,27 @@ case "$*" in
   'shell settings get global hide_error_dialogs') echo 1 ;;
   'shell am wait-for-broadcast-barrier')
     if [ "$SCENARIO" = barrier_error ]; then exit 1; fi ;;
+  get-serialno) echo emulator-5554 ;;
+  'shell dumpsys window')
+    if [[ $SCENARIO == normal && ( ! -e cleared || ( -e running && ! -e late_cleared ) ) ]]; then
+      echo 'mCurrentFocus=Window{99d2bfb u0 Application Not Responding: com.google.android.apps.nexuslauncher}'
+    elif [[ $SCENARIO == app_anr && -e running ]]; then
+      touch app_anr_seen
+      echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.part2}'
+    else
+      echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.part2/.MainActivity}'
+    fi ;;
+  'shell am force-stop --user 0 com.google.android.apps.nexuslauncher')
+    if [[ -e running ]]; then touch late_cleared; else touch cleared; fi ;;
+  'shell am instrument '*CatalogLayoutTest*)
+    touch running
+    if [[ $GITHUB_ACTIONS == true && ( $SCENARIO == normal || $SCENARIO == app_anr ) ]]; then
+      for ((i=0; i<150; i++)); do
+        [[ -e late_cleared || -e app_anr_seen ]] && break
+        sleep 0.02
+      done
+    fi
+    if [[ $SCENARIO == instrument ]]; then echo 'FAILURES!!!'; else echo 'OK (76 tests)'; fi ;;
   'shell am instrument '*VideoEditorTest*)
     if [ "$SCENARIO" = instrument ]; then echo 'FAILURES!!!'; else echo 'OK (42 tests)'; fi ;;
   'shell am instrument '*FullMediaTest*)
@@ -81,6 +102,7 @@ printf 'python %s\n' "$*" >> calls
 case "$*" in
   *' batches '*) echo 3 ;;
   *'bc1-v1516-shards.py list video') echo com.blackice.bc1.VideoEditorTest ;;
+  *'bc1-v1516-shards.py list catalog') echo com.blackice.bc1.AccessibilityPolishTest,com.blackice.bc1.CatalogLayoutTest ;;
   *'bc1-media-boot.py '*) if [ "$SCENARIO" = boot_error ]; then exit 1; fi ;;
   *'bc1-frame-id-check.py '*frame-identity-fractional' 99') if [ "$SCENARIO" = fractional ]; then exit 1; fi ;;
 esac
@@ -122,7 +144,31 @@ class MediaDeviceTest(unittest.TestCase):
                 calls = self.run_scenario(scenario, shard='video')
                 self.assertIn('collect-qa', calls)
 
-    def run_scenario(self, scenario, shard=6):
+    def test_catalog_recovers_foreign_focus_before_and_during_one_run(self):
+        calls = self.run_scenario('normal', shard='catalog')
+        recovery = 'adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher'
+        self.assertEqual([recovery, recovery], [c for c in calls if 'force-stop' in c])
+        first, second = [i for i, c in enumerate(calls) if c == recovery]
+        start = next(i for i, c in enumerate(calls) if 'am instrument' in c)
+        self.assertLess(calls.index('adb shell am wait-for-broadcast-barrier'), first)
+        self.assertLess(next(i for i, c in enumerate(calls) if 'bc1-media-boot.py' in c), first)
+        self.assertLess(first, start)
+        self.assertLess(start, second)
+        self.assertLess(second, calls.index('collect-qa'))
+
+    def test_catalog_preserves_app_anr_setup_and_instrumentation_failures(self):
+        for scenario in ('app_anr', 'prep', 'instrument', 'barrier_error', 'boot_error'):
+            with self.subTest(scenario=scenario):
+                calls = self.run_scenario(scenario, shard='catalog')
+                self.assertFalse(any('force-stop' in c for c in calls))
+                self.assertIn('collect-qa', calls)
+
+    def test_catalog_leaves_devices_outside_actions_alone(self):
+        calls = self.run_scenario('normal', shard='catalog', ci=False)
+        for command in ('dumpsys window', 'force-stop', 'KEYCODE_WAKEUP', 'dismiss-keyguard'):
+            self.assertFalse(any(command in c for c in calls), command)
+
+    def run_scenario(self, scenario, shard=6, ci=True):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bin_dir = root / 'bin'
@@ -139,18 +185,24 @@ class MediaDeviceTest(unittest.TestCase):
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
                        SCENARIO=scenario, MEDIA_SHARD=str(shard))
             script = SCRIPT
-            if shard == 'video':
+            if shard in ('video', 'catalog'):
                 script = Path(__file__).resolve().with_name('bc1-device-checks.sh')
                 env.update(BC1_USE_PREBUILT='1', BC1_TEST_PACKAGE='com.blackice.bc1.part2',
-                           BC1_RUN_PHASE='video')
+                           BC1_RUN_PHASE=shard, GITHUB_ACTIONS='true' if ci else 'false')
+                if shard == 'catalog':
+                    helper = 'bc1-recover-launcher.sh'
+                    (scripts / helper).write_text(script.with_name(helper).read_text())
             run = subprocess.run(['bash', str(script)], cwd=root, env=env,
                                  capture_output=True, text=True, timeout=15)
             calls = (root / 'calls').read_text().splitlines()
             self.assertEqual(0 if scenario == 'normal' else 1, run.returncode,
                              run.stdout + run.stderr)
-            if shard == 'video':
-                self.assertEqual(1, sum('am instrument' in c and 'VideoEditorTest' in c
-                                        for c in calls), calls)
+            if shard in ('video', 'catalog'):
+                self.assertEqual(1, sum('am instrument' in c for c in calls), calls)
+                expected = 'VideoEditorTest' if shard == 'video' else 'CatalogLayoutTest'
+                self.assertTrue(any('am instrument' in c and expected in c for c in calls))
+                if scenario == 'app_anr':
+                    self.assertTrue((root / 'app_anr_seen').exists())
                 return calls
             if scenario.startswith('logger_'):
                 self.assertIn('crash evidence incomplete', run.stderr)

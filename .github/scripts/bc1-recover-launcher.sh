@@ -8,7 +8,7 @@ log=${1:?window log path required}
 stop=${2:-}
 snapshot() {
   local state
-  state=$(adb shell dumpsys window) || return 1
+  state=$(timeout -k 5s 15s adb shell dumpsys window) || return 1
   printf '%s\n' "$state" | grep -E 'mCurrentFocus=|mFocusedApp='
 }
 : > "$log"
@@ -23,7 +23,7 @@ external_anr() {
 }
 assert_ci_emulator() {
   local serial
-  serial=$(adb get-serialno) || return 1
+  serial=$(timeout -k 5s 15s adb get-serialno) || return 1
   if [[ ${GITHUB_ACTIONS:-} != true || ! $serial =~ ^emulator-[0-9]+$ ]]; then
     echo 'Refusing external ANR recovery outside a disposable CI emulator' >&2
     return 1
@@ -39,7 +39,7 @@ recover() {
   assert_ci_emulator || return 1
   for attempt in 1 2 3; do
     echo "External ANR recovery $attempt for $package" | tee -a "$log"
-    adb shell am force-stop --user 0 "$package" || return 1
+    timeout -k 5s 15s adb shell am force-stop --user 0 "$package" || return 1
     sleep 2
     state=$(snapshot) || return 1
     printf '%s\n' "$state" >> "$log"

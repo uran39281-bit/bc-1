@@ -145,14 +145,26 @@ public class PreviewScrubTest {
             waitFor(scenario,a->!a.loading&&a.project.id.equals(p.id)&&a.live.lastFrameMs()>=0,20000,"opacity project");
             scenario.onActivity(a->a.seek(1942));
             waitFor(scenario,a->a.live.lastFrameMs()==1942&&a.live.lastError()==null,20000,"midpoint scrub");
+            // Initialize screen capture while paused, outside the 100..700 ms sample.
+            // Only the three screenshots bracketed by live player times are evidence.
+            android.app.UiAutomation capture=inst.getUiAutomation();
+            android.graphics.Bitmap warmup=capture.takeScreenshot();
+            assertNotNull(warmup);
+            warmup.recycle();
             scenario.onActivity(a->a.seek(0));
             inst.runOnMainSync(()->activeActivity.get().togglePlay());
-            waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.liveView.getVisibility()!=android.view.View.VISIBLE,90000,"playing surface");
+            // Keep one screen coordinate for the entire fade. Read it as soon
+            // as the playing surface is ready, without another UI dispatch.
             int[] point=new int[2];
-            inst.runOnMainSync(()->{EditorActivity a=activeActivity.get();a.surface.getLocationOnScreen(point);point[0]+=a.surface.getWidth()/3;point[1]+=a.surface.getHeight()/3;});
-            int early=playingBrightness(scenario,point,100,700,new File(qa,"opacity-3883-play-early.png"),playback);
-            int middle=playingBrightness(scenario,point,1600,2350,new File(qa,"opacity-3883-play-middle.png"),playback);
-            int late=playingBrightness(scenario,point,4200,5500,new File(qa,"opacity-3883-play-late.png"),playback);
+            waitFor(scenario,a->{
+                if(a.player==null||!a.player.isPlaying()||a.liveView.getVisibility()==android.view.View.VISIBLE)return false;
+                a.surface.getLocationOnScreen(point);
+                point[0]+=a.surface.getWidth()/3;point[1]+=a.surface.getHeight()/3;
+                return true;
+            },90000,"playing surface");
+            int early=playingBrightness(scenario,capture,point,100,700,new File(qa,"opacity-3883-play-early.png"),playback);
+            int middle=playingBrightness(scenario,capture,point,1600,2350,new File(qa,"opacity-3883-play-middle.png"),playback);
+            int late=playingBrightness(scenario,capture,point,4200,5500,new File(qa,"opacity-3883-play-late.png"),playback);
             assertTrue("Playing fade start "+early,early<65);
             assertTrue("Playing fade midpoint "+middle,middle>65&&middle<185);
             assertTrue("Playing fade endpoint "+late,late>215);
@@ -186,11 +198,16 @@ public class PreviewScrubTest {
         try(OutputStream out=new FileOutputStream(receipt)){out.write(measurements.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));}
         }finally{inst.getTargetContext().getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();source.delete();}
     }
-    private int playingBrightness(ActivityScenario<EditorActivity> scenario,int[] point,long min,long max,File evidence,org.json.JSONArray samples)throws Exception{
-        waitFor(scenario,a->a.player!=null&&a.player.isPlaying()&&a.player.getCurrentPosition()>=min,15000,"playback timestamp "+min);
+    private int playingBrightness(ActivityScenario<EditorActivity> scenario,android.app.UiAutomation capture,int[] point,long min,long max,File evidence,org.json.JSONArray samples)throws Exception{
         java.util.concurrent.atomic.AtomicLong before=new java.util.concurrent.atomic.AtomicLong(),after=new java.util.concurrent.atomic.AtomicLong();
-        inst.runOnMainSync(()->{assertTrue(activeActivity.get().player.isPlaying());before.set(activeActivity.get().player.getCurrentPosition());});
-        android.graphics.Bitmap screen=inst.getUiAutomation().takeScreenshot();assertNotNull(screen);
+        // Use the successful poll as the pre-capture timestamp. An extra UI
+        // dispatch here eats into the short capture window missed in run 604.
+        waitFor(scenario,a->{
+            if(a.player==null||!a.player.isPlaying()||a.liveView.getVisibility()==android.view.View.VISIBLE)return false;
+            before.set(a.player.getCurrentPosition());
+            return before.get()>=min;
+        },15000,"playback timestamp "+min);
+        android.graphics.Bitmap screen=capture.takeScreenshot();assertNotNull(screen);
         try{
             inst.runOnMainSync(()->{assertTrue(activeActivity.get().player.isPlaying());after.set(activeActivity.get().player.getCurrentPosition());});
             assertTrue("Screenshot within playback window: "+before+".."+after,before.get()>=min&&after.get()<=max&&after.get()>=before.get());

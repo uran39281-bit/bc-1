@@ -157,15 +157,19 @@ fi
 # The hosted API 35 image advertises sys.boot_completed before the boot
 # broadcasts finish. Runs 583 and 603 lost Codec2 buffers during that window.
 # Wait outside instrumentation, without replaying tests or changing export clocks.
-startup_failed=0
-if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.part2 ] && [ "$shard" = video ]; then
+device_failed=0
+catalog_ci=false
+if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.part2 && $shard == catalog && ${GITHUB_ACTIONS:-} == true ]]; then
+  catalog_ci=true
+fi
+if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.part2 && ( $shard == video || $catalog_ci == true ) ]]; then
   if ! timeout 90s adb shell am wait-for-broadcast-barrier; then
-    echo "Video startup broadcast barrier failed; retaining failure and running all tests" >&2
-    startup_failed=1
+    echo "$shard startup broadcast barrier failed; retaining failure and running all tests" >&2
+    device_failed=1
   fi
   if ! python3 .github/scripts/bc1-media-boot.py BC-1/app/build/reports/androidTests/logcat.txt; then
-    echo "Video startup probe failed; retaining failure and running all tests" >&2
-    startup_failed=1
+    echo "$shard startup probe failed; retaining failure and running all tests" >&2
+    device_failed=1
   fi
 fi
 filters=()
@@ -173,7 +177,32 @@ if [ -n "$shard" ]; then
   classes=$(python3 .github/scripts/bc1-v1516-shards.py list "$shard")
   filters=(-e class "$classes")
 fi
-adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee BC-1/app/build/reports/androidTests/instrumentation.txt
+out=BC-1/app/build/reports/androidTests
+# Run 604 lost input focus to a Pixel Launcher ANR before the first catalog
+# assertion. A resize can bring it back, so also watch during instrumentation.
+stop_catalog_watch() {
+  touch "$watch_dir/stop"
+  if ! wait "$watch_pid"; then
+    echo "Catalog window monitor failed. See window-catalog-watch.txt" >&2
+    device_failed=1
+  fi
+  rm -f "$watch_dir/stop"
+  rmdir "$watch_dir"
+}
+if $catalog_ci; then
+  timeout 15s adb shell input keyevent KEYCODE_WAKEUP || device_failed=1
+  timeout 15s adb shell wm dismiss-keyguard || device_failed=1
+  timeout 60s bash .github/scripts/bc1-recover-launcher.sh "$out/window-before-catalog.txt" || device_failed=1
+  watch_dir=$(mktemp -d)
+  bash .github/scripts/bc1-recover-launcher.sh --watch "$out/window-catalog-watch.txt" "$watch_dir/stop" &
+  watch_pid=$!
+  trap 'stop_catalog_watch; stop_logcat' EXIT
+fi
+adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/instrumentation.txt" || device_failed=1
+if $catalog_ci; then
+  trap stop_logcat EXIT
+  stop_catalog_watch
+fi
 stop_logcat
 trap - EXIT
 # Artifacts are not always retrievable, so surface export failures directly in the job log.
@@ -192,8 +221,9 @@ assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then
   python3 .github/scripts/bc1-v1516-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt
-  exit "$startup_failed"
+  exit "$device_failed"
 fi
+test "$device_failed" = 0
 bash .github/scripts/bc1-export-checks.sh
 
 # Validate the complete retained catalog/workspace and new phone/import evidence.
