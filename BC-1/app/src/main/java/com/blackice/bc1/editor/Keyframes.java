@@ -117,8 +117,8 @@ public final class Keyframes {
                 float width=current[Motion.SCALE];
                 // Older callers supply only the original motion channels.
                 float height=current.length>Motion.HEIGHT?current[Motion.HEIGHT]:width;
-                float small=Math.max(.2f,Math.max(.05f/width,.0025f/height));
-                float peak=Math.min(1.1f,Math.min(Motion.MAX_SCALE/width,Motion.MAX_HEIGHT/height));
+                float small=shrinkFactor(width,height,.2f);
+                float peak=growFactor(width,height,1.1f);
                 for(int property:new int[]{Motion.SCALE,Motion.HEIGHT}){
                     float target=property==Motion.SCALE?width:height;
                     key(check,property,start,target*small,2);
@@ -136,6 +136,17 @@ public final class Keyframes {
             default:throw new IllegalArgumentException("Unknown animation preset.");
         }
         check.validate();for(int p=0;p<Motion.COUNT;p++){m.curves.get(p).clear();m.curves.get(p).addAll(check.curves.get(p));}
+    }
+    // Division can round the shared factor outwards, so multiplying back
+    // crosses a valid key limit. Keep both axes on the same side of the limit
+    // with one common factor, including for non-uniform layer sizes.
+    private static float shrinkFactor(float width,float height,float desired){
+        float factor=Math.max(desired,Math.max(.05f/width,.0025f/height));
+        return width*factor<.05f||height*factor<.0025f?Math.nextUp(factor):factor;
+    }
+    private static float growFactor(float width,float height,float desired){
+        float factor=Math.min(desired,Math.min(Motion.MAX_SCALE/width,Motion.MAX_HEIGHT/height));
+        return width*factor>Motion.MAX_SCALE||height*factor>Motion.MAX_HEIGHT?Math.nextDown(factor):factor;
     }
     /** Authored source-time curves with held endpoints. Replace keys only in
      * the affected channels within the selected source interval, preserving
@@ -162,8 +173,8 @@ public final class Keyframes {
         if(!Motion.allowed(Motion.SCALE,width)||!Motion.allowed(Motion.HEIGHT,height))
             throw new IllegalArgumentException("Invalid layer size.");
         // Keep both axes proportional even when one reaches its range limit.
-        float large=Math.min(1.4f,Math.min(Motion.MAX_SCALE/width,Motion.MAX_HEIGHT/height));
-        float small=Math.max(.65f,Math.max(.05f/width,.0025f/height));
+        float large=growFactor(width,height,1.4f);
+        float small=shrinkFactor(width,height,.65f);
         if(("Push In".equals(name)?small>=.999f:large<=1.001f))
             throw new IllegalArgumentException("Layer size has no room for this preset.");
         for(int property:new int[]{Motion.SCALE,Motion.HEIGHT}){

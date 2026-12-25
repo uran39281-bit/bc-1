@@ -232,4 +232,29 @@ public class KeyframesTest {
         assertEquals(id,m.curves.get(Motion.SCALE).get(2).id);
         assertEquals(100,m.value(Motion.SCALE,2000,0),1e-6);
     }
+
+    @Test public void pushInAtNarrowWidthKeepsValidProportionalKeys(){
+        checkSizeAtLimit("Push In",.063296f,1f,700,Motion.SCALE,.05f);
+    }
+    @Test public void popInAtShortHeightKeepsValidProportionalKeys(){
+        checkSizeAtLimit("Pop In",1f,.0041f,700,Motion.HEIGHT,.0025f);
+    }
+    @Test public void pullOutAtWideWidthKeepsValidProportionalKeys(){
+        checkSizeAtLimit("Pull Out",99.88f,1f,700,Motion.SCALE,Motion.MAX_SCALE);
+    }
+    @Test public void zoomPulseAtTallHeightKeepsValidProportionalKeys(){
+        checkSizeAtLimit("Zoom Pulse",1f,1997.85f,2700,Motion.HEIGHT,Motion.MAX_HEIGHT);
+    }
+    private static void checkSizeAtLimit(String name,float width,float height,long time,int axis,float limit){
+        Motion m=new Motion();
+        float[] current=labValues();
+        current[Motion.SCALE]=width;
+        current[Motion.HEIGHT]=height;
+        Keyframes.preset(m,name,700,4700,current);
+        m.validate();
+        assertEquals(limit,m.value(axis,time,0),2*Math.ulp(limit));
+        assertEquals(m.value(Motion.SCALE,time,0)/width,m.value(Motion.HEIGHT,time,0)/height,2e-7);
+        assertEquals(width,m.value(Motion.SCALE,4700,0),0);
+        assertEquals(height,m.value(Motion.HEIGHT,4700,0),0);
+    }
 }
