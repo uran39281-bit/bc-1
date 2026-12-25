@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.LruCache;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import com.blackice.bc1.core.EffectCatalog;
@@ -288,6 +289,11 @@ final class EffectPreviewPlayer implements AutoCloseable {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             setBackground(BlackIceTheme.surface(getResources().getDisplayMetrics().density, false));
             setClipToOutline(true);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            // View's tooltip consumes touch even on a non-clickable view. The card owns the tap.
+            return false;
         }
 
         int effectId() { return effectId; }

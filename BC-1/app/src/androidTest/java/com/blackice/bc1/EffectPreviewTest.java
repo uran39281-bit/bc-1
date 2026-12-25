@@ -500,18 +500,18 @@ public class EffectPreviewTest {
                     scene.onActivity(a->{
                         View root=a.getWindow().getDecorView();
                         View card=WorkspaceV2Test.described(root,"Invert. Apply effect.");
-                        View picture=card==null?null:card.findViewWithTag("effect-preview-frame");
+                        View thumbnail=loadedThumbnail(card);
                         Rect visible=new Rect();
                         boolean original=matchesCenter(a,0x406588);
-                        if(!original)stable.reset();
-                        ready[0]=original&&stableTouchTarget(a,picture,stable,visible);
-                        state[0]="original="+original+" ime="+a.keyboardVisible()+" bounds="+visible;
+                        if(!original||thumbnail==null)stable.reset();
+                        ready[0]=original&&stableTouchTarget(a,thumbnail,stable,visible);
+                        state[0]="original="+original+" loaded="+(thumbnail!=null)+" ime="+a.keyboardVisible()+" bounds="+visible;
                         if(!ready[0])return;
                         assertTrue(card.isEnabled()&&card.isClickable());
                         EditProject.EffectLayer layer=overlay?a.overlay():a.clip();
                         assertNotNull(layer);assertEquals(targetId,layer.id);
                         assertTrue(layer.effects().isEmpty());history[0]=a.undo.size();
-                        hitTarget[0]=picture;
+                        hitTarget[0]=thumbnail;
                         point[0]=visible.centerX();point[1]=visible.centerY();
                         card.setOnTouchListener((v,e)->{
                             if(e.getActionMasked()==MotionEvent.ACTION_DOWN)cardDown[0]++;
@@ -538,7 +538,7 @@ public class EffectPreviewTest {
                         boolean clear=NativeDispatcherWindows.clearTarget(routing,point[0],point[1],point[0]+1,point[1]+1);
                         scene.onActivity(a->{
                             View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
-                            View current=card==null?null:card.findViewWithTag("effect-preview-frame");
+                            View current=loadedThumbnail(card);
                             Rect visible=new Rect();
                             ready[0]=clear&&card!=null&&card.isEnabled()&&card.isClickable()
                                     &&current==hitTarget[0]&&stableTouchTarget(a,current,stable,visible)
@@ -567,6 +567,7 @@ public class EffectPreviewTest {
                             +" down="+cardDown[0]+" up="+cardUp[0]+" cancel="+cardCancel[0];
                     assertEquals("One native DOWN reached the card;"+input,1,cardDown[0]);
                     assertEquals("One native UP reached the card;"+input,1,cardUp[0]);
+                    assertEquals("The card received a complete tap;"+input,0,cardCancel[0]);
                     assertTrue("The card recorded the native tap timestamp",tap[0]>=0);
                     assertEquals(history[0]+1,a.undo.size());assertEquals(1,layer.effects().size());
                     assertEquals(25,layer.effects().get(0).type);
@@ -580,6 +581,15 @@ public class EffectPreviewTest {
             }
         }
     }
+    private static View loadedThumbnail(View card){
+        if(card==null)return null;
+        // The decoder installs the tooltip with the poster or movie. Tap that actual child.
+        for(EffectPreviewPlayer.Preview preview:cards(card)){
+            if(preview.ready()||preview.animating())return preview;
+        }
+        return null;
+    }
+
     private static boolean matchesCenter(EditorActivity a,int rgb){
         if(!a.liveView.isAvailable()||!a.liveView.isShown())return false;
         Bitmap frame=a.liveView.getBitmap(32,18);
