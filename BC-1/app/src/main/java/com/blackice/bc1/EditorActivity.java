@@ -312,11 +312,12 @@ public final class EditorActivity extends Activity {
     void showLive(){if(player!=null||previewPending)releasePreview();renderLive();scheduleWarm();}
     /**
      * Layered projects play from a rendered proxy. It is prepared quietly once edits settle, so Play rarely
-     * waits; Play joins a render already in flight. Each edit cancels the stale one.
+     * waits; Play joins matching work already in flight. Effect browsing prioritizes the live preview.
      */
     static final long WARM_MS=1200;
     final Runnable warmPreview=()->{
-        if(!active||loading||player!=null||previewPending||liveBefore!=null||comparing||exporting()||(project.clips.isEmpty()&&project.overlays.isEmpty()))return;
+        if(!active||loading||player!=null||previewPending||liveBefore!=null||comparing||exporting()
+                ||this.effectCatalog.showing||(project.clips.isEmpty()&&project.overlays.isEmpty()))return;
         EditProject snapshot=ProjectStore.snapshot(project);if(!PreviewProxy.required(snapshot))return;
         previewProxy.prepare(snapshot,new PreviewProxy.Listener(){
             @Override public void onProgress(int percent){}
@@ -327,6 +328,11 @@ public final class EditorActivity extends Activity {
         });
     };
     void scheduleWarm(){main.removeCallbacks(warmPreview);main.postDelayed(warmPreview,WARM_MS);}
+    void pauseWarmForCatalog(){
+        main.removeCallbacks(warmPreview);
+        // Keep user-requested Play active, and use the proxy's normal safe retirement path for warm work.
+        if(!previewPending&&player==null&&previewProxy.preparing())previewProxy.cancel();
+    }
     void preparePreview(boolean playWhenReady) {
         if(!active||loading||exporting())return;
         long position=project.playheadMs;releasePreview();project.playheadMs=position;

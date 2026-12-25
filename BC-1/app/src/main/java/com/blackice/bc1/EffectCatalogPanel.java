@@ -249,7 +249,8 @@ final class EffectCatalogPanel {
             if(a.workspace.leftCollapsed())a.workspace.setCollapsed(true,false);
             return;
         }
-        capture();showing=true;searchOpen=false;category=-1;query="";catalogScroll=0;a.updateCatalogWidth();mount();
+        capture();showing=true;a.pauseWarmForCatalog();
+        searchOpen=false;category=-1;query="";catalogScroll=0;a.updateCatalogWidth();mount();
     }
     void mount(){
         if(!showing){if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}return;}
@@ -288,6 +289,7 @@ final class EffectCatalogPanel {
         if(a.mobile!=null){a.mobile.catalogHost.setVisibility(View.GONE);a.mobile.catalogHost.removeAllViews();}
         a.renderMediaBrowser();if(a.mobile!=null)a.mobile.update();
         if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView){ScrollView s=(ScrollView)a.mediaBrowser.getParent();s.post(()->s.scrollTo(0,mediaScroll));}
+        a.scheduleWarm();
     }
     void render(LinearLayout into){
         if(host==into&&into.getChildCount()>0&&previews!=null&&!previews.isClosed()){previews.setEnabled(foreground);return;}

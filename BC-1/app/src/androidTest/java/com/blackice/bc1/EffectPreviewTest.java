@@ -508,6 +508,7 @@ public class EffectPreviewTest {
                         state[0]="original="+original+" loaded="+(thumbnail!=null)+" ime="+a.keyboardVisible()+" bounds="+visible;
                         if(!ready[0])return;
                         assertTrue(card.isEnabled()&&card.isClickable());
+                        assertFalse("Catalog browsing defers speculative playback rendering",a.previewProxy.preparing());
                         EditProject.EffectLayer layer=overlay?a.overlay():a.clip();
                         assertNotNull(layer);assertEquals(targetId,layer.id);
                         assertTrue(layer.effects().isEmpty());history[0]=a.undo.size();
