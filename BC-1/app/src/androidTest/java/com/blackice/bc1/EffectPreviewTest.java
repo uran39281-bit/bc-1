@@ -26,6 +26,8 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -437,28 +439,62 @@ public class EffectPreviewTest {
     }
 
     @Test public void oneThumbnailTapChangesBothStackAndLiveImage()throws Exception{
+        verifyOneThumbnailTap(false);
+    }
+
+    @Test public void oneThumbnailTapChangesBothStackAndLiveImageOverlay()throws Exception{
+        verifyOneThumbnailTap(true);
+    }
+
+    private void verifyOneThumbnailTap(boolean overlay)throws Exception{
         Context context=h.inst.getTargetContext();
         try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
             EditProject project=fixtures.track(fixture(context));
+            if(overlay){
+                // The center must come from the overlay even before the tap.
+                project.clips.get(0).opacity=0f;
+                EditProject.Overlay image=new EditProject.Overlay();
+                image.imageUri=project.clips.get(0).uri;
+                image.name="Tap timing overlay";
+                image.text="";
+                image.y=0f;
+                image.endMs=4000;
+                project.overlays.add(image);
+                new ProjectStore(context).save(project);
+            }
+            String targetId=overlay?project.overlays.get(0).id:project.clips.get(0).id;
             context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
                 .putBoolean("ui-locked",false).putBoolean("reduced-motion",false).commit();
             try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
                 h.waitPresented(scene);
                 scene.onActivity(a->{
-                    a.selectClip(0,false);a.panels.category("Effects");
+                    if(overlay)a.selectOverlay(0);else a.selectClip(0,false);
+                    a.panels.category("Effects");
                     WorkspaceV2Test.openCatalogSearch(a).setText("Invert");
                 });
                 h.waitPresented(scene);
                 scene.onActivity(a->{
                     View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
                     assertNotNull(card);
-                    card.requestRectangleOnScreen(new Rect(0,0,card.getWidth(),card.getHeight()),true);
+                    View thumbnail=card.findViewWithTag("effect-preview-frame");
+                    assertNotNull(thumbnail);
+                    thumbnail.requestRectangleOnScreen(new Rect(0,0,thumbnail.getWidth(),thumbnail.getHeight()),true);
                 });
-                // A keyboard resize can replace the card or move it between presentation and input.
-                // Use screen coordinates for shell input, just as for the physical label tap.
+                // The live texture and layout can both be ready before the resized editor is drawn.
+                CountDownLatch committed=new CountDownLatch(1);
+                scene.onActivity(a->{
+                    View root=a.getWindow().getDecorView();
+                    root.getViewTreeObserver().registerFrameCommitCallback(
+                            ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
+                    root.invalidate();
+                });
+                assertTrue("The catalog window committed a frame before the native tap",committed.await(6,TimeUnit.SECONDS));
                 PresentedLayoutStability stable=new PresentedLayoutStability(3);
+                View[] hitTarget={null};
                 int[] point=new int[2];long[] tap={-1},frame={-1};int[] history={-1};
+                int[] cardDown={0},cardUp={0},cardCancel={0};
                 boolean[] ready={false};String[] state={"no card"};
+                String editor=context.getPackageName()+"/"+EditorActivity.class.getName();
                 long deadline=SystemClock.uptimeMillis()+6000;
                 do{
                     scene.onActivity(a->{
@@ -472,15 +508,23 @@ public class EffectPreviewTest {
                         state[0]="original="+original+" ime="+a.keyboardVisible()+" bounds="+visible;
                         if(!ready[0])return;
                         assertTrue(card.isEnabled()&&card.isClickable());
-                        assertTrue(a.clip().effects().isEmpty());history[0]=a.undo.size();
+                        EditProject.EffectLayer layer=overlay?a.overlay():a.clip();
+                        assertNotNull(layer);assertEquals(targetId,layer.id);
+                        assertTrue(layer.effects().isEmpty());history[0]=a.undo.size();
+                        hitTarget[0]=picture;
                         point[0]=visible.centerX();point[1]=visible.centerY();
                         card.setOnTouchListener((v,e)->{
+                            if(e.getActionMasked()==MotionEvent.ACTION_DOWN)cardDown[0]++;
+                            if(e.getActionMasked()==MotionEvent.ACTION_CANCEL)cardCancel[0]++;
                             if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                                cardUp[0]++;
                                 tap[0]=e.getEventTime();
                                 a.liveView.postOnAnimation(new Runnable(){
                                     public void run(){
                                         if(a.isDestroyed()||SystemClock.uptimeMillis()-tap[0]>6000)return;
-                                        if(a.clip()!=null&&a.clip().effects().size()==1&&matchesCenter(a,0x8c857e))
+                                        EditProject.EffectLayer current=overlay?a.overlay():a.clip();
+                                        if(current!=null&&targetId.equals(current.id)&&current.effects().size()==1
+                                                &&matchesCenter(a,0x8c857e))
                                             frame[0]=SystemClock.uptimeMillis();
                                         else a.liveView.postOnAnimation(this);
                                     }
@@ -489,10 +533,25 @@ public class EffectPreviewTest {
                             return false;
                         });
                     });
-                    if(ready[0])break;
+                    if(ready[0]){
+                        NativeDispatcherWindows routing=NativeDispatcherWindows.parse(h.shell("dumpsys input"),editor,0);
+                        boolean clear=NativeDispatcherWindows.clearTarget(routing,point[0],point[1],point[0]+1,point[1]+1);
+                        scene.onActivity(a->{
+                            View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
+                            View current=card==null?null:card.findViewWithTag("effect-preview-frame");
+                            Rect visible=new Rect();
+                            ready[0]=clear&&card!=null&&card.isEnabled()&&card.isClickable()
+                                    &&current==hitTarget[0]&&stableTouchTarget(a,current,stable,visible)
+                                    &&visible.centerX()==point[0]&&visible.centerY()==point[1];
+                            state[0]+=" nativeClear="+clear+" finalBounds="+visible;
+                        });
+                        if(ready[0])break;
+                        stable.reset();
+                    }
                     Thread.sleep(40);
                 }while(SystemClock.uptimeMillis()<deadline);
                 assertTrue("Original fixture is visible before the tap on a stable thumbnail: "+state[0],ready[0]);
+                android.util.Log.i("BC1TapTiming","thumbnail hit point="+point[0]+","+point[1]+" "+state[0]);
                 h.shell("input tap "+point[0]+" "+point[1]);
                 deadline=SystemClock.uptimeMillis()+6000;
                 boolean[] seen={false};
@@ -502,12 +561,20 @@ public class EffectPreviewTest {
                     Thread.sleep(30);
                 }while(SystemClock.uptimeMillis()<deadline);
                 scene.onActivity(a->{
-                    assertTrue("The real tap reached the card",tap[0]>=0);
-                    assertEquals(history[0]+1,a.undo.size());assertEquals(1,a.clip().effects().size());
-                    assertEquals(25,a.clip().effects().get(0).type);
+                    EditProject.EffectLayer layer=overlay?a.overlay():a.clip();
+                    assertNotNull(layer);assertEquals(targetId,layer.id);
+                    String input=" effects="+layer.effects().size()+" catalogOpen="+a.effectCatalog.showing
+                            +" down="+cardDown[0]+" up="+cardUp[0]+" cancel="+cardCancel[0];
+                    assertEquals("One native DOWN reached the card;"+input,1,cardDown[0]);
+                    assertEquals("One native UP reached the card;"+input,1,cardUp[0]);
+                    assertTrue("The card recorded the native tap timestamp",tap[0]>=0);
+                    assertEquals(history[0]+1,a.undo.size());assertEquals(1,layer.effects().size());
+                    assertEquals(25,layer.effects().get(0).type);
+                    if(overlay)assertTrue("The underlying clip must have no effects",a.project.clips.get(0).effects().isEmpty());
                     assertNotNull(WorkspaceV2Test.described(a.inspector,"Disable effect 1"));
                     assertTrue("The preview must show inverted pixels",frame[0]>=tap[0]);
-                    android.util.Log.i("BC1TapTiming","image invert tap_to_preview_ms="+(frame[0]-tap[0]));
+                    String source=overlay?"image overlay":"image";
+                    android.util.Log.i("BC1TapTiming",source+" invert tap_to_preview_ms="+(frame[0]-tap[0]));
                     assertTrue("Tap-to-preview reached the reported three second delay",frame[0]-tap[0]<3000);
                 });
             }

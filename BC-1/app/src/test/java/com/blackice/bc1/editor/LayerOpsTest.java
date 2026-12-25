@@ -39,6 +39,46 @@ public class LayerOpsTest {
         p=project();int mainCopy=LayerOps.duplicateAfter(p,0);assertEquals(4000,p.placements().get(mainCopy).startMs);assertEquals(8000,p.durationMs());
         p=project();p.clips.get(2).startMs=1500;try{LayerOps.duplicateAfter(p,1);fail("Occupied space must be refused");}catch(IllegalArgumentException expected){}
     }
+    @Test public void duplicateLongTextOverlayPreservesTextTimingAndEffectCurve() {
+        EditProject p=project();
+        EditProject.Overlay original=new EditProject.Overlay();
+        String prefix="a".repeat(54);
+        original.text=prefix+"\uD83C\uDFAC followed by more text";
+        original.startMs=750;
+        original.endMs=2250;
+        String effectId=original.addEffect(13);
+        original.effect(effectId).parameterMotion().put(0,new Motion.Key(0,.2f));
+        original.effect(effectId).parameterMotion().put(0,new Motion.Key(1000,.8f));
+        p.overlays.add(original);
+        p.validate();
+
+        int duplicate=LayerOps.duplicateOverlay(p,0,false);
+        assertEquals(1,duplicate);
+        assertSame(original,p.overlays.get(0));
+        EditProject.Overlay copy=p.overlays.get(duplicate);
+        assertNotEquals(original.id,copy.id);
+        assertNull(original.name);
+        assertEquals(prefix+"-copy",copy.name);
+        assertEquals(original.text,copy.text);
+        assertEquals(original.startMs,copy.startMs);
+        assertEquals(original.endMs,copy.endMs);
+        EffectInstance copiedEffect=copy.effects().get(0);
+        assertNotEquals(effectId,copiedEffect.id);
+        assertEquals(.5f,copiedEffect.resolvedAt(500)[0],1e-6f);
+        copiedEffect.parameterMotion().put(0,new Motion.Key(500,.1f));
+        assertEquals(.5f,original.effect(effectId).resolvedAt(500)[0],1e-6f);
+    }
+    @Test public void duplicateOverlayWithFullLengthNameKeepsTheCopySuffix() {
+        EditProject p=project();
+        EditProject.Overlay original=new EditProject.Overlay();
+        original.name="n".repeat(60);
+        p.overlays.add(original);
+        p.validate();
+
+        int duplicate=LayerOps.duplicateOverlay(p,0,false);
+        assertEquals("n".repeat(55)+"-copy",p.overlays.get(duplicate).name);
+        assertEquals("n".repeat(60),original.name);
+    }
     @Test public void closeGapsOnlyTouchesTheChosenTracks() {
         EditProject p=project();long removed=LayerOps.closeGaps(p,List.of(1));
         assertEquals(1500,removed);assertEquals(500,p.clips.get(1).startMs);assertEquals(1500,p.clips.get(2).startMs);assertEquals("Other tracks unchanged",1000,p.clips.get(3).startMs);

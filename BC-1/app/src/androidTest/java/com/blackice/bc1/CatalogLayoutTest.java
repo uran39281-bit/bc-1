@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -98,6 +99,77 @@ public final class CatalogLayoutTest {
             h.shell("wm size "+size);h.shell("wm density "+density);
             h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
         }
+    }
+
+    @Test public void catalogAnimationsAdvanceWhenRecentProjectsSwitchInPlace()throws Exception{
+        String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
+        String font=h.shell("settings get system font_scale").trim();
+        String animationScale=h.shell("settings get global animator_duration_scale").trim();
+        Context context=h.inst.getTargetContext();
+        try{
+            configureDisplay("1920x1080","160","1.0");
+            h.shell("settings put global animator_duration_scale 1");
+            EditProject first=fixture(context,"Catalog switch first ");
+            EditProject second=fixture(context,"Catalog switch second ");
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",first.id)
+                .putString("mode","WIDE").putBoolean("reduced-motion",false).putBoolean("ui-locked",false).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitPresented(scene);
+                EditorActivity[] editor={null};
+                scene.onActivity(a->{editor[0]=a;assertEquals(first.id,a.project.id);});
+                assertCatalogAnimationAdvances(scene,first.id);
+                for(EditProject next:new EditProject[]{second,first}){
+                    scene.onActivity(EditorActivity::projectsMenu);
+                    WorkflowControlsTest.click(h,"Recent projects");
+                    WorkflowControlsTest.click(h,next.name);
+
+                    boolean[] switched={false};
+                    long deadline=SystemClock.uptimeMillis()+30000;
+                    do{
+                        scene.onActivity(a->{
+                            assertSame("The Recent projects dialog keeps the editor activity",editor[0],a);
+                            switched[0]=!a.loading&&next.id.equals(a.project.id);
+                        });
+                        if(!switched[0])Thread.sleep(50);
+                    }while(!switched[0]&&SystemClock.uptimeMillis()<deadline);
+                    assertTrue("Recent projects loaded "+next.name,switched[0]);
+                    assertCatalogAnimationAdvances(scene,next.id);
+                }
+            }
+        }finally{
+            h.shell("wm size "+size);h.shell("wm density "+density);
+            h.shell("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));
+            h.shell("settings "+("null".equals(animationScale)?"delete global animator_duration_scale":"put global animator_duration_scale "+animationScale));
+        }
+    }
+
+    private void assertCatalogAnimationAdvances(ActivityScenario<EditorActivity> scene,String projectId)throws Exception{
+        h.waitPresented(scene);
+        long[] before={0},current={0};
+        scene.onActivity(a->{
+            assertEquals(projectId,a.project.id);
+            a.selectClip(0,false);
+            a.effectCatalog.open();
+            View category=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Tone");
+            if(category!=null)assertTrue(category.performClick());
+            before[0]=drawnCatalogFrames(a.getWindow().getDecorView());
+        });
+        long deadline=SystemClock.uptimeMillis()+10000;
+        do{
+            scene.onActivity(a->current[0]=drawnCatalogFrames(a.getWindow().getDecorView()));
+            if(current[0]>0&&before[0]==0)before[0]=current[0];
+            if(current[0]<=before[0])Thread.sleep(50);
+        }while(current[0]<=before[0]&&SystemClock.uptimeMillis()<deadline);
+        assertTrue("Animated thumbnails must draw additional frames in project "+projectId,current[0]>before[0]);
+    }
+
+    private static long drawnCatalogFrames(View view){
+        if(view instanceof EffectPreviewPlayer.Preview)return ((EffectPreviewPlayer.Preview)view).drawnFrames();
+        if(!(view instanceof ViewGroup))return 0;
+        ViewGroup group=(ViewGroup)view;
+        long draws=0;
+        for(int i=0;i<group.getChildCount();i++)draws+=drawnCatalogFrames(group.getChildAt(i));
+        return draws;
     }
 
     @After public void removeFixtureProjects()throws Exception{
@@ -337,9 +409,10 @@ public final class CatalogLayoutTest {
 
     private static List<EffectCardGrid> grids(View view){List<EffectCardGrid> out=new ArrayList<>();collect(view,out);return out;}
     private static void collect(View view,List<EffectCardGrid> out){if(view instanceof EffectCardGrid)out.add((EffectCardGrid)view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)collect(((ViewGroup)view).getChildAt(i),out);}
-    private EditProject fixture(Context context)throws Exception{
+    private EditProject fixture(Context context)throws Exception{return fixture(context,null);}
+    private EditProject fixture(Context context,String namePrefix)throws Exception{
         File file=new File(context.getFilesDir(),"v160-catalog.png");Bitmap image=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);image.eraseColor(0xff347990);
         try(FileOutputStream out=new FileOutputStream(file)){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();
-        EditProject p=fixtures.track(new EditProject());p.name="BLACK ICE catalog QC";EditProject.Clip c=new EditProject.Clip();c.image=true;c.name="Catalog fixture";c.uri=android.net.Uri.fromFile(file).toString();c.outMs=c.sourceDurationMs=4000;p.clips.add(c);new ProjectStore(context).save(p);return p;
+        EditProject p=fixtures.track(new EditProject());p.name=namePrefix==null?"BLACK ICE catalog QC":namePrefix+p.id.substring(0,8);EditProject.Clip c=new EditProject.Clip();c.image=true;c.name="Catalog fixture";c.uri=android.net.Uri.fromFile(file).toString();c.outMs=c.sourceDurationMs=4000;p.clips.add(c);new ProjectStore(context).save(p);return p;
     }
 }

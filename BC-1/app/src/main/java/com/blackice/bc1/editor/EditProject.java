@@ -10,6 +10,7 @@ public final class EditProject {
     public static final int SCHEMA = 13; // Per-mode controls, saved strength tracks and independent effect mix.
     /** Generated caption overlays (group {@link com.blackice.bc1.core.CaptionBuilder#GROUP}); not counted as regular overlays. */
     public static final int MAX_CAPTIONS=2000;
+    static final int MAX_OVERLAY_NAME_LENGTH=60;
     public String appliedCaptionJobId="";
     public int regularOverlayCount(){int n=0;for(Overlay o:overlays)if(!com.blackice.bc1.core.CaptionBuilder.GROUP.equals(o.group))n++;return n;}
     /** Visual tracks: 0 is the main sequence, 1..VISUAL_TRACKS-1 are independent video/image layers. */
@@ -443,7 +444,7 @@ public final class EditProject {
             if(o.adjustment&&(o.shape!=0||o.imageUri!=null||o.visualizerClipId!=null))
                 throw new IllegalArgumentException("Adjustment layers cannot contain artwork.");
             if(o.textPath!=null&&!o.isText())throw new IllegalArgumentException("Text path requires a text layer.");
-            o.motion.validate();if(o.hasEffects())o.validateEffects();if(o.fill!=null)o.fill.validate();if(!(o.heightScale==-1||Motion.allowed(Motion.HEIGHT,o.heightScale))||o.shape<0||o.shape>=SHAPES.length||o.blend<0||o.blend>=BLENDS.length||!(o.aspect>=.05f&&o.aspect<=20)||!(Math.abs(o.skewX)<=80)||!(Math.abs(o.skewY)<=80)||!Float.isFinite(o.rotation)||!Motion.allowed(Motion.ANCHOR_X,o.anchorX)||!Motion.allowed(Motion.ANCHOR_Y,o.anchorY)||!(o.borderWidth>=0&&o.borderWidth<=1)||!(o.shadow>=0&&o.shadow<=1)||(o.name!=null&&o.name.length()>60)||(o.group!=null&&o.group.length()>40))throw new IllegalArgumentException("Invalid overlay style.");}
+            o.motion.validate();if(o.hasEffects())o.validateEffects();if(o.fill!=null)o.fill.validate();if(!(o.heightScale==-1||Motion.allowed(Motion.HEIGHT,o.heightScale))||o.shape<0||o.shape>=SHAPES.length||o.blend<0||o.blend>=BLENDS.length||!(o.aspect>=.05f&&o.aspect<=20)||!(Math.abs(o.skewX)<=80)||!(Math.abs(o.skewY)<=80)||!Float.isFinite(o.rotation)||!Motion.allowed(Motion.ANCHOR_X,o.anchorX)||!Motion.allowed(Motion.ANCHOR_Y,o.anchorY)||!(o.borderWidth>=0&&o.borderWidth<=1)||!(o.shadow>=0&&o.shadow<=1)||(o.name!=null&&o.name.length()>MAX_OVERLAY_NAME_LENGTH)||(o.group!=null&&o.group.length()>40))throw new IllegalArgumentException("Invalid overlay style.");}
         for(Overlay o:overlays) if(o.startMs<0 || o.endMs<=o.startMs || !unit(o.opacity)
                 || !Float.isFinite(o.scale) || o.scale<.1f || o.scale>Motion.MAX_SCALE || !Float.isFinite(o.x) || Math.abs(o.x)>100000
                 || !Float.isFinite(o.y) || Math.abs(o.y)>100000 || o.text==null || o.text.length()>200 || o.alignment<0||o.alignment>2 || !("sans-serif-medium".equals(o.font)||"serif".equals(o.font)||"monospace".equals(o.font)))

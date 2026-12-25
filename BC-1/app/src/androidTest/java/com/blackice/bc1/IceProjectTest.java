@@ -1,9 +1,15 @@
 package com.blackice.bc1;
 
+import android.app.Instrumentation;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
 import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -12,6 +18,7 @@ import com.blackice.bc1.editor.*;
 import java.io.*;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.function.Predicate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -269,5 +276,198 @@ public class IceProjectTest {
                 });
             }
         }
+    }
+
+    @Test public void selectedAndroidFolderReceivesEncryptedProjectAndEditorReimportsIt() throws Exception {
+        Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        Context context = inst.getTargetContext();
+        ContentResolver resolver = context.getContentResolver();
+        ProjectStore store = new ProjectStore(context);
+        String folderName = "BLACK ICE QC " + Long.toUnsignedString(System.nanoTime());
+        String archiveName = "Selected destination.ice";
+        String content = "Editable roundtrip text";
+        Uri folder = null;
+        try (ProjectFixtureScope fixtures = new ProjectFixtureScope(context, EditorActivity.PREFS, ExportService.PREFS)) {
+            // Unset the preference without revoking anyone else's pre-existing grant.
+            assertTrue(context.getSharedPreferences(ExportService.PREFS, 0).edit()
+                    .remove("export.folder").remove("export.folder.owned").commit());
+            EditProject original = fixtures.track(new EditProject());
+            original.name = folderName;
+            EditProject.Overlay text = new EditProject.Overlay();
+            text.text = content;
+            text.endMs = 1000;
+            original.overlays.add(text);
+            store.save(original);
+            Intent open = new Intent(context, EditorActivity.class).putExtra("project-id", original.id);
+            try (ActivityScenario<EditorActivity> scene = ActivityScenario.launch(open)) {
+                new WorkspaceV2Test().waitLoaded(scene);
+                scene.onActivity(a -> {
+                    ReleaseNotes.dismiss(a);
+                    a.exportMenu();
+                    View root = a.exportFormDialog.getWindow().getDecorView();
+                    assertTrue(WorkspaceV2Test.text(root, "Project (.ice)").performClick());
+                    WorkspaceV2Test.field(root, "Project filename").setText(archiveName);
+                    assertTrue(WorkspaceV2Test.described(root, "Change destination").performClick());
+                });
+                // Obtain a real Android tree grant through DocumentsUI, using a disposable folder.
+                if (!clickNode(inst, n -> idEnds(n, ":id/menu_create_dir"), 1500)) {
+                    click(inst, "More options");
+                    click(inst, "New folder", "Create folder");
+                }
+                enterText(inst, n -> n.isEditable(), folderName);
+                click(inst, "OK", "Create");
+                click(inst, "Use this folder");
+                click(inst, "Allow");
+                new WorkspaceV2Test().waitLoaded(scene);
+                folder = ExportDestination.saved(context);
+                assertNotNull("Android returned a persistable read/write folder", folder);
+                Uri selected = folder;
+                assertEquals(folderName, ExportDestination.label(context, selected));
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(selected,
+                        DocumentsContract.getTreeDocumentId(selected));
+                assertNull("Picking a folder alone writes nothing", findArchive(resolver, selected, children, archiveName));
+                // Reopen to verify the selected destination remains associated with the file draft.
+                scene.onActivity(a -> {
+                    View root = a.exportFormDialog.getWindow().getDecorView();
+                    assertEquals(archiveName, WorkspaceV2Test.field(root, "Project filename").getText().toString());
+                    a.exportFormDialog.dismiss();
+                    a.exportMenu();
+                });
+                assertNotNull(awaitNode(inst, n -> matches(n, folderName)));
+                scene.onActivity(a -> {
+                    View root = a.exportFormDialog.getWindow().getDecorView();
+                    assertTrue(WorkspaceV2Test.described(root, "Export project").performClick());
+                });
+                String fixturePassphrase = "Selected-folder QA fixture";
+                enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
+                enterText(inst, n -> n.isEditable() && matches(n, "Confirm passphrase"), fixturePassphrase);
+                click(inst, "Export project");
+                Uri archive = awaitArchive(resolver, selected, children, archiveName);
+                waitUntil(scene, a -> !a.exportCreating && !a.importing, "Encrypted export did not finish");
+                try (InputStream encrypted = resolver.openInputStream(archive)) {
+                    assertNotNull(encrypted);
+                    assertArrayEquals(new byte[]{'B', 'I', 'C', 'E', 13, 10, 26, 1}, encrypted.readNBytes(8));
+                }
+                // The import picker result is controlled, using the same real document just written.
+                scene.onActivity(a -> a.onActivityResult(EditorActivity.RESTORE, android.app.Activity.RESULT_OK,
+                        new Intent().setData(archive)));
+                assertNotNull(awaitNode(inst, n -> matches(n, "Unlock project")));
+                enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
+                click(inst, "Import project");
+                waitUntil(scene, a -> !a.loading && !a.importing && a.project != null
+                        && !original.id.equals(a.project.id), "Editor did not open the reimported project");
+                scene.onActivity(a -> {
+                    fixtures.track(a.project);
+                    assertEquals(1, a.project.overlays.size());
+                    assertEquals(content, a.project.overlays.get(0).text);
+                });
+            } finally {
+                if (folder == null) folder = ExportDestination.saved(context);
+                if (folder != null && folderName.equals(ExportDestination.label(context, folder))) {
+                    Uri document = DocumentsContract.buildDocumentUriUsingTree(folder,
+                            DocumentsContract.getTreeDocumentId(folder));
+                    ExportDestination.discard(context, document);
+                }
+                ExportDestination.askEachTime(context);
+            }
+        }
+    }
+
+    private static void waitUntil(ActivityScenario<EditorActivity> scene, Predicate<EditorActivity> ready,
+                                  String failure) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 30000;
+        boolean[] met = {false};
+        do {
+            scene.onActivity(a -> met[0] = ready.test(a));
+            if (met[0]) return;
+            Thread.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail(failure);
+    }
+
+    private static Uri findArchive(ContentResolver resolver, Uri folder, Uri children, String name) {
+        String id = DocumentsContract.Document.COLUMN_DOCUMENT_ID;
+        String filename = DocumentsContract.Document.COLUMN_DISPLAY_NAME;
+        try (android.database.Cursor rows = resolver.query(children, new String[]{id, filename}, null, null, null)) {
+            assertNotNull("The selected provider lists its folder", rows);
+            while (rows.moveToNext())
+                if (name.equals(rows.getString(1)))
+                    return DocumentsContract.buildDocumentUriUsingTree(folder, rows.getString(0));
+        }
+        return null;
+    }
+
+    private static Uri awaitArchive(ContentResolver resolver, Uri folder, Uri children, String name)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 30000;
+        do {
+            Uri found = findArchive(resolver, folder, children, name);
+            if (found != null) {
+                try (InputStream input = resolver.openInputStream(found)) {
+                    if (input != null && input.readNBytes(8).length == 8) return found;
+                }
+            }
+            Thread.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("No encrypted .ice child was written in the chosen destination");
+    }
+
+    private static boolean matches(AccessibilityNodeInfo node, String label) {
+        return label.contentEquals(node.getText() == null ? "" : node.getText())
+                || label.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())
+                || label.contentEquals(node.getHintText() == null ? "" : node.getHintText());
+    }
+
+    private static boolean idEnds(AccessibilityNodeInfo node, String suffix) {
+        String id = node.getViewIdResourceName();
+        return id != null && id.endsWith(suffix);
+    }
+
+    private static AccessibilityNodeInfo findNode(AccessibilityNodeInfo node, Predicate<AccessibilityNodeInfo> match) {
+        if (node == null || !node.isVisibleToUser()) return null;
+        if (match.test(node)) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo found = findNode(node.getChild(i), match);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static AccessibilityNodeInfo awaitNode(Instrumentation inst, Predicate<AccessibilityNodeInfo> match)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 10000;
+        do {
+            AccessibilityNodeInfo found = findNode(inst.getUiAutomation().getRootInActiveWindow(), match);
+            if (found != null) return found;
+            Thread.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        return null;
+    }
+
+    private static boolean clickNode(Instrumentation inst, Predicate<AccessibilityNodeInfo> match, long timeout)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + timeout;
+        do {
+            AccessibilityNodeInfo node = findNode(inst.getUiAutomation().getRootInActiveWindow(), match);
+            for (; node != null; node = node.getParent())
+                if (node.isEnabled() && node.isClickable() && node.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    return true;
+            Thread.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        return false;
+    }
+
+    private static void click(Instrumentation inst, String... labels) throws Exception {
+        assertTrue("Click " + Arrays.toString(labels), clickNode(inst,
+                n -> Arrays.stream(labels).anyMatch(label -> matches(n, label)), 10000));
+    }
+
+    private static void enterText(Instrumentation inst, Predicate<AccessibilityNodeInfo> match, String value)
+            throws Exception {
+        AccessibilityNodeInfo field = awaitNode(inst, match);
+        assertNotNull("Editable field", field);
+        Bundle text = new Bundle();
+        text.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value);
+        assertTrue("Edit field", field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text));
     }
 }

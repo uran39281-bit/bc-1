@@ -130,7 +130,15 @@ public final class LayerOps {
         if(!com.blackice.bc1.core.CaptionBuilder.GROUP.equals(p.overlays.get(index).group)&&p.regularOverlayCount()>=20) throw new IllegalArgumentException("This project supports up to 20 text, shape and image layers.");
         EditProject.Overlay o=p.overlays.get(index).copy();
         if(after){long length=o.endMs-o.startMs;o.startMs=o.endMs;o.endMs=o.startMs+length;}
-        else o.name=o.label()+"-copy";
+        else {
+            String label = o.label();
+            String suffix = "-copy";
+            int end = Math.min(label.length(), EditProject.MAX_OVERLAY_NAME_LENGTH - suffix.length());
+            if (end < label.length() && Character.isSurrogatePair(label.charAt(end - 1), label.charAt(end))) {
+                end--;
+            }
+            o.name = label.substring(0, end) + suffix;
+        }
         p.overlays.add(index+1,o);
         try{p.validate();}catch(RuntimeException e){p.overlays.remove(index+1);throw e;}
         return index+1;
