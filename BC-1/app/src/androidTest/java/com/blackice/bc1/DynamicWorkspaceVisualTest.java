@@ -515,6 +515,9 @@ public final class DynamicWorkspaceVisualTest {
                     assertTrue(name+": preview metadata stays inside the monitor",monitor.contains(rect(a.monitorInfo)));
                     assertTrue(name+": preview Fit stays inside the monitor",monitor.contains(rect(fit)));
                     assertTrue(name+": preview metadata reserves the Fit control",rect(a.monitorInfo).right<=rect(fit).left);
+                    assertEquals(name+": preview metadata is single-line",1,a.monitorInfo.getLineCount());
+                    assertTrue(name+": scaled metadata text fits vertically",
+                        a.monitorInfo.getLayout().getLineBottom(0)<=a.monitorInfo.getHeight()-a.monitorInfo.getCompoundPaddingTop()-a.monitorInfo.getCompoundPaddingBottom());
                     assertEquals(name+": preview Fit label stays on one line",1,fit.getLineCount());
                     assertEquals(name+": preview Fit label remains complete",fit.getText().length(),fit.getLayout().getLineEnd(0));
                     assertEquals(name+": preview Fit label is not ellipsized",0,fit.getLayout().getEllipsisCount(0));

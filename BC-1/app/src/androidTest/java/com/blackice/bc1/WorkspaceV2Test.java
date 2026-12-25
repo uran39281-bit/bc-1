@@ -29,6 +29,10 @@ public class WorkspaceV2Test {
         assertNotNull(search);
         if(search.getVisibility()==View.GONE)assertTrue(described(root,"Search effects").performClick());
         assertEquals(View.VISIBLE,search.getVisibility());
+        // These callers type programmatically and measure the full catalog. Release
+        // focus before the posted IME request can resize the window underneath them.
+        search.clearFocus();
+        a.hideEditorKeyboard();
         return search;
     }
     static EditText field(View v,String description){View f=described(v,description);return f instanceof EditText?(EditText)f:null;}
@@ -152,14 +156,28 @@ public class WorkspaceV2Test {
                     // Selected layer: contextual media actions; wide layout exposes duplication/deletion in More.
                     assertEquals(1,a.project.overlays.get(0).shape);if(wide){assertNotNull(text(root,"Square"));assertNotNull(text(root,"Settings"));assertNotNull(described(root,"Selected media actions"));}else assertNotNull(described(root,"Duplicate"));
                     if(wide)assertNotNull(text(root,"Media Settings"));else assertNull(text(root,"Media Settings"));assertNotNull("Shape tools",described(root,"Media Settings: Shape & Style"));assertNull("No slip for shapes",text(root,"Slip"));assertNotNull(text(root,"Move & Transform"));
-                    text(root,"Blending & Opacity").performClick();assertNotNull("Focused panel",text(root,"Back"));
+                    assertTrue(text(root,"Blending & Opacity").performClick());
+                    assertTrue("Focused panel",a.panels.showing());
+                    assertEquals("Blending & Opacity",a.panels.title());
+                    assertNotNull("Focused panel heading",text(a.inspector,"Blending & Opacity"));
+                    if(wide)assertNotNull("Desktop panel Back",text(a.inspector,"Back"));
+                    else assertNull("Portrait uses edge navigation",text(root,"Back"));
                     View diamond=described(root,"Opacity keyframe: not animated • tap to animate");assertNotNull(diamond);diamond.performClick();
                     assertEquals("Diamond enables animation with a key at the playhead",1,a.project.overlays.get(0).motion.curves.get(Motion.OPACITY).size());
                     assertNotNull(described(a.getWindow().getDecorView(),"Opacity keyframe: keyframe at playhead • tap to remove"));
                     a.seek(2500);a.renderInspector();EditText exact=field(a.getWindow().getDecorView(),"Opacity exact value in percent");assertNotNull(exact);exact.setText("40");text(a.getWindow().getDecorView(),"Apply").performClick();
                     assertEquals("Edit while animated creates a second keyframe",2,a.project.overlays.get(0).motion.curves.get(Motion.OPACITY).size());
                     assertEquals(.4f,a.project.overlays.get(0).motion.value(Motion.OPACITY,2500,1),1e-3);
-                    text(a.getWindow().getDecorView(),"Back").performClick();assertEquals("Back keeps the selection",0,a.selectedOverlay);assertEquals("Back keeps the playhead",2500,a.project.playheadMs);if(wide){a.moreAction("Color");a.panels.back();}else assertNotNull(described(a.getWindow().getDecorView(),"Media Settings: Shape & Style"));
+                });
+                waitPresented(scenario);
+                scenario.onActivity(a->{
+                    if(wide)assertTrue(text(a.inspector,"Back").performClick());
+                    else{
+                        Rect drawer=new Rect();assertTrue("Phone drawer is visible",a.phoneDrawer.getGlobalVisibleRect(drawer));
+                        UiGuardianPhoneRegressionTest.swipeBack(a,drawer.centerY());
+                    }
+                    assertFalse("Back closes the focused panel",a.panels.showing());
+                    assertEquals("Back keeps the selection",0,a.selectedOverlay);assertEquals("Back keeps the playhead",2500,a.project.playheadMs);if(wide){a.moreAction("Color");a.panels.back();}else assertNotNull(described(a.getWindow().getDecorView(),"Media Settings: Shape & Style"));
                     text(a.getWindow().getDecorView(),"Move & Transform").performClick();});
                 Thread.sleep(300);capture(wide?"v2-wide-transform":"v2-phone-transform");
                 scenario.onActivity(a->{View root=a.getWindow().getDecorView();

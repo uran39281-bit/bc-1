@@ -180,18 +180,26 @@ public class IceProjectTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File source = asset(context,new byte[128*1024]);
         EditProject p = new EditProject();
-        EditProject.Clip clip = new EditProject.Clip();
-        clip.uri = Uri.fromFile(source).toString();
-        clip.outMs = clip.sourceDurationMs = 1000;
-        p.clips.add(clip);
-        p.library.add(clip.copy());
-        String before = ProjectStore.encode(p);
         try {
+            EditProject.Clip clip = new EditProject.Clip();
+            clip.uri = Uri.fromFile(source).toString();
+            clip.name = source.getName();
+            clip.outMs = clip.sourceDurationMs = 1000;
+            p.clips.add(clip);
+            EditProject.Clip bin = EditProject.asset(clip);
+            bin.name = "Same source, different label";
+            p.library.add(bin);
+            String before = ProjectStore.encode(p);
             long bytes = ProjectBundle.estimateBytes(context,p);
             assertTrue(bytes>source.length());
             assertTrue("Repeated source must not inflate project size",bytes<2*source.length());
+            // A size change must be counted exactly once across the timeline and bin.
+            long manifestBytes = bytes - source.length();
+            Files.write(source.toPath(), new byte[1024]);
+            assertEquals(manifestBytes + source.length(),ProjectBundle.estimateBytes(context,p));
             assertEquals(before,ProjectStore.encode(p));
         } finally { source.delete(); }
+        assertFalse(source.exists());
         assertEquals(-1,ProjectBundle.estimateBytes(context,p));
     }
 

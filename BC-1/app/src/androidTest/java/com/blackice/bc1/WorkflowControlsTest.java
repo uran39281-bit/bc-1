@@ -1,6 +1,8 @@
 package com.blackice.bc1;
 import android.content.*;
 import android.view.*;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.os.SystemClock;
 import android.widget.*;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -34,5 +36,24 @@ public class WorkflowControlsTest {
             scenario.onActivity(a->Shortcuts.show(a));h.capture("workflow-landscape-shortcuts");h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         }}finally{h.shell("wm size "+size);h.shell("wm density "+density);Shortcuts.prefs(context).edit().clear().commit();context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("mode","AUTO").commit();}
     }
-    static void click(WorkspaceV2Test h,String label)throws Exception{h.inst.waitForIdleSync();android.view.accessibility.AccessibilityNodeInfo root=h.inst.getUiAutomation().getRootInActiveWindow();assertNotNull(root);boolean clicked=false;for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){if(label.contentEquals(node.getText()==null?"":node.getText())){android.view.accessibility.AccessibilityNodeInfo target=node;while(target!=null&&!target.isClickable())target=target.getParent();if(target!=null){clicked=target.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);break;}}}assertTrue("Dialog button "+label,clicked);h.inst.waitForIdleSync();}
+    static void click(WorkspaceV2Test h,String label)throws Exception{
+        h.inst.waitForIdleSync();
+        // Idle in the activity does not imply the popup has an accessibility window yet.
+        // Wait for the exact visible row, then dispatch one click without retrying the edit.
+        long deadline=SystemClock.uptimeMillis()+5000;
+        do{
+            AccessibilityNodeInfo root=h.inst.getUiAutomation().getRootInActiveWindow();
+            if(root!=null)for(AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){
+                if(!node.isVisibleToUser()||node.getText()==null||!label.contentEquals(node.getText()))continue;
+                AccessibilityNodeInfo target=node;
+                while(target!=null&&!target.isClickable())target=target.getParent();
+                if(target==null||!target.isEnabled())continue;
+                assertTrue("Dialog button "+label,target.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+                h.inst.waitForIdleSync();
+                return;
+            }
+            Thread.sleep(40);
+        }while(SystemClock.uptimeMillis()<deadline);
+        fail("No visible clickable dialog button "+label);
+    }
 }

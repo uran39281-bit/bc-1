@@ -96,7 +96,26 @@ public final class TemplateConsistencyTest {
             scene.onActivity(a->clickText(a.inspector,"Rotation"));capture(scene,"phone-rotation",a->a.inspector);
             scene.onActivity(a->clickText(a.inspector,"Scale"));capture(scene,"phone-scale",a->a.inspector);
             open(scene,"Blending & Opacity");capture(scene,"phone-blending",a->a.inspector);
-            scene.onActivity(a->{a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");assertTrue(a.effectCatalog.showing);a.effectCatalog.close();});capture(scene,"phone-effects",a->a.inspector);
+            scene.onActivity(a->{
+                a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");
+                assertTrue(a.effectCatalog.showing);a.effectCatalog.close();
+            });
+            awaitPresentedFrame(scene,a->a.inspector);
+            scene.onActivity(a->{
+                View add=WorkspaceV2Test.described(a.inspector,"Add Effects");
+                assertFullyVisible(add,"Add Effects on an empty stack");
+                assertTrue(add.isEnabled()&&add.isClickable());
+                assertTrue(add.getBackground() instanceof BlackIceTheme.CompactSurface);
+                assertNull("Portrait has no Back button",WorkspaceV2Test.text(a.inspector,"Back"));
+                assertTrue(add.performClick());assertTrue(a.effectCatalog.showing);a.effectCatalog.close();
+                // Audit a populated stack too. Its real controls exercise the shared
+                // template without counting an obsolete portrait Back button.
+                a.selectClip(1,true);a.panels.reset();a.panels.category("Effects");
+                assertFalse(a.effectCatalog.showing);
+                clickDescription(a.inspector,"Collapse effect 1");
+                assertNotNull(WorkspaceV2Test.described(a.inspector,"Expand effect 1"));
+            });
+            capture(scene,"phone-effects",a->a.inspector);
             scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.category("Shape & Style");});capture(scene,"phone-shape-style",a->a.inspector);
             open(scene,"Color & Fill");capture(scene,"phone-color-fill",a->a.inspector);
             open(scene,"Border & Shadow");capture(scene,"phone-border-shadow",a->a.inspector);
@@ -295,7 +314,8 @@ public final class TemplateConsistencyTest {
         Bitmap bitmap=Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xFF245AA6);
         try(FileOutputStream output=new FileOutputStream(image)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,output));}bitmap.recycle();
         EditProject.Clip clip=new MediaImporter(context).importClip(Uri.fromFile(image),false);trackImported(clip);clip.name="Preview fixture";clip.outMs=clip.sourceDurationMs=4000;
-        project.library.add(clip.copy());project.clips.add(clip);EditProject.Clip second=clip.copy();second.id=java.util.UUID.randomUUID().toString();second.name="Next fixture";project.clips.add(second);
+        project.library.add(clip.copy());project.clips.add(clip);EditProject.Clip second=clip.copy();second.id=java.util.UUID.randomUUID().toString();second.name="Next fixture";
+        second.addEffect(1);project.clips.add(second);
         File audio=new File(context.getFilesDir(),"template-qc-"+project.id+".wav");mediaFiles.add(audio);
         try(InputStream source=h.inst.getContext().getAssets().open("music.wav");FileOutputStream output=new FileOutputStream(audio)){source.transferTo(output);}
         EditProject.Clip sound=new MediaImporter(context).importClip(Uri.fromFile(audio),true);trackImported(sound);sound.name="Audio fixture";sound.track=EditProject.AUDIO_FIRST;project.clips.add(sound);project.library.add(sound.copy());

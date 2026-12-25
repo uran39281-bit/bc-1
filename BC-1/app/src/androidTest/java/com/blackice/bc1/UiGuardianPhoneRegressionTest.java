@@ -381,7 +381,7 @@ public final class UiGuardianPhoneRegressionTest {
         assertEquals("Undo history is unchanged",undo,a.undo.size());assertEquals("Redo history is unchanged",redo,a.redo.size());
     }
 
-    private static void swipeBack(EditorActivity a,float y){
+    static void swipeBack(EditorActivity a,float y){
         long down=SystemClock.uptimeMillis();
         MotionEvent.PointerProperties finger=new MotionEvent.PointerProperties();
         finger.id=0;finger.toolType=MotionEvent.TOOL_TYPE_FINGER;

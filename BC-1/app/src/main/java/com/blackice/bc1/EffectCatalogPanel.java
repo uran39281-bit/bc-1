@@ -22,7 +22,7 @@ final class EffectCatalogPanel {
     private ScrollView outerViewport;
     private LinearLayout boundedContent;
     private View.OnLayoutChangeListener viewportBounds,contentBounds;
-    private int originalHostHeight,pendingViewportScroll;
+    private int originalHostHeight,pendingViewportScroll,appliedViewportScroll;
     private boolean originalFillViewport,pendingViewportRestore,viewportMeasured;
     private EditText search;
     private LinearLayout catalogHeader;
@@ -56,7 +56,7 @@ final class EffectCatalogPanel {
         query=b.getString("effect-query","");searchOpen=b.getBoolean("effect-search-open",!query.isEmpty());catalogScroll=b.getInt("effect-scroll");mediaScroll=b.getInt("browser-scroll");
         Bundle modes=b.getBundle("effect-preview-modes");if(modes!=null)for(String key:modes.keySet())try{previewModes.put(Integer.parseInt(key),modes.getInt(key));}catch(NumberFormatException ignored){}
     }
-    void capture(){if(showing&&scroll!=null){if(!pendingViewportRestore)catalogScroll=scroll.getScrollY();}else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
+    void capture(){if(showing&&scroll!=null){if(!pendingViewportRestore)catalogScroll=outerViewport==null?scroll.getScrollY():CatalogViewport.scrollTarget(pendingViewportScroll,appliedViewportScroll,scroll.getScrollY());}else if(a.mediaBrowser!=null&&a.mediaBrowser.getParent() instanceof ScrollView)mediaScroll=((ScrollView)a.mediaBrowser.getParent()).getScrollY();}
     void refreshPreviews(){
         if(!showing||!foreground)return;
         if(previews==null||previews.isClosed())mount();
@@ -65,8 +65,13 @@ final class EffectCatalogPanel {
     void setForeground(boolean value){foreground=value;if(previews!=null)previews.setEnabled(value);}
     private void releaseViews(){resultGeneration++;searchButton=null;if(previews!=null){previews.close();previews=null;}releaseViewportBounds();host=null;results=null;scroll=null;search=null;catalogHeader=null;catalogTitle=null;minimumResultsWidth=minimumBodyWidth=-1;a.main.removeCallbacks(minimumWorkspaceUpdate);minimumUpdatePosted=false;}
 
-    private void updateMinimumWorkspace(){minimumUpdatePosted=false;if(showing&&host!=null&&a.wideLayout)a.workspace.apply();}
-    private void scheduleMinimumWorkspace(){if(!minimumUpdatePosted&&a.wideLayout){minimumUpdatePosted=true;a.main.post(minimumWorkspaceUpdate);}}
+    private void updateMinimumWorkspace(){
+        minimumUpdatePosted=false;
+        if(!showing||host==null)return;
+        if(a.wideLayout)a.workspace.apply();
+        else if(a.mobile!=null&&a.mobile.portrait!=null)a.mobile.update();
+    }
+    private void scheduleMinimumWorkspace(){if(!minimumUpdatePosted&&(a.wideLayout||a.mobile!=null&&a.mobile.portrait!=null)){minimumUpdatePosted=true;a.main.post(minimumWorkspaceUpdate);}}
     private static int horizontalMargins(View view){ViewGroup.LayoutParams p=view.getLayoutParams();return p instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)p).leftMargin+((ViewGroup.MarginLayoutParams)p).rightMargin:0;}
     private static int verticalMargins(View view){ViewGroup.LayoutParams p=view.getLayoutParams();return p instanceof ViewGroup.MarginLayoutParams?((ViewGroup.MarginLayoutParams)p).topMargin+((ViewGroup.MarginLayoutParams)p).bottomMargin:0;}
     private static int horizontalPadding(View view){return view.getPaddingLeft()+view.getPaddingRight();}
@@ -82,11 +87,17 @@ final class EffectCatalogPanel {
 
     /** True minimum at the requested outer panel width; never reads the current preview height. */
     int minimumBodyHeightPx(int panelWidth){
-        if(!showing||host==null||outerViewport==null||boundedContent==null||search==null||results==null)return 0;
+        if(!showing||host==null||search==null||results==null)return 0;
         float scale=a.getResources().getConfiguration().fontScale;
         if(minimumBodyWidth==panelWidth&&minimumBodyFontScale==scale)return minimumBodyHeight;
-        int contentWidth=Math.max(1,panelWidth-horizontalPadding(outerViewport)-horizontalMargins(host)-horizontalPadding(host)
-            -horizontalMargins(boundedContent)-horizontalPadding(boundedContent));
+        // Mobile mounts directly into the drawer. Desktop wraps the same content in a bounded host.
+        int insetX=horizontalMargins(host)+horizontalPadding(host);
+        int insetY=verticalMargins(host)+verticalPadding(host);
+        if(outerViewport!=null&&boundedContent!=null){
+            insetX+=horizontalPadding(outerViewport)+horizontalMargins(boundedContent)+horizontalPadding(boundedContent);
+            insetY+=verticalPadding(outerViewport)+verticalMargins(boundedContent)+verticalPadding(boundedContent);
+        }
+        int contentWidth=Math.max(1,panelWidth-insetX);
         int headerWidth=contentWidth-horizontalMargins(catalogHeader)-horizontalPadding(catalogHeader);
         int titleWidth=headerWidth-horizontalMargins(catalogTitle),headerHeight=0;
         for(int i=0;i<catalogHeader.getChildCount();i++){
@@ -97,8 +108,7 @@ final class EffectCatalogPanel {
         headerHeight=Math.max(headerHeight,textHeight(catalogTitle,titleWidth)+verticalMargins(catalogTitle));
         int resultsWidth=contentWidth-horizontalMargins(scroll)-horizontalPadding(scroll);
         measureMinimumResults(resultsWidth);
-        minimumBodyHeight=verticalPadding(outerViewport)+verticalMargins(host)+verticalPadding(host)
-            +verticalMargins(boundedContent)+verticalPadding(boundedContent)
+        minimumBodyHeight=insetY
             +headerHeight+verticalPadding(catalogHeader)+verticalMargins(catalogHeader)
             +(searchOpen?search.getLayoutParams().height+verticalMargins(search):0)+verticalPadding(scroll)+verticalMargins(scroll)
             +minimumResultsHeight;
@@ -152,14 +162,15 @@ final class EffectCatalogPanel {
         outerViewport=(ScrollView)into.getParent();originalHostHeight=into.getLayoutParams().height;
         originalFillViewport=outerViewport.isFillViewport();outerViewport.setFillViewport(true);
         boundedContent=a.column();into.addView(boundedContent,new LinearLayout.LayoutParams(-1,1));
-        pendingViewportScroll=catalogScroll;pendingViewportRestore=true;viewportMeasured=false;
+        pendingViewportScroll=catalogScroll;appliedViewportScroll=-1;pendingViewportRestore=true;viewportMeasured=false;
         // The fixed-height grandchild is measured EXACTLY by LinearLayout. Its weighted list then
         // receives a real viewport instead of expanding to the height of every effect card.
         viewportBounds=(v,l,t,r,b,ol,ot,or,ob)->updateViewportBounds();
         outerViewport.addOnLayoutChangeListener(viewportBounds);
         contentBounds=(v,l,t,r,b,ol,ot,or,ob)->{
             if(pendingViewportRestore&&viewportMeasured&&scroll!=null&&scroll.getHeight()>0&&boundedContent!=null&&boundedContent.getHeight()==boundedContent.getLayoutParams().height){
-                scroll.scrollTo(0,pendingViewportScroll);catalogScroll=scroll.getScrollY();pendingViewportRestore=false;
+                scroll.scrollTo(0,pendingViewportScroll);
+                appliedViewportScroll=scroll.getScrollY();catalogScroll=pendingViewportScroll;pendingViewportRestore=false;
             }
         };
         boundedContent.addOnLayoutChangeListener(contentBounds);
@@ -175,7 +186,8 @@ final class EffectCatalogPanel {
         int contentHeight=Math.max(1,available-host.getPaddingTop()-host.getPaddingBottom());
         ViewGroup.LayoutParams contentParams=boundedContent.getLayoutParams();
         if(contentParams.height!=contentHeight){
-            if(viewportMeasured&&!pendingViewportRestore&&scroll!=null)pendingViewportScroll=scroll.getScrollY();
+            if(viewportMeasured&&!pendingViewportRestore&&scroll!=null)
+                pendingViewportScroll=CatalogViewport.scrollTarget(pendingViewportScroll,appliedViewportScroll,scroll.getScrollY());
             catalogScroll=pendingViewportScroll;pendingViewportRestore=true;
         }
         viewportMeasured=true;
@@ -258,9 +270,12 @@ final class EffectCatalogPanel {
         if(open){
             EditText field=search;
             field.requestFocus();
-            field.post(()->{if(field==search&&field.hasFocus()&&field.isShown())
-                a.getSystemService(android.view.inputmethod.InputMethodManager.class)
-                    .showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
+            field.post(()->{
+                if(!foreground||!showing||!searchOpen||field!=search||!field.isAttachedToWindow()
+                        ||!field.hasFocus()||!field.hasWindowFocus()||!field.isShown())return;
+                android.view.inputmethod.InputMethodManager ime=a.getSystemService(android.view.inputmethod.InputMethodManager.class);
+                if(ime!=null)ime.showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
         }else{
             a.hideEditorKeyboard();
             search.clearFocus();
@@ -319,7 +334,7 @@ final class EffectCatalogPanel {
                     previewModes.remove(entry.defaultId());
             }
             renderResults();}public void afterTextChanged(Editable e){}});
-        renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
+        renderResults();
     }
     private void toolsShortcut(String title,Runnable open){
         String expected=selectionToken();
@@ -335,7 +350,9 @@ final class EffectCatalogPanel {
         if(results==null)return;
         resultGeneration++;
         minimumResultsWidth=minimumBodyWidth=-1;
-        selectionToken=selectionToken();int restore=catalogScroll;if(pendingViewportRestore)pendingViewportScroll=restore;results.removeAllViews();
+        selectionToken=selectionToken();int restore=catalogScroll;
+        if(outerViewport!=null)pendingViewportScroll=restore;
+        results.removeAllViews();
         if(!intentValid(target()))clearIntent();
         catalogTitle.setText(replaceId!=null?"Replace effect":"Effect Catalog");
         String hint=null;
@@ -401,7 +418,14 @@ final class EffectCatalogPanel {
         }
         if(!query.isEmpty())results.addView(a.button("Clear search",v->search.setText("")));
         TextView availability=a.note("Add up to three effects per visual layer. Previews use sample images. Tune the result in the Effects panel.");availability.setTextSize(11);results.addView(availability);
-        if(scroll!=null){ScrollView current=scroll;current.post(()->current.scrollTo(0,restore));}
+        if(scroll!=null){
+            ScrollView current=scroll;long generation=resultGeneration;
+            current.post(()->{
+                if(scroll!=current||generation!=resultGeneration||pendingViewportRestore)return;
+                current.scrollTo(0,restore);
+                if(outerViewport!=null)appliedViewportScroll=current.getScrollY();
+            });
+        }
         if(previews!=null)previews.refreshSoon();
         if(host!=null)UiGuardian.schedule(host,"Effect catalog");
         scheduleMinimumWorkspace();

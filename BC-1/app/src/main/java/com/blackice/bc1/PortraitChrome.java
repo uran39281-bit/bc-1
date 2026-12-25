@@ -117,8 +117,12 @@ final class PortraitChrome {
         timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-transportHeight-footer));
         int customizedTimeline=a.workspace.mobileTimelineHeight(timelineHeight,preview);preview+=timelineHeight-customizedTimeline;timelineHeight=customizedTimeline;
         boolean typing=visible&&a.keyboardVisible()&&("Edit Text".equals(a.panels.title())||a.effectCatalog.showing);
+        // Include the drawer grip, which sits outside the catalog panel. Use the actual
+        // row height at this width and font scale, including the 48dp mode selector.
+        int catalogMinimum=a.effectCatalog.showing?dp(24)+a.effectCatalog.minimumBodyHeightPx(w):0;
         if(typing){
             preview=Math.max(1,Math.min(Math.round(w*.56f),Math.round(h*.42f)));
+            if(catalogMinimum>0)preview=CatalogViewport.top(preview,Math.min(preview,dp(44)),h-dp(4),catalogMinimum);
             timelineHeight=0;transportHeight=0;
         }
         if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
@@ -138,7 +142,7 @@ final class PortraitChrome {
         if(a.effectCatalog.showing){
             float font=Math.max(1f,a.getResources().getConfiguration().fontScale);
             int readableCatalogHeight=dp(280+Math.min(72,Math.round(80*(font-1))));
-            top=Math.min(top,h-readableCatalogHeight);
+            top=Math.min(top,h-Math.max(readableCatalogHeight,catalogMinimum));
         }
         // At small heights the drawer scrolls below the player/transport/ruler instead of a
         // minimum sheet height pushing its top over those controls. Reference-sized windows
@@ -154,6 +158,7 @@ final class PortraitChrome {
             // up to the ruler, matching the Import drawer without moving playback.
             if(state.drawerHeightDp<=0)
                 top=Math.max(top,Math.min(h,timelineTop+Math.min(timelineHeight,dp(30)+rowHeight)));
+            if(catalogMinimum>0)top=CatalogViewport.top(top,minimumTop,h,catalogMinimum);
             covered=Math.max(0,timelineTop+timelineHeight-top);
         }
         if(typing){top=dp(4)+preview;covered=0;}

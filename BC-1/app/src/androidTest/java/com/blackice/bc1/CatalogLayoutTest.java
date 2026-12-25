@@ -315,6 +315,12 @@ public final class CatalogLayoutTest {
             View name=grid.getChildAt(i).findViewWithTag("effect-name");Rect visible=new Rect();assertNotNull(name);
             assertTrue(configuration+": first row effect names are immediately visible",name.getGlobalVisibleRect(visible));
             assertEquals(configuration+": first row effect names fit the usable viewport",name.getHeight(),visible.height());
+            View mode=grid.getChildAt(i).findViewWithTag("effect-preview-mode");
+            if(mode!=null){
+                assertTrue(configuration+": first row mode is visible",mode.getGlobalVisibleRect(visible));
+                assertEquals(configuration+": entire mode width is reachable",mode.getWidth(),visible.width());
+                assertEquals(configuration+": entire mode height is reachable",mode.getHeight(),visible.height());
+            }
         }
     }
 

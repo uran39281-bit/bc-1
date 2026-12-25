@@ -108,14 +108,37 @@ public class EffectPreviewTest {
         prefs.edit().putString("last-project",project.id).putBoolean("reduced-motion",true).commit();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
             h.waitLoaded(scene);AtomicReference<String> before=new AtomicReference<>();
-            scene.onActivity(a->{a.deselect();a.effectCatalog.open();(WorkspaceV2Test.openCatalogSearch(a)).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select one visual layer to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
+            scene.onActivity(a->{
+                a.deselect();a.effectCatalog.open();
+                EditText search=WorkspaceV2Test.openCatalogSearch(a);
+                search.setText("Motion Blur");
+                View root=a.getWindow().getDecorView();
+                View disabled=WorkspaceV2Test.described(root,"Blur. Select one visual layer to apply.");
+                assertNotNull(disabled);assertFalse(disabled.isEnabled());
+                assertEquals(13,cards(root).get(0).effectId());
+                a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));
+                assertTrue(WorkspaceV2Test.described(root,"Blur. Apply effect.").isEnabled());
+                // Start from another mode so the closed spinner cannot satisfy a search for Motion.
+                WorkspaceV2Test.openCatalogSearch(a).setText("Gaussian Blur");
+                assertEquals(1,cards(root).get(0).effectId());
+            });
             h.inst.waitForIdleSync();
             scene.onActivity(a->{
                 Spinner modes=(Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertNotNull(modes);
                 assertTrue("The caption mode control opens its named choices",modes.performClick());
             });
             WorkflowControlsTest.click(h,"Motion");
-            h.inst.waitForIdleSync();Thread.sleep(200);
+            long deadline=SystemClock.uptimeMillis()+6000;
+            boolean[] selected={false};
+            do{
+                scene.onActivity(a->{
+                    List<EffectPreviewPlayer.Preview> previews=cards(a.getWindow().getDecorView());
+                    selected[0]=previews.size()==1&&previews.get(0).effectId()==13&&previews.get(0).ready();
+                });
+                if(selected[0])break;
+                Thread.sleep(40);
+            }while(SystemClock.uptimeMillis()<deadline);
+            assertTrue("The chosen Motion preview poster is displayed before Apply",selected[0]);
             scene.onActivity(a->{assertEquals(before.get(),PortraitWorkspaceTest.document(a.project));List<EffectPreviewPlayer.Preview> previews=cards(a.getWindow().getDecorView());assertEquals(1,previews.size());assertEquals(13,previews.get(0).effectId());assertEquals("Reduced motion uses a static poster",0,a.effectCatalog.previews.activeCount());View apply=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.");assertNotNull(apply);int undo=a.undo.size();apply.performClick();assertEquals(1,a.clip().effects().size());assertEquals(13,a.clip().effects().get(0).type);assertEquals(undo+1,a.undo.size());
                 if(a.mobile!=null){
                     assertFalse("Phone opens the applied settings",a.effectCatalog.showing);
@@ -320,17 +343,97 @@ public class EffectPreviewTest {
             name.requestRectangleOnScreen(new Rect(0,0,name.getWidth(),name.getHeight()),true);
         });
         h.inst.waitForIdleSync();
-        int[] point=new int[2];
-        scene.onActivity(a->{
-            View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),description);
-            assertNotNull(description,card);
-            View name=WorkspaceV2Test.text(card,label);assertNotNull(label,name);
-            Rect visible=new Rect();
-            assertTrue("The visible label must have a nonempty touch target",name.getLocalVisibleRect(visible)&&!visible.isEmpty());
-            name.getLocationOnScreen(point);point[0]+=visible.centerX();point[1]+=visible.centerY();
-        });
+        PresentedLayoutStability stable=new PresentedLayoutStability(3);
+        int[] point=new int[2];boolean[] ready={false};
+        long deadline=SystemClock.uptimeMillis()+6000;
+        do{
+            scene.onActivity(a->{
+                View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),description);
+                View name=card==null?null:WorkspaceV2Test.text(card,label);
+                Rect visible=new Rect();
+                ready[0]=stableTouchTarget(a,name,stable,visible);
+                if(ready[0]){
+                    assertTrue(card.isEnabled()&&card.isClickable());
+                    point[0]=visible.centerX();point[1]=visible.centerY();
+                }
+            });
+            if(ready[0])break;
+            Thread.sleep(40);
+        }while(SystemClock.uptimeMillis()<deadline);
+        assertTrue("The visible label must have a stable nonempty touch target: "+label,ready[0]);
         h.shell("input tap "+point[0]+" "+point[1]);
         h.inst.waitForIdleSync();
+    }
+
+    private static boolean stableTouchTarget(EditorActivity a,View target,PresentedLayoutStability stable,Rect visible){
+        View root=a.getWindow().getDecorView();
+        if(target==null||!target.isShown()||!root.hasWindowFocus()||root.isLayoutRequested()
+                ||a.keyboardVisible()||!target.getLocalVisibleRect(visible)||visible.isEmpty()){
+            stable.reset();return false;
+        }
+        int[] origin=new int[2];
+        target.getLocationOnScreen(origin);
+        visible.offset(origin[0],origin[1]);
+        return stable.observe(target,true,visible.left,visible.top,visible.right,visible.bottom);
+    }
+
+    @Test public void keyboardBackKeepsTheSearchAndImageTargetForOneTap()throws Exception{
+        Context context=h.inst.getTargetContext();
+        String setting="show_ime_with_hard_keyboard";
+        String previous=h.shell("settings get secure "+setting).trim();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+            h.shell("settings put secure "+setting+" 1");
+            EditProject project=fixtures.track(fixture(context));
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                    .putString("mode","PHONE").putBoolean("ui-locked",false).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitPresented(scene);
+                int[] history={-1};
+                scene.onActivity(a->{
+                    a.selectClip(0,false);a.panels.category("Effects");history[0]=a.undo.size();
+                });
+                h.waitPresented(scene);
+                scene.onActivity(a->{
+                    assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects").performClick());
+                });
+                awaitKeyboard(scene,true);
+                h.inst.sendStringSync("invert");
+                h.inst.waitForIdleSync();
+                scene.onActivity(a->{
+                    assertEquals("invert",a.effectCatalog.query);
+                    assertTrue(a.keyboardVisible());
+                });
+                h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                awaitKeyboard(scene,false);
+                scene.onActivity(a->{
+                    assertTrue(a.effectCatalog.showing);
+                    assertEquals("invert",a.effectCatalog.query);
+                    assertEquals(project.clips.get(0).id,a.clip().id);
+                    assertTrue(a.clip().effects().isEmpty());assertEquals(history[0],a.undo.size());
+                });
+                tapCardLabel(scene,"Invert. Apply effect.","Invert");
+                scene.onActivity(a->{
+                    assertEquals(project.clips.get(0).id,a.clip().id);
+                    assertEquals(history[0]+1,a.undo.size());
+                    assertEquals(1,a.clip().effects().size());
+                    assertEquals(25,a.clip().effects().get(0).type);
+                });
+            }
+        }finally{
+            if("null".equals(previous))h.shell("settings delete secure "+setting);
+            else h.shell("settings put secure "+setting+" "+previous);
+        }
+    }
+
+    private void awaitKeyboard(ActivityScenario<EditorActivity> scene,boolean visible)throws Exception{
+        long deadline=SystemClock.uptimeMillis()+6000;
+        boolean[] ready={false};
+        do{
+            scene.onActivity(a->ready[0]=a.keyboardVisible()==visible&&a.getWindow().getDecorView().hasWindowFocus());
+            if(ready[0]){h.inst.waitForIdleSync();return;}
+            Thread.sleep(40);
+        }while(SystemClock.uptimeMillis()<deadline);
+        fail("Catalog keyboard did not become "+(visible?"visible":"hidden"));
     }
 
     @Test public void oneThumbnailTapChangesBothStackAndLiveImage()throws Exception{
@@ -345,43 +448,51 @@ public class EffectPreviewTest {
                     a.selectClip(0,false);a.panels.category("Effects");
                     WorkspaceV2Test.openCatalogSearch(a).setText("Invert");
                 });
-                h.inst.waitForIdleSync();
+                h.waitPresented(scene);
                 scene.onActivity(a->{
-                    a.hideEditorKeyboard();
                     View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
                     assertNotNull(card);
                     card.requestRectangleOnScreen(new Rect(0,0,card.getWidth(),card.getHeight()),true);
                 });
+                // A keyboard resize can replace the card or move it between presentation and input.
+                // Use screen coordinates for shell input, just as for the physical label tap.
+                PresentedLayoutStability stable=new PresentedLayoutStability(3);
+                int[] point=new int[2];long[] tap={-1},frame={-1};int[] history={-1};
+                boolean[] ready={false};String[] state={"no card"};
                 long deadline=SystemClock.uptimeMillis()+6000;
-                boolean[] original={false};
                 do{
-                    scene.onActivity(a->original[0]=!a.keyboardVisible()&&matchesCenter(a,0x406588));
-                    if(original[0])break;
+                    scene.onActivity(a->{
+                        View root=a.getWindow().getDecorView();
+                        View card=WorkspaceV2Test.described(root,"Invert. Apply effect.");
+                        View picture=card==null?null:card.findViewWithTag("effect-preview-frame");
+                        Rect visible=new Rect();
+                        boolean original=matchesCenter(a,0x406588);
+                        if(!original)stable.reset();
+                        ready[0]=original&&stableTouchTarget(a,picture,stable,visible);
+                        state[0]="original="+original+" ime="+a.keyboardVisible()+" bounds="+visible;
+                        if(!ready[0])return;
+                        assertTrue(card.isEnabled()&&card.isClickable());
+                        assertTrue(a.clip().effects().isEmpty());history[0]=a.undo.size();
+                        point[0]=visible.centerX();point[1]=visible.centerY();
+                        card.setOnTouchListener((v,e)->{
+                            if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                                tap[0]=e.getEventTime();
+                                a.liveView.postOnAnimation(new Runnable(){
+                                    public void run(){
+                                        if(a.isDestroyed()||SystemClock.uptimeMillis()-tap[0]>6000)return;
+                                        if(a.clip()!=null&&a.clip().effects().size()==1&&matchesCenter(a,0x8c857e))
+                                            frame[0]=SystemClock.uptimeMillis();
+                                        else a.liveView.postOnAnimation(this);
+                                    }
+                                });
+                            }
+                            return false;
+                        });
+                    });
+                    if(ready[0])break;
                     Thread.sleep(40);
                 }while(SystemClock.uptimeMillis()<deadline);
-                assertTrue("Original fixture is visible before the tap",original[0]);
-                int[] point=new int[2];long[] tap={-1},frame={-1};int[] history={-1};
-                scene.onActivity(a->{
-                    View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
-                    assertTrue(a.clip().effects().isEmpty());history[0]=a.undo.size();
-                    View picture=card.findViewWithTag("effect-preview-frame");
-                    Rect visible=new Rect();assertTrue(picture.getGlobalVisibleRect(visible));
-                    point[0]=visible.centerX();point[1]=visible.centerY();
-                    card.setOnTouchListener((v,e)->{
-                        if(e.getActionMasked()==MotionEvent.ACTION_UP){
-                            tap[0]=e.getEventTime();
-                            a.liveView.postOnAnimation(new Runnable(){
-                                public void run(){
-                                    if(a.isDestroyed()||SystemClock.uptimeMillis()-tap[0]>6000)return;
-                                    if(a.clip()!=null&&a.clip().effects().size()==1&&matchesCenter(a,0x8c857e))
-                                        frame[0]=SystemClock.uptimeMillis();
-                                    else a.liveView.postOnAnimation(this);
-                                }
-                            });
-                        }
-                        return false;
-                    });
-                });
+                assertTrue("Original fixture is visible before the tap on a stable thumbnail: "+state[0],ready[0]);
                 h.shell("input tap "+point[0]+" "+point[1]);
                 deadline=SystemClock.uptimeMillis()+6000;
                 boolean[] seen={false};
