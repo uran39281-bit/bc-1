@@ -198,7 +198,13 @@ if $catalog_ci; then
   watch_pid=$!
   trap 'stop_catalog_watch; stop_logcat' EXIT
 fi
-adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee "$out/instrumentation.txt" || device_failed=1
+instrumentation="$out/instrumentation.txt"
+instrumentation_status=(0 0)
+adb shell am instrument -w -r "${filters[@]}" "${BC1_TEST_PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner" | tee "$instrumentation" || {
+  instrumentation_status=("${PIPESTATUS[@]}")
+  printf 'Android instrumentation stream failed (adb exit %s, tee exit %s).\n' "${instrumentation_status[@]}" >&2
+  device_failed=1
+}
 if $catalog_ci; then
   trap stop_logcat EXIT
   stop_catalog_watch
@@ -214,9 +220,12 @@ rg -v ' D BC1Preview' BC-1/app/build/reports/androidTests/preview-log.txt | head
 rg ' D BC1Preview' BC-1/app/build/reports/androidTests/preview-log.txt | tail -60 || true
 collect_qa
 # Repeat the instrumentation failure summary last, so it is visible at the end of the job log.
-sed -n '/^There w\(as\|ere\) [0-9]* failure/,/^FAILURES!!!/p' BC-1/app/build/reports/androidTests/instrumentation.txt | head -120 || true
-if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' BC-1/app/build/reports/androidTests/instrumentation.txt; then exit 1; fi
-rg '^OK \([0-9]+ tests?\)' BC-1/app/build/reports/androidTests/instrumentation.txt
+sed -n '/^There w\(as\|ere\) [0-9]* failure/,/^FAILURES!!!/p' "$instrumentation" | head -120 || true
+if rg 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$instrumentation"; then exit 1; fi
+if ! rg '^OK \([0-9]+ tests?\)' "$instrumentation"; then
+  printf 'Android instrumentation ended without a success result (adb exit %s, tee exit %s).\n' "${instrumentation_status[@]}" >&2
+  exit 1
+fi
 assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then

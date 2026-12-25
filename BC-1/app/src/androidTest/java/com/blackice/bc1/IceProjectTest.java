@@ -3,15 +3,12 @@ package com.blackice.bc1;
 import android.app.Instrumentation;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.graphics.Rect;
 import android.net.Uri;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
-import android.view.InputDevice;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
@@ -322,11 +319,13 @@ public class IceProjectTest {
                     WorkspaceV2Test.field(root, "Project filename").setText(archiveName);
                     assertTrue(WorkspaceV2Test.described(root, "Change destination").performClick());
                 });
-                tapDocumentsFolder(inst, folderName);
-                assertTrue("Use this folder is enabled for the opened child", clickNode(inst,
-                        n -> fromDocumentsUi(n) && n.isEnabled() && matches(n, "Use this folder"), 10000));
-                assertTrue("DocumentsUI shows an enabled confirmation for the destination", clickNode(inst,
-                        n -> fromDocumentsUi(n) && n.isEnabled() && matches(n, "Allow"), 10000));
+                // DocumentsUI handles accessibility clicks on document rows through its RecyclerView.
+                clickDocumentsNode(inst, folderName);
+                clickDocumentsNode(inst, "Use this folder");
+                assertNotNull("DocumentsUI confirmation names the fixture folder",
+                        awaitNode(inst, n -> fromDocumentsUi(n) && n.getText() != null
+                                && n.getText().toString().contains(folderName) && !matches(n, folderName)));
+                clickDocumentsNode(inst, "Allow");
                 waitUntil(scene, a -> !a.exportPickerPending && a.exportFormDialog != null
                         && a.exportFormDialog.isShowing(), "The native folder picker did not return to Export");
                 folder = ExportDestination.saved(context);
@@ -405,28 +404,33 @@ public class IceProjectTest {
         return node.getPackageName() != null && node.getPackageName().toString().endsWith(".documentsui");
     }
 
-    private static void tapDocumentsFolder(Instrumentation inst, String name) throws Exception {
-        AccessibilityNodeInfo folder = awaitNode(inst, n -> fromDocumentsUi(n) && matches(n, name));
-        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
-        assertNotNull("Disposable folder is visible in DocumentsUI. Active package: "
-                + (root == null ? "<none>" : root.getPackageName()), folder);
-        Rect bounds = new Rect();
-        folder.getBoundsInScreen(bounds);
-        assertFalse("The DocumentsUI folder row has a tappable area", bounds.isEmpty());
-        long time = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN,
-                bounds.centerX(), bounds.centerY(), 0);
-        MotionEvent up = MotionEvent.obtain(time, time, MotionEvent.ACTION_UP,
-                bounds.centerX(), bounds.centerY(), 0);
-        try {
-            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            assertTrue("Touch the DocumentsUI folder", inst.getUiAutomation().injectInputEvent(down, true));
-            assertTrue("Release the DocumentsUI folder", inst.getUiAutomation().injectInputEvent(up, true));
-        } finally {
-            down.recycle();
-            up.recycle();
-        }
+    private static void clickDocumentsNode(Instrumentation inst, String label) throws Exception {
+        Predicate<AccessibilityNodeInfo> match = n -> fromDocumentsUi(n)
+                && (label.equalsIgnoreCase(String.valueOf(n.getText()))
+                        || label.equalsIgnoreCase(String.valueOf(n.getContentDescription())));
+        long deadline = SystemClock.elapsedRealtime() + 10000;
+        String state = "no active window";
+        do {
+            AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+            AccessibilityNodeInfo node = findNode(root, match);
+            if (node != null && node.isEnabled()) {
+                state = "enabled label";
+                // A DocumentsUI row exposes ACTION_CLICK via its accessibility delegate even if
+                // its label (or the row itself) has no View click listener.
+                for (AccessibilityNodeInfo parent = node; parent != null && fromDocumentsUi(parent);
+                     parent = parent.getParent()) {
+                    if (parent.isEnabled() && parent.getActionList()
+                            .contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                            && parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+                }
+            } else if (node != null) {
+                state = "disabled label";
+            } else if (root != null) {
+                state = "label absent in " + root.getPackageName();
+            }
+            Thread.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail("DocumentsUI could not activate " + label + ": " + state);
     }
 
     private static void waitUntil(ActivityScenario<EditorActivity> scene, Predicate<EditorActivity> ready,
