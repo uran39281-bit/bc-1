@@ -89,14 +89,20 @@ public final class Keyframes {
             if(at!=null){Motion.Key k=at.copy();k.timeMs=0;list.add(k);}
             if(!list.isEmpty())clip.keys.put(p,list);}
         if(clip.isEmpty()) for(int p:properties){List<Motion.Key> list=new ArrayList<>();
-            for(Motion.Key k:m.curves.get(p)){Motion.Key c=k.copy();c.timeMs=k.timeMs-time;list.add(c);}
+            for(Motion.Key k:m.curves.get(p)){Motion.Key c=k.copy();c.timeMs=SourceClock.time(k.timeMs,time,0,1d);list.add(c);}
             if(!list.isEmpty())clip.keys.put(p,list);}
         return clip;
     }
     public static void paste(Motion m,Clip clip,long time) {
         Motion check=m.copy();
         for(Map.Entry<Integer,List<Motion.Key>> e:clip.keys.entrySet()) for(Motion.Key k:e.getValue()){
-            Motion.Key c=k.copy();c.id=UUID.randomUUID().toString();c.timeMs=time+k.timeMs;if(c.timeMs<0)continue;check.put(e.getKey(),c);}
+            // The previous endpoint may be before zero after a split. It still
+            // determines the value and easing throughout the first visible interval.
+            Motion.Key c=k.copy();
+            c.id=UUID.randomUUID().toString();
+            c.timeMs=SourceClock.time(k.timeMs,0,time,1d);
+            check.put(e.getKey(),c);
+        }
         check.validate();
         for(int p=0;p<Motion.COUNT;p++){m.curves.get(p).clear();m.curves.get(p).addAll(check.curves.get(p));}
     }

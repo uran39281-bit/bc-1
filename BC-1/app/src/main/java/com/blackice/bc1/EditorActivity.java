@@ -1169,7 +1169,17 @@ public final class EditorActivity extends Activity {
             edit("Attributes pasted",()->{int applied=0;for(int i:selectedClips())applied|=copiedAttributes.applyTo(project.clips.get(i),requested);for(int i:selectedOverlays())applied|=copiedAttributes.applyTo(project.overlays.get(i),requested);if(applied==0)throw new IllegalArgumentException("None of the copied attributes apply to this layer.");});}).setNegativeButton("Cancel",null).show();
     }
     Motion selectedMotion(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();return c!=null?c.motion:o!=null?o.motion:null;}
-    void copyKeys(){Motion m=selectedMotion();if(m==null)return;copiedKeys=Keyframes.copy(m,panels.motionTime(),panels.tolerance(),Keyframes.all());tell(copiedKeys.isEmpty()?"No keyframes to copy on this layer.":"Keyframes copied ("+copiedKeys.keys.size()+" properties)");}
+    void copyKeys(){
+        Motion m=selectedMotion();
+        if(m==null)return;
+        try{
+            copiedKeys=Keyframes.copy(m,panels.motionTime(),panels.tolerance(),Keyframes.all());
+        }catch(IllegalArgumentException invalid){
+            tell("The keyframe range is too large to copy.");
+            return;
+        }
+        tell(copiedKeys.isEmpty()?"No keyframes to copy on this layer.":"Keyframes copied ("+copiedKeys.keys.size()+" properties)");
+    }
     void pasteKeys(){Motion m=selectedMotion();if(m==null)return;if(copiedKeys==null||copiedKeys.isEmpty()){tell("Copy keyframes first.");return;}if(!layerEditable())return;long t=panels.motionTime();edit("Keyframes pasted",()->Keyframes.paste(m,copiedKeys,t));}
     void jumpKeyframe(boolean next){jumpKeyframe(next,Keyframes.all());}
     void jumpKeyframe(boolean next,int... properties){

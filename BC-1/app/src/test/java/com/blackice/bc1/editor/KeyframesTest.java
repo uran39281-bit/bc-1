@@ -257,4 +257,50 @@ public class KeyframesTest {
         assertEquals(width,m.value(Motion.SCALE,4700,0),0);
         assertEquals(height,m.value(Motion.HEIGHT,4700,0),0);
     }
+
+    @Test public void copyAndPasteKeepTheEasedIntervalAcrossAnOverlaySplit(){
+        EditProject.Overlay right=new EditProject.Overlay();
+        for(int property:new int[]{Motion.OPACITY,Motion.INTENSITY}){
+            Motion.Key first=new Motion.Key(0,.1f);
+            Keyframes.ease(first,1);
+            right.motion.put(property,first);
+            right.motion.put(property,new Motion.Key(2000,.9f));
+        }
+        right.trimKeys(500);
+        Keyframes.Clip clipboard=Keyframes.copy(right.motion,0,16,Keyframes.all());
+        Motion pasted=new Motion();
+        Keyframes.paste(pasted,clipboard,0);
+        for(int property:new int[]{Motion.OPACITY,Motion.INTENSITY}){
+            for(long t:new long[]{0,1,250,750,1499,1500})
+                assertEquals(right.motion.value(property,t,0),pasted.value(property,t,0),0);
+            Motion.Key retained=pasted.curves.get(property).get(0);
+            assertEquals(-500,retained.timeMs);
+            assertEquals(1,Keyframes.easingOf(retained));
+            assertFalse(retained.id.equals(right.motion.curves.get(property).get(0).id));
+        }
+        pasted.validate();
+    }
+
+    @Test public void copyCannotWrapAnEarlySourceKeyIntoTheFuture(){
+        Motion m=new Motion();
+        m.put(Motion.X,new Motion.Key(Long.MIN_VALUE,.5f));
+        try{Keyframes.copy(m,1,0,Motion.X);fail("Unrepresentable clipboard offset");}
+        catch(IllegalArgumentException expected){assertEquals(Long.MIN_VALUE,m.curves.get(Motion.X).get(0).timeMs);}
+    }
+
+    @Test public void pasteOverflowRejectsEveryChannelBeforeChangingTheLayer(){
+        Motion m=new Motion();
+        m.put(Motion.X,new Motion.Key(10,.1f));
+        m.put(Motion.Y,new Motion.Key(Long.MAX_VALUE,.2f));
+        Keyframes.Clip clip=Keyframes.copy(m,0,0,Keyframes.all());
+        Motion dest=new Motion();
+        Motion.Key existing=new Motion.Key(11,.8f);
+        dest.put(Motion.X,existing);
+        try{Keyframes.paste(dest,clip,1);fail("Unrepresentable destination timestamp");}
+        catch(IllegalArgumentException expected){
+            assertTrue(existing==dest.curves.get(Motion.X).get(0));
+            assertEquals(.8f,existing.value,0);
+            assertTrue(dest.curves.get(Motion.Y).isEmpty());
+        }
+    }
 }
