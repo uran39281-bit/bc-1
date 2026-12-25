@@ -208,6 +208,48 @@ public class KeyframesTest {
         assertEquals(original.id,m.curves.get(Motion.ROTATION).get(0).id);
     }
 
+    @Test public void rollSettlesOnTheVisibleRotationBeforeReplacingKeys(){
+        Motion m=new Motion();
+        Motion.Key first=new Motion.Key(700,10);
+        Keyframes.ease(first,1);
+        m.put(Motion.ROTATION,first);
+        m.put(Motion.ROTATION,new Motion.Key(4700,90));
+        float[] base=labValues();
+        float[] pose=Keyframes.motionLabValues(m,2700,base,1);
+        Keyframes.preset(m,"Roll In Right",700,4700,pose);
+        assertEquals(8f,m.value(Motion.ROTATION,700,0),1e-5);
+        assertEquals(30f,m.value(Motion.ROTATION,4700,0),1e-5);
+        assertEquals(0,base[Motion.ROTATION],0);
+    }
+
+    @Test public void pulseUsesAnimatedWidthAndPreservesLinkedOrIndependentHeight(){
+        for(int mode=0;mode<3;mode++){
+            Motion m=new Motion();
+            m.put(Motion.SCALE,new Motion.Key(0,1));
+            m.put(Motion.SCALE,new Motion.Key(4000,3));
+            float[] base=labValues();
+            base[Motion.HEIGHT]=.75f;
+            if(mode==2)m.put(Motion.HEIGHT,new Motion.Key(2000,1.25f));
+            float[] pose=Keyframes.motionLabValues(m,2000,base,mode==1?-1:.75f);
+            Keyframes.preset(m,"Zoom Pulse",0,4000,pose);
+            float expected=mode==0?1.5f:mode==1?.75f:1.25f;
+            assertEquals(2,m.value(Motion.SCALE,4000,0),0);
+            assertEquals(expected,m.value(Motion.HEIGHT,4000,0),0);
+            assertEquals(expected*1.4f,m.value(Motion.HEIGHT,2000,0),1e-6);
+        }
+    }
+
+    @Test public void directionalPresetsRespectKeyedPositionOnBothAxes(){
+        Motion m=new Motion();
+        m.put(Motion.X,new Motion.Key(1200,.2f));
+        m.put(Motion.Y,new Motion.Key(1200,-.3f));
+        float[] pose=Keyframes.motionLabValues(m,1200,labValues(),1);
+        Keyframes.preset(m,"Pan Right",0,4000,pose);
+        Keyframes.preset(m,"Drift Up",0,4000,pose);
+        assertEquals(.2f,m.value(Motion.X,4000,0),0);
+        assertEquals(-.3f,m.value(Motion.Y,4000,0),0);
+    }
+
     @Test public void motionLabReplacesOnlyAffectedVisibleKeys(){
         Motion m=new Motion();
         Motion.Key before=new Motion.Key(100,.4f),after=new Motion.Key(5000,.8f),rotation=new Motion.Key(1600,24);

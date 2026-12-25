@@ -284,6 +284,18 @@ final class EffectCatalogPanel {
             renderResults();}public void afterTextChanged(Editable e){}});
         renderResults();ScrollView current=scroll;int position=catalogScroll;current.post(()->current.scrollTo(0,position));
     }
+    private void motionLabShortcut(){
+        EditProject.EffectLayer layer=target();
+        String expected=selectionToken();
+        TextView button=a.button("Motion Lab",v->{
+            if(!showing||!expected.equals(selectionToken())||!a.panels.canUseMotionLab())return;
+            close();
+            a.panels.openMotionLab();
+        });
+        button.setTag("motion-lab-shortcut");
+        button.setEnabled(layer!=null&&a.panels.canUseMotionLab()&&!a.uiLocked&&!a.selectionLocked());
+        results.addView(button,new LinearLayout.LayoutParams(-1,-2));
+    }
     private void renderResults(){
         if(results==null)return;
         minimumResultsWidth=minimumBodyWidth=-1;
@@ -320,6 +332,7 @@ final class EffectCatalogPanel {
                 grid.addView(card);
             }
             results.addView(grid);
+            if(replaceId==null&&a.panels.canUseMotionLab())motionLabShortcut();
         }else{
             if(category>=0)results.addView(categoryLabel(EffectCatalogBrowser.CATEGORIES[category],14));
             java.util.List<EffectGroups.Entry> entries=EffectCatalogBrowser.entries(category,query);
@@ -331,6 +344,9 @@ final class EffectCatalogPanel {
                 });
                 opacity.setEnabled(clip!=null&&!a.uiLocked&&!a.selectionLocked());
                 results.addView(opacity);
+            } else if(replaceId==null&&EffectCatalogBrowser.matchesMotionLab(query,Keyframes.MOTION_LAB)){
+                if(a.panels.canUseMotionLab())motionLabShortcut();
+                else results.addView(a.note("Select one image, video, text or shape layer to open Motion Lab."));
             } else if(entries.isEmpty())results.addView(a.note("No matching effects. Clear the search to browse again."));
             // Keep search results grouped under their original categories as well.
             int previousCategory=-1;EffectCardGrid grid=null;

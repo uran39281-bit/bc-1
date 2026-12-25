@@ -519,6 +519,11 @@ final class ToolPanels {
             TextView effects=a.button(label,v->category("Effects"));
             effects.setEnabled(!locked()&&!a.uiLocked);
             a.inspector.addView(effects,new LinearLayout.LayoutParams(-1,a.dp(48)));
+            if(canUseMotionLab()){
+                TextView motion=a.button("Motion Lab",v->openMotionLab());
+                motion.setEnabled(!locked()&&!a.uiLocked);
+                a.inspector.addView(motion,new LinearLayout.LayoutParams(-1,-2));
+            }
         }else if(a.clip()!=null&&a.multiCount()<=1){
             a.inspector.addView(a.button("Audio effects",v->open("Audio",this::audioPanel)));
         }else{
@@ -625,6 +630,31 @@ final class ToolPanels {
         };
         update.run();valueRefresh.add(update);a.inspector.addView(nav);
     }
+    boolean canUseMotionLab(){
+        EditProject.EffectLayer layer=a.effectCatalog.target();
+        return layer!=null&&!(layer instanceof EditProject.Overlay&&((EditProject.Overlay)layer).adjustment);
+    }
+    void openMotionLab(){
+        if(!canUseMotionLab()||!a.layerEditable())return;
+        if(a.tab!=1&&a.tab!=2){reset();a.tab=1;}
+        if(a.mobile!=null)a.mobile.dismissed=false;
+        open("Motion Lab",this::motionLabButtons);
+    }
+    private void motionLabButtons(){
+        if(!canUseMotionLab())return;
+        String projectId=a.project.id,layerId=a.effectCatalog.target().id;
+        a.inspector.addView(a.note("Apply editable motion to this layer. The preset replaces keys on affected properties inside the trim and ends at the current pose."));
+        for(String preset:Keyframes.MOTION_LAB)a.gridAction(preset,()->{
+            if(!canUseMotionLab()||!projectId.equals(a.project.id)||!layerId.equals(a.effectCatalog.target().id)||!a.layerEditable())return;
+            EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
+            Motion motion=a.selectedMotion();
+            long start=c!=null?c.inMs:0,end=c!=null?c.outMs:o.endMs-o.startMs;
+            float linked=c!=null?(c.heightScale<0?c.aspect:-1):(o.heightScale<0?o.aspect:-1);
+            float[] pose=Keyframes.motionLabValues(motion,motionTime(),currentValues(),linked);
+            a.edit(preset+" applied",()->Keyframes.preset(motion,preset,start,end,pose));
+        });
+        a.flushGrid();
+    }
     private void animationPanel(){
         Motion m=a.selectedMotion();if(m==null)return;EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();long t=motionTime(),tol=tolerance();
         a.inspector.addView(a.note("◇ grey: not animated (edits change the static value) • ◇ blue: animated between keyframes • ◆ keyframe at the playhead. Keyframes follow the layer's content when it is moved, trimmed, split or duplicated."));
@@ -652,10 +682,10 @@ final class ToolPanels {
         long start=c!=null?c.inMs:0,end=c!=null?c.outMs:o.endMs-o.startMs;
         for(String preset:Keyframes.PRESETS)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
         a.flushGrid();
-        a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));
-        a.inspector.addView(a.note("Apply editable source-time motion. Replaces keys on affected properties within this layer's visible range."));
-        for(String preset:Keyframes.MOTION_LAB)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
-        a.flushGrid();
+        if(canUseMotionLab()){
+            a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));
+            motionLabButtons();
+        }
         for(PresetStore.Preset saved:a.presets.list(PresetStore.ANIMATION))a.addAction("Saved: "+saved.name,()->{if(!a.layerEditable())return;Attributes attr=Attributes.decode(saved.payload);a.edit("Animation preset applied",()->{if(c!=null)attr.applyTo(c,Attributes.ANIMATION);else attr.applyTo(o,Attributes.ANIMATION);});});
         a.inspector.addView(a.button("Save this animation as a preset",v->a.savePreset(PresetStore.ANIMATION,Attributes.ANIMATION)));
     }

@@ -121,7 +121,14 @@ final class MotionFixtures {
         float[] values=new float[Motion.COUNT];
         values[Motion.SCALE]=clip.scale;values[Motion.HEIGHT]=clip.heightScale;values[Motion.Y]=clip.y;values[Motion.X]=clip.x;
         values[Motion.ROTATION]=clip.rotation;
-        Keyframes.preset(clip.motion,preset,clip.inMs,clip.outMs,values);
+        if(id.startsWith("motion-lab/roll-in-")){
+            // The playhead is halfway between two existing keys. A static
+            // rotation fallback would incorrectly settle at zero degrees.
+            clip.motion.put(Motion.ROTATION,new Motion.Key(clip.inMs,4f));
+            clip.motion.put(Motion.ROTATION,new Motion.Key(clip.outMs,20f));
+        }
+        float[] pose=Keyframes.motionLabValues(clip.motion,clip.inMs+DURATION/2,values,-1f);
+        Keyframes.preset(clip.motion,preset,clip.inMs,clip.outMs,pose);
         project.clips.add(clip);project.validate();
         return project;
     }
@@ -151,7 +158,8 @@ final class MotionFixtures {
                 :animated.name.startsWith("motion-lab/pan-")?Motion.X
                 :animated.name.startsWith("motion-lab/roll-in-")?Motion.ROTATION:-1;
         double v=labValue(animated.name,ms);
-        float base=axis==Motion.Y?clip.y:axis==Motion.X?clip.x:clip.rotation;
+        // Roll masters must settle on the independent midpoint (4 + 20) / 2.
+        float base=axis==Motion.Y?clip.y:axis==Motion.X?clip.x:12f;
         int found=0;
         for(int property=0;property<Motion.COUNT;property++){
             List<Motion.Key> keys=clip.motion.curves.get(property);

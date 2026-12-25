@@ -124,6 +124,44 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void imageCatalogSearchOpensMotionLabWithoutUsingAnEffectSlot() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(true);
+        EditProject.Clip clip=project.clips.get(0);
+        int rotation=com.blackice.bc1.editor.Motion.ROTATION;
+        clip.motion.put(rotation,new com.blackice.bc1.editor.Motion.Key(0,15f));
+        clip.motion.put(rotation,new com.blackice.bc1.editor.Motion.Key(4000,45f));
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.seek(0);a.panels.reset();
+                int history=a.undo.size();
+                String document=PortraitWorkspaceTest.document(a.project);
+                a.effectCatalog.open();
+                View root=a.getWindow().getDecorView();
+                assertNotNull(root.findViewWithTag("motion-lab-shortcut"));
+                android.widget.EditText search=(android.widget.EditText)WorkspaceV2Test.described(root,"Search effects...");
+                assertNotNull(search);
+                search.setText("Roll In Left");
+                View lab=root.findViewWithTag("motion-lab-shortcut");
+                assertNotNull(lab);assertTrue(lab.isEnabled());assertTrue(lab.performClick());
+                assertFalse(a.effectCatalog.showing);
+                assertEquals("Motion Lab",a.panels.title());
+                assertEquals(document,PortraitWorkspaceTest.document(a.project));
+                assertEquals(history,a.undo.size());
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Roll In Left").performClick());
+                assertEquals(history+1,a.undo.size());
+                assertFalse(a.clip().hasEffects());
+                assertEquals(37f,a.clip().motion.value(rotation,0,0),1e-5);
+                assertEquals(15f,a.clip().motion.value(rotation,4000,0),1e-5);
+                a.undo(false);
+                assertEquals(45f,a.project.clips.get(0).motion.value(rotation,4000,0),1e-5);
+            });
+        }
+    }
+
     @Test public void motionLabPanelAppliesEditablePresetAndUndo() throws Exception {
         configurePhone(1f);EditProject project=fixture(true);
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){

@@ -7,6 +7,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EffectGroupsTest {
+    @Test public void motionLabSearchIsNavigationAndDoesNotAddEffectIds(){
+        String[] labels=com.blackice.bc1.editor.Keyframes.MOTION_LAB;
+        for(String label:labels)assertTrue(label,EffectCatalogBrowser.matchesMotionLab(label,labels));
+        for(String query:new String[]{"motion lab"," Motion Labs ","motion","roll-in","ZOOM PULSE","pan"})
+            assertTrue(query,EffectCatalogBrowser.matchesMotionLab(query,labels));
+        for(String query:new String[]{"","a","opacity","motion tile","grain","blur"})
+            assertFalse(query,EffectCatalogBrowser.matchesMotionLab(query,labels));
+        assertEquals(28,EffectGroups.all().size());
+        assertTrue(EffectCatalogBrowser.entries(-1,"Motion Lab").isEmpty());
+    }
+
     @Test public void darkMaskAppendsToExistingMaskCard() {
         EffectGroups.Entry mask = EffectGroups.entry(82);
         assertSame(mask, EffectGroups.entry(83));

@@ -112,6 +112,17 @@ public final class Keyframes {
     public static final String[] PRESETS={"Fade In","Fade Out","Pop In","Slide In Left","Slide In Right","Spin"};
     public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up","Drift Down","Pan Left","Pan Right",
             "Roll In Left","Roll In Right"};
+    /** A preset should settle on the pose visible when it is applied, even
+     * when the affected keys will be replaced. Resolve before mutating. */
+    public static float[] motionLabValues(Motion motion,long at,float[] base,float linkedAspect){
+        float[] values=base.clone();
+        for(int p:new int[]{Motion.X,Motion.Y,Motion.ROTATION,Motion.SCALE})
+            values[p]=motion.value(p,at,base[p]);
+        float height=linkedAspect>0?values[Motion.SCALE]*linkedAspect:base[Motion.HEIGHT];
+        values[Motion.HEIGHT]=motion.value(Motion.HEIGHT,at,height);
+        return values;
+    }
+
     /** Built-in animation in the motion's time base between start and end; current values are the targets. */
     public static void preset(Motion m,String name,long start,long end,float[] current) {
         long length=Math.max(EditProject.MIN_CLIP_MS,end-start),intro=Math.min(600,length/2);
