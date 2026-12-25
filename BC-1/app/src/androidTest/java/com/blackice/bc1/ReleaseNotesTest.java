@@ -71,11 +71,14 @@ public class ReleaseNotesTest {
             committed[0] = () -> decor[0].post(() -> decor[0].postOnAnimation(
                     () -> decor[0].postOnAnimation(presented::countDown)));
         });
+        PlayFocusRecovery recovery = new PlayFocusRecovery();
         try {
             // A focus notification alone does not guarantee a damaged frame will be submitted.
             // Rearm after a missed commit and invalidate the actual heading, not only its root.
             // Every successful attempt still requires a native commit AND the screenshot below.
             for (int attempt = 0; attempt < 48 && presented.getCount() != 0; attempt++) {
+                final int missedPolls = attempt;
+                HomeActivity[] foreground = {null};
                 scenario.onActivity(a -> {
                     assertSame("Capture keeps the open patch-notes dialog", dialog, ReleaseNotes.visibleDialog(a));
                     View root = decor[0];
@@ -87,18 +90,24 @@ public class ReleaseNotesTest {
                             + ", shown=" + root.isShown()
                             + ", observer=" + observer.isAlive()
                             + ", heading=" + (heading != null && heading.isShown());
-                    if (presented.getCount() == 0 || !root.isAttachedToWindow()
-                            || !root.hasWindowFocus() || !root.isHardwareAccelerated()
-                            || !observer.isAlive() || heading == null || !heading.isShown()) return;
+                    boolean renderable = root.isAttachedToWindow() && root.isShown()
+                            && root.isHardwareAccelerated() && observer.isAlive()
+                            && heading != null && heading.isShown();
+                    boolean focused = root.hasWindowFocus();
+                    if (presented.getCount() == 0) return;
+                    if (recovery.promoteVisibleModal(missedPolls, focused, renderable)) foreground[0] = a;
+                    if (!focused || !renderable) return;
                     observer.unregisterFrameCommitCallback(committed[0]);
                     observer.registerFrameCommitCallback(committed[0]);
                     heading.invalidate();
                     root.requestLayout();
                     root.postInvalidateOnAnimation();
                 });
+                if (foreground[0] != null) VisualMediaCase.promoteExistingTask(inst, foreground[0]);
                 if (presented.await(250, TimeUnit.MILLISECONDS)) break;
             }
-            assertTrue("Patch notes must present a native frame before capture; " + renderState[0],
+            assertTrue("Patch notes must present a native frame before capture; " + renderState[0]
+                            + ", task promotions=" + recovery.promotions(),
                     presented.getCount() == 0);
         } finally {
             inst.runOnMainSync(() -> {
@@ -191,6 +200,20 @@ public class ReleaseNotesTest {
                 assertNotNull(notes); notes.performClick();
                 assertNotNull(ReleaseNotes.visibleDialog(a));
                 WorkspaceV2Test.text(ReleaseNotes.visibleDialog(a).getWindow().getDecorView(), "Close").performClick();
+            });
+        }
+    }
+
+    @Test public void promotingHomeTaskKeepsTheSameUnreadNotesWindow() throws Exception {
+        try (ActivityScenario<HomeActivity> scenario = ActivityScenario.launch(HomeActivity.class)) {
+            AlertDialog dialog = awaitNotes(scenario);
+            HomeActivity[] original = {null};
+            scenario.onActivity(a -> original[0] = a);
+            VisualMediaCase.promoteExistingTask(inst, original[0]);
+            scenario.onActivity(a -> {
+                assertSame("Promotion keeps the home activity", original[0], a);
+                assertSame("Promotion keeps its modal dialog", dialog, ReleaseNotes.visibleDialog(a));
+                assertTrue("Promotion does not acknowledge notes", ReleaseNotes.needsAcknowledgement(context));
             });
         }
     }

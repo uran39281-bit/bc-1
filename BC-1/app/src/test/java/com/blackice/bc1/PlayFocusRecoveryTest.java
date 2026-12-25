@@ -18,4 +18,16 @@ public final class PlayFocusRecoveryTest {
         assertTrue(recovery.ready(true, true));
         assertFalse(recovery.promoteAfterTimeout(true, true));
     }
+
+    @Test public void modalPromotionNeedsAStalledVisibleWindowAndNeverSubstitutesForFocus() {
+        PlayFocusRecovery recovery = new PlayFocusRecovery();
+        assertFalse(recovery.promoteVisibleModal(7, false, true));
+        assertFalse(recovery.promoteVisibleModal(8, false, false));
+        assertFalse(recovery.promoteVisibleModal(8, true, true));
+        assertTrue(recovery.promoteVisibleModal(8, false, true));
+        assertEquals(1, recovery.promotions());
+        assertFalse(recovery.promoteVisibleModal(9, false, true));
+        assertFalse(recovery.ready(false, true));
+        assertTrue(recovery.ready(true, true));
+    }
 }

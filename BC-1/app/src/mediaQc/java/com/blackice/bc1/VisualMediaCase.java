@@ -1,5 +1,6 @@
 package com.blackice.bc1;
 
+import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.content.Context;
@@ -158,16 +159,19 @@ final class VisualMediaCase {
         await(focused, 10000, "Editor window not focused before Play after one foreground promotion");
     }
 
-    // A singleTop editor can reuse the existing instance, so waiting for a new
-    // Activity launch stalled every visual case in media shard 5 of run 517.
-    // Promote only the scenario's task. The caller still checks actual focus.
     static void promoteExistingEditor(Instrumentation inst, EditorActivity editor) {
+        promoteExistingTask(inst, editor);
+    }
+
+    // Promote only the scenario's task. Starting a new activity could make
+    // the screenshot refer to a different editor or patch-notes dialog.
+    static void promoteExistingTask(Instrumentation inst, Activity activity) {
         AtomicInteger taskId = new AtomicInteger(-1);
         inst.runOnMainSync(() -> {
-            if (!editor.isFinishing() && !editor.isDestroyed()) taskId.set(editor.getTaskId());
+            if (!activity.isFinishing() && !activity.isDestroyed()) taskId.set(activity.getTaskId());
         });
-        if (taskId.get() < 0) fail("Cannot promote a retired editor");
-        ActivityManager manager = editor.getSystemService(ActivityManager.class);
+        if (taskId.get() < 0) fail("Cannot promote a retired activity");
+        ActivityManager manager = activity.getSystemService(ActivityManager.class);
         for (ActivityManager.AppTask task : manager.getAppTasks()) {
             ActivityManager.RecentTaskInfo info = task.getTaskInfo();
             int id = Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
@@ -176,7 +180,7 @@ final class VisualMediaCase {
                 return;
             }
         }
-        fail("Cannot promote missing editor task " + taskId.get());
+        fail("Cannot promote missing app task " + taskId.get());
     }
 
     private boolean playing(EditorActivity a) {
