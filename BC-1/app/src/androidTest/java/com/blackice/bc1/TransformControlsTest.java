@@ -27,6 +27,21 @@ public class TransformControlsTest {
       send(ruler,t,t+40,2,125,110);assertEquals("Vertical swipe preserves position",0,a.clip().x,0);assertNull(a.liveBefore);
       send(ruler,t,t+65,2,180,125);send(ruler,t,t+90,1,195,135);assertEquals(0,a.clip().x,0);assertEquals(rulerHistory,a.undo.size());assertNull(a.liveBefore);
       t+=500;send(ruler,t,t,0,100,20);send(ruler,t,t+40,2,102,22);send(ruler,t,t+60,1,103,21);assertEquals("Tap jitter must not edit",0,a.clip().x,0);assertEquals(rulerHistory,a.undo.size());
+      // The same vertical intent must win when Android delivers an early
+      // vertical sample and later sideways drift together in one MOVE.
+      t+=500;
+      send(ruler,t,t,MotionEvent.ACTION_DOWN,100,20);
+      MotionEvent batched=MotionEvent.obtain(t,t+20,MotionEvent.ACTION_MOVE,102,60,0);
+      try{
+       batched.addBatch(t+40,220,62,1f,1f,0);
+       assertEquals("Test needs a historical vertical sample",1,batched.getHistorySize());
+       assertTrue(ruler.dispatchTouchEvent(batched));
+       assertNull("Batched scroll cannot start a live edit",a.liveBefore);
+      }finally{batched.recycle();}
+      send(ruler,t,t+60,MotionEvent.ACTION_UP,220,62);
+      assertEquals("Scroll drift cannot change image position",0,a.clip().x,0);
+      assertEquals("Batched scroll must not create history",rulerHistory,a.undo.size());
+      assertNull(a.liveBefore);
       verifyRulerParentScroll(a);
       t+=500;send(ruler,t,t,0,100,20);send(ruler,t,t+40,2,160,20);assertTrue("Phone tick strip follows the rightward drag; selected value decreases",a.clip().x<0);send(ruler,t,t+50,2,100,20);assertEquals("Equal opposite drags return exactly",0,a.clip().x,1e-6);send(ruler,t,t+60,2,160,20);a.seek(2000);assertEquals(0,a.project.playheadMs);send(ruler,t,t+80,3,160,20);assertEquals(0,a.clip().x,0);
       a.clip().motion.put(Motion.X,new Motion.Key(0,.2f));a.clip().motion.put(Motion.X,new Motion.Key(1000,.6f));a.clip().rotation=-720;a.transformPanel.resetAll();assertEquals(2,a.clip().motion.curves.get(Motion.X).size());assertEquals(0,a.clip().motion.value(Motion.X,0,0),0);assertEquals(-720,a.clip().rotation,0);

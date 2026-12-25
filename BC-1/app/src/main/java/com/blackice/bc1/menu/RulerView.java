@@ -38,6 +38,13 @@ public class RulerView extends View {
     int i=e.findPointerIndex(pointer);
     if(i<0){finish(false);return true;}
     float x=e.getX(i),y=e.getY(i);
+    // Android can batch the first vertical movement with a later sideways
+    // drift. Classify in event order before beginning a live transaction.
+    if(!editing){
+     for(int h=0;h<e.getHistorySize();h++){
+      if(direction.move(e.getHistoricalX(i,h),e.getHistoricalY(i,h))!=RulerGesture.Axis.PENDING)break;
+     }
+    }
     if(!editing&&direction.move(x,y)==RulerGesture.Axis.HORIZONTAL){
      requestFocus();if(!dragging)return true;
      if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
