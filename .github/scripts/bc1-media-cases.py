@@ -73,6 +73,8 @@ def plan():
         batches[n].append([case])
     for n, case in zip((0,1,6,7), sorted(GATE["ROLL_MOTION_CASES"])):
         batches[n].append([case])
+    for n, case in zip((4,5), sorted(GATE["DOLLY_CASES"])):
+        batches[n].append([case])
     return batches
 
 
@@ -189,6 +191,11 @@ def verify_row(folder, row, case):
                 check(all(len({hashes[f'reference-{n}.png'], hashes['reference-1.png'],
                                    hashes['bypass.png']}) == 3 for n in (0,2)),
                       'Audio Visualizer: controls must distinguish quiet, active and absent bars')
+            if case in GATE['DOLLY_CASES']:
+                controls |= {f'background-{n}.png' for n in range(3)}
+                hashes = {item['path']:item['sha256'] for item in data['evidence']}
+                check(controls <= names and all(hashes[f'background-{n}.png'] != hashes[f'reference-{n}.png']
+                                                for n in range(3)), 'Dolly Zoom requires separate foreground controls')
             if text_path:
                 controls.add('no-title.png')
                 hashes = {item['path']: item['sha256'] for item in data['evidence']}
@@ -270,7 +277,16 @@ def verify_row(folder, row, case):
                     frame_ms = pts // 1000
                     def eased(t):
                         return 2*t*t if t < .5 else 1-2*(1-t)*(1-t)
-                    if pulse:
+                    if case in GATE['DOLLY_CASES']:
+                        # Independently derived projected background sizes at 250 ms intervals.
+                        ratios = (1.5, 189/127, 45/31, 165/119, 9/7, 123/105, 27/25, 99/97, 1.)
+                        u = max(0, min(8, (frame_ms-1000)/250))
+                        i = min(7,int(u))
+                        target = ratios[i]+(u-i)*(ratios[i+1]-ratios[i])
+                        fg, bare = s.get('foreground_signal'), s.get('background_error')
+                        check(type(fg) in (float,int) and 1 < fg <= 255 and type(bare) in (float,int)
+                              and s['actual']+.015*fg < bare <= 255, 'Dolly Zoom foreground is absent or ambiguous')
+                    elif pulse:
                         target = 1 + .4*eased(max(0, 1-abs(frame_ms-2000)/1000))
                     else:
                         remaining = 1-eased(max(0, min(1, (frame_ms-1000)/2000)))

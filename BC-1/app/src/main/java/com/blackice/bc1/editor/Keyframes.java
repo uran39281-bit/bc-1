@@ -111,7 +111,7 @@ public final class Keyframes {
     public static void splitAt(Motion m,long offset) {shift(m,-offset);}
     public static final String[] PRESETS={"Fade In","Fade Out","Pop In","Slide In Left","Slide In Right","Spin"};
     public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up","Drift Down","Pan Left","Pan Right",
-            "Roll In Left","Roll In Right"};
+            "Roll In Left","Roll In Right","Dolly Zoom"};
     /** A preset should settle on the pose visible when it is applied, even
      * when the affected keys will be replaced. Resolve before mutating. */
     public static float[] motionLabValues(Motion motion,long at,float[] base,float linkedAspect){
@@ -151,7 +151,7 @@ public final class Keyframes {
             case "Spin":key(check,Motion.ROTATION,start,current[Motion.ROTATION],3);key(check,Motion.ROTATION,end,current[Motion.ROTATION]+360,3);break;
             case "Zoom Pulse":case "Push In":case "Pull Out":case "Drift Up":
             case "Drift Down":case "Pan Left":case "Pan Right":
-            case "Roll In Left":case "Roll In Right":
+            case "Roll In Left":case "Roll In Right":case "Dolly Zoom":
                 motionLab(check,name,start,end,current);break;
             default:throw new IllegalArgumentException("Unknown animation preset.");
         }
@@ -192,6 +192,10 @@ public final class Keyframes {
         float height=current.length>Motion.HEIGHT?current[Motion.HEIGHT]:width;
         if(!Motion.allowed(Motion.SCALE,width)||!Motion.allowed(Motion.HEIGHT,height))
             throw new IllegalArgumentException("Invalid layer size.");
+        if("Dolly Zoom".equals(name)){
+            dollyZoom(m,width,height,start,first,last,end);
+            return;
+        }
         // Keep both axes proportional even when one reaches its range limit.
         float large=growFactor(width,height,1.4f);
         float small=shrinkFactor(width,height,.65f);
@@ -204,6 +208,28 @@ public final class Keyframes {
             key(m,property,start,from,0);key(m,property,first,from,3);
             if("Zoom Pulse".equals(name))key(m,property,middle,target*large,3);
             key(m,property,last,target,0);key(m,property,end,target,0);
+        }
+    }
+    /** Two-plane dolly zoom. A separate, unlinked foreground stays fixed.
+     * With focal length tracking subject distance d, the background four
+     * units behind it projects at d/(d+4). Normalize to the final d=2.
+     * Bake the perspective change into ordinary editable, portable keys. */
+    private static void dollyZoom(Motion m,float width,float height,long start,long first,long last,long end){
+        float peak=growFactor(width,height,1.5f);
+        if(peak<=1.001f)throw new IllegalArgumentException("Layer size has no room for this preset.");
+        int steps=(int)Math.min(8,last-first);
+        for(int property:new int[]{Motion.SCALE,Motion.HEIGHT}){
+            float size=property==Motion.SCALE?width:height;
+            replaceRange(m,property,start,end);
+            key(m,property,start,size*peak,0);
+            for(int i=0;i<=steps;i++){
+                double d=4-2*Motion.progress((double)i/steps,3);
+                double projection=3*d/(d+4);
+                float factor=(float)(1+(peak-1)*(projection-1)/.5);
+                long at=first+(last-first)/steps*i+(last-first)%steps*i/steps;
+                key(m,property,at,size*factor,0);
+            }
+            key(m,property,end,size,0);
         }
     }
     private static void directional(Motion motion,int axis,float target,float offset,

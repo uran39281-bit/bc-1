@@ -134,6 +134,47 @@ public class KeyframesTest {
         assertTrue(Beats.detect(peaks,6400,2000).size()<beats.size());assertTrue(Beats.detect(new float[3],1000,100).isEmpty());
     }
 
+    @Test public void dollyProjectiveScaleKeepsTrimAndAspect(){
+        Motion m=new Motion();
+        m.put(Motion.X,new Motion.Key(2000,.2f));
+        m.put(Motion.SCALE,new Motion.Key(699,.45f));
+        m.put(Motion.HEIGHT,new Motion.Key(4701,.8f));
+        Keyframes.preset(m,"Dolly Zoom",700,4700,labValues());
+        assertEquals(.45,m.value(Motion.SCALE,699,0),1e-6);
+        assertEquals(.8,m.value(Motion.HEIGHT,4701,0),1e-6);
+        assertEquals(.2,m.value(Motion.X,2000,0),1e-6);
+        assertEquals(.9,m.value(Motion.SCALE,700,0),1e-6);
+        assertEquals(.6*45/31,m.value(Motion.SCALE,2200,0),1e-6);
+        assertEquals(.6*9/7,m.value(Motion.SCALE,2700,0),1e-6);
+        assertEquals(.6,m.value(Motion.SCALE,4700,0),1e-6);
+        float prev=1;
+        for(long t=700;t<=4700;t+=5){
+            float width=m.value(Motion.SCALE,t,0);
+            assertTrue(width<=prev);
+            assertEquals(width/2,m.value(Motion.HEIGHT,t,0),1e-6);
+            prev=width;
+        }
+    }
+
+    @Test public void dollyKeepsOneCommonFactorAtSizeLimitAndRejectsNoRoom(){
+        Motion m=new Motion();
+        float[] v=labValues();v[Motion.SCALE]=Motion.MAX_SCALE*.9f;
+        Keyframes.preset(m,"Dolly Zoom",300,325,v);
+        assertEquals(Motion.MAX_SCALE,m.value(Motion.SCALE,300,0),.001);
+        assertEquals(v[Motion.HEIGHT]/.9,m.value(Motion.HEIGHT,300,0),1e-5);
+        assertEquals(11,m.curves.get(Motion.SCALE).size());
+        Motion.Key first=m.curves.get(Motion.SCALE).get(0);
+        v[Motion.SCALE]=Motion.MAX_SCALE;
+        try{Keyframes.preset(m,"Dolly Zoom",300,325,v);fail();}
+        catch(IllegalArgumentException expected){}
+        assertTrue(first==m.curves.get(Motion.SCALE).get(0));
+    }
+
+    @Test public void dollyIsAnEditableMotionLabChoice(){
+        assertTrue(java.util.Arrays.asList(Keyframes.MOTION_LAB).contains("Dolly Zoom"));
+        assertEquals(10,new java.util.HashSet<>(java.util.Arrays.asList(Keyframes.MOTION_LAB)).size());
+    }
+
     private static float[] labValues(){
         float[] values=new float[Motion.COUNT];
         values[Motion.SCALE]=.6f;values[Motion.HEIGHT]=.3f;values[Motion.Y]=.1f;

@@ -645,6 +645,7 @@ final class ToolPanels {
         if(!canUseMotionLab())return;
         String projectId=a.project.id,layerId=a.effectCatalog.target().id;
         a.inspector.addView(a.note("Apply editable motion to this layer. The preset replaces keys on affected properties inside the trim and ends at the current pose."));
+        a.inspector.addView(a.note("Dolly Zoom: select the background. Keep the subject on a separate, unlinked layer above it to hold its size."));
         for(String preset:Keyframes.MOTION_LAB)a.gridAction(preset,()->{
             if(!canUseMotionLab()||!projectId.equals(a.project.id)||!layerId.equals(a.effectCatalog.target().id)||!a.layerEditable())return;
             EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();

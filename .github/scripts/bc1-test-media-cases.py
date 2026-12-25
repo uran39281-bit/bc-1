@@ -44,9 +44,15 @@ ROLL_MOTION_CASES = {f'motion-lab/{preset}/{layer}'
                      for preset in ('roll-in-left', 'roll-in-right')
                      for layer in ('image', 'video')}
 
+DOLLY_CASES = {f'motion-lab/dolly-zoom/{layer}' for layer in ('image','video')}
+
+def before_dolly_plan():
+    return [[batch for batch in shard if not (len(batch)==1 and batch[0] in DOLLY_CASES)]
+            for shard in media['plan']()]
+
 def before_roll_plan():
     return [[batch for batch in shard if not (len(batch)==1 and batch[0] in ROLL_MOTION_CASES)]
-            for shard in media['plan']()]
+            for shard in before_dolly_plan()]
 
 def before_directional_motion_plan():
     return [[batch for batch in shard if not (len(batch)==1 and batch[0] in DIRECTIONAL_MOTION_CASES)]
@@ -82,8 +88,19 @@ class CoverageTests(unittest.TestCase):
         for n,case in zip((6,7,4,5,2,3),sorted(DIRECTIONAL_MOTION_CASES)):
             self.assertEqual(plan[n][-1],[case])
 
-    def test_roll_motion_adds_four_routes_without_moving_449_cases(self):
+    def test_dolly_adds_two_routes_without_moving_453_cases(self):
         plan=media['plan']()
+        old=before_dolly_plan()
+        rows=[case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1,455)
+        self.assertEqual(len(set(rows)),len(rows))
+        self.assertTrue(DOLLY_CASES <= media['GATE']['inventory']()[0])
+        for n in range(len(plan)):
+            tail=[[case] for worker,case in zip((4,5),sorted(DOLLY_CASES)) if worker==n]
+            self.assertEqual(plan[n],old[n]+tail)
+
+    def test_roll_motion_adds_four_routes_without_moving_449_cases(self):
+        plan=before_dolly_plan()
         old=before_roll_plan()
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1,453)
@@ -598,7 +615,7 @@ class CoverageTests(unittest.TestCase):
                             with self.assertRaisesRegex(ValueError, 'grain variant'):
                                 media['verify_row'](folder, bad, bad['id'])
             for name in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up', 'drift-down', 'pan-left', 'pan-right',
-                         'roll-in-left', 'roll-in-right'):
+                         'roll-in-left', 'roll-in-right', 'dolly-zoom'):
                 for layer in ('image', 'video'):
                     lab = copy.deepcopy(original)
                     lab['id'] = f'motion-lab/{name}/{layer}'
@@ -610,7 +627,13 @@ class CoverageTests(unittest.TestCase):
                               'pan-left': (.35, .30625, 0.),
                               'pan-right': (-.35, -.30625, 0.),
                               'roll-in-left': (22., 19.25, 0.),
-                              'roll-in-right': (-22., -19.25, 0.)}[name]
+                              'roll-in-right': (-22., -19.25, 0.),
+                              'dolly-zoom': (1.5, 45/31, 1.)}[name]
+                    if name == 'dolly-zoom':
+                        for phase in ('playback', 'export'):
+                            for n,sample in enumerate(lab[phase]['samples']):
+                                lab[phase]['evidence'].append(record(f'background-{n}.png'))
+                                sample.update(foreground_signal=10,background_error=30)
                     for phase in ('playback', 'export'):
                         for n, (sample, value) in enumerate(zip(lab[phase]['samples'], values)):
                             sample['motion_lab_value'] = value
@@ -626,6 +649,17 @@ class CoverageTests(unittest.TestCase):
                         bad[phase]['samples'][1]['motion_lab_value'] += .2
                         with self.assertRaisesRegex(ValueError, 'Motion Lab reference'):
                             media['verify_row'](folder, bad, bad['id'])
+                        if name == 'dolly-zoom':
+                            bad = copy.deepcopy(lab)
+                            bad[phase]['evidence'].pop()
+                            with self.assertRaisesRegex(ValueError,'Dolly Zoom'):
+                                media['verify_row'](folder,bad,bad['id'])
+                            for key,val in [('background_error',0),('foreground_signal',0),
+                                            ('background_error',float('nan'))]:
+                                bad = copy.deepcopy(lab)
+                                bad[phase]['samples'][1][key]=val
+                                with self.assertRaisesRegex(ValueError,'Dolly Zoom'):
+                                    media['verify_row'](folder,bad,bad['id'])
                         if name == 'zoom-pulse':
                             bad = copy.deepcopy(lab)
                             bad[phase]['samples'][1].update(reference_signal=0, bypass_error=30)

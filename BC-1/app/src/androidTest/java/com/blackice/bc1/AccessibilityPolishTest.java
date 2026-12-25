@@ -225,6 +225,37 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void dollyZoomKeepsSeparateForegroundAndUndoesAsOneEdit() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(true);
+        EditProject.Overlay title=new EditProject.Overlay();
+        title.text="Foreground";title.endMs=4000;
+        project.overlays.add(title);
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.panels.reset();a.panels.openMotionLab();
+                int history=a.undo.size();
+                int axis=com.blackice.bc1.editor.Motion.SCALE;
+                float width=a.clip().scale;
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Dolly Zoom").performClick());
+                assertEquals(history+1,a.undo.size());
+                assertEquals(11,a.clip().motion.curves.get(axis).size());
+                assertEquals(width*1.5f,a.clip().motion.value(axis,0,0),1e-5);
+                assertEquals(width*9/7,a.clip().motion.value(axis,2000,0),1e-5);
+                assertEquals(width,a.clip().motion.value(axis,4000,0),1e-5);
+                assertFalse(a.clip().hasEffects());
+                assertFalse(a.project.overlays.get(0).motion.animated());
+                assertEquals(title.scale,a.project.overlays.get(0).scale,0);
+                a.undo(false);
+                assertFalse(a.project.clips.get(0).motion.animated());
+                assertEquals(title.id,a.project.overlays.get(0).id);
+            });
+        }
+    }
+
     @Test public void motionLabPanelAppliesEditablePresetAndUndo() throws Exception {
         configurePhone(1f);EditProject project=fixture(true);
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){

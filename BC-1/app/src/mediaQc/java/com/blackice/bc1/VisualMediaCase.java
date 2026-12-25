@@ -623,6 +623,14 @@ final class VisualMediaCase {
                     return pixels(composite);
                 } finally { composite.recycle(); }
             }
+            if (MotionFixtures.labDolly(fixed.name) && !fixed.overlays.isEmpty()) {
+                Bitmap composite=frame.copy(Bitmap.Config.ARGB_8888,true);
+                try {
+                    drawFixtureTitle(composite,false);
+                    save(composite,path,files);
+                    return pixels(composite);
+                } finally { composite.recycle(); }
+            }
             if (MediaFixtures.textPathCase(fixed.name) && !fixed.overlays.isEmpty()) {
                 // LayerCapture intentionally returns only the selected source layer.
                 // The title fixture is a two-layer composition, not a clip effect.
@@ -707,6 +715,14 @@ final class VisualMediaCase {
             paint.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(title, 0, 0, paint);
         }
+    }
+
+    private static void checkDollySubject(JSONObject sample,int[] observed,int[] expected,int[] background)
+            throws Exception {
+        double signal=distance(expected,background),error=distance(observed,background);
+        assertTrue("Dolly Zoom requires a visible fixed subject",signal>1 &&
+                error>sample.getDouble("actual")+.015*signal);
+        sample.put("foreground_signal",signal).put("background_error",error);
     }
 
     private static void checkTitle(JSONObject sample, int[] observed, int[] curved,
@@ -1037,6 +1053,13 @@ final class VisualMediaCase {
         if(lab){
             p=store.load(p.id);
             assertEquals(id,p.name);
+            if(MotionFixtures.labDolly(id)){
+                assertEquals(1,p.overlays.size());
+                EditProject.Overlay subject=p.overlays.get(0);
+                assertFalse(subject.motion.animated());
+                assertEquals(2.1f,subject.scale,1e-6);
+                assertEquals(4000L,subject.endMs);
+            }
             assertTrue("Motion Lab keys did not survive reload",p.clips.get(0).motion.animated());
         }
         try {
@@ -1090,6 +1113,7 @@ final class VisualMediaCase {
                 }
                 int[][] expected = new int[3][], actual = new int[3][], decoded = new int[3][];
                 float[] parameter = new float[3], strength = new float[3];
+                int[][] backgrounds = MotionFixtures.labDolly(id) ? new int[3][] : null;
                 int[][] alternateGrain = grain ? new int[3][] : null;
                 int[][] neutralLevels = bwLevels ? new int[3][] : null;
                 for (int i = 0; i < 3; i++) {
@@ -1104,6 +1128,12 @@ final class VisualMediaCase {
                         if (parameterCase) {
                             parameter[i] = frozen.clips.get(0).fx[0];
                             strength[i] = frozen.clips.get(0).intensity;
+                        }
+                        if(backgrounds!=null){
+                            EditProject bare=frozen.copy();
+                            bare.overlays.clear();
+                            backgrounds[i]=reference(bare,ms,new File(dir,"background-"+i+".png"),playFiles);
+                            exportFiles.put(playFiles.getJSONObject(playFiles.length()-1));
                         }
                         expected[i] = reference(frozen, ms, referenceFile, playFiles);
                     }
@@ -1140,6 +1170,10 @@ final class VisualMediaCase {
                     if (noTitle != null) {
                         checkTitle(live.getJSONObject(i), actual[i], expected[i], control, noTitle);
                         checkTitle(encoded.getJSONObject(i), decoded[i], expected[i], control, noTitle);
+                    }
+                    if(backgrounds!=null){
+                        checkDollySubject(live.getJSONObject(i),actual[i],expected[i],backgrounds[i]);
+                        checkDollySubject(encoded.getJSONObject(i),decoded[i],expected[i],backgrounds[i]);
                     }
                     if(lab){
                         double v=MotionFixtures.labValue(id,frameTimeUs[i]/1000);

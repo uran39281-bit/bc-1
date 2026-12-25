@@ -93,6 +93,7 @@ final class MotionFixtures {
     }
 
     static boolean labCase(String id) { return id.startsWith("motion-lab/"); }
+    static boolean labDolly(String id) { return id.startsWith("motion-lab/dolly-zoom/"); }
     static boolean labPulse(String id) { return id.startsWith("motion-lab/zoom-pulse/"); }
     private static EditProject createLab(Context context,String id,File image,File video) throws Exception {
         String[] parts=id.split("/");
@@ -100,6 +101,7 @@ final class MotionFixtures {
             throw new IllegalArgumentException(id);
         String preset;
         switch(parts[1]){
+            case "dolly-zoom":preset="Dolly Zoom";break;
             case "zoom-pulse":preset="Zoom Pulse";break;
             case "push-in":preset="Push In";break;
             case "pull-out":preset="Pull Out";break;
@@ -121,6 +123,12 @@ final class MotionFixtures {
         float[] values=new float[Motion.COUNT];
         values[Motion.SCALE]=clip.scale;values[Motion.HEIGHT]=clip.heightScale;values[Motion.Y]=clip.y;values[Motion.X]=clip.x;
         values[Motion.ROTATION]=clip.rotation;
+        if(labDolly(id)){
+            EditProject.Overlay subject=new EditProject.Overlay();
+            subject.text="CURVED TITLE";subject.x=subject.y=0;subject.scale=2.1f;
+            subject.color=0xFFFFD020;subject.endMs=DURATION;
+            project.overlays.add(subject);
+        }
         if(id.startsWith("motion-lab/roll-in-")){
             // The playhead is halfway between two existing keys. A static
             // rotation fallback would incorrectly settle at zero degrees.
@@ -136,6 +144,14 @@ final class MotionFixtures {
     /** Independent expected template parameter at the actual frame time.
      * Scale templates return a multiplier. Directional templates return an offset. */
     static double labValue(String id,long ms) {
+        if(labDolly(id)){
+            // Independent fixed references. Distance in sixteenths of a unit.
+            int[] depth={64,63,60,55,48,41,36,33,32};
+            double u=Math.max(0,Math.min(8,(ms-1000)/250d));
+            int i=Math.min(7,(int)u);
+            double a=3d*depth[i]/(depth[i]+64), b=3d*depth[i+1]/(depth[i+1]+64);
+            return a+(b-a)*(u-i);
+        }
         if(labPulse(id)) {
             double t=Math.max(0,1-Math.abs(ms-2000)/1000d);
             return 1+.4*easeInOut(t);
@@ -168,7 +184,7 @@ final class MotionFixtures {
                 if(!keys.isEmpty())throw new AssertionError("Unexpected Motion Lab key property");
                 continue;
             }
-            if(keys.size()!=(labPulse(animated.name)?5:4))throw new AssertionError("Missing authored Motion Lab keys");
+            if(keys.size()!=(labDolly(animated.name)?11:labPulse(animated.name)?5:4))throw new AssertionError("Missing authored Motion Lab keys");
             float fixed=axis>=0?(float)(base+v)
                     :(float)((property==Motion.SCALE?clip.scale:clip.heightScale)*v);
             // The expected image uses the independently evaluated fixed property.
