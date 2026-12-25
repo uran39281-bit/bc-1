@@ -15,8 +15,8 @@ public final class PreviewIdentity {
     public PreviewIdentity(EditProject p) throws JSONException {
         placed=p.placements();duration=p.durationMs();
         base=new JSONObject(ProjectStore.encode(p));
-        // Invalidate proxies made before exact fractional-speed decoder sampling.
-        base.put("previewPipeline", 9);
+        // Invalidate proxies made before exact fractional-speed and HDR trim sampling.
+        base.put("previewPipeline", 10);
         for(String k:new String[]{"library","markers","landmarks","playheadMs","loopInMs","loopOutMs","appliedCaptionJobId","name"})base.remove(k);
         JSONArray tracks=base.getJSONArray("tracks");
         clips=base.getJSONArray("clips"); overlays=base.getJSONArray("overlays");

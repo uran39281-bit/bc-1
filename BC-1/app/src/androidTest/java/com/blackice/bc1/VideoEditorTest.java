@@ -85,6 +85,107 @@ public class VideoEditorTest {
         }finally{file.delete();}
     }
 
+    @Test public void sdrIntermediateKeepsHeldCounterFrameAtNonAlignedTrim() throws Exception {
+        // The real indexed decoder and SDR derivative encoder are shared by the
+        // emulator HDR compatibility path; use the existing exact-ID video so
+        // a visually plausible duplicate or one-frame shift cannot pass.
+        String uri=fixture("qc-frame-id.mp4");
+        File out=new File(context.getCacheDir(),"sdr-trim-counter-"+System.nanoTime()+".mp4");
+        final long inUs=151000, outUs=315000;
+        try{
+            java.util.List<Long> source=videoTimestamps(new File(Uri.parse(uri).getPath()));
+            assertTrue(source.get(4)<inUs&&source.get(5)>inUs&&source.get(9)<outUs&&source.get(10)>=outUs);
+            com.blackice.bc1.engine.bc.ReverseTranscoder.Result result=
+                    com.blackice.bc1.engine.bc.ReverseTranscoder.transcodeSdr(context,uri,inUs/1000,outUs/1000,out,()->false,n->{});
+            assertEquals("Held frame plus five later samples",6,result.frames);
+            assertEquals(164L,result.durationMs);
+            java.util.List<Long> actual=videoTimestamps(out);
+            assertEquals(6,actual.size());assertEquals(0L,(long)actual.get(0));
+            assertIntermediateDuration(out,outUs-inUs);
+            try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
+                decoder.setDataSource(out.getPath());
+                for(int n=0;n<actual.size();n++){
+                    long expected=n==0?0:source.get(n+4)-inUs;
+                    // MP4 muxing can quantize to its track timescale; the
+                    // encoder's timestamps are checked exactly before muxing.
+                    assertTrue("Wrong derivative PTS at "+n+": "+actual.get(n)+" vs "+expected,
+                            Math.abs(expected-actual.get(n))<=15);
+                    Bitmap frame=decoder.getFrameAtTime(actual.get(n),MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull(frame);
+                    try{
+                        int decoded=0;
+                        for(int bit=0;bit<8;bit++){
+                            int a=counterStripe(frame,bit),b=counterStripe(frame,bit+8);
+                            assertTrue("Unreadable counter bit "+bit,(a>=150&&b<=100)||(a<=100&&b>=150));
+                            if(a>=150)decoded|=1<<bit;
+                        }
+                        assertEquals("Trimmed derivative decoded wrong source frame",n+4,decoded);
+                    }finally{frame.recycle();}
+                }
+            }
+        }finally{out.delete();}
+    }
+
+    @Test public void sdrIntermediateKeepsOneHeldFrameThroughRequestedOut() throws Exception {
+        String uri=fixture("qc-frame-id.mp4");
+        File out=new File(context.getCacheDir(),"sdr-held-counter-"+System.nanoTime()+".mp4");
+        try {
+            com.blackice.bc1.engine.bc.ReverseTranscoder.Result result=
+                    com.blackice.bc1.engine.bc.ReverseTranscoder.transcodeSdr(
+                            context,uri,151,161,out,()->false,n->{});
+            assertEquals(1,result.frames);
+            assertEquals(10L,result.durationMs);
+            assertEquals(java.util.Collections.singletonList(0L),videoTimestamps(out));
+            assertIntermediateDuration(out,10_000);
+            try (MediaMetadataRetriever decoder=new MediaMetadataRetriever()) {
+                decoder.setDataSource(out.getPath());
+                Bitmap frame=decoder.getFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST);
+                assertNotNull(frame);
+                try {
+                    for (int bit=0;bit<8;bit++) {
+                        int high=counterStripe(frame,bit), low=counterStripe(frame,bit+8);
+                        assertTrue("Held source ID 4, counter bit "+bit,
+                                bit==2?high>=150&&low<=100:high<=100&&low>=150);
+                    }
+                } finally { frame.recycle(); }
+            }
+        } finally { out.delete(); }
+    }
+
+    private static void assertIntermediateDuration(File file,long expectedUs) throws Exception {
+        MediaExtractor extractor=new MediaExtractor();
+        try {
+            extractor.setDataSource(file.getPath());
+            for (int i=0;i<extractor.getTrackCount();i++) {
+                MediaFormat track=extractor.getTrackFormat(i);
+                String mime=track.getString(MediaFormat.KEY_MIME);
+                if (mime==null || !mime.startsWith("video/")) continue;
+                long durationUs=track.getLong(MediaFormat.KEY_DURATION);
+                assertTrue("Video duration "+durationUs+"us, expected "+expectedUs+"us",
+                        Math.abs(durationUs-expectedUs)<=15);
+                return;
+            }
+            fail("Missing intermediate video track");
+        } finally { extractor.release(); }
+    }
+
+    private static java.util.List<Long> videoTimestamps(File file)throws Exception{
+        MediaExtractor extractor=new MediaExtractor();
+        try{
+            extractor.setDataSource(file.getPath());
+            for(int track=0;track<extractor.getTrackCount();track++){
+                String mime=extractor.getTrackFormat(track).getString(MediaFormat.KEY_MIME);
+                if(mime==null||!mime.startsWith("video/"))continue;
+                extractor.selectTrack(track);
+                java.util.List<Long> times=new java.util.ArrayList<>();
+                while(extractor.getSampleTime()>=0){times.add(extractor.getSampleTime());if(!extractor.advance())break;}
+                java.util.Collections.sort(times);
+                return times;
+            }
+            throw new AssertionError("Missing video track");
+        }finally{extractor.release();}
+    }
+
     private static int counterStripe(Bitmap b,int cell){
         int x=(2*cell+1)*b.getWidth()/32,y=b.getHeight()/2,total=0;
         for(int yy=y-3;yy<=y+3;yy++)for(int xx=x-3;xx<=x+3;xx++)total+=Color.red(b.getPixel(xx,yy));

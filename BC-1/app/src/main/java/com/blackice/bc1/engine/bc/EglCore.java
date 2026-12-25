@@ -106,6 +106,12 @@ final class EglCore implements AutoCloseable {
 
     void setPresentationTime(long nanos) { EGLExt.eglPresentationTimeANDROID(display, surface, nanos); check("eglPresentationTimeANDROID"); }
 
+    void setPresentationTimeChecked(long nanos) throws java.io.IOException {
+        com.blackice.bc1.editor.HdrFrameIntegrity.requireTimestamp(
+                EGLExt.eglPresentationTimeANDROID(display,surface,nanos),nanos/1000L);
+        check("eglPresentationTimeANDROID");
+    }
+
     void swap() { if (!EGL14.eglSwapBuffers(display, surface)) throw new IllegalStateException("eglSwapBuffers failed: 0x" + Integer.toHexString(EGL14.eglGetError())); }
 
     private void check(String what) {

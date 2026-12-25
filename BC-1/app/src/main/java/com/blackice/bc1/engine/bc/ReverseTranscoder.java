@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.opengl.GLES30;
 import android.opengl.GLUtils;
 import android.view.Surface;
+import com.blackice.bc1.editor.HdrTimestampLedger;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -63,7 +64,7 @@ public final class ReverseTranscoder {
             long spanUs = times.get(frames - 1) - times.get(0);
             long frameUs = frames > 1 ? Math.max(1, spanUs / (frames - 1)) : 33_333;
             progress.accept(AUDIO_SHARE);
-            writeVideo(context, uri, times, frameUs, audio, true, -1, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
+            writeVideo(context, uri, times, frameUs, audio, true, -1, -1, -1, temp, cancelled, p -> progress.accept(AUDIO_SHARE + p * (100 - AUDIO_SHARE) / 100));
             if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the reversed footage.");
             done = true;
             progress.accept(100);
@@ -109,7 +110,7 @@ public final class ReverseTranscoder {
         if (outMs <= inMs) throw new IllegalArgumentException("Nothing to transcode.");
         long inUs = inMs * 1000, outUs = outMs * 1000;
         List<Long> allTimes = framesIn(context, uri, 0, outUs);
-        int firstIndex = firstAtOrAfter(allTimes, inUs);
+        int firstIndex = HdrProxyTimeline.firstIndex(allTimes, inUs);
         List<Long> times = new ArrayList<>(allTimes.subList(firstIndex, allTimes.size()));
         if (times.isEmpty()) throw new IllegalStateException("No video frames in the trimmed range.");
         if (times.size() > MAX_FRAMES) throw new IllegalArgumentException(
@@ -119,11 +120,11 @@ public final class ReverseTranscoder {
         try {
             long spanUs = times.get(times.size() - 1) - times.get(0);
             long frameUs = times.size() > 1 ? Math.max(1, spanUs / (times.size() - 1)) : 33_333;
-            writeVideo(context, uri, times, frameUs, null, false, firstIndex, temp, cancelled, progress);
+            writeVideo(context, uri, times, frameUs, null, false, firstIndex, inUs, outUs - inUs, temp, cancelled, progress);
             if (!temp.renameTo(output)) throw new java.io.IOException("Could not save the SDR proxy.");
             done = true;
             progress.accept(100);
-            return new Result((spanUs + frameUs) / 1000, times.size(), false);
+            return new Result(outMs - inMs, times.size(), false);
         } finally {
             if (!done) { temp.delete(); output.delete(); }
         }
@@ -303,7 +304,7 @@ public final class ReverseTranscoder {
         return null;
     }
 
-    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, int sourceFrameOffset, File output,
+    private static void writeVideo(Context context, String uri, List<Long> times, long frameUs, AudioPart audio, boolean reverse, int sourceFrameOffset, long sourceInUs, long videoEndUs, File output,
                                    BooleanSupplier cancelled, IntConsumer progress) throws Exception {
         int frames = times.size();
         long firstUs = times.get(0), lastUs = times.get(frames - 1);
@@ -348,7 +349,8 @@ public final class ReverseTranscoder {
             compositor = new Compositor(context, width, height);
             int texture = GlKit.texture2d();
             muxer = new MediaMuxer(output.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            Mux mux = new Mux(muxer, audio);
+            HdrTimestampLedger ledger=reverse?null:new HdrTimestampLedger();
+            Mux mux = new Mux(muxer, audio, ledger);
             Matrix flip = new Matrix();
             for (int i = 0; i < frames; i++) {
                 if (cancelled.getAsBoolean()) throw new CancellationException("Reverse cancelled");
@@ -366,15 +368,18 @@ public final class ReverseTranscoder {
                 compositor.beginFrame(false);
                 if (!reverse && sourceFrameOffset >= 0) compositor.drawSdrProxy(texture);
                 else compositor.drawPlain(texture);
-                long outputTimeUs = reverse ? lastUs - sourceTime : sourceTime - firstUs;
-                egl.setPresentationTime(outputTimeUs * 1000L);
+                long outputTimeUs = reverse ? lastUs - sourceTime
+                        : HdrProxyTimeline.outputUs(sourceTime, sourceInUs, i==0);
+                if(ledger!=null)egl.setPresentationTimeChecked(outputTimeUs * 1000L);
+                else egl.setPresentationTime(outputTimeUs * 1000L);
                 egl.swap();
+                if(ledger!=null)ledger.submitted(outputTimeUs);
                 drain(encoder, mux, false);
                 progress.accept((int) ((i + 1L) * 100 / frames));
             }
             encoder.signalEndOfInputStream();
             drain(encoder, mux, true);
-            mux.finish();
+            mux.finish(videoEndUs);
             muxer.stop();
             succeeded = true;
         } finally {
@@ -422,15 +427,25 @@ public final class ReverseTranscoder {
 
     /** One MP4 with a video track and an optional pre-encoded audio track, interleaved by timestamp. */
     private static final class Mux {
-        final MediaMuxer muxer; final AudioPart audio; boolean started; int videoTrack, audioTrack, nextAudio;
-        Mux(MediaMuxer muxer, AudioPart audio) { this.muxer = muxer; this.audio = audio; }
+        final MediaMuxer muxer; final AudioPart audio; final HdrTimestampLedger ledger; boolean started; int videoTrack, audioTrack, nextAudio;
+        Mux(MediaMuxer muxer, AudioPart audio, HdrTimestampLedger ledger) { this.muxer = muxer; this.audio = audio; this.ledger=ledger; }
         void start(MediaFormat videoFormat) {
             if (started) throw new IllegalStateException("Video format changed twice");
             videoTrack = muxer.addTrack(videoFormat);
             if (audio != null) audioTrack = muxer.addTrack(audio.format);
             muxer.start(); started = true;
         }
-        void writeVideo(ByteBuffer data, MediaCodec.BufferInfo info) {
+        void writeVideo(ByteBuffer data, MediaCodec.BufferInfo info) throws java.io.IOException {
+            if (ledger != null) {
+                ledger.encoded(info.presentationTimeUs);
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                    // Write the encoder's last picture before the explicit trim boundary.
+                    MediaCodec.BufferInfo picture = new MediaCodec.BufferInfo();
+                    picture.set(info.offset, info.size, info.presentationTimeUs,
+                            info.flags & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                    info = picture;
+                }
+            }
             writeAudioUntil(info.presentationTimeUs);
             muxer.writeSampleData(videoTrack, data, info);
         }
@@ -444,8 +459,16 @@ public final class ReverseTranscoder {
                 nextAudio++;
             }
         }
-        void finish() {
+        void finish(long videoEndUs) throws java.io.IOException {
             if (!started) throw new IllegalStateException("Video encoder produced no output");
+            if (ledger != null) {
+                ledger.complete();
+                // Specify the final picture's duration independently of the previous interval.
+                // Otherwise MP4 can shorten a held frame or extend past the source Out.
+                MediaCodec.BufferInfo end = new MediaCodec.BufferInfo();
+                end.set(0, 0, videoEndUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                muxer.writeSampleData(videoTrack, ByteBuffer.allocateDirect(1), end);
+            }
             writeAudioUntil(Long.MAX_VALUE);
         }
     }

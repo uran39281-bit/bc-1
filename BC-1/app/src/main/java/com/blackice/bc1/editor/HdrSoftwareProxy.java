@@ -23,21 +23,22 @@ final class HdrSoftwareProxy {
         if (hasAudio(context, source.uri)) return project;
         long inMs = source.inMs, outMs = source.outMs;
         if (outMs <= inMs) return project;
+        long durationUs = (outMs - inMs) * 1000L;
         try {
-            File dir = new File(context.getCacheDir(), "bc1-hdr-sdr-v1");
+            File dir = new File(context.getCacheDir(), "bc1-hdr-sdr-v2");
             if (!dir.isDirectory() && !dir.mkdirs())
                 throw new java.io.IOException("Could not create the HDR proxy cache.");
             File proxy = target(dir, source);
             synchronized (LOCK) {
-                if (!verifiedSdr(context, proxy)) {
+                if (!verifiedSdr(context, proxy, durationUs)) {
                     proxy.delete();
                     File staged = new File(dir, proxy.getName() + ".new");
                     staged.delete();
                     ReverseTranscoder.transcodeSdr(context, source.uri, inMs, outMs, staged,
                             () -> false, ignored -> { });
                     try {
-                        if (!verifiedSdr(context, staged))
-                            throw new java.io.IOException("HDR conversion did not produce a readable SDR video.");
+                        if (!verifiedSdr(context, staged, durationUs))
+                            throw new java.io.IOException("HDR conversion did not produce a complete SDR video.");
                         if (proxy.exists() && !proxy.delete())
                             throw new java.io.IOException("Could not replace stale HDR proxy.");
                         if (!staged.renameTo(proxy))
@@ -56,10 +57,10 @@ final class HdrSoftwareProxy {
     static EditProject cached(Context context, EditProject project) {
         if (project.clips.size() != 1) return project;
         try {
-            File proxy = target(new File(context.getCacheDir(), "bc1-hdr-sdr-v1"),
-                    project.clips.get(0));
+            EditProject.Clip clip = project.clips.get(0);
+            File proxy = target(new File(context.getCacheDir(), "bc1-hdr-sdr-v2"), clip);
             synchronized (LOCK) {
-                if (!verifiedSdr(context, proxy)) return project;
+                if (!verifiedSdr(context, proxy, (clip.outMs - clip.inMs) * 1000L)) return project;
                 return renderWithProxy(project, Uri.fromFile(proxy).toString());
             }
         } catch (Exception unavailable) { return project; }
@@ -88,13 +89,14 @@ final class HdrSoftwareProxy {
      * Missing or unreadable metadata is not evidence of a tone-mapped source. */
     static boolean verifiedSdr(Context context, EditProject project) {
         if (project.clips.size() != 1) return false;
-        Uri uri = Uri.parse(project.clips.get(0).uri);
+        EditProject.Clip clip = project.clips.get(0);
+        Uri uri = Uri.parse(clip.uri);
         String path = uri.getPath();
         return "file".equals(uri.getScheme()) && path != null
-                && verifiedSdr(context, new File(path));
+                && verifiedSdr(context, new File(path), (clip.outMs - clip.inMs) * 1000L);
     }
 
-    private static boolean verifiedSdr(Context context, File file) {
+    private static boolean verifiedSdr(Context context, File file, long durationUs) {
         if (!file.isFile() || file.length() <= 1000) return false;
         MediaExtractor probe = new MediaExtractor();
         try {
@@ -110,6 +112,9 @@ final class HdrSoftwareProxy {
                             && format.getInteger(MediaFormat.KEY_COLOR_STANDARD) != MediaFormat.COLOR_STANDARD_BT709)
                         || (format.containsKey(MediaFormat.KEY_COLOR_RANGE)
                             && format.getInteger(MediaFormat.KEY_COLOR_RANGE) != MediaFormat.COLOR_RANGE_LIMITED))
+                    return false;
+                if (!format.containsKey(MediaFormat.KEY_DURATION)
+                        || !HdrFrameIntegrity.matchesDuration(durationUs, format.getLong(MediaFormat.KEY_DURATION)))
                     return false;
                 probe.selectTrack(i);
                 return probe.getSampleTime() >= 0;
