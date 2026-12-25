@@ -11,11 +11,12 @@ WORKFLOW = Path(".github/workflows/bc-1-android.yml").read_text()
 
 # Accept only the simple branch/phase predicate that guards this emulator option.
 # Do not interpret arbitrary GitHub expression code in the host test.
-def skin_phases():
-    options = re.findall(r"(?m)^\s*emulator-options:.*\$\{\{(.+?)\}\}", WORKFLOW)
+def skin_phases(workflow=WORKFLOW):
+    options = re.findall(r"(?m)^\s*emulator-options:.*\$\{\{(.+?)\}\}", workflow)
     assert len(options) == 1, options
     match = re.fullmatch(
-        r"\s*github\.ref_name == 'black-ice-v1\.5\.16-part2' && "
+        r"\s*\(github\.ref_name == 'black-ice-v1\.5\.16-part2' \|\| "
+        r"github\.ref_name == 'black-ice-v1\.6\.0-editor-update'\) && "
         r"(?:\(([^()]+)\)|([^()]+)) && '-skin 480x800' \|\| ''\s*",
         options[0])
     assert match, options
@@ -25,6 +26,7 @@ def skin_phases():
         phase = re.fullmatch(r"matrix\.phase == '([a-z]+)'", clause)
         assert phase, clause
         phases.append(phase[1])
+    assert len(phases) == len(set(phases)), phases
     return set(phases)
 
 
@@ -39,7 +41,24 @@ class NativeGeometryTest(unittest.TestCase):
         self.assertFalse(skin_phases() & {"catalog", "effects", "video"})
 
     def test_skin_is_branch_guarded(self):
-        self.assertTrue(skin_phases() <= {"preflight", "workspace"})
+        self.assertEqual(skin_phases(), {"preflight", "workspace"})
+
+    def test_skin_rejects_unapproved_or_incomplete_branch_guards(self):
+        first = "github.ref_name == 'black-ice-v1.5.16-part2'"
+        second = "github.ref_name == 'black-ice-v1.6.0-editor-update'"
+        pair = f"({first} || {second})"
+        self.assertIn(pair, WORKFLOW)
+        for replacement in (first, second, "true", f"{first} || {second}",
+                            f"({first} || github.ref_name == 'main')",
+                            f"({first} || {second} || true)"):
+            with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
+                skin_phases(WORKFLOW.replace(pair, replacement))
+
+    def test_skin_rejects_other_resolutions_and_duplicate_phases(self):
+        for old, new in (("-skin 480x800", "-skin 720x1280"),
+                         ("matrix.phase == 'workspace'", "matrix.phase == 'preflight'")):
+            with self.subTest(new=new), self.assertRaises(AssertionError):
+                skin_phases(WORKFLOW.replace(old, new))
 
 
 # These synthetic status records test the parser, not Android or visual
