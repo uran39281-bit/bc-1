@@ -16,6 +16,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -432,9 +433,88 @@ public final class AccessibilityPolishTest {
                     assertEquals("Text settings",a.panels.title());
                     unchanged(a,document[0],history);
                 });
+                if(font==1f) verifyKeyboardTextDrafts(scene,document[0],history);
             }
         }
         writeReceipt("v1513-accessibility-phone-actions.json",json("profiles",profiles,"captures",captures));
+    }
+
+    private void verifyKeyboardTextDrafts(ActivityScenario<EditorActivity> scene,String document,int[] history)throws Exception{
+        String original="original title",discarded="discarded draft",applied="applied title";
+        typeLayerText(scene,"New layer text",original);
+        scene.onActivity(a->unchanged(a,document,history));
+        activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Add text layer"));
+
+        String[] saved={null};
+        int[] savedHistory={0,0};
+        scene.onActivity(a->{
+            assertEquals("Text & Style",a.panels.title());
+            assertEquals("Keyboard activation adds one text layer",1,a.project.overlays.size());
+            EditProject.Overlay added=a.overlay();
+            assertNotNull(added);
+            assertTrue(added.isText());
+            assertEquals(original,added.text);
+            assertEquals(history[0]+1,a.undo.size());
+            assertEquals(0,a.redo.size());
+            saved[0]=PortraitWorkspaceTest.document(a.project);
+            savedHistory[0]=a.undo.size();
+            savedHistory[1]=a.redo.size();
+        });
+
+        activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Edit Text"));
+        typeLayerText(scene,"Layer text",discarded);
+        scene.onActivity(a->{
+            unchanged(a,saved[0],savedHistory);
+            EditProject preview=ProjectStore.snapshot(a.project);
+            a.panels.previewText(preview);
+            assertEquals("Typing previews the draft without committing it",discarded,preview.overlays.get(0).text);
+        });
+        // Typing may have opened the IME. Clear it before the one Back
+        // intended for the panel, so Back's IME priority stays intact.
+        scene.onActivity(a->a.hideEditorKeyboard());
+        awaitLayout(scene,a->a.keyboardVisible()?null:WorkspaceV2Test.field(a.inspector,"Layer text"));
+        h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        h.inst.waitForIdleSync();
+        scene.onActivity(a->{
+            assertEquals("Back closes the text editor","Text & Style",a.panels.title());
+            unchanged(a,saved[0],savedHistory);
+        });
+
+        activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Edit Text"));
+        scene.onActivity(a->{
+            EditText entry=WorkspaceV2Test.field(a.inspector,"Layer text");
+            assertNotNull(entry);
+            assertEquals("A discarded draft cannot reappear",original,entry.getText().toString());
+        });
+        typeLayerText(scene,"Layer text",applied);
+        scene.onActivity(a->unchanged(a,saved[0],savedHistory));
+        activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Apply text"));
+        scene.onActivity(a->{
+            assertEquals(1,a.project.overlays.size());
+            assertEquals(applied,a.overlay().text);
+            assertEquals("A typed edit creates one undo entry",savedHistory[0]+1,a.undo.size());
+            assertEquals(0,a.redo.size());
+        });
+    }
+
+    private void typeLayerText(ActivityScenario<EditorActivity> scene,String description,String value)throws Exception{
+        Function<EditorActivity,View> field=a->WorkspaceV2Test.field(a.inspector,description);
+        reveal(scene,field);
+        scene.onActivity(a->{
+            EditText entry=WorkspaceV2Test.field(a.inspector,description);
+            assertNotNull(entry);
+            assertTrue("The actual text field receives keyboard focus",entry.requestFocus());
+            assertSame(entry,a.getCurrentFocus());
+            entry.selectAll();
+        });
+        h.inst.sendStringSync(value);
+        h.inst.waitForIdleSync();
+        scene.onActivity(a->{
+            EditText entry=WorkspaceV2Test.field(a.inspector,description);
+            assertNotNull(entry);
+            assertSame(entry,a.getCurrentFocus());
+            assertEquals("Native keyboard events reach the text layer field",value,entry.getText().toString());
+        });
     }
 
     @Test public void nativeHitGateRejectsOccludedOrChangingSurfaces(){
