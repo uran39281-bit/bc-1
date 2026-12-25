@@ -241,6 +241,9 @@ jobs:
             done
           fi
           ls /tmp/shots/* >/dev/null 2>&1 || exit 0
+          if [ "$GITHUB_REF_NAME" = black-ice-v1.6.0-editor-update ]; then
+            exit 0
+          fi
           cd /tmp/shots
           git init -q
           git checkout -q -b qa
@@ -257,6 +260,14 @@ jobs:
           fi
           git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit --allow-empty -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
           git push -q "$remote" "HEAD:$target"
+      - name: Upload the editor update's QA screenshots
+        if: always() && github.ref_name == 'black-ice-v1.6.0-editor-update'
+        uses: actions/upload-artifact@v4
+        with:
+          name: BC-1-v160-qa-screenshots
+          path: /tmp/shots/
+          if-no-files-found: ignore
+          retention-days: 7
   editor-regressions:
     needs: build
     runs-on: ubuntu-latest
