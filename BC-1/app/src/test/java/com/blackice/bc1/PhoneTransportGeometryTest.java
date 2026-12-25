@@ -26,12 +26,12 @@ public final class PhoneTransportGeometryTest {
         }
     }
 
-    @Test public void anExtremeWindowRetainsAllFiveActionsInReadingOrder(){
+    @Test public void anExtremeWindowRetainsAllSixActionsInReadingOrder(){
         PhoneTransportGeometry.Layout one=PhoneTransportGeometry.arrange(48,48,54,8);
-        assertEquals(5,one.rows);assertContract(one,48);
+        assertEquals(6,one.rows);assertContract(one,48);
         for(int i=1;i<PhoneTransportGeometry.COUNT;i++)assertTrue(one.controls[i-1].bottom<=one.controls[i].top);
         PhoneTransportGeometry.Layout two=PhoneTransportGeometry.arrange(120,48,54,8);
-        assertEquals(4,two.rows);assertContract(two,48);
+        assertEquals(5,two.rows);assertContract(two,48);
         assertEquals(two.controls[0].top,two.controls[1].top);
         for(int i=2;i<PhoneTransportGeometry.COUNT;i++)assertTrue(two.controls[i-1].bottom<=two.controls[i].top);
     }
@@ -70,7 +70,9 @@ public final class PhoneTransportGeometryTest {
     }
 
     private static void assertContract(PhoneTransportGeometry.Layout p,int target){
+        assertEquals(6,p.controls.length);
         assertEquals(PhoneTransportGeometry.COUNT,p.controls.length);
+        assertEquals("Marker anchored to right",p.width,p.controls[PhoneTransportGeometry.MARKER].right);
         PhoneTransportGeometry.Bounds play=p.controls[PhoneTransportGeometry.PLAY];
         assertTrue("Play center differs by at most half a physical pixel",
             Math.abs(play.left+play.right-p.width)<=1);

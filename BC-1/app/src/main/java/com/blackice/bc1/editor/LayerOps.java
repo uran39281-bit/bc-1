@@ -71,7 +71,45 @@ public final class LayerOps {
         if(!free(p,c.track,start,end,-1))throw new IllegalArgumentException("The space after this clip is occupied on its layer.");
         return insertCopy(p,index,c.track,start);
     }
-    /** Default UI duplicate: never shifts an unrelated clip or inserts into a locked track. */
+    /** Duplicate with a fixed start, immediately above the source in the visible stack.
+     * Visual lanes are numbered bottom up, audio lanes top down. If the adjacent
+     * range is occupied, rotate an empty lane into place without moving any clips
+     * in time or crossing locks. Keep the main sequence anchored at track zero. */
+    public static int duplicateInPlace(EditProject p,int index){
+        EditProject.Clip source=p.clips.get(index);
+        if(locked(p,index))throw new IllegalArgumentException("Unlock the layer to duplicate it.");
+        if(p.clips.size()>=100)throw new IllegalArgumentException("The 100-clip limit was reached.");
+        EditProject.Placement at=p.placements().get(index);
+        boolean audio=EditProject.audioTrack(source.track);
+        int first=audio?EditProject.AUDIO_FIRST:1,last=audio?EditProject.AUDIO_LAST:EditProject.LAST_LAYER;
+        int up=audio?-1:1,above=source.track+up;
+        boolean[] used=new boolean[EditProject.TRACK_COUNT];
+        for(EditProject.Clip c:p.clips)used[c.track]=true;
+        int donor=-1,destination=-1;
+        for(int direction:new int[]{up,-up}){
+            for(int row=source.track+direction;row>=first&&row<=last;row+=direction){
+                EditProject.Track lane=p.tracks[row];
+                if(lane.locked)break;
+                if(audio?lane.muted:lane.hidden)continue;
+                if(!used[row]||row==above&&free(p,row,at.startMs,at.endMs,-1)){
+                    donor=row;destination=direction==up?above:source.track;
+                    break;
+                }
+            }
+            if(donor>=0)break;
+        }
+        if(donor<0)throw new IllegalArgumentException("Free an unlocked "+(audio?"audio":"video")+" layer to duplicate in place.");
+        if(donor!=destination)LayerOrder.moveTrack(p,donor,destination);
+        try{
+            int added=insertCopy(p,index,destination,at.startMs);
+            p.clips.get(added).name=(source.name==null||source.name.isEmpty()?"Layer":source.name)+"-copy";
+            return added;
+        }catch(RuntimeException e){
+            if(donor!=destination)LayerOrder.moveTrack(p,destination,donor);
+            throw e;
+        }
+    }
+    /** Explicit sequential duplication never shifts an unrelated clip or inserts into a locked track. */
     public static int duplicateSafe(EditProject p,int index){
         EditProject.Clip source=p.clips.get(index);EditProject.Placement at=p.placements().get(index);
         if(locked(p,index))throw new IllegalArgumentException("Unlock the layer to duplicate it.");
@@ -88,14 +126,19 @@ public final class LayerOps {
         throw new IllegalArgumentException("No free unlocked layer is available for the duplicate.");
     }
     public static int duplicateOverlay(EditProject p,int index,boolean after) {
+        if(p.overlays.get(index).locked)throw new IllegalArgumentException("Unlock the layer to duplicate it.");
         if(!com.blackice.bc1.core.CaptionBuilder.GROUP.equals(p.overlays.get(index).group)&&p.regularOverlayCount()>=20) throw new IllegalArgumentException("This project supports up to 20 text, shape and image layers.");
         EditProject.Overlay o=p.overlays.get(index).copy();
         if(after){long length=o.endMs-o.startMs;o.startMs=o.endMs;o.endMs=o.startMs+length;}
-        p.overlays.add(index+1,o);p.validate();return index+1;
+        else o.name=o.label()+"-copy";
+        p.overlays.add(index+1,o);
+        try{p.validate();}catch(RuntimeException e){p.overlays.remove(index+1);throw e;}
+        return index+1;
     }
     private static int insertCopy(EditProject p,int index,int track,long start) {
         if(p.clips.size()>=100) throw new IllegalArgumentException("The 100-clip limit was reached.");
-        EditProject.Clip copy=p.clips.get(index).copy();copy.track=track;copy.startMs=track==0?0:start;if(track>0)copy.transition=-1;
+        EditProject.Clip copy=p.clips.get(index).copy();copy.track=track;copy.startMs=track==0?0:start;
+        if(track>0){copy.transition=-1;copy.gapMs=0;}
         p.clips.add(index+1,copy);
         try{p.validate();}catch(RuntimeException e){p.clips.remove(index+1);throw e;}
         return index+1;

@@ -45,12 +45,42 @@ final class PortraitChrome {
         grip.setContentDescription("Resize editing drawer. Double tap to dismiss.");grip.setFocusable(true);
         grip.setPointerIcon(PointerIcon.getSystemIcon(a,PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW));
         grip.setOnClickListener(v->dismiss());
-        grip.setOnTouchListener(new View.OnTouchListener(){float lastY,original;boolean moved;ActionTrace.Span span;
-            public boolean onTouch(View v,MotionEvent e){if(a.uiLocked)return true;switch(e.getActionMasked()){
-                case MotionEvent.ACTION_DOWN:if(a.uiLocked)return true;lastY=e.getRawY();original=state.drawerHeightDp;moved=false;span=ActionTrace.begin("drawer_resize");v.getParent().requestDisallowInterceptTouchEvent(true);return true;
-                case MotionEvent.ACTION_MOVE:float delta=lastY-e.getRawY();lastY=e.getRawY();if(Math.abs(delta)>0){moved=true;resizeTo(m.sheet.getHeight()+delta);ActionTrace.event("drawer_resize","sample",span.id,"height_dp",state.drawerHeightDp);}return true;
-                case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:if(span==null)return true;v.getParent().requestDisallowInterceptTouchEvent(false);if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){state.drawerHeightDp=original;update();span.end("cancelled");}else{span.end("success");if(!moved)v.performClick();else a.workspace.saveDrawerHeight(state.drawerHeightDp);}span=null;return true;
-            }return true;}});
+        grip.setOnTouchListener(new View.OnTouchListener(){
+            float downY,initialHeight,original;
+            boolean moved;
+            ActionTrace.Span span;
+            public boolean onTouch(View v,MotionEvent e){
+                int action=e.getActionMasked();
+                if(action==MotionEvent.ACTION_DOWN){
+                    if(a.uiLocked)return true;
+                    downY=e.getRawY();initialHeight=m.sheet.getHeight();original=state.drawerHeightDp;
+                    moved=false;span=ActionTrace.begin("drawer_resize");
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                }
+                if(span==null)return true;
+                if(action==MotionEvent.ACTION_CANCEL||a.uiLocked||e.getPointerCount()>1){
+                    state.drawerHeightDp=original;update();
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                    span.end("cancelled");span=null;
+                    return true;
+                }
+                // Layout can lag several move events. Measure from DOWN so quick drags
+                // reach the same height as slow drags, including the final UP position.
+                float delta=downY-e.getRawY();
+                if(moved||Math.abs(delta)>ViewConfiguration.get(a).getScaledTouchSlop()){
+                    moved=true;resizeTo(initialHeight+delta);
+                    ActionTrace.event("drawer_resize","sample",span.id,"height_dp",state.drawerHeightDp);
+                }
+                if(action==MotionEvent.ACTION_UP){
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                    span.end("success");span=null;
+                    if(moved)a.workspace.saveDrawerHeight(state.drawerHeightDp);
+                    else v.performClick();
+                }
+                return true;
+            }
+        });
         m.catalogHost=new FrameLayout(a);m.catalogHost.setVisibility(View.GONE);m.sheet.addView(m.catalogHost,new LinearLayout.LayoutParams(-1,0,1));
         a.inspector=a.column();a.inspector.setPadding(dp(8),0,dp(8),dp(6));a.phoneDrawer=new ScrollView(a);a.phoneDrawer.setFillViewport(true);a.phoneDrawer.setOnScrollChangeListener((v,x,y,oldX,oldY)->ActionTrace.event("drawer_scroll","value","","before_y_px",oldY,"after_y_px",y));a.phoneDrawer.setContentDescription("Phone editing drawer");a.phoneDrawer.addView(a.inspector);m.sheet.addView(a.phoneDrawer,new LinearLayout.LayoutParams(-1,0,1));
         m.stage.addView(m.sheet,new FrameLayout.LayoutParams(-1,dp(260),Gravity.BOTTOM));m.sheet.setVisibility(View.GONE);
@@ -86,6 +116,11 @@ final class PortraitChrome {
         // Measuring an oversized ScrollView would clip tracks that it incorrectly considers visible.
         timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-transportHeight-footer));
         int customizedTimeline=a.workspace.mobileTimelineHeight(timelineHeight,preview);preview+=timelineHeight-customizedTimeline;timelineHeight=customizedTimeline;
+        boolean typing=visible&&a.keyboardVisible()&&("Edit Text".equals(a.panels.title())||a.effectCatalog.showing);
+        if(typing){
+            preview=Math.max(1,Math.min(Math.round(w*.56f),Math.round(h*.42f)));
+            timelineHeight=0;transportHeight=0;
+        }
         if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
         if(a.phoneTransport.getLayoutParams().height!=transportHeight){a.phoneTransport.getLayoutParams().height=transportHeight;a.phoneTransport.requestLayout();}
         if(a.phoneTimelineArea.getLayoutParams().height!=timelineHeight){a.phoneTimelineArea.getLayoutParams().height=timelineHeight;a.phoneTimelineArea.requestLayout();}
@@ -115,9 +150,13 @@ final class PortraitChrome {
         // without dismissing the drawer or shrinking/replacing the preview.
         int covered=0;
         if(visible&&selected&&a.tab==1){
-            top=Math.max(top,Math.min(h,timelineTop+Math.min(timelineHeight,dp(30)+rowHeight)));
+            // Reserve a lane on first open. A deliberate drag may cover New Layer
+            // up to the ruler, matching the Import drawer without moving playback.
+            if(state.drawerHeightDp<=0)
+                top=Math.max(top,Math.min(h,timelineTop+Math.min(timelineHeight,dp(30)+rowHeight)));
             covered=Math.max(0,timelineTop+timelineHeight-top);
         }
+        if(typing){top=dp(4)+preview;covered=0;}
         if(a.phoneTimelineArea.getPaddingBottom()!=covered)
             a.phoneTimelineArea.setPadding(0,0,0,covered);
         FrameLayout.LayoutParams sp=(FrameLayout.LayoutParams)m.sheet.getLayoutParams();sp.height=Math.max(1,h-top);sp.gravity=Gravity.BOTTOM;m.sheet.setLayoutParams(sp);

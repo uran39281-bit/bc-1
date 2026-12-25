@@ -17,14 +17,13 @@ import android.widget.TextView;
 /** Equal Back/Save artwork and touch targets, with a second row only when text needs it. */
 final class PhoneHeader extends ViewGroup {
     private final EditorActivity a;
-    private final View back,save,settings,export;
+    private final View save,settings,export;
     private final TextView title,clock;
     private int buttonWidth,clockWidth,exportWidth,rowHeight;
     private boolean stacked;
 
     PhoneHeader(MobileChrome mobile){
         super(mobile.a);a=mobile.a;setTag("phone-header-controls");
-        back=backButton(mobile);addView(back);
         title=a.projectLabel=a.label(a.project.name,12,EditorActivity.TEXT,true);
         title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);title.setGravity(Gravity.CENTER_VERTICAL);
         title.setContentDescription("Project menu: "+a.project.name);title.setFocusable(true);
@@ -94,10 +93,10 @@ final class PhoneHeader extends ViewGroup {
         exportWidth=Math.max(a.dp(62),(int)Math.ceil(a.exportButton.getPaint().measureText("Export"))+a.dp(12));
         rowHeight=Math.max(a.dp(48),Math.max(buttonHeight(a),textHeight(clock))+a.dp(8));
         int usable=Math.max(1,width-a.dp(8));
-        int titleWidth=usable-(2*buttonWidth+clockWidth+a.dp(48)+exportWidth+a.dp(18));
+        int titleWidth=usable-(buttonWidth+clockWidth+a.dp(48)+exportWidth+a.dp(18));
         stacked=titleWidth<a.dp(32*Math.max(1,a.getResources().getConfiguration().fontScale));
-        if(stacked)titleWidth=Math.max(1,usable-buttonWidth-exportWidth-a.dp(16));
-        int[] widths={buttonWidth,Math.max(1,titleWidth),clockWidth,buttonWidth,a.dp(48),exportWidth};
+        if(stacked)titleWidth=Math.max(1,usable-exportWidth-a.dp(16));
+        int[] widths={Math.max(1,titleWidth),clockWidth,buttonWidth,a.dp(48),exportWidth};
         for(int i=0;i<getChildCount();i++)getChildAt(i).measure(MeasureSpec.makeMeasureSpec(widths[i],MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(rowHeight,MeasureSpec.EXACTLY));
         setMeasuredDimension(resolveSize(width,widthSpec),resolveSize(rowHeight*(stacked?2:1),heightSpec));
@@ -105,8 +104,7 @@ final class PhoneHeader extends ViewGroup {
 
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         int usable=right-left-a.dp(8),x=0;
-        back.layout(0,0,buttonWidth,rowHeight);
-        x=buttonWidth+a.dp(8);title.layout(x,0,x+title.getMeasuredWidth(),rowHeight);
+        x=a.dp(8);title.layout(x,0,x+title.getMeasuredWidth(),rowHeight);
         if(!stacked){
             x+=title.getMeasuredWidth()+a.dp(4);clock.layout(x,0,x+clockWidth,rowHeight);x+=clockWidth;
             save.layout(x,0,x+buttonWidth,rowHeight);x+=buttonWidth;

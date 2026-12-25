@@ -149,9 +149,13 @@ public final class EditProject {
         public EffectInstance effectType(int definition){for(EffectInstance e:effects())if(e.type==definition)return e;return null;}
         public boolean primary(String identity){return effect!=0&&effects().get(0).id.equals(identity);}
         public String addEffect(int definition){
+            if(effectType(definition)!=null)throw new IllegalArgumentException("This effect is already applied.");
+            return appendCatalogEffect(definition);
+        }
+        /** Catalog taps create fresh defaults. Duplicate remains an explicit copy of a slot's state. */
+        public String appendCatalogEffect(int definition){
             if(!supportsEffects()||definition==0||!com.blackice.bc1.core.EffectCatalog.valid(definition))throw new IllegalArgumentException("Select an editable visual layer for effects.");
             if(effects().size()>=MAX_EFFECTS)throw new IllegalArgumentException("Three effects per layer maximum. Remove an effect first.");
-            if(effectType(definition)!=null)throw new IllegalArgumentException("This effect is already applied.");
             EffectInstance e=new EffectInstance(definition);
             if(effect==0)setFirst(e);else additionalEffects.add(e);
             return e.id;
@@ -324,7 +328,7 @@ public final class EditProject {
         }
         public Overlay copy(){return copy(true);}
         Overlay copy(boolean fresh){Overlay o=new Overlay();copyEffectsTo(o,fresh);o.adjustment=adjustment;o.visualizerClipId=visualizerClipId;o.visualizerStyle=visualizerStyle;o.text=text;o.imageUri=imageUri;o.textPath=textPath;o.startMs=startMs;o.endMs=endMs;o.x=x;o.y=y;o.scale=scale;o.opacity=opacity;o.motion=motion.copy();o.font=font;o.color=color;o.fill=fill==null?null:fill.copy();o.alignment=alignment;o.shape=shape;o.name=name;o.group=group;o.hidden=hidden;o.solo=solo;o.locked=locked;o.flipH=flipH;o.flipV=flipV;o.rotation=rotation;o.heightScale=heightScale;o.aspect=aspect;o.skewX=skewX;o.skewY=skewY;o.anchorX=anchorX;o.anchorY=anchorY;o.borderWidth=borderWidth;o.shadow=shadow;o.borderColor=borderColor;o.blend=blend;o.parentId=parentId;o.attach=attach==null?null:attach.clone();return o;}
-        public String label(){if(visualizerClipId!=null)return "Audio visualizer";if(name!=null&&!name.isEmpty())return name;if(adjustment)return "Adjustment layer";if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
+        public String label(){if(name!=null&&!name.isEmpty())return name;if(visualizerClipId!=null)return "Audio visualizer";if(adjustment)return "Adjustment layer";if(imageUri!=null)return "Image";if(shape>0)return SHAPES[shape];return text;}
     }
     public static final String[] SHAPES={"Text","Square","Circle","Triangle","Line","Cross","Arc","Speech bubble","Pie","Hexagon","Flower","Diagonal arrow","Trapezoid","Half moon","Rectangle","Star","Thick line","Polygon","Decorative rectangle","Oval","Diamond","Octagon","Rhombus","Heart","Half circle","Arrow","Three-leaf clover","Monkey head","Cinema bars"};
     public static final String[] BLENDS={"Normal","Multiply","Screen","Overlay","Add","Darken","Lighten"};

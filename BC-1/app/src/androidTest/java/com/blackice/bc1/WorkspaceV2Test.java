@@ -23,6 +23,14 @@ public class WorkspaceV2Test {
     static View described(View v,String s){if(s.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View found=described(((ViewGroup)v).getChildAt(i),s);if(found!=null)return found;}return null;}
     static TextView text(View v,String s){if(v instanceof TextView&&s.contentEquals(((TextView)v).getText()))return (TextView)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){TextView found=text(((ViewGroup)v).getChildAt(i),s);if(found!=null)return found;}return null;}
     static TextView startsWith(View v,String s){if(v instanceof TextView&&((TextView)v).getText().toString().startsWith(s))return (TextView)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){TextView found=startsWith(((ViewGroup)v).getChildAt(i),s);if(found!=null)return found;}return null;}
+    static EditText openCatalogSearch(EditorActivity a){
+        View root=a.getWindow().getDecorView();
+        EditText search=field(root,"Search effects...");
+        assertNotNull(search);
+        if(search.getVisibility()==View.GONE)assertTrue(described(root,"Search effects").performClick());
+        assertEquals(View.VISIBLE,search.getVisibility());
+        return search;
+    }
     static EditText field(View v,String description){View f=described(v,description);return f instanceof EditText?(EditText)f:null;}
     String shell(String command)throws Exception{try(ParcelFileDescriptor fd=inst.getUiAutomation().executeShellCommand(command);InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd)){return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}}
     String override(String value){for(String line:value.split("\n"))if(line.startsWith("Override"))return line.substring(line.indexOf(':')+1).trim();return "reset";}

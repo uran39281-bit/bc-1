@@ -68,6 +68,10 @@ final class V1Icon extends Drawable {
             case "Link":path.addRoundRect(2,8,14,16,4,4,Path.Direction.CW);path.addRoundRect(10,8,22,16,4,4,Path.Direction.CW);break;
             case "Saved":path.moveTo(6,3);path.lineTo(18,3);path.lineTo(18,21);path.lineTo(12,16);path.lineTo(6,21);path.close();break;
             case "Transform":case "Move & Transform":line(12,2,12,22);line(2,12,22,12);line(12,2,9,5);line(12,2,15,5);line(22,12,19,9);line(22,12,19,15);line(12,22,9,19);line(12,22,15,19);line(2,12,5,9);line(2,12,5,15);break;
+            case "Eyedropper":
+                path.moveTo(5,15);path.lineTo(13,7);path.lineTo(17,11);path.lineTo(9,19);
+                path.lineTo(3,21);path.close();line(10,5,19,14);
+                path.moveTo(13,7);path.lineTo(17,3);path.cubicTo(20,0,24,4,21,7);path.lineTo(17,11);break;
             case "Color":case "Color & Fill":path.addCircle(12,12,9,Path.Direction.CW);path.addCircle(9,9,1.5f,Path.Direction.CW);path.addCircle(15,9,1.5f,Path.Direction.CW);path.addCircle(9,15,1.5f,Path.Direction.CW);break;
             case "Border & Shadow":path.addRect(4,4,16,16,Path.Direction.CW);line(20,8,20,20);line(8,20,20,20);break;
             case "Blending & Opacity":path.addCircle(9,12,6,Path.Direction.CW);path.addCircle(15,12,6,Path.Direction.CW);break;

@@ -417,8 +417,30 @@ def phone_template(directory, entry):
     monitor = entry["monitor"]
     capture_bounds(monitor, width, height)
     controls = entry["transport"]
-    assert len(controls) == 5 and [item["action"] for item in controls] == ["phone-transport-" + action for action in ["undo", "redo", "backward", "play", "forward"]]
     target = math.floor(48 * entry["density"] / 160 + .5)
+    actions = ["undo", "redo", "backward", "play", "forward"]
+    if CODE >= 61:
+        actions.append("marker")
+        header, row = entry["header_bounds"], entry["transport_bounds"]
+        for bounds in (header, row, entry["save"], entry["save_artwork"], entry["project_title"]):
+            capture_bounds(bounds, width, height)
+        assert controls[-1]["bounds"][2] == row[2]
+        assert controls[-1]["enabled"] is (entry["name"] != "portrait-empty")
+        save = entry["save"]
+        assert save[2] - save[0] >= target and save[3] - save[1] >= target
+        inset = math.floor(8 * entry["density"] / 160 + .5)
+        if entry["name"].startswith("portrait-"):
+            assert entry["back"] is entry["back_artwork"] is None
+            assert entry["project_title"][0] == header[0] + inset
+        else:
+            for key in ("back", "back_artwork"):
+                box = entry[key]
+                reference = entry[key.replace("back", "save")]
+                capture_bounds(box, width, height)
+                assert box[2] - box[0] == reference[2] - reference[0]
+                assert box[3] - box[1] == reference[3] - reference[1]
+            assert entry["project_title"][0] >= entry["back"][2] + inset
+    assert [item["action"] for item in controls] == ["phone-transport-" + action for action in actions]
     for index, item in enumerate(controls):
         bounds = item["bounds"]
         capture_bounds(bounds, width, height)
@@ -656,7 +678,17 @@ def accessibility_presentation(directory):
                 assert math.isclose(profile["font_scale"], font, abs_tol=1e-6)
                 assert (profile["width_dp"], profile["height_dp"]) == (384, 832)
                 assert profile["minimum_target_dp"] >= 48
-                assert profile["layer_action_count"] == 11 and profile["filter_action_count"] == 6
+                if CODE >= 61:
+                    expected_actions = [
+                        "Remove", "Trim Start at playhead", "Split at playhead", "Trim End at playhead", "Duplicate",
+                        "Media Settings: Move & Transform", "Media Settings: Blending & Opacity",
+                        "Media Settings: Effects", "Media Settings: Layer Tools",
+                    ]
+                    assert profile["layer_actions"] == expected_actions
+                    assert profile["layer_action_count"] == len(expected_actions)
+                else:
+                    assert profile["layer_action_count"] == 11
+                assert profile["filter_action_count"] == 6
                 assert all(profile[key] is True for key in ["touch_edge_activated", "keyboard_activated", "mouse_activated", "document_unchanged", "undo_unchanged", "redo_unchanged"])
         else:
             confirm = "Import" if CODE >= 58 else "Done"

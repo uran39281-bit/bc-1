@@ -30,9 +30,9 @@ public final class OverlayPainter {
     public void draw(Canvas canvas,int width,int height,EditProject.Overlay o,long local,TransformMath.Transform world) throws IOException {
         if(o.adjustment)return; // Rendered directly by the compositor, never as empty text.
         if(o.shape<=0||o.blend!=0||o.visualizerClipId!=null){drawDirect(canvas,width,height,o,local,world);return;}
-        RectF bounds=new RectF();LayerGeometry.shapePath(o,width,height).computeBounds(bounds,true);
+        RectF bounds=new RectF();LayerGeometry.shapePath(o,width,height,local).computeBounds(bounds,true);
         Matrix matrix=LayerGeometry.canvasMatrix(world!=null?world:TransformMath.of(o,local),width,height);matrix.mapRect(bounds);
-        if(o.borderWidth>0||o.shadow>0)bounds.set(0,0,width,height);else bounds.inset(-2,-2);
+        if(LayerGeometry.borderWidth(o,local)>0||LayerGeometry.shadow(o,local)>0)bounds.set(0,0,width,height);else bounds.inset(-2,-2);
         if(!bounds.intersect(0,0,width,height))return;
         int left=Math.max(0,(int)Math.floor(bounds.left)),top=Math.max(0,(int)Math.floor(bounds.top));
         int right=Math.min(width,(int)Math.ceil(bounds.right)),bottom=Math.min(height,(int)Math.ceil(bounds.bottom));
@@ -52,8 +52,8 @@ public final class OverlayPainter {
         canvas.save();canvas.concat(matrix);
         paint.reset();paint.setFlags(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);paint.setAlpha(Math.round(opacity*255));
         if(o.blend>0) paint.setXfermode(new PorterDuffXfermode(new PorterDuff.Mode[]{PorterDuff.Mode.SRC_OVER,PorterDuff.Mode.MULTIPLY,PorterDuff.Mode.SCREEN,PorterDuff.Mode.OVERLAY,PorterDuff.Mode.ADD,PorterDuff.Mode.DARKEN,PorterDuff.Mode.LIGHTEN}[o.blend]));
-        float unit=Math.min(width,height),stroke=o.borderWidth*unit*.05f;
-        if(o.shadow>0) paint.setShadowLayer(o.shadow*unit*.04f,0,o.shadow*unit*.015f,Color.argb(Math.round(200*opacity),0,0,0));
+        float unit=Math.min(width,height),stroke=LayerGeometry.borderWidth(o,local)*unit*.05f,shadow=LayerGeometry.shadow(o,local);
+        if(shadow>0) paint.setShadowLayer(shadow*unit*.04f,0,shadow*unit*.015f,Color.argb(Math.round(200*opacity),0,0,0));
         if(o.visualizerClipId!=null) {
             drawVisualizer(canvas,paint,o,o.startMs+local,opacity,unit);
         } else if(o.imageUri!=null) {
@@ -66,7 +66,7 @@ public final class OverlayPainter {
             if(stroke>0){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setColor(o.borderColor);paint.setAlpha(Math.round(opacity*255));canvas.drawRect(r,paint);}
         } else if(o.shape>0) {
             float half=unit*.2f;fill(paint,o,local,opacity,half,half);
-            Path path=LayerGeometry.shapePath(o,width,height);
+            Path path=LayerGeometry.shapePath(o,width,height,local);
             canvas.drawPath(path,paint);
             if(stroke>0&&o.shape!=4){paint.clearShadowLayer();paint.setShader(null);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setColor(o.borderColor);paint.setAlpha(Math.round(opacity*255));canvas.drawPath(path,paint);}
         } else {
@@ -74,7 +74,7 @@ public final class OverlayPainter {
             paint.setTextAlign(new Paint.Align[]{Paint.Align.LEFT,Paint.Align.CENTER,Paint.Align.RIGHT}[o.alignment]);
             // Size and the 90%-width fit are computed at the displayed scale, then drawn through the matrix.
             float scale=Math.max(.05f,t.scale),size=unit*.065f*scale;
-            if(o.shadow<=0) paint.setShadowLayer(3/scale,0,2/scale,Color.BLACK);
+            if(shadow<=0) paint.setShadowLayer(3/scale,0,2/scale,Color.BLACK);
             String[] lines=o.text.split("\n",-1);
             for(int line=0;line<lines.length;line++) {
                 String text=lines[line]; paint.setTextSize(size); float measure=paint.measureText(text);

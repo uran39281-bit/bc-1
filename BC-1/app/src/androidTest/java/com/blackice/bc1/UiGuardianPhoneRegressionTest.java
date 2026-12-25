@@ -76,19 +76,40 @@ public final class UiGuardianPhoneRegressionTest {
                     a.selectClip(0,false);a.panels.reset();a.panels.category("Effects");
                     document[0]=PortraitWorkspaceTest.document(a.project);undo[0]=a.undo.size();redo[0]=a.redo.size();
                 });
-                awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
+                Function<EditorActivity,View> addEffects=a->WorkspaceV2Test.described(a.inspector,"Add Effects");
+                awaitLayout(scene,addEffects);
                 scene.onActivity(a->{
-                    View back=a.inspector.findViewWithTag("effects-back");
-                    assertTrue("Back keeps a 48dp native target",back.getWidth()>=a.dp(48)&&back.getHeight()>=a.dp(48));
-                    assertTrue("Back retains its native action and keyboard focus",back.isEnabled()&&back.isClickable()&&back.isFocusable());
-                    Rect visible=fullyVisible(back,"Effects Back");
-                    UiGuardian.Report report=UiGuardian.scan(back);
-                    assertEquals("The real Back control clears the generic scan: "+report.summary(),0,report.issues);
+                    View add=addEffects.apply(a);
+                    add.requestRectangleOnScreen(new Rect(0,0,add.getWidth(),add.getHeight()),true);
+                });
+                awaitLayout(scene,addEffects);
+                scene.onActivity(a->{
+                    assertNull("No portrait Back tile",a.inspector.findViewWithTag("effects-back"));
+                    assertNull("No portrait header Back button",a.header.findViewWithTag("phone-header-back"));
+                    View add=addEffects.apply(a);
+                    assertTrue("Add Effects keeps a 48dp native target",add.getWidth()>=a.dp(48)&&add.getHeight()>=a.dp(48));
+                    assertTrue("Add Effects retains keyboard focus",add.isEnabled()&&add.isClickable()&&add.isFocusable());
+                    fullyVisible(add,"Add Effects");
+                    UiGuardian.Report report=UiGuardian.scan(add);
+                    assertEquals("The real control clears the generic scan: "+report.summary(),0,report.issues);
                 });
                 h.capture(font==1f?"v1512-guardian-phone-inspector":"v1512-guardian-phone-inspector-large-font");
-                tapStableEdge(scene,a->a.inspector.findViewWithTag("effects-back"));
+                tapStableEdge(scene,addEffects);
+                awaitLayout(scene,a->a.mobile.catalogHost.findViewWithTag("effect-catalog-surface"));
                 scene.onActivity(a->{
-                    assertFalse("Bottom-edge tap executes Back",a.panels.showing());
+                    assertTrue("Bottom-edge tap opens the catalog",a.effectCatalog.showing);
+                    unchanged(a,document[0],undo[0],redo[0]);a.effectCatalog.close();
+                });
+                awaitLayout(scene,addEffects);
+                scene.onActivity(a->{
+                    View add=addEffects.apply(a);
+                    add.requestRectangleOnScreen(new Rect(0,0,add.getWidth(),add.getHeight()),true);
+                });
+                awaitLayout(scene,addEffects);
+                scene.onActivity(a->{
+                    assertEquals("Effects",a.panels.title());
+                    swipeBack(a,fullyVisible(addEffects.apply(a),"Add Effects").centerY());
+                    assertFalse("Left-edge swipe executes Back",a.panels.showing());
                     assertEquals(0,a.selected);unchanged(a,document[0],undo[0],redo[0]);
                     a.effectCatalog.open();searchBlur(a);
                 });
@@ -300,7 +321,7 @@ public final class UiGuardianPhoneRegressionTest {
     }
 
     private static void searchBlur(EditorActivity a){
-        View search=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...");
+        View search=WorkspaceV2Test.openCatalogSearch(a);
         assertTrue("The real catalog search is present",search instanceof EditText);
         ((EditText)search).setText("Blur");
     }
@@ -311,7 +332,10 @@ public final class UiGuardianPhoneRegressionTest {
     }
 
     private static EffectPreviewPlayer.Preview preview(Spinner mode){
-        View picture=((ViewGroup)mode.getParent()).getChildAt(0);
+        ViewGroup card=(ViewGroup)mode.getParent().getParent();
+        ViewGroup thumbnail=(ViewGroup)card.findViewWithTag("effect-preview-frame");
+        assertNotNull(thumbnail);assertEquals("No overlay intercepts thumbnail taps",1,thumbnail.getChildCount());
+        View picture=thumbnail.getChildAt(0);
         assertTrue("Selector remains beside the real effect preview",picture instanceof EffectPreviewPlayer.Preview);
         return (EffectPreviewPlayer.Preview)picture;
     }
@@ -321,13 +345,16 @@ public final class UiGuardianPhoneRegressionTest {
         assertTrue("Preview mode retains native action and focus",mode.isEnabled()&&mode.isClickable()&&mode.isFocusable());
         Rect bounds=fullyVisible(mode,"Preview mode");
         Rect parent=new Rect();assertTrue(((View)mode.getParent()).getGlobalVisibleRect(parent));
-        assertTrue("Selector remains inside its preview frame",parent.contains(bounds));
-        View selected=mode.getSelectedView();assertTrue(selected instanceof ViewGroup);
-        assertEquals("The decorative adapter child is hidden from accessibility",View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,selected.getImportantForAccessibility());
-        TextView badge=WorkspaceV2Test.text(selected,"\u22ef");assertNotNull("The complete ellipsis remains visible",badge);
+        assertTrue("Selector remains inside its caption",parent.contains(bounds));
+        Rect image=new Rect();assertTrue(preview(mode).getGlobalVisibleRect(image));
+        assertTrue("The entire thumbnail remains available for applying",image.bottom<=bounds.top);
+        View selected=mode.getSelectedView();assertTrue(selected instanceof TextView);
+        assertEquals("The decorative adapter child is hidden from accessibility",View.IMPORTANT_FOR_ACCESSIBILITY_NO,selected.getImportantForAccessibility());
+        TextView badge=(TextView)selected;
+        assertEquals("The caption displays a chevron","⌄",badge.getText().toString());
         assertFalse("The badge does not become a second action",badge.isClickable());
         assertFalse("The badge does not take keyboard focus",badge.isFocusable());
-        fullyVisible(badge,"Preview-mode ellipsis");Layout layout=badge.getLayout();assertNotNull(layout);
+        fullyVisible(badge,"Preview-mode chevron");Layout layout=badge.getLayout();assertNotNull(layout);
         int lines=layout.getLineCount();assertTrue(lines>0);
         assertEquals("The full badge text is laid out",badge.getText().length(),layout.getLineEnd(lines-1));
         assertTrue("Natural font metrics fit the badge",layout.getLineBottom(lines-1)<=badge.getHeight()-badge.getCompoundPaddingTop()-badge.getCompoundPaddingBottom());
@@ -352,6 +379,22 @@ public final class UiGuardianPhoneRegressionTest {
     private static void unchanged(EditorActivity a,String document,int undo,int redo){
         assertEquals("Navigation and preview modes never edit the project",document,PortraitWorkspaceTest.document(a.project));
         assertEquals("Undo history is unchanged",undo,a.undo.size());assertEquals("Redo history is unchanged",redo,a.redo.size());
+    }
+
+    private static void swipeBack(EditorActivity a,float y){
+        long down=SystemClock.uptimeMillis();
+        MotionEvent.PointerProperties finger=new MotionEvent.PointerProperties();
+        finger.id=0;finger.toolType=MotionEvent.TOOL_TYPE_FINGER;
+        int[] actions={MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP};
+        for(int i=0;i<actions.length;i++){
+            MotionEvent.PointerCoords point=new MotionEvent.PointerCoords();
+            point.x=a.dp(8+i*32);point.y=y;point.pressure=i==3?0:1;point.size=1;
+            MotionEvent event=MotionEvent.obtain(down,down+i*16,actions[i],1,
+                new MotionEvent.PointerProperties[]{finger},new MotionEvent.PointerCoords[]{point},
+                0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+            try{assertTrue("Native edge swipe is consumed",a.dispatchTouchEvent(event));}
+            finally{event.recycle();}
+        }
     }
 
     private void tapStableEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{

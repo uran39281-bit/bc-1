@@ -53,8 +53,14 @@ public class TimelineInteractionTest {
                     assertEquals("Time zero starts at the centered playhead",scroll.getWidth()/2f,vx(a,0),1);
                     touch(scroll,vx(a,1500),y,vx(a,1500),y,false);assertEquals(0,get(a,"selected"));if(wide)assertNotNull(text(root,"Media Settings"));else assertNotNull(text(root,"Remove"));
                     View duration=described(a.inspector,"Media Settings: Duration");
+                    if(!wide){
+                        assertNull("Duration leaves the compact menu",duration);
+                        assertTrue(described(a.inspector,"Media Settings: Layer Tools").performClick());
+                        duration=described(a.inspector,"Duration, selected tab");
+                    }
                     assertNotNull("A still supports duration changes",duration);
                     assertTrue(duration.isEnabled()&&duration.hasOnClickListeners());
+                    if(!wide)a.mobile.back();
                     assertNull("A still cannot supply audio",described(a.inspector,"Media Settings: Audio"));
                     assertNotNull(text(root,"Blending & Opacity"));assertNull("No slip for pictures",text(root,"Slip"));assertNull("No video-only tools",text(root,"Extract Audio"));
                     float scale=timeline(a).timelineScale();touch(scroll,vx(a,3000),y,vx(a,3000)+scale/2,y,false);assertEquals("Selected picture extends by half a second",3500,project(a).clips.get(0).durationMs());assertEquals(1,((java.util.Deque<?>)get(a,"undo")).size());
@@ -83,7 +89,11 @@ public class TimelineInteractionTest {
                 Thread.sleep(600);capture(wide?"v11-wide-selected":"v11-phone-selected");
                 scenario.recreate();waitLoaded(scenario);scenario.onActivity(a->{assertEquals(3500,project(a).clips.get(0).durationMs());assertEquals(6500,project(a).durationMs());assertTrue((Float)get(a,"pixelsPerSecond")>48);assertEquals(0,get(a,"selected"));});
                 // Text/audio compatibility is tested using the actual contextual toolbar.
-                scenario.onActivity(a->{EditProject current=project(a);EditProject.Clip audio=new EditProject.Clip();audio.name="Audio";audio.uri=current.clips.get(0).uri;audio.audioOnly=true;audio.track=EditProject.AUDIO_FIRST;audio.sourceDurationMs=5000;audio.inMs=500;audio.outMs=3500;current.clips.add(audio);set(a,"selected",2);call(a,"renderInspector");View root=a.getWindow().getDecorView();if(wide){described(a.inspector,"Media Settings: Audio").performClick();assertEquals("Audio",a.panels.title());a.panels.back();a.moreAction("Slip");assertEquals("Slip",a.panels.title());a.panels.back();}else{text(root,"More footage tools").performClick();assertNotNull(text(root,"Slip"));assertNotNull(text(root,"Volume"));}assertNull(text(root,"Opacity"));assertNull(text(root,"Chroma Key"));assertNull(text(root,"Extract Audio"));current.clips.remove(2);
+                scenario.onActivity(a->{EditProject current=project(a);EditProject.Clip audio=new EditProject.Clip();audio.name="Audio";audio.uri=current.clips.get(0).uri;audio.audioOnly=true;audio.track=EditProject.AUDIO_FIRST;audio.sourceDurationMs=5000;audio.inMs=500;audio.outMs=3500;current.clips.add(audio);set(a,"selected",2);call(a,"renderInspector");View root=a.getWindow().getDecorView();if(wide){described(a.inspector,"Media Settings: Audio").performClick();assertEquals("Audio",a.panels.title());a.panels.back();a.moreAction("Slip");assertEquals("Slip",a.panels.title());a.panels.back();}else{
+                    assertNull(text(root,"More footage tools"));
+                    assertTrue(described(a.inspector,"Media Settings: Layer Tools").performClick());
+                    assertTrue(described(a.inspector,"Layer actions").performClick());
+                    assertNotNull(text(root,"Slip"));assertNotNull(text(root,"Volume"));}assertNull(text(root,"Opacity"));assertNull(text(root,"Chroma Key"));assertNull(text(root,"Extract Audio"));current.clips.remove(2);
                     EditProject.Overlay title=new EditProject.Overlay();title.text="ICE";current.overlays.add(title);set(a,"selected",-1);set(a,"selectedOverlay",0);call(a,"renderInspector");if(wide){a.moreAction("Edit Text");assertNotNull(text(a.inspector,"Apply text"));a.panels.back();a.moreAction("Font");assertEquals("Font",a.panels.title());a.panels.back();}else{described(a.inspector,"Media Settings: Text & Style").performClick();assertNotNull(text(root,"Edit Text"));assertNotNull(text(root,"Font"));assertNotNull(text(root,"Size"));assertNotNull(text(root,"Color"));assertNotNull(text(root,"Alignment"));}assertNull(text(root,"Slip"));call(a,"saveNow");});
                 Thread.sleep(500);capture(wide?"v11-wide-text-tools":"v11-phone-text-tools");
             }

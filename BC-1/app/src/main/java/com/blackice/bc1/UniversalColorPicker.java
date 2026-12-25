@@ -164,7 +164,7 @@ final class UniversalColorPicker {
         if(!a.layerEditable())return;
         a.pausePlayback();
         Pending request=new Pending(a,accept);
-        BlackIceDialog d=new BlackIceDialog(a,"Universal Color Picker","Color",null);
+        BlackIceDialog d=new BlackIceDialog(a,"Color Selector","Color",null);
         if(effectId!=null)action(a,d,"Layer before this effect",()->request.input(effectId,false));
         action(a,d,"Current preview",()->SampleFrame.capture(a,MAX_EDGE,image->request.inspect(image,false)));
         ArrayList<EditProject.Clip> photos=new ArrayList<>();
@@ -288,7 +288,7 @@ final class UniversalColorPicker {
         boolean show(){
             if(!PickerShader.active(effect)){
                 int start=Color.HSVToColor(new float[]{360*effect.resolvedAt(a.panels.motionTime())[0],1,1});
-                button("Pick a color",()->sample(0,start));
+                button("Color Selector",()->sample(0,start));
                 if(colors!=null&&colors.length()>0)button("Restore sampled colors",()->apply("Samples restored",s->s.put("picker",true)));
                 return false;
             }
@@ -312,7 +312,7 @@ final class UniversalColorPicker {
                 }
                 into.addView(tabs);
             }
-            into.addView(colorAction(a,"Sample "+(index+1),rgb,()->sample(index,rgb)));
+            into.addView(colorAction(a,"Color Selector",rgb,()->sample(index,rgb)));
             if(colors.length()<PickerShader.MAX)button("+ Add sample",()->sample(colors.length(),rgb));
             if(colors.length()>1)button("Remove sample "+(index+1),()->apply("Sample removed",s->{
                 JSONArray list=s.getJSONArray("samples");

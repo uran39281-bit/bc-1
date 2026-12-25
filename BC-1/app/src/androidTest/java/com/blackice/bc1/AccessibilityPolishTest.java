@@ -205,14 +205,16 @@ public final class AccessibilityPolishTest {
                 String document=PortraitWorkspaceTest.document(a.project);
                 a.effectCatalog.open();
                 View root=a.getWindow().getDecorView();
-                assertNotNull(root.findViewWithTag("motion-lab-shortcut"));
-                android.widget.EditText search=(android.widget.EditText)WorkspaceV2Test.described(root,"Search effects...");
+                assertNull(root.findViewWithTag("motion-lab-shortcut"));
+                assertNotNull(WorkspaceV2Test.described(root,"Motion & Keyframe"));
+                android.widget.EditText search=WorkspaceV2Test.openCatalogSearch(a);
                 assertNotNull(search);
                 search.setText("Roll In Left");
-                View lab=root.findViewWithTag("motion-lab-shortcut");
+                assertNull(root.findViewWithTag("motion-lab-shortcut"));
+                View lab=WorkspaceV2Test.text(root,"Motion & Keyframe");
                 assertNotNull(lab);assertTrue(lab.isEnabled());assertTrue(lab.performClick());
                 assertFalse(a.effectCatalog.showing);
-                assertEquals("Motion Lab",a.panels.title());
+                assertEquals("Animation",a.panels.title());
                 assertEquals(document,PortraitWorkspaceTest.document(a.project));
                 assertEquals(history,a.undo.size());
                 assertTrue(WorkspaceV2Test.text(a.inspector,"Roll In Left").performClick());
@@ -288,7 +290,7 @@ public final class AccessibilityPolishTest {
             h.waitLoaded(scene);
             scene.onActivity(a->{
                 assertEquals(project.id,a.project.id);
-                a.selectClip(0,false);a.panels.reset();a.panels.openMotionLab();
+                a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
                 int history=a.undo.size();
                 int axis=com.blackice.bc1.editor.Motion.SCALE;
                 float width=a.clip().scale;
@@ -315,7 +317,8 @@ public final class AccessibilityPolishTest {
             scene.onActivity(a->{
                 assertEquals(project.id,a.project.id);
                 a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
-                assertNotNull(WorkspaceV2Test.text(a.inspector,"Motion Lab"));
+                assertNull(WorkspaceV2Test.text(a.inspector,"Motion Lab"));
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Motion & Keyframe"));
                 for(String title:com.blackice.bc1.editor.Keyframes.MOTION_LAB){
                     View action=WorkspaceV2Test.text(a.inspector,title);
                     assertNotNull("Motion Lab button: "+title,action);assertTrue(action.isClickable());
@@ -366,8 +369,15 @@ public final class AccessibilityPolishTest {
                     document[0]=PortraitWorkspaceTest.document(a.project);history[0]=a.undo.size();history[1]=a.redo.size();
                 });
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"));
-                auditKeyboardTargets(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),
-                        a->{counts[0]=auditWrappers(a,false,minimum);assertEquals("Five quick actions, five categories and More",11,counts[0]);});
+                JSONArray layerActions=new JSONArray();
+                auditKeyboardTargets(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Effects"),a->{
+                    counts[0]=auditWrappers(a,false,minimum);
+                    assertEquals("Five quick actions and four categories",9,counts[0]);
+                    ArrayList<PhoneActionView> buttons=new ArrayList<>();collectActions(a.inspector,buttons);
+                    for(PhoneActionView button:buttons)layerActions.put(String.valueOf(button.getContentDescription()));
+                    assertNull(WorkspaceV2Test.text(a.inspector,"Duration"));
+                    assertNull(WorkspaceV2Test.text(a.inspector,"More footage tools"));
+                });
                 scene.onActivity(a->{
                     assertNotNull("The fixture starts with a selected visual layer",a.effectCatalog.target());
                     assertFalse(a.effectCatalog.target().hasEffects());
@@ -381,15 +391,17 @@ public final class AccessibilityPolishTest {
                     assertTrue("A fresh visual layer opens the catalog",a.effectCatalog.showing);
                     a.effectCatalog.close();
                 });
-                awaitLayout(scene,a->a.inspector.findViewWithTag("effects-back"));
-                auditKeyboardTargets(scene,a->a.inspector.findViewWithTag("effects-back"),a->{
+                awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Add Effects"));
+                auditKeyboardTargets(scene,a->WorkspaceV2Test.described(a.inspector,"Add Effects"),a->{
                     assertEquals("Effects",a.panels.title());unchanged(a,document[0],history);
-                    for(View action:new View[]{a.inspector.findViewWithTag("effects-back"),WorkspaceV2Test.text(a.inspector,"Add Effects")}){
+                    assertNull(a.inspector.findViewWithTag("effects-back"));
+                    assertNull(a.header.findViewWithTag("phone-header-back"));
+                    for(View action:new View[]{WorkspaceV2Test.described(a.phoneTransport,"Add Marker"),WorkspaceV2Test.described(a.inspector,"Add Effects")}){
                         assertNotNull(action);assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
                         UiGuardian.Report report=UiGuardian.scan(action);assertEquals(report.summary(),0,report.issues);
                     }
                 });
-                scene.onActivity(a->a.panels.back());
+                h.inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
                 awaitLayout(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
                 activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Media Settings: Blending & Opacity"));
                 awaitLayout(scene,a->"Blending & Opacity".equals(a.panels.title())?a.inspector:null);
@@ -410,7 +422,7 @@ public final class AccessibilityPolishTest {
                     a.phoneDrawer.scrollTo(0,0);
                     profiles.put(json("font_scale",font,"width_dp",a.getResources().getConfiguration().screenWidthDp,
                         "height_dp",a.getResources().getConfiguration().screenHeightDp,"minimum_target_dp",minimum[0],
-                        "layer_action_count",counts[0],"filter_action_count",counts[1],"touch_edge_activated",true,
+                        "layer_action_count",counts[0],"layer_actions",layerActions,"filter_action_count",counts[1],"touch_edge_activated",true,
                         "keyboard_activated",true,"mouse_activated",true,"document_unchanged",true,"undo_unchanged",true,"redo_unchanged",true));
                 });
                 if(font==1f||font==1.3f)captures.put(capture(scene,font==1f?"v1513-accessibility-phone-actions":"v1513-accessibility-phone-actions-large-font",a->a.inspector));
@@ -699,7 +711,7 @@ public final class AccessibilityPolishTest {
             if(action.isEnabled())enabled++;else disabled++;
             assertTarget(a,action);minimum[0]=Math.min(minimum[0],action.getHeight()/a.getResources().getDisplayMetrics().density);
             String label=String.valueOf(action.getContentDescription());
-            int painted=filters?(label.startsWith("Filter ")||label.equals("Text settings"))?36:34:label.startsWith("Media Settings:")||label.equals("More footage tools")?32:40;
+            int painted=filters?(label.startsWith("Filter ")||label.equals("Text settings"))?36:34:label.startsWith("Media Settings:")?32:40;
             int oldTarget=a.dp(Math.max(44,44*font));
             assertEquals("Compact artwork keeps its established height: "+label,Math.min(oldTarget-a.dp(4),a.dp(painted*font)),action.text.getHeight());
             assertTrue("Painted frame remains inside the full target",bounds(action).contains(bounds(action.text)));

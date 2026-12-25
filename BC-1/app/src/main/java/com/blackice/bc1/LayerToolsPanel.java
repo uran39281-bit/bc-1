@@ -52,12 +52,18 @@ final class LayerToolsPanel {
         LinearLayout inspector = a.inspector;
         LinearLayout bar = a.row();
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = a.button("‹  Back", v -> a.panels.back());
-        back.setContentDescription("Back to Media Settings");
-        bar.addView(back, new LinearLayout.LayoutParams(-2, a.dp(44)));
+        if (!a.portraitPhone()) {
+            TextView back = a.button("‹  Back", v -> a.panels.back());
+            back.setContentDescription("Back to Media Settings");
+            bar.addView(back, new LinearLayout.LayoutParams(-2, a.dp(44)));
+        }
         TextView title = a.label(TITLE, 18, EditorActivity.TEXT, true);
         title.setPadding(a.dp(12), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        if (a.portraitPhone()) {
+            bar.addView(a.headerIcon("More", "Layer actions", v -> a.panels.layerActions()),
+                new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
+        }
         inspector.addView(bar);
         layerOrder(inspector);
         if(!available(tab))tab=0;
@@ -146,7 +152,7 @@ final class LayerToolsPanel {
         into.addView(heading("Speed"));
         EditProject.Clip c = a.clip();
         if (c == null) { unavailable(into, a.overlay() != null ? "Speed is not available for text, shape or image layers." : "Select a layer."); return; }
-        if (c.image) { unavailable(into, "Pictures have no playback speed. Use Duration in Media Settings."); return; }
+        if (c.image) { unavailable(into, "Pictures have no playback speed. Open Duration in Layer Tools."); return; }
         TextView readout = a.label(String.format(Locale.US, "%.2f×", c.speed), 26, EditorActivity.CYAN, true);
         readout.setContentDescription("Playback rate " + String.format(Locale.US, "%.2f", c.speed) + " times");
         into.addView(readout);

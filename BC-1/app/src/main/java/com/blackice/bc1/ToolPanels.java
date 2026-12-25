@@ -34,8 +34,8 @@ final class ToolPanels {
     static boolean drawsOwnHeader(String title){return "Move & Transform".equals(title)||"Blending & Opacity".equals(title)||"Effects".equals(title)||LayerToolsPanel.TITLE.equals(title);}
     /** Opens a focused panel; the previous one is kept for Back. */
     void open(String title,Runnable build){if(current!=null)stack.push(current);current=new Panel(title,build);owner=selectionKey();a.renderInspector();}
-    void back(){current=stack.isEmpty()?null:stack.pop();a.renderInspector();}
-    void reset(){stack.clear();current=null;}
+    void back(){if("Edit Text".equals(title()))clearDraft();current=stack.isEmpty()?null:stack.pop();a.renderInspector();}
+    void reset(){clearDraft();stack.clear();current=null;}
     boolean showing(){return current!=null&&owner.equals(selectionKey());}
     String title(){return current==null?null:current.title;}
 
@@ -80,7 +80,7 @@ final class ToolPanels {
         View divider=new View(a);divider.setBackgroundColor(BlackIceTheme.BORDER);into.addView(divider,new LinearLayout.LayoutParams(-1,a.dp(1)));
         mediaTiles(into,editable,true);
         // Secondary supported operations remain reachable without returning the removed category tiles.
-        TextView extra=a.button("More footage tools",v->open("More footage tools",()->{for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));a.flushGrid();a.inspector.addView(a.button("Compare before / after",compareView->a.compare(!a.comparing)));}));extra.setContentDescription("Slip, Universal Color Picker, audio extraction and animation tools");into.addView(extra,new LinearLayout.LayoutParams(-1,a.dp(48)));
+        TextView extra=a.button("More footage tools",v->open("More footage tools",()->{for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));a.flushGrid();a.inspector.addView(a.button("Compare before / after",compareView->a.compare(!a.comparing)));}));extra.setContentDescription("Slip, Chroma Key, audio extraction and animation tools");into.addView(extra,new LinearLayout.LayoutParams(-1,a.dp(48)));
         if(c!=null&&c.track==0)into.addView(a.note("Main sequence: edge dragging uses ripple trim. Trim Start/End at playhead preserve other clip positions."));
     }
     /** Compact portrait-only home. Each short painted card has its own full-height touch wrapper. */
@@ -92,16 +92,18 @@ final class ToolPanels {
         HorizontalScrollView strip=new HorizontalScrollView(a);strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(true);LinearLayout quick=a.row();strip.addView(quick);into.addView(strip,new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a)));
         boolean large=a.getResources().getConfiguration().fontScale>1.15f;
         for(int i=0;i<names.length;i++){final int index=i;PhoneActionView b=new PhoneActionView(a,names[i],icons[i],true,40,()->{if(index==0)a.deleteSelection();else if(index==4)a.duplicateSelected();else playheadEdit(index-1);});b.setEnabled(i==0||i==4?editable:inside);if(i>0&&i<4)phoneAvailability.add(()->{EditProject.Overlay current=a.overlay();boolean valid=!locked()&&!a.uiLocked&&(a.clip()!=null?LayerOps.canSplitOrTrim(a.project,a.selected):current!=null&&a.project.playheadMs-current.startMs>=EditProject.MIN_CLIP_MS&&current.endMs-a.project.playheadMs>=EditProject.MIN_CLIP_MS);b.setEnabled(valid);});b.setContentDescription(names[i]+(i>0&&i<4?" at playhead":""));LinearLayout.LayoutParams lp=large?new LinearLayout.LayoutParams(Math.max(a.dp(86),(int)Math.ceil(b.text.getPaint().measureText(names[i]))+a.dp(12)),PhoneActionView.touchHeight(a)):new LinearLayout.LayoutParams(0,PhoneActionView.touchHeight(a),1);lp.setMargins(a.dp(2),0,a.dp(2),0);quick.addView(b,lp);}
-        String[] labels=mediaActions(visual);
-        for(int row=0;row*2<labels.length;row++){
+        // Still duration remains available in Layer Tools and by trimming on the timeline.
+        List<String> labels=new ArrayList<>(Arrays.asList(mediaActions(visual)));
+        labels.remove("Duration");
+        for(int row=0;row*2<labels.size();row++){
             LinearLayout line=a.row();
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a));
             rp.topMargin=a.dp(row==0?6:0);into.addView(line,rp);
             for(int col=0;col<2;col++){
                 int i=row*2+col;View cell;
-                if(i>=labels.length)cell=new View(a);
+                if(i>=labels.size())cell=new View(a);
                 else{
-                    String label=labels[i];
+                    String label=labels.get(i);
                     PhoneActionView b=new PhoneActionView(a,label,actionIcon(label),false,32,()->category(label));
                     b.setContentDescription("Media Settings: "+label);b.setEnabled(editable);cell=b;
                 }
@@ -109,9 +111,20 @@ final class ToolPanels {
                 cp.setMargins(a.dp(2),0,a.dp(2),0);line.addView(cell,cp);
             }
         }
-        into.addView(new View(a),new LinearLayout.LayoutParams(-1,0,1));
-        PhoneActionView more=new PhoneActionView(a,"More footage tools",null,false,32,()->open("More footage tools",()->{for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));a.flushGrid();a.inspector.addView(a.button("Selected layer actions",v->a.moreMenu()));a.inspector.addView(a.button("Delete",v->a.deleteSelection()));a.inspector.addView(a.button("Undo",v->a.undo(false)));a.inspector.addView(a.button("Redo",v->a.undo(true)));}));into.addView(more,new LinearLayout.LayoutParams(-1,PhoneActionView.touchHeight(a)));
     }
+
+    /** Secondary tools stay reachable from the Layer Tools overflow. */
+    void layerActions(){
+        open("Layer actions",()->{
+            for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));
+            a.flushGrid();
+            a.inspector.addView(a.button("Selected layer actions",v->a.moreMenu()));
+            a.inspector.addView(a.button("Delete",v->a.deleteSelection()));
+            a.inspector.addView(a.button("Undo",v->a.undo(false)));
+            a.inspector.addView(a.button("Redo",v->a.undo(true)));
+        });
+    }
+
     private void landscapeMediaSettings(LinearLayout into){
         EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();boolean visual=c==null||c.track<EditProject.AUDIO_FIRST;if(c!=null&&!c.image)checkAudio(c);
         LinearLayout title=a.row();title.addView(a.label("Media Settings",18,EditorActivity.TEXT,true),new LinearLayout.LayoutParams(0,a.dp(48),1));title.addView(a.headerIcon("More","Selected media actions",v->a.moreMenu()));into.addView(title);
@@ -197,7 +210,7 @@ final class ToolPanels {
     }
     private void header(LinearLayout into,String title){
         LinearLayout bar=a.row();bar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back=a.button("‹  Back",v->back());back.setContentDescription("Back to previous panel");bar.addView(back,new LinearLayout.LayoutParams(-2,a.dp(48)));
+        TextView back=a.button("‹  Back",v->back());back.setContentDescription("Back to previous panel");if(!a.portraitPhone())bar.addView(back,new LinearLayout.LayoutParams(-2,a.dp(48)));
         TextView heading=a.label(title,13,EditorActivity.CYAN,true);heading.setPadding(a.dp(10),0,0,0);bar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         into.addView(bar);
     }
@@ -205,8 +218,8 @@ final class ToolPanels {
     static List<String> tools(EditProject.Clip c,EditProject.Overlay o){
         List<String> t=new ArrayList<>();
         if(c!=null&&c.track>=EditProject.AUDIO_FIRST){Collections.addAll(t,"Split","Trim","Slip","Volume","Noise reduction","Equalizer","Loudness normalization","Duplicate");return t;}
-        if(c!=null&&c.image){Collections.addAll(t,"Duration: "+EditorActivity.seconds(c.durationMs())+" s","Transform","Opacity","Effects","Universal Color Picker","Animation","Duplicate");return t;}
-        if(c!=null){Collections.addAll(t,"Split","Trim","Slip","Speed: "+trimZero(c.speed)+"×","Extract Audio","Transform","Opacity","Effects","Universal Color Picker","Volume","Noise reduction","Equalizer","Loudness normalization","Animation","Duplicate");return t;}
+        if(c!=null&&c.image){Collections.addAll(t,"Duration: "+EditorActivity.seconds(c.durationMs())+" s","Transform","Opacity","Effects","Chroma Key","Animation","Duplicate");return t;}
+        if(c!=null){Collections.addAll(t,"Split","Trim","Slip","Speed: "+trimZero(c.speed)+"×","Extract Audio","Transform","Opacity","Effects","Chroma Key","Volume","Noise reduction","Equalizer","Loudness normalization","Animation","Duplicate");return t;}
         if(o.adjustment){Collections.addAll(t,"Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Duplicate");return t;}
         if(o.isText()){Collections.addAll(t,"Edit Text","Font","Size","Color","Alignment","Text Along Path","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation");return t;}
         if(o.shape>0){Collections.addAll(t,"Color","Transform","Opacity","Effects","Duration: "+EditorActivity.seconds(o.endMs-o.startMs)+" s","Animation","Duplicate");return t;}
@@ -269,7 +282,7 @@ final class ToolPanels {
             case "Chroma Key":
             case "Universal Color Picker":
                 if(a.clip()!=null&&a.clip().chroma){
-                    open("Universal Color Picker",this::chromaPanel);
+                    open("Chroma Key",this::chromaPanel);
                 }else a.effectCatalog.openKeyer();
                 return;
             case "Edit Text":open("Edit Text",this::textPanel);return;
@@ -469,7 +482,7 @@ final class ToolPanels {
             chip.setContentDescription(title+" "+String.format(Locale.US,"#%06X",color&0xFFFFFF));chip.setFocusable(true);chip.setOnClickListener(v->{if(a.layerEditable())a.edit(title+" updated",()->setter.set(color));});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,a.dp(44),1);lp.rightMargin=a.dp(4);row.addView(chip,lp);}
         a.inspector.addView(row);
-        a.inspector.addView(a.button("Universal Color Picker",v->UniversalColorPicker.choose(a,current,
+        a.inspector.addView(a.button("Color Selector",v->UniversalColorPicker.choose(a,current,
                 rgb->a.edit(title+" updated",()->setter.set(rgb)))),new LinearLayout.LayoutParams(-1,-2));
         LinearLayout hex=a.row();EditText field=new EditText(a);field.setText(String.format(Locale.US,"#%06X",current&0xFFFFFF));field.setTextColor(EditorActivity.TEXT);field.setSingleLine(true);field.setContentDescription(title+" hex value");
         hex.addView(field,new LinearLayout.LayoutParams(0,a.dp(48),1));
@@ -485,13 +498,11 @@ final class ToolPanels {
         // Keep shortcuts on the same stack as the main inspector. Directly changing
         // c.effect here used to clobber the first effect, its settings and its keys.
         a.inspector.addView(a.button("Color effects",v->category("Effects")));
-        a.inspector.addView(a.button("Universal Color Picker",v->runTool("Universal Color Picker")));
+        a.inspector.addView(a.button("Chroma Key",v->runTool("Chroma Key")));
     }
     private void borderPanel(){
         EditProject.Overlay o=a.overlay();if(o==null){a.inspector.addView(a.note("Borders and shadows apply to text, shape and image layers."));return;}
-        valueRow("Border width",o.borderWidth,0,1,0,100,"%",v->o.borderWidth=v,null,0,1);
-        swatches("Border color",o.borderColor,PALETTE,value->o.borderColor=value);
-        valueRow("Shadow",o.shadow,0,1,0,100,"%",v->o.shadow=v,null,0,1);
+        a.fillPanel.buildBorder(a.inspector,PALETTE);
     }
     /** Styles keeps a shortcut to the catalog; applying and tuning an effect happen in the Effects menu. */
     private void addEffectsButton(){
@@ -520,11 +531,6 @@ final class ToolPanels {
             TextView effects=a.button(label,v->category("Effects"));
             effects.setEnabled(!locked()&&!a.uiLocked);
             a.inspector.addView(effects,new LinearLayout.LayoutParams(-1,a.dp(48)));
-            if(canUseMotionLab()){
-                TextView motion=a.button("Motion Lab",v->openMotionLab());
-                motion.setEnabled(!locked()&&!a.uiLocked);
-                a.inspector.addView(motion,new LinearLayout.LayoutParams(-1,-2));
-            }
         }else if(a.clip()!=null&&a.multiCount()<=1){
             a.inspector.addView(a.button("Audio effects",v->open("Audio",this::audioPanel)));
         }else{
@@ -543,6 +549,18 @@ final class ToolPanels {
         a.inspector.addView(a.button("Saved presets",v->category("Presets")));
         addEffectsButton();
     }
+    boolean canTransition(){
+        if(a.clip()==null||a.clip().track!=0||a.multiCount()>1)return false;
+        for(int i=a.selected+1;i<a.project.clips.size();i++)if(a.project.clips.get(i).track==0)return true;
+        return false;
+    }
+    boolean matchesTransition(String query){
+        String q=query.trim().toLowerCase(Locale.ROOT);
+        if(q.length()<3)return false;
+        for(String name:EngineSettings.TRANSITIONS)if(name.toLowerCase(Locale.ROOT).contains(q))return true;
+        return "transitions".contains(q);
+    }
+    void openTransitions(){open("Transitions",this::transitionsPanel);}
     private void transitionsPanel(){
         EditProject.Clip c=a.clip();
         if(c==null||c.track!=0){a.inspector.addView(a.note("Select a main-sequence clip to set its transition into the next clip."));return;}
@@ -555,18 +573,50 @@ final class ToolPanels {
     }
     private void shapePanel(){
         EditProject.Overlay o=a.overlay();if(o==null||o.shape<=0)return;
-        a.inspector.addView(a.button("Shape: "+EditProject.SHAPES[o.shape],v->{int[] ids=ShapeCatalog.ids();String[] names=new String[ids.length];for(int i=0;i<ids.length;i++)names[i]=EditProject.SHAPES[ids[i]];
-            new com.blackice.bc1.TraceDialogBuilder(a).setTitle("Change shape").setItems(names,(d,index)->{if(a.layerEditable())a.edit("Shape changed",()->{o.shape=ids[index];o.text=EditProject.SHAPES[o.shape];});}).setNegativeButton("Cancel",null).show();}));
-        a.inspector.addView(a.button("Color & Fill",v->category("Color & Fill")));
-        a.inspector.addView(a.button("Border & Shadow",v->category("Border & Shadow")));
+        ShapeStylePanel.build(a,o,valueRefresh);
         a.inspector.addView(a.button("Reset natural proportions",v->{if(a.layerEditable())a.edit("Shape proportions reset",()->{o.aspect=1;o.heightScale=-1;o.skewX=o.skewY=0;o.motion.curves.get(Motion.HEIGHT).clear();o.motion.curves.get(Motion.SKEW_X).clear();o.motion.curves.get(Motion.SKEW_Y).clear();});}));
-        a.inspector.addView(a.note("Shapes share a square-sized area and keep their natural proportions. Link dimensions in Move & Transform to resize uniformly."));
+    }
+    // Drafts belong only to the paused preview. Undo, autosave and export see committed text.
+    private String draftProject,draftLayer,draftValue;
+    private final Runnable refreshDraft=this::renderDraft;
+    private void renderDraft(){if(a.active&&!a.isDestroyed())a.renderLive();}
+    private void clearDraft(){
+        if(draftLayer==null)return;
+        draftLayer=draftProject=draftValue=null;
+        a.main.removeCallbacks(refreshDraft);
+        a.main.post(refreshDraft);
+    }
+    private boolean draftMatches(EditProject.Overlay layer){
+        return layer!=null&&layer.id.equals(draftLayer)&&a.project.id.equals(draftProject);
+    }
+    void previewText(EditProject snapshot){
+        if(draftValue==null||!showing()||!"Edit Text".equals(title())||!draftMatches(a.overlay()))return;
+        for(EditProject.Overlay layer:snapshot.overlays)if(layer.id.equals(draftLayer)){layer.text=draftValue;return;}
     }
     private void textPanel(){
         EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
+        EditText text=new EditText(a);
+        text.setText(draftMatches(o)?draftValue:o.text);
+        text.setTextColor(EditorActivity.TEXT);text.setMinLines(2);text.setMaxLines(4);
+        text.setContentDescription("Layer text");
+        text.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        text.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable value){
+                if(o!=a.overlay()||!showing()||!"Edit Text".equals(title()))return;
+                draftProject=a.project.id;draftLayer=o.id;draftValue=value.toString();
+                a.main.removeCallbacks(refreshDraft);a.main.postDelayed(refreshDraft,40);
+            }
+        });
+        a.inspector.addView(text);
+        a.inspector.addView(a.button("Apply text",v->{
+            if(!a.layerEditable()||o!=a.overlay())return;
+            String value=text.getText().toString();
+            if(value.isEmpty()||value.length()>200){text.setError("Use 1 to 200 characters.");return;}
+            a.hideEditorKeyboard();clearDraft();a.edit("Text updated",()->o.text=value);
+        }));
         a.inspector.addView(a.button("Text Along Path",v->runTool("Text Along Path")));
-        EditText text=new EditText(a);text.setText(o.text);text.setTextColor(EditorActivity.TEXT);text.setMinLines(2);text.setContentDescription("Layer text");a.inspector.addView(text);
-        a.inspector.addView(a.button("Apply text",v->{if(!a.layerEditable())return;String value=text.getText().toString();a.edit("Text updated",()->{if(value.isEmpty()||value.length()>200)throw new IllegalArgumentException("Use 1 to 200 characters.");o.text=value;});}));
     }
     private void textPathPanel(){
         EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
@@ -669,12 +719,6 @@ final class ToolPanels {
         EditProject.EffectLayer layer=a.effectCatalog.target();
         return layer!=null&&!(layer instanceof EditProject.Overlay&&((EditProject.Overlay)layer).adjustment);
     }
-    void openMotionLab(){
-        if(!canUseMotionLab()||!a.layerEditable())return;
-        if(a.tab!=1&&a.tab!=2){reset();a.tab=1;}
-        if(a.mobile!=null)a.mobile.dismissed=false;
-        open("Motion Lab",this::motionLabButtons);
-    }
     private void motionLabButtons(){
         if(!canUseMotionLab())return;
         String projectId=a.project.id,layerId=a.effectCatalog.target().id;
@@ -731,7 +775,7 @@ final class ToolPanels {
         });
         a.flushGrid();
         if(canUseMotionLab()){
-            a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));
+            a.inspector.addView(a.label("Motion & Keyframe",14,EditorActivity.TEXT,true));
             motionLabButtons();
         }
         for(PresetStore.Preset saved:a.presets.list(PresetStore.ANIMATION))a.addAction("Saved: "+saved.name,()->{if(!a.layerEditable())return;Attributes attr=Attributes.decode(saved.payload);a.edit("Animation preset applied",()->{if(c!=null)attr.applyTo(c,Attributes.ANIMATION);else attr.applyTo(o,Attributes.ANIMATION);});});

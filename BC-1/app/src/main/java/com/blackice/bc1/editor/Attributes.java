@@ -117,7 +117,8 @@ public final class Attributes {
         still.active.addAll(source.ids(0));
         still.structures.clear();
         for(FillStyle.Track track:still.tracks()){
-            track.base=track.at(0);
+            // Freeze raw color and each override separately so zero brightness retains the hue.
+            track.base=track.rawAt(0);
             track.keys.clear();
             track.intervals.clear();
         }

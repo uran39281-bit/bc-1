@@ -1,7 +1,6 @@
 package com.blackice.bc1;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.net.Uri;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -45,7 +44,7 @@ final class IceExchange {
         EditText first = field(shell, "Project passphrase");
         EditText second = creating ? field(shell, "Confirm passphrase") : null;
         shell.footer("Cancel", false, shell.dialog::dismiss);
-        shell.footer(creating ? "Choose destination" : "Import project", true, () -> {
+        shell.footer(creating ? "Export project" : "Import project", true, () -> {
             if (first.length() == 0 || (creating && (first.length() < 12 || TextUtils.getTrimmedLength(first.getText()) == 0))) {
                 first.setError(creating ? "Use at least 12 characters." : "Enter the project passphrase.");
                 first.requestFocus();
@@ -73,21 +72,17 @@ final class IceExchange {
         a.icePassphrase = null;
     }
 
-    static void choose(EditorActivity a) {
-        if (!a.editable() || a.exportPickerPending) return;
+    static void choose(EditorActivity a, String name, Uri folder) {
+        if (!a.editable() || a.exportPickerPending || a.exportCreating) return;
+        android.app.AlertDialog origin = a.exportFormDialog;
         prompt(a, true, secret -> {
+            if (!origin.isShowing() || origin != a.exportFormDialog || a.isDestroyed() || !a.editable()) {
+                Arrays.fill(secret, '\0');
+                return;
+            }
             clear(a);
             a.icePassphrase = secret;
-            String name = a.project.name.replaceAll("[^a-zA-Z0-9 ._-]", "_").trim();
-            if (name.isEmpty()) name = "Black-Ice-project";
-            try {
-                a.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/vnd.blackice.project")
-                        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, name + ".ice"), REQUEST);
-                if (a.exportFormDialog != null) a.exportFormDialog.dismiss();
-            } catch (RuntimeException error) {
-                clear(a);
-                a.tell("Could not open the document picker.");
-            }
+            ExportDestination.create(a, name, folder, true);
         });
     }
 

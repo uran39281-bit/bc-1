@@ -71,7 +71,7 @@ public final class PhoneWorkspacePolishTest {
                 assertTrue(a.mobile.playbackRow.undo.performClick());assertTrue(a.project.clips.isEmpty());
                 assertTrue(a.mobile.playbackRow.redo.isEnabled());assertFalse(a.play.isEnabled());
                 assertTrue(a.mobile.playbackRow.redo.performClick());assertEquals(1,a.project.clips.size());
-                assertSame("Editing preserves the five-control transport",transport.get(),a.phoneTransport);
+                assertSame("Editing preserves the six-control transport",transport.get(),a.phoneTransport);
                 a.deselect();a.mobile.dismiss();a.seek(1000);
                 assertTrue(a.mobile.playbackRow.backward.isEnabled());assertTrue(a.mobile.playbackRow.forward.isEnabled());
                 assertTrue("Frame/jump actions remain accessible from the stable phone transport",a.play.performLongClick());
@@ -111,6 +111,73 @@ public final class PhoneWorkspacePolishTest {
                 assertSame(a.mobile.previewTools,a.mobile.badge.getParent());
             });
             outsideDismissal(scene,InputDevice.SOURCE_MOUSE);
+        }
+        markerAndLayerDrawerKeepThePlayheadAndIndependentCopies();
+    }
+
+    private void markerAndLayerDrawerKeepThePlayheadAndIndependentCopies()throws Exception{
+        configure("824x1784","1.0");fixture("9:16",true);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);settled();
+            AtomicReference<Rect> preview=new AtomicReference<>(),transport=new AtomicReference<>();
+            AtomicReference<View> surface=new AtomicReference<>();
+            scene.onActivity(a->{
+                a.deselect();a.mobile.dismiss();a.seek(1000);
+                View marker=WorkspaceV2Test.described(a.phoneTransport,"Add Marker");
+                assertNotNull(marker);assertTrue(marker.isEnabled());
+                Rect bounds=rect(marker);long down=SystemClock.uptimeMillis();
+                dispatch(a,down,MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),InputDevice.SOURCE_TOUCHSCREEN);
+                dispatch(a,down,MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),InputDevice.SOURCE_TOUCHSCREEN);
+            });
+            settled();
+            scene.onActivity(a->{
+                View marker=WorkspaceV2Test.described(a.phoneTransport,"Add Marker");
+                assertEquals(1,a.project.landmarks.size());assertEquals(1000,a.project.landmarks.get(0).timeMs);
+                assertTrue(marker.performClick());assertEquals("One marker per frame",1,a.project.landmarks.size());
+                assertTrue(a.mobile.playbackRow.undo.performClick());assertTrue(a.project.landmarks.isEmpty());
+                assertTrue(a.mobile.playbackRow.redo.performClick());assertEquals(1000,a.project.landmarks.get(0).timeMs);
+                a.selectClip(0,false);a.seek(1000);
+                a.edit("Add effect",()->a.clip().addEffect(13));
+            });
+            settled();
+            scene.onActivity(a->{
+                preview.set(rect(a.phonePreview));transport.set(rect(a.phoneTransport));surface.set(a.surface);
+                assertNull(WorkspaceV2Test.text(a.inspector,"Duration"));
+                assertNull(WorkspaceV2Test.text(a.inspector,"More footage tools"));
+                View grip=(View)a.mobile.handle.getParent();Rect bounds=rect(grip);
+                int x=bounds.centerX(),start=bounds.centerY(),end=rect(a.phoneTimelineArea).top;
+                long down=SystemClock.uptimeMillis();
+                // Dispatch without a layout pass between samples to exercise fast drags.
+                dispatch(a,down,MotionEvent.ACTION_DOWN,x,start,InputDevice.SOURCE_TOUCHSCREEN);
+                dispatch(a,down,MotionEvent.ACTION_MOVE,x,(start+end)/2f,InputDevice.SOURCE_TOUCHSCREEN);
+                dispatch(a,down,MotionEvent.ACTION_UP,x,end,InputDevice.SOURCE_TOUCHSCREEN);
+            });
+            settled();
+            scene.onActivity(a->{
+                assertEquals("Drawer can cover New Layer up to the ruler",
+                    rect(a.phoneTimelineArea).top+a.dp(30),rect(a.mobile.sheet).top,1);
+                assertEquals(preview.get(),rect(a.phonePreview));assertEquals(transport.get(),rect(a.phoneTransport));
+                assertSame(surface.get(),a.surface);assertEquals(1000,a.project.playheadMs);
+                for(String action:new String[]{"Trim Start","Split","Trim End"})
+                    assertTrue(WorkspaceV2Test.described(a.inspector,action+" at playhead").isEnabled());
+                View duplicate=WorkspaceV2Test.described(a.inspector,"Duplicate");
+                assertNotNull(duplicate);fullyVisible(duplicate,rect(a.mobile.sheet));
+                Rect bounds=rect(duplicate);long down=SystemClock.uptimeMillis();
+                dispatch(a,down,MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),InputDevice.SOURCE_TOUCHSCREEN);
+                dispatch(a,down,MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),InputDevice.SOURCE_TOUCHSCREEN);
+            });
+            settled();
+            scene.onActivity(a->{
+                assertEquals(2,a.project.clips.size());assertEquals(1,a.selected);
+                EditProject.Clip original=a.project.clips.get(0),copy=a.clip();
+                assertEquals(original.name+"-copy",copy.name);assertEquals(original.track+1,copy.track);
+                assertEquals(a.project.placements().get(0).startMs,a.project.placements().get(1).startMs);
+                assertEquals(original.durationMs(),copy.durationMs());assertEquals(4000,a.project.durationMs());
+                assertEquals(1,copy.effects().size());assertEquals(13,copy.effects().get(0).type);
+                assertFalse(original.effects().get(0).id.equals(copy.effects().get(0).id));
+                a.undo(false);assertEquals(1,a.project.clips.size());
+                assertEquals(1,a.project.clips.get(0).effects().size());assertEquals(1,a.project.landmarks.size());
+            });
         }
     }
 
@@ -337,24 +404,36 @@ public final class PhoneWorkspacePolishTest {
             assertTrue("Horizontal centering is stable",Math.abs(outer.exactCenterX()-content.exactCenterX())<=1);
             assertTrue("Vertical centering is stable",Math.abs(outer.exactCenterY()-content.exactCenterY())<=1);
             assertEquals("Original project aspect ratio is preserved",content.width()/a.project.canvasAspect(),content.height(),2f);
-            View back=tag(a.header,"phone-header-back"),save=tag(a.header,"phone-header-save");
-            View backArt=tag(a.header,"phone-header-back-artwork"),saveArt=tag(a.header,"phone-header-save-artwork");
-            assertEquals(back.getWidth(),save.getWidth());assertEquals(back.getHeight(),save.getHeight());
-            assertEquals(backArt.getWidth(),saveArt.getWidth());assertEquals(backArt.getHeight(),saveArt.getHeight());
-            assertTrue(back.getWidth()>=a.dp(48));assertTrue(back.getHeight()>=a.dp(48));
-            assertTrue("Project title is separated from Back",rect(a.projectLabel).left-rect(back).right>=a.dp(8));
-            for(View control:new View[]{back,save,a.projectLabel,a.workClock.label,a.exportButton})fullyVisible(control,rect(a.header));
+            View back=a.header.findViewWithTag("phone-header-back"),save=tag(a.header,"phone-header-save");
+            View backArt=a.header.findViewWithTag("phone-header-back-artwork"),saveArt=tag(a.header,"phone-header-save-artwork");
+            assertTrue(save.getWidth()>=a.dp(48));assertTrue(save.getHeight()>=a.dp(48));
+            assertTrue(rect(save).contains(rect(saveArt)));
+            if(a.portraitPhone()){
+                assertNull(back);assertNull(backArt);assertNull(WorkspaceV2Test.described(a.header,"Back to Projects"));
+                assertEquals("Project menu occupies the vacated header slot",rect(a.header).left+a.dp(8),rect(a.projectLabel).left);
+                assertTrue(a.projectLabel.isClickable()&&a.projectLabel.isFocusable());
+            }else{
+                assertNotNull(back);assertNotNull(backArt);fullyVisible(back,rect(a.header));
+                assertEquals(back.getWidth(),save.getWidth());assertEquals(back.getHeight(),save.getHeight());
+                assertEquals(backArt.getWidth(),saveArt.getWidth());assertEquals(backArt.getHeight(),saveArt.getHeight());
+                assertTrue(back.getWidth()>=a.dp(48));assertTrue(back.getHeight()>=a.dp(48));
+                assertTrue("Project title is separated from Back",rect(a.projectLabel).left-rect(back).right>=a.dp(8));
+            }
+            for(View control:new View[]{save,a.projectLabel,a.workClock.label,a.exportButton})fullyVisible(control,rect(a.header));
             completeText((TextView)saveArt);completeText(a.workClock.label);completeText(a.exportButton);
             assertEquals("Save remains identifiable",a.projectSession.saveFailure==null?"Save":"Retry",((TextView)saveArt).getText().toString());
-            ViewGroup row=(ViewGroup)a.phoneTransport;assertEquals(5,row.getChildCount());
-            String[] expected={"phone-transport-undo","phone-transport-redo","phone-transport-backward","phone-transport-play","phone-transport-forward"};
+            ViewGroup row=(ViewGroup)a.phoneTransport;assertEquals(6,row.getChildCount());
+            String[] expected={"phone-transport-undo","phone-transport-redo","phone-transport-backward","phone-transport-play","phone-transport-forward","phone-transport-marker"};
             JSONArray controls=new JSONArray();
-            for(int i=0;i<5;i++){
+            for(int i=0;i<expected.length;i++){
                 View control=row.getChildAt(i);assertEquals(expected[i],control.getTag());
                 assertTrue(control.getWidth()>=a.dp(48));assertTrue(control.getHeight()>=a.dp(48));fullyVisible(control,rect(row));
                 for(int j=0;j<i;j++)assertFalse("Transport actions never overlap",Rect.intersects(rect(control),rect(row.getChildAt(j))));
                 controls.put(new JSONObject().put("action",expected[i]).put("bounds",array(rect(control))).put("enabled",control.isEnabled()));
             }
+            assertEquals("Add Marker",row.getChildAt(5).getContentDescription());
+            assertEquals("Marker keeps the right edge",rect(row).right,rect(row.getChildAt(5)).right);
+            assertEquals(filled,row.getChildAt(5).isEnabled());
             Rect playBounds=rect(row.getChildAt(3)),backwardBounds=rect(row.getChildAt(2)),forwardBounds=rect(row.getChildAt(4));
             float playCenterError=Math.abs(playBounds.exactCenterX()-outer.exactCenterX());
             assertTrue("Play is centered on the actual preview, including reflowed narrow windows",playCenterError<=1f);
@@ -387,9 +466,9 @@ public final class PhoneWorkspacePolishTest {
                 .put("width_dp",a.getResources().getConfiguration().screenWidthDp).put("height_dp",a.getResources().getConfiguration().screenHeightDp)
                 .put("density",a.getResources().getConfiguration().densityDpi).put("font_scale",a.getResources().getConfiguration().fontScale)
                 .put("guardian_issues",headerReport.issues+transportReport.issues).put("guardian_scope","Phone header and playback controls; explicit preview and timeline pixel checks below")
-                .put("monitor",array(outer)).put("preview",array(content)).put("canvas_ratio",a.project.ratioName()).put("back",array(rect(back))).put("save",array(rect(save)))
-                .put("back_artwork",array(rect(backArt))).put("save_artwork",array(rect(saveArt))).put("project_title",array(rect(a.projectLabel)))
-                .put("transport",controls).put("preview_controls",chrome).put("empty_track_sample",array(emptyTrack.get()))
+                .put("monitor",array(outer)).put("preview",array(content)).put("canvas_ratio",a.project.ratioName()).put("back",back==null?JSONObject.NULL:array(rect(back))).put("save",array(rect(save)))
+                .put("back_artwork",backArt==null?JSONObject.NULL:array(rect(backArt))).put("save_artwork",array(rect(saveArt))).put("project_title",array(rect(a.projectLabel)))
+                .put("transport",controls).put("transport_bounds",array(rect(row))).put("header_bounds",array(rect(a.header))).put("preview_controls",chrome).put("empty_track_sample",array(emptyTrack.get()))
                 .put("play_center_x_px",playBounds.exactCenterX()).put("preview_center_x_px",outer.exactCenterX())
                 .put("play_center_error_px",playCenterError).put("outline_color_argb",PhonePreviewFrame.OUTLINE_COLOR)
                 .put("outline_luminance",luminance(PhonePreviewFrame.OUTLINE_COLOR)).put("previous_outline_luminance",luminance(BlackIceTheme.ICE))

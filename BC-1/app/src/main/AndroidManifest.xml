@@ -33,7 +33,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".EditorActivity" android:exported="false" android:launchMode="singleTop"
+        <activity android:name=".EditorActivity" android:windowSoftInputMode="adjustResize" android:exported="false" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|density|fontScale"/>
         <activity android:name=".WorkbenchActivity" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden|density|fontScale"/>
         <service android:name=".captions.CaptionService" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing"/>

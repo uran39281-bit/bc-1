@@ -11,6 +11,7 @@ final class MenuPanels {
     private final MenuScreenFactory factory;
     private LinearLayout body;
     String selectedEffectId;
+    void revealEffect(){factory.revealEffect();}
 
     MenuPanels(EditorActivity activity) { factory = new MenuScreenFactory(activity, new MenuHost(activity, this)); }
 

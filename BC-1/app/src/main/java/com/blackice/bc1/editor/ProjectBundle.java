@@ -24,6 +24,35 @@ public final class ProjectBundle {
         write(context, original, destination, passphrase);
     }
 
+    /** Pre-compression size using the same deduplicated media set as the writer.
+     * Only query metadata. Never read whole videos to refresh the export sheet. */
+    public static long estimateBytes(Context context, EditProject snapshot) throws Exception {
+        EditProject p = snapshot.copy();
+        p.ensureLibrary();
+        p.validate();
+        Map<String,String> names = new LinkedHashMap<>();
+        packSources(p, names, false);
+        long bytes = ProjectStore.encode(p).getBytes(StandardCharsets.UTF_8).length;
+        for (String source : names.keySet()) {
+            Uri uri = Uri.parse(source);
+            long size;
+            if ("file".equals(uri.getScheme())) {
+                File file = new File(uri.getPath());
+                if (!file.isFile()) return -1;
+                size = file.length();
+            } else {
+                try (android.database.Cursor rows = context.getContentResolver().query(uri,
+                        new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
+                    if (rows == null || !rows.moveToFirst() || rows.isNull(0)) return -1;
+                    size = rows.getLong(0);
+                }
+            }
+            if (size < 0 || size > Long.MAX_VALUE - bytes) return -1;
+            bytes += size;
+        }
+        return bytes;
+    }
+
     private static void write(Context context, EditProject original, OutputStream destination, char[] passphrase) throws Exception {
         if (destination == null) throw new IOException("Cannot open the selected destination.");
         try (OutputStream stream = destination) {

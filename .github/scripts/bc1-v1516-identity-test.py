@@ -36,22 +36,35 @@ selected_package = base[1] + suffix[1]
 assert selected_package != "com.blackice.bc1.preview60", (
     "Part 2 would replace or collide with PRIME's installed Part 1 build 60")
 assert selected_package == "com.blackice.bc1.part2", selected_package
-contains(gradle, "versionCode 60", "versionName '1.5.16'", "bc1Part2",
+contains(gradle, "versionCode 61", "versionName '1.6.0'", "bc1Part2",
          "applicationIdSuffix '.part2'", "'BLACK ICE Part 2'",
          "hasProperty('bc1Parallel60')) throw new GradleException")
 
 notes = read("BC-1/app/src/main/java/com/blackice/bc1/ReleaseNotes.java")
-contains(notes, 'return "1.5.16"', '"Part 2 · Effects and motion"')
+contains(notes, 'return "1.6.0"', '"1.6.0 · Editor controls"', '"Part 2 · Effects and motion"')
 
 notes_test = read("BC-1/app/src/androidTest/java/com/blackice/bc1/ReleaseNotesTest.java")
 contains(notes_test, '"com.blackice.bc1.part2"', '"BLACK ICE Part 2"')
 
 contains(workflow, "-Pbc1Part2", "com.blackice.bc1.part2",
          "bc1-v1516-apk-provenance.py", "bc1-v1516-verify-candidate.py",
-         "BLACK-ICE-Part2-v1.5.16-60.apk",
-         "BLACK-ICE-v1.5.16-part2-qualified")
+         "BLACK-ICE-Part2-v1.6.0-61.apk",
+         "BLACK-ICE-v1.6.0-part2-qualified", "BLACK-ICE-v1.6.0-test-bundle",
+         "docs/CHANGELOG-v1.6.0-PART2.md",
+         "cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' && github.ref_name != 'black-ice-v1.6.0-editor-update' }}")
+# This development branch gets CI-only APKs. Do not broaden signing secret access.
+for key, source in [("KEYSTORE_B64", "secrets"), ("KEYSTORE_PASSWORD", "secrets"), ("SIGNER_SHA256", "vars")]:
+    name = "BC1_PART2_" + key
+    expected = name + ": ${{ github.ref_name == 'black-ice-v1.5.16-part2' && " + source + "." + name + " || '' }}"
+    allowed = [expected]
+    if key == "SIGNER_SHA256":
+        # The final gate also compares the public fingerprint with the repository variable.
+        allowed.append("BC1_PART2_SIGNER_SHA256: ${{ vars.BC1_PART2_SIGNER_SHA256 }}")
+    assert [line.strip() for line in workflow.splitlines() if name in line] == allowed, name
+
 for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1",
-                  "-Pbc1Parallel60", "com.blackice.bc1.preview60", "evaluation-qualified"):
+                  "-Pbc1Parallel60", "com.blackice.bc1.preview60", "evaluation-qualified",
+                  "BLACK-ICE-v1.5.16-", "BLACK-ICE-Part2-v1.5.16-", "docs/CHANGELOG-v1.5.16-"):
     assert forbidden not in workflow, f"Part 1 identity leaked into Part 2 workflow: {forbidden}"
 
 for path in ("bc1-media-device.sh", "bc1-v1516-regressions.sh", "bc1-v1516-checks.py",
@@ -61,16 +74,19 @@ for path in ("bc1-media-device.sh", "bc1-v1516-regressions.sh", "bc1-v1516-check
     assert "com.blackice.bc1.preview60" not in runner, f"Part 1 package in {path}"
 
 provenance = read(".github/scripts/bc1-v1516-apk-provenance.py")
-contains(provenance, '"version": "1.5.16"', '"version_code": 60',
+contains(provenance, '"version": "1.6.0"', '"version_code": 61',
          '"package": "com.blackice.bc1.part2"',
-         "versionName\\s+'1\\.5\\.16'")
+         "versionName\\s+'1\\.6\\.0'")
 assert "versionName\\s+'1\\.5\\.15'" not in provenance, \
        "Part 1 source assertion leaked into Part 2 provenance"
 
+contains(read(".github/scripts/bc1-v1516-verify-candidate.py"), "('com.blackice.bc1.part2', '1.6.0', 61)")
+contains(read(".github/scripts/bc1-v1516-checks.py"), '"1.6.0", 61, "com.blackice.bc1.part2"')
+
 manifest = json.loads(read(".github/scripts/bc1-v1516-visual-manifest.json"))
-assert manifest["version"] == "1.5.16" and manifest["version_code"] == 60, manifest
+assert manifest["version"] == "1.6.0" and manifest["version_code"] == 61, manifest
 
-changelog = read("docs/CHANGELOG-v1.5.16-PART2.md")
-contains(changelog, "# BLACK ICE v1.5.16 — Part 2 (build 60)", selected_package)
+changelog = read("docs/CHANGELOG-v1.6.0-PART2.md")
+contains(changelog, "# BLACK ICE v1.6.0 — Part 2 (build 61)", selected_package)
 
-print("Part 2 release identity is internally consistent: 1.5.16 (60), part2")
+print("Part 2 release identity is internally consistent: 1.6.0 (61), part2")

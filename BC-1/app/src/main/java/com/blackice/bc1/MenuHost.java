@@ -653,6 +653,8 @@ final class MenuHost implements MenuScreenFactory.Host {
     }
 
     // ---- Navigation ------------------------------------------------------------------------------
+    @Override public android.graphics.drawable.Drawable eye(boolean enabled){return a.icon("Eye",enabled?BlackIceTheme.ACCENT:BlackIceTheme.MUTED);}
+    @Override public boolean gestureBack(){return a.portraitPhone();}
     @Override public void back() { a.panels.back(); }
     @Override public void settings() { a.showSettingsWindow(); }
     @Override public void export() { a.exportMenu(); }

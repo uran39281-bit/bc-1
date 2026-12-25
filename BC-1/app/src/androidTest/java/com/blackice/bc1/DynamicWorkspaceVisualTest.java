@@ -135,7 +135,7 @@ public final class DynamicWorkspaceVisualTest {
             AtomicReference<EffectPreviewPlayer> previewOwner=new AtomicReference<>();
             AtomicReference<View> catalogView=new AtomicReference<>();
             scene.onActivity(a->{
-                TextView search=(TextView)WorkspaceV2Test.described(a.workspace.leftPanel,"Search effects...");
+                TextView search=WorkspaceV2Test.openCatalogSearch(a);
                 assertNotNull("The open catalog has its real search field",search);search.setText("a");
             });
             settled();
@@ -160,7 +160,7 @@ public final class DynamicWorkspaceVisualTest {
             scene.onActivity(a->{
                 assertEquals(View.GONE,a.workspace.leftPanel.getVisibility());
                 assertFalse("The Effects inspector remains open",a.workspace.rightCollapsed());
-                TextView add=WorkspaceV2Test.text(a.inspector,"Add Effects");
+                View add=WorkspaceV2Test.described(a.inspector,"Add Effects");
                 assertNotNull("Effects retains the real Add Effects action",add);assertFullyVisible(add);assertTrue(add.isEnabled());
                 assertTrue("The actual Add Effects button handles the click",add.performClick());
             });
@@ -431,7 +431,7 @@ public final class DynamicWorkspaceVisualTest {
     private void openCatalog(ActivityScenario<EditorActivity> scene)throws Exception{
         scene.onActivity(a->{
             a.selectClip(0,false);a.panels.category("Effects");a.effectCatalog.open();
-            View category=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light");
+            View category=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Tone");
             assertNotNull(category);category.performClick();
         });settled();
     }
@@ -486,6 +486,7 @@ public final class DynamicWorkspaceVisualTest {
                 assertPreview(a);
                 TextView effectsBack=(TextView)a.inspector.findViewWithTag("effects-back");
                 if(a.wideLayout)assertNotNull("Effects inspector retains its Back button",effectsBack);
+                if(a.portraitPhone())assertNull("Portrait reserves the left edge for Back",effectsBack);
                 if(effectsBack!=null&&effectsBack.isShown()&&effectsBack.getGlobalVisibleRect(new Rect())){
                     assertFullyVisible(effectsBack);
                     assertNotNull("Effects Back text has a measured layout",effectsBack.getLayout());
@@ -524,7 +525,7 @@ public final class DynamicWorkspaceVisualTest {
                     assertFullyVisible(a.workspace.leftHandle);assertFullyVisible(a.workspace.rightHandle);assertFullyVisible(a.workspace.timelineHandle);
                     TextView effects=WorkspaceV2Test.text(a.inspector,"Effects");assertNotNull("Inspector keeps Effects title",effects);
                     assertEquals("Inspector title uses BLACK ICE green",BlackIceTheme.ACCENT,effects.getCurrentTextColor());
-                    assertNotNull("Add Effects remains reachable",WorkspaceV2Test.text(a.inspector,"Add Effects"));
+                    assertNotNull("Add Effects remains reachable",WorkspaceV2Test.described(a.inspector,"Add Effects"));
                     assertTransport(a,name);
                 }
             });
@@ -622,7 +623,7 @@ public final class DynamicWorkspaceVisualTest {
             View decor=a.getWindow().getDecorView(),preview=a.liveView!=null&&a.liveView.isShown()?a.liveView:a.surface;
             View[] views={decor,a.workspace.leftPanel,a.workspace.rightPanel,a.monitor,preview,a.header,a.exportButton,
                 WorkspaceV2Test.described(a.header,"Save project"),WorkspaceV2Test.described(a.header,"Settings"),
-                WorkspaceV2Test.text(a.inspector,"Effects"),WorkspaceV2Test.text(a.inspector,"Add Effects"),a.monitorInfo,
+                WorkspaceV2Test.text(a.inspector,"Effects"),WorkspaceV2Test.described(a.inspector,"Add Effects"),a.monitorInfo,
                 WorkspaceV2Test.described(a.monitor,"Preview scaling, volume and fullscreen"),
                 WorkspaceV2Test.described(a.monitor,"Hold to compare with the layer before the current adjustments")};
             Rect[] bounds=new Rect[views.length];int[] ink=new int[views.length];
@@ -717,7 +718,8 @@ public final class DynamicWorkspaceVisualTest {
         assertFalse(name+": timecode is not vertically clipped",UiGuardianRules.clippedText(
             a.time.getLayout().getHeight(),a.time.getHeight()-a.time.getCompoundPaddingTop()-a.time.getCompoundPaddingBottom(),1));
         View[] controls={a.time,a.jumpStart,WorkspaceV2Test.described(transport,"Previous frame"),a.play,
-            WorkspaceV2Test.described(transport,"Next frame"),a.jumpEnd,WorkspaceV2Test.described(transport,"Fullscreen preview")};
+            WorkspaceV2Test.described(transport,"Next frame"),a.jumpEnd,WorkspaceV2Test.described(transport,"Add Marker"),
+            WorkspaceV2Test.described(transport,"Fullscreen preview")};
         Rect bounds=rect(transport);
         for(int i=0;i<controls.length;i++){
             View control=controls[i];assertNotNull(name+": transport control "+i+" exists",control);assertFullyVisible(control);

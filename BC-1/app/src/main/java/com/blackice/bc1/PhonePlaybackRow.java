@@ -4,11 +4,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-/** Stable phone transport: Undo, Redo, Backward, Play/Pause, Forward. */
+/** Stable phone transport: Undo, Redo, Backward, Play/Pause, Forward, Add Marker. */
 final class PhonePlaybackRow extends ViewGroup {
     private final MobileChrome mobile;
     private final EditorActivity a;
-    final TextView undo,redo,backward,forward;
+    final TextView undo,redo,backward,forward,marker;
     final PlaybackButton play;
 
     PhonePlaybackRow(MobileChrome owner){
@@ -18,6 +18,9 @@ final class PhonePlaybackRow extends ViewGroup {
         backward=action("SkipStart","Previous edit point",()->mobile.boundary(false),"backward");
         play=a.playbackButton();play.setTag("phone-transport-play");addView(play);a.play=play;
         forward=action("SkipEnd","Next edit point",()->mobile.boundary(true),"forward");
+        marker=action("Flag","Add Marker",a::toggleMarker,"marker");
+        marker.setTooltipText("Add marker at playhead. Long press to manage markers.");
+        marker.setOnLongClickListener(v->{LandmarkControls.show(a);return true;});
         backward.setTooltipText("Previous edit point. Long press for frame and jump controls.");
         forward.setTooltipText("Next edit point. Long press for frame and jump controls.");
         backward.setOnLongClickListener(v->{seekOptions(false);return true;});
@@ -46,6 +49,7 @@ final class PhonePlaybackRow extends ViewGroup {
         EditorActivity.dim(play,available);
         EditorActivity.dim(backward,available&&a.project.playheadMs>0);
         EditorActivity.dim(forward,available&&a.project.playheadMs<a.project.durationMs());
+        EditorActivity.dim(marker,editable&&available);
         a.syncPlayButton();
     }
 

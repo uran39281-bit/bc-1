@@ -21,7 +21,7 @@ public class MenuConsistencyTest {
     static <T extends View> T find(View v,Class<T> type){if(type.isInstance(v))return type.cast(v);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){T found=find(((ViewGroup)v).getChildAt(i),type);if(found!=null)return found;}return null;}
     static void keys(View v){if(v instanceof KeyframeButton){assertTrue("Keyframe has measurable bounds",v.getWidth()>0);assertEquals("Square keyframe box",v.getWidth(),v.getHeight());}if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)keys(((ViewGroup)v).getChildAt(i));}
     private static void addEffectsAppearance(View inspector,boolean enabled){
-        TextView action=(TextView)WorkspaceV2Test.text(inspector,"Add Effects");assertNotNull(action);
+        TextView action=(TextView)WorkspaceV2Test.described(inspector,"Add Effects");assertNotNull(action);
         assertEquals("Effect limit controls the native enabled state",enabled,action.isEnabled());
         // The shared v1.5.12 frame stays opaque; stateful text, icon and border colors
         // replace the old v1.5.4 whole-button alpha. Check what the native views display.
@@ -53,10 +53,10 @@ public class MenuConsistencyTest {
             h.waitLoaded(scene);
             scene.onActivity(a->{
                 a.selectClip(0,false);
-                a.panels.runTool("Universal Color Picker");
+                a.panels.runTool("Chroma Key");
                 assertEquals("Effects",a.panels.title());
                 assertEquals(69,a.clip().effect);
-                assertNotNull(WorkspaceV2Test.text(a.inspector,"Pick a color"));
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Color Selector"));
                 Bitmap strip=Bitmap.createBitmap(new int[]{Color.RED,Color.GREEN,Color.BLUE},3,1,Bitmap.Config.ARGB_8888);
                 int[] result={0};
                 AlertDialog dialog=SamplingGlass.open(a,strip,color->result[0]=color);
@@ -92,7 +92,7 @@ public class MenuConsistencyTest {
                 a.panels.reset();
                 a.selectOverlay(0);
                 a.panels.category("Color & Fill");
-                assertNotNull(WorkspaceV2Test.text(a.inspector,"Universal Color Picker"));
+                assertTrue(WorkspaceV2Test.described(a.inspector,"Fill eyedropper").isClickable());
             });
         }
     }
@@ -120,7 +120,7 @@ public class MenuConsistencyTest {
                         assertNull(find(a.inspector,KeyNavigation.class));
                         KeyframeButton key=find(a.inspector,KeyframeButton.class);assertNotNull(key);key.performClick();
                         assertNotNull(find(a.inspector,KeyNavigation.class));assertNotNull(find(a.inspector,CollapsibleSection.class));assertEquals(1,a.clip().effect(last).motion.curves.get(Motion.INTENSITY).size());assertTrue(a.clip().motion.curves.get(Motion.INTENSITY).isEmpty());a.undo(false);assertTrue(a.clip().effect(last).motion.curves.get(Motion.INTENSITY).isEmpty());assertNull(find(a.inspector,KeyNavigation.class));assertNull(find(a.inspector,CollapsibleSection.class));
-                        String middle=a.clip().effects().get(1).id;a.transformPanel.menus.selectedEffectId=middle;a.renderInspector();WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();assertEquals(2,a.clip().effects().size());assertNotNull(a.clip().effect(last));addEffectsAppearance(a.inspector,true);a.undo(false);assertEquals(middle,a.clip().effects().get(1).id);addEffectsAppearance(a.inspector,false);
+                        String middle=a.clip().effects().get(1).id;a.transformPanel.menus.selectedEffectId=middle;a.renderInspector();WorkspaceV2Test.described(a.inspector,"Effect options 2").performClick();WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();assertEquals(2,a.clip().effects().size());assertNotNull(a.clip().effect(last));addEffectsAppearance(a.inspector,true);a.undo(false);assertEquals(middle,a.clip().effects().get(1).id);addEffectsAppearance(a.inspector,false);
                     });
                     if(route.equals("Color & Fill")){
                         scene.onActivity(a->{CollapsibleSection section=find(a.inspector,CollapsibleSection.class);assertFalse(section.expanded());int undo=a.undo.size();section.getChildAt(0).performClick();assertEquals(undo,a.undo.size());CurveEditorView graph=find(section,CurveEditorView.class);assertTrue(graph.isEnabled());graph.onKeyDown(KeyEvent.KEYCODE_DPAD_UP,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_UP));assertEquals(undo+1,a.undo.size());assertEquals(-1,a.overlay().fill.solid.interval(0).easing);a.undo(false);assertEquals(0,a.overlay().fill.solid.interval(0).easing);a.undo(true);assertEquals(-1,a.overlay().fill.solid.interval(0).easing);});

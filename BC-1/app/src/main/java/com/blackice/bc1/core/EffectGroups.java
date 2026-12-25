@@ -3,13 +3,13 @@ package com.blackice.bc1.core;
 import java.util.*;
 
 /**
- * The Effect Catalog as people browse it: append-only Part 2 cards in five categories. Each entry's modes point at existing
+ * The Effect Catalog as people browse it: six browsing categories. Each entry's modes point at existing
  * {@link EffectCatalog} ids, so projects keep storing the same ids and nothing is migrated. Legacy modes are
  * ids that older projects still use but new clips no longer get (for example Exposure, now part of Light);
  * they show only on a clip that already has them, next to the mode that replaces them.
  */
 public final class EffectGroups {
-    public static final String[] CATEGORIES = {"Color & Light", "Blur & Stylize", "Distortion, Glitch & Motion", "Patterns & Texture", "Mask & Reveal"};
+    public static final String[] CATEGORIES = {"Color & Tone", "Transitions", "Distortion & Glitch", "Blur & Focus", "Atmosphere & Overlays", "Motion & Keyframe"};
 
     /** One way an entry can work, backed by a catalog effect id. */
     public static final class Mode {
@@ -97,7 +97,6 @@ public final class EffectGroups {
     private static final String[] NO_WORDS = {};
 
     private static final Entry[] ENTRIES = {
-        // Color & Light · 11
         new Entry("Light", 0, modes(m("Adjust", 66), legacy("Exposure", 9), legacy("Brightness", 18), legacy("Highlights", 48), legacy("Shadows", 49)), NONE, NO_WORDS),
         new Entry("Tone Curve", 0, modes(m("Levels", 20), m("Contrast", 17), m("Gamma", 19), m("S-Curve", 56)), NONE, words("rgb curves","black point","white point")),
         new Entry("Color Essentials", 0, modes(m("White Balance", 67), m("Color Intensity", 68),
@@ -111,35 +110,31 @@ public final class EffectGroups {
                 NONE, words("black and white", "monochrome", "b&w")),
         new Entry("Color Looks", 0, modes(m("Ice Grade", 11), m("Ice Duotone", 27), m("Sepia", 26), m("Fade", 50), m("Filmic Tone", 64)), NONE, words("look", "grade", "lut import", ".cube", "tone copy")),
         new Entry("Enhance", 0, modes(m("Quick Enhance", 60), m("Night Boost", 59), m("Dehaze", 55)), NONE, words("auto")),
-        new Entry("Glow / Bloom", 0, modes(m("Glow / Bloom", 2)), NONE, NO_WORDS),
-        new Entry("Vignette", 0, modes(m("Plain", 6), m("Tinted", 63)), NONE, NO_WORDS),
-        new Entry("Light Leak", 0, modes(m("Light Leak", 28)), NONE, words("flare")),
-        // Blur & Stylize · 5
-        new Entry("Blur", 1, modes(m("Gaussian", 1), m("Box", 12), m("Motion", 13), m("Spin", 14), m("Zoom", 15)), NONE, NO_WORDS),
-        new Entry("Detail", 1, modes(m("Sharpen", 7), m("Clarity", 54), legacy("Unsharp Mask", 16)), NONE, words("sharp")),
-        new Entry("Edge Stylize", 1, modes(m("Edge Detect", 39), m("Emboss", 40)), NONE, words("outline")),
-        new Entry("Posterize", 1, modes(m("Posterize", 24), m("Threshold", 38)), NONE, words("tones", "cutoff")),
-        new Entry("Invert", 1, modes(m("Invert", 25)), NONE, words("negative")),
-        // Distortion, Glitch & Motion · 7
+        new Entry("Glow / Bloom", 4, modes(m("Glow / Bloom", 2)), NONE, NO_WORDS),
+        new Entry("Vignette", 4, modes(m("Plain", 6), m("Tinted", 63)), NONE, NO_WORDS),
+        new Entry("Light Leak", 4, modes(m("Light Leak", 28)), NONE, words("flare")),
+        new Entry("Blur", 3, modes(m("Gaussian", 1), m("Box", 12), m("Motion", 13), m("Spin", 14), m("Zoom", 15)), NONE, NO_WORDS),
+        new Entry("Detail", 3, modes(m("Sharpen", 7), m("Clarity", 54), legacy("Unsharp Mask", 16)), NONE, words("sharp")),
+        new Entry("Edge Stylize", 2, modes(m("Edge Detect", 39), m("Emboss", 40)), NONE, words("outline")),
+        new Entry("Posterize", 0, modes(m("Posterize", 24), m("Threshold", 38)), NONE, words("tones", "cutoff")),
+        new Entry("Invert", 0, modes(m("Invert", 25)), NONE, words("negative")),
         new Entry("Lens Warp", 2, modes(m("Bulge", 30), m("Pinch", 31), m("Fisheye", 34), m("Swirl", 29)), NONE, words("twirl", "twist")),
         new Entry("Wave Distortion", 2, modes(m("Ripple", 32), m("Wave", 33)), NONE, NO_WORDS),
         new Entry("Mirror & Kaleidoscope", 2, modes(m("Mirror", 35), m("Kaleidoscope", 36)), NONE, NO_WORDS),
         new Entry("Glitch & CRT", 2, modes(m("Digital", 44), m("VHS", 45), m("RGB Split", 46), m("Scanlines", 43)), NONE, words("tape", "retro", "chromatic aberration", "scan lines")),
-        new Entry("Shake", 2, modes(m("Shake", 37)), NONE, words("camera shake", "jitter")),
-        new Entry("Motion Tile", 2, modes(m("Motion Tile", 81)), NONE, words("repeat", "tile", "seamless", "drift")),
-        new Entry("Echo & Trails", 2, modes(m("Echo", 84), m("Trails", 85)),
+        new Entry("Shake", 5, modes(m("Shake", 37)), NONE, words("camera shake", "jitter")),
+        new Entry("Motion Tile", 5, modes(m("Motion Tile", 81)), NONE, words("repeat", "tile", "seamless", "drift")),
+        new Entry("Echo & Trails", 5, modes(m("Echo", 84), m("Trails", 85)),
                 presets(new Preset("Soft Echo", 84, .35f, .08f, .35f, .4f),
                         new Preset("Long Trails", 85, .8f, 0f, .62f, .78f)),
                 words("afterimage", "ghost", "motion trail", "repeat", "streak")),
-        // Patterns & Texture · 3
-        new Entry("Pixel & Print", 3, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
-        new Entry("Film Grain", 3, modes(m("Film Grain", 42)),
+        new Entry("Pixel & Print", 2, modes(m("Pixelate", 8), m("Halftone", 47)), NONE, words("mosaic")),
+        new Entry("Film Grain", 4, modes(m("Film Grain", 42)),
                 presets(new Preset("Fine Grain", 42, .45f, .5f),
                         new Preset("Coarse Grain", 42, .95f, .5f)), words("noise")),
-        new Entry("Particles", 3, modes(m("Particles", 62)), NONE, words("dust", "specks")),
-        // Mask & Reveal · 2
-        new Entry("Universal Color Picker", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),
-                presets(new Preset("Green", 69, 1f / 3f, .5f, .5f, .5f), new Preset("Blue", 69, 2f / 3f, .5f, .5f, .5f)), words("green screen", "blue screen", "keying", "brightness key", "replace color", "eyedropper", "keep only", "remove color")),
+        new Entry("Particles", 4, modes(m("Particles", 62)), NONE, words("dust", "specks")),
+        new Entry("Chroma Key", 4, modes(m("Any Color", 69), m("Luma Key", 41), legacy("Green", 3), legacy("Blue", 65)),
+                presets(new Preset("Green", 69, 1f / 3f, .5f, .5f, .5f), new Preset("Blue", 69, 2f / 3f, .5f, .5f, .5f)), words("universal color picker", "advanced chroma key", "green screen", "blue screen", "keying", "brightness key", "replace color", "eyedropper", "keep only", "remove color")),
         new Entry("Shape & Gradient Mask", 4, modes(m("Shape", 82), m("Gradient", 83), m("Dark Mask", 87)),
                 presets(new Preset("Circle", 82, 0f, .55f, .5f, .5f),
                         new Preset("Rectangle", 82, 1f, .55f, .5f, .5f),
@@ -162,6 +157,7 @@ public final class EffectGroups {
     public static List<Entry> entries(int category, String query) {
         List<Entry> out = new ArrayList<>();
         for (Entry e : ENTRIES) if ((category < 0 || e.category == category) && e.matches(query)) out.add(e);
+        if(category<0)out.sort(Comparator.comparingInt(e->e.category));
         return out;
     }
 

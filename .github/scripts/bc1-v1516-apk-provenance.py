@@ -30,10 +30,10 @@ def source_sha():
 
 def record():
     gradle = Path("BC-1/app/build.gradle").read_text()
-    assert re.search(r"versionCode\s+60\b", gradle)
-    assert re.search(r"versionName\s+'1\.5\.16'", gradle)
+    assert re.search(r"versionCode\s+61\b", gradle)
+    assert re.search(r"versionName\s+'1\.6\.0'", gradle)
     result = {
-        "schema_version": 2, "version": "1.5.16", "version_code": 60,
+        "schema_version": 2, "version": "1.6.0", "version_code": 61,
         "package": "com.blackice.bc1.part2",
         "foundation_commit": BASE, "source_commit": source_sha(),
         "visual_manifest_sha256": sha256(Path(".github/scripts/bc1-v1516-visual-manifest.json")),
@@ -53,7 +53,7 @@ def verify(path):
     assert result["foundation_commit"] == BASE
     assert result["visual_manifest_sha256"] == sha256(Path(".github/scripts/bc1-v1516-visual-manifest.json"))
     assert (result["version"], result["version_code"], result["package"]) == (
-        "1.5.16", 60, "com.blackice.bc1.part2")
+        "1.6.0", 61, "com.blackice.bc1.part2")
     for key, apk in APKS.items():
         assert sha256(apk) == result["files"][key]["sha256"], f"Wrong {key} APK bytes"
         assert apk.stat().st_size == result["files"][key]["size_bytes"]

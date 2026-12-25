@@ -14,13 +14,13 @@ final class AdaptiveTransportLayout extends ViewGroup {
     private final View[] actions;
     private final Paint textMeasure = new Paint();
     private final float textSizeSp;
-    private final Rect[] bounds = new Rect[7];
+    private final Rect[] bounds = new Rect[8];
     private boolean stacked;
 
-    AdaptiveTransportLayout(Context context,TextView time,View[] playback,View fullscreen,float textSizeSp) {
+    AdaptiveTransportLayout(Context context,TextView time,View[] playback,View marker,View fullscreen,float textSizeSp) {
         super(context);
         this.time=time;this.textSizeSp=textSizeSp;
-        actions=new View[]{playback[0],playback[1],playback[2],playback[3],playback[4],fullscreen};
+        actions=new View[]{playback[0],playback[1],playback[2],playback[3],playback[4],marker,fullscreen};
         for(int i=0;i<bounds.length;i++)bounds[i]=new Rect();
         addView(time,new LayoutParams(0,0));
         for(View action:actions)addView(action,new LayoutParams(0,0));
@@ -43,13 +43,13 @@ final class AdaptiveTransportLayout extends ViewGroup {
             textSizeSp,getResources().getDisplayMetrics()));
         String value=time.length()==0?"00:00.00  /  00:00.00":time.getText().toString();
         int timeWidth=(int)Math.ceil(textMeasure.measureText(value))+time.getCompoundPaddingLeft()+time.getCompoundPaddingRight();
-        int sideWidth=Math.max(dp(44),timeWidth);
+        int sideWidth=Math.max(actionWidth(5)+actionWidth(6),timeWidth);
         stacked=available<groupWidth+2*sideWidth;
         if(!stacked){
             int slot=(available-groupWidth)/2;
             bounds[0].set(inset,dp(4),inset+slot,dp(52));
             playbackBounds(inset+slot,0);
-            actionBounds(5,width-inset-actionWidth(5),0);
+            sideActions(width-inset,0);
             return rowHeight;
         }
 
@@ -58,16 +58,16 @@ final class AdaptiveTransportLayout extends ViewGroup {
             +time.getCompoundPaddingTop()+time.getCompoundPaddingBottom());
         bounds[0].set(inset,0,width-inset,timeHeight);
         // Keep the play control centered when a complete playback row and the separate
-        // fullscreen action fit. Only the timecode moves to its own row.
-        if(available>=groupWidth+2*actionWidth(5)){
+        // marker and fullscreen actions fit. Only the timecode moves to its own row.
+        if(available>=groupWidth+2*(actionWidth(5)+actionWidth(6))){
             playbackBounds(inset+(available-groupWidth)/2,timeHeight);
-            actionBounds(5,width-inset-actionWidth(5),timeHeight);
+            sideActions(width-inset,timeHeight);
             return timeHeight+rowHeight;
         }
 
         // Keep Previous / Play / Next together and centered. Sequential wrapping put
         // Play at the right edge of the first row at the supported 160dp center width.
-        // Jump-to-start, jump-to-end and fullscreen move to their own compact row.
+        // Jump-to-start, jump-to-end, marker and fullscreen share the compact rows.
         int y=timeHeight,primaryWidth=actionWidth(1)+actionWidth(2)+actionWidth(3);
         if(available>=primaryWidth){
             int playLeft=(width-actionWidth(2))/2,gap=Math.min(dp(8),(available-primaryWidth)/2);
@@ -82,7 +82,7 @@ final class AdaptiveTransportLayout extends ViewGroup {
                 actionBounds(index,(width-actionWidth(index))/2,y);y+=rowHeight;
             }
         }
-        int[] secondary={0,4,5};
+        int[] secondary={0,4,5,6};
         int first=0;
         while(first<secondary.length){
             int end=first,total=0;
@@ -95,6 +95,11 @@ final class AdaptiveTransportLayout extends ViewGroup {
             first=end;y+=rowHeight;
         }
         return y;
+    }
+
+    private void sideActions(int right,int y){
+        actionBounds(5,right-actionWidth(6)-actionWidth(5),y);
+        actionBounds(6,right-actionWidth(6),y);
     }
 
     private void playbackBounds(int x,int y){

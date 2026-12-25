@@ -49,7 +49,7 @@ public class MediaShapesTest {
     assertSame(a.overlay(),a.effectCatalog.target());
     a.effectCatalog.close();
     assertNull(WorkspaceV2Test.text(a.inspector,"No effects applied"));
-    View add=WorkspaceV2Test.text(a.inspector,"Add Effects");
+    View add=WorkspaceV2Test.described(a.inspector,"Add Effects");
     assertNotNull("Add Effects is present in the layer inspector",add);
     assertTrue(add.isEnabled());assertTrue(add.performClick());
     assertTrue(a.effectCatalog.showing);assertSame(a.overlay(),a.effectCatalog.target());

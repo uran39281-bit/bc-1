@@ -61,7 +61,7 @@ public class EffectPreviewTest {
                 h.shell("wm size "+(wide?"1920x1080":"824x1784"));h.shell("wm density "+(wide?"160":"320"));
                 EditProject project=fixture(context);prefs.edit().putString("last-project",project.id).putString("mode",wide?"WIDE":"PHONE").putBoolean("reduced-motion",false).commit();
                 try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
-                    h.waitLoaded(scene);scene.onActivity(a->{a.deselect();a.effectCatalog.open();WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();});
+                    h.waitLoaded(scene);scene.onActivity(a->{a.deselect();a.effectCatalog.open();WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Tone").performClick();WorkspaceV2Test.openCatalogSearch(a);});
                     waitForAnimation(scene);
                     AtomicReference<EffectPreviewPlayer.Preview> first=new AtomicReference<>();AtomicReference<EffectPreviewPlayer> owner=new AtomicReference<>();
                     scene.onActivity(a->{owner.set(a.effectCatalog.previews);List<EffectPreviewPlayer.Preview> cards=cards(a.getWindow().getDecorView());assertTrue(cards.size()>6);first.set(cards.get(0));assertTrue(first.get().animating());assertTrue(owner.get().activeCount()<=EffectPreviewPlayer.MAX_ANIMATED);assertTrue(owner.get().posterBytes()<=EffectPreviewPlayer.POSTER_BUDGET_BYTES);assertTrue("Animations do not require a selected clip",a.selected<0);
@@ -90,7 +90,7 @@ public class EffectPreviewTest {
                     scene.onActivity(a->{a.effectCatalog.close();assertTrue(owner.get().isClosed());assertEquals(0,owner.get().activeCount());assertEquals(0,owner.get().registeredCount());assertEquals(0,owner.get().posterBytes());});
                     // Repeated open/close exposes retained decoder/view ownership, without relying on GC timing.
                     for(int repeat=0;repeat<4;repeat++) {
-                        scene.onActivity(a->{a.effectCatalog.open();WorkspaceV2Test.described(a.getWindow().getDecorView(),"Patterns & Texture").performClick();});
+                        scene.onActivity(a->{a.effectCatalog.open();WorkspaceV2Test.described(a.getWindow().getDecorView(),"Atmosphere & Overlays").performClick();});
                         waitForAnimation(scene);scene.onActivity(a->{EffectPreviewPlayer old=a.effectCatalog.previews;a.effectCatalog.close();assertTrue(old.isClosed());assertEquals(0,old.registeredCount());assertEquals(0,old.queuedCount());});
                     }
                 }
@@ -108,11 +108,11 @@ public class EffectPreviewTest {
         prefs.edit().putString("last-project",project.id).putBoolean("reduced-motion",true).commit();
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)) {
             h.waitLoaded(scene);AtomicReference<String> before=new AtomicReference<>();
-            scene.onActivity(a->{a.deselect();a.effectCatalog.open();((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select one visual layer to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
+            scene.onActivity(a->{a.deselect();a.effectCatalog.open();(WorkspaceV2Test.openCatalogSearch(a)).setText("Motion Blur");View disabled=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Select one visual layer to apply.");assertNotNull(disabled);assertFalse(disabled.isEnabled());a.selectClip(0,false);before.set(PortraitWorkspaceTest.document(a.project));assertTrue(WorkspaceV2Test.described(a.getWindow().getDecorView(),"Blur. Apply effect.").isEnabled());});
             h.inst.waitForIdleSync();
             scene.onActivity(a->{
                 Spinner modes=(Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");assertNotNull(modes);
-                assertTrue("The preview-corner mode control opens its named choices",modes.performClick());
+                assertTrue("The caption mode control opens its named choices",modes.performClick());
             });
             WorkflowControlsTest.click(h,"Motion");
             h.inst.waitForIdleSync();Thread.sleep(200);
@@ -124,7 +124,7 @@ public class EffectPreviewTest {
                 a.undo(false);assertTrue(a.clip().effects().isEmpty());
                 if(a.mobile!=null){
                     a.effectCatalog.open();
-                    WorkspaceV2Test.field(a.getWindow().getDecorView(),"Search effects...").setText("Motion Blur");
+                    WorkspaceV2Test.openCatalogSearch(a).setText("Motion Blur");
                 }
             });
             scene.recreate();h.waitLoaded(scene);h.inst.waitForIdleSync();
@@ -167,10 +167,16 @@ public class EffectPreviewTest {
             });
         }finally{prefs.edit().putString("last-project",last).commit();}
     }
+    private static void options(EditorActivity a,int position){
+        View menu=WorkspaceV2Test.described(a.inspector,"Effect options "+position);
+        assertNotNull(menu);
+        if(!menu.isSelected())assertTrue(menu.performClick());
+        assertNotNull(WorkspaceV2Test.text(a.inspector,"Remove Effect"));
+    }
     private static void searchAndApply(EditorActivity a,String query,String description){
         if(!a.effectCatalog.showing)a.effectCatalog.open();
         View root=a.getWindow().getDecorView();
-        WorkspaceV2Test.field(root,"Search effects...").setText(query);
+        WorkspaceV2Test.openCatalogSearch(a).setText(query);
         View action=WorkspaceV2Test.described(root,description);
         assertNotNull(description,action);
         assertTrue(description,action.isEnabled());
@@ -189,26 +195,38 @@ public class EffectPreviewTest {
                 assertEquals(67,a.clip().effect);assertEquals(.3f,a.clip().effectParams()[0],.0001f);
                 int undo=a.undo.size();
                 String first=a.clip().effects().get(0).id;
-                searchAndApply(a,"Color Essentials","Color Essentials. Applied. Open settings.");
+                searchAndApply(a,"Color Essentials","Color Essentials. Apply effect.");
+                assertEquals(undo+1,a.undo.size());assertEquals(2,a.clip().effects().size());
+                assertNotEquals(first,a.clip().effects().get(1).id);
+                a.undo(false);
                 assertEquals(undo,a.undo.size());assertEquals(1,a.clip().effects().size());
+                a.transformPanel.menus.selectedEffectId=first;a.renderInspector();
                 for(String control:new String[]{"Temperature","Tint","Saturation","Vibrance","Mix"})
                     assertNotNull(control,WorkspaceV2Test.described(a.inspector,control));
+                assertTrue(WorkspaceV2Test.described(a.inspector,"Collapse effect 1").performClick());
+                assertNull(WorkspaceV2Test.text(a.inspector,"Effect strength"));
+                assertTrue(WorkspaceV2Test.described(a.inspector,"Expand effect 1").performClick());
+                assertNotNull(WorkspaceV2Test.text(a.inspector,"Effect strength"));
+                options(a,1);
                 WorkspaceV2Test.text(a.inspector,"Duplicate").performClick();
                 assertEquals(2,a.clip().effects().size());
                 String copy=a.clip().effects().get(1).id;assertNotEquals(first,copy);
                 WorkspaceV2Test.described(a.inspector,"Disable effect 2").performClick();
                 assertTrue(a.clip().effect(first).enabled);assertFalse(a.clip().effect(copy).enabled);
+                options(a,2);
                 WorkspaceV2Test.described(a.inspector,"Move effect up").performClick();
                 assertEquals(copy,a.clip().effects().get(0).id);
                 assertFalse(a.clip().effect(copy).enabled);
                 a.undo(false);assertEquals(first,a.clip().effects().get(0).id);
                 a.transformPanel.menus.selectedEffectId=copy;a.renderInspector();
+                options(a,2);
                 WorkspaceV2Test.text(a.inspector,"Replace").performClick();
-                searchAndApply(a,"blue screen","Universal Color Picker · Blue. Replace effect.");
+                searchAndApply(a,"blue screen","Chroma Key · Blue. Replace effect.");
                 assertEquals(69,a.clip().effect(copy).type);
                 assertEquals(2f/3,a.clip().effect(copy).resolved()[0],.0001f);
                 assertEquals(.3f,a.clip().effect(first).resolved()[0],.0001f);
                 assertEquals(2,a.clip().effects().size());
+                options(a,2);
                 WorkspaceV2Test.text(a.inspector,"Remove Effect").performClick();
                 assertEquals(1,a.clip().effects().size());
                 assertNull(a.clip().effect(copy));assertNotNull(a.clip().effect(first));
@@ -231,7 +249,9 @@ public class EffectPreviewTest {
                     assertEquals(.45f,a.clip().effectParams()[0],.0001f);
                     assertEquals(.5f,a.clip().effectParams()[1],.0001f);
                     String slot=a.clip().effects().get(0).id;
-                    searchAndApply(a,"Coarse Grain","Film Grain · Coarse Grain. Applied. Open settings.");
+                    options(a,1);
+                    assertTrue(WorkspaceV2Test.text(a.inspector,"Replace").performClick());
+                    searchAndApply(a,"Coarse Grain","Film Grain · Coarse Grain. Replace effect.");
                     assertEquals(1,a.clip().effects().size());
                     assertEquals(slot,a.clip().effects().get(0).id);
                     assertEquals(.95f,a.clip().effectParams()[0],.0001f);
@@ -313,6 +333,123 @@ public class EffectPreviewTest {
         h.inst.waitForIdleSync();
     }
 
+    @Test public void oneThumbnailTapChangesBothStackAndLiveImage()throws Exception{
+        Context context=h.inst.getTargetContext();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+            EditProject project=fixtures.track(fixture(context));
+            context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                .putBoolean("ui-locked",false).putBoolean("reduced-motion",false).commit();
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                h.waitPresented(scene);
+                scene.onActivity(a->{
+                    a.selectClip(0,false);a.panels.category("Effects");
+                    WorkspaceV2Test.openCatalogSearch(a).setText("Invert");
+                });
+                h.inst.waitForIdleSync();
+                scene.onActivity(a->{
+                    a.hideEditorKeyboard();
+                    View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
+                    assertNotNull(card);
+                    card.requestRectangleOnScreen(new Rect(0,0,card.getWidth(),card.getHeight()),true);
+                });
+                long deadline=SystemClock.uptimeMillis()+6000;
+                boolean[] original={false};
+                do{
+                    scene.onActivity(a->original[0]=!a.keyboardVisible()&&matchesCenter(a,0x406588));
+                    if(original[0])break;
+                    Thread.sleep(40);
+                }while(SystemClock.uptimeMillis()<deadline);
+                assertTrue("Original fixture is visible before the tap",original[0]);
+                int[] point=new int[2];long[] tap={-1},frame={-1};int[] history={-1};
+                scene.onActivity(a->{
+                    View card=WorkspaceV2Test.described(a.getWindow().getDecorView(),"Invert. Apply effect.");
+                    assertTrue(a.clip().effects().isEmpty());history[0]=a.undo.size();
+                    View picture=card.findViewWithTag("effect-preview-frame");
+                    Rect visible=new Rect();assertTrue(picture.getGlobalVisibleRect(visible));
+                    point[0]=visible.centerX();point[1]=visible.centerY();
+                    card.setOnTouchListener((v,e)->{
+                        if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                            tap[0]=e.getEventTime();
+                            a.liveView.postOnAnimation(new Runnable(){
+                                public void run(){
+                                    if(a.isDestroyed()||SystemClock.uptimeMillis()-tap[0]>6000)return;
+                                    if(a.clip()!=null&&a.clip().effects().size()==1&&matchesCenter(a,0x8c857e))
+                                        frame[0]=SystemClock.uptimeMillis();
+                                    else a.liveView.postOnAnimation(this);
+                                }
+                            });
+                        }
+                        return false;
+                    });
+                });
+                h.shell("input tap "+point[0]+" "+point[1]);
+                deadline=SystemClock.uptimeMillis()+6000;
+                boolean[] seen={false};
+                do{
+                    scene.onActivity(a->seen[0]=frame[0]>=0);
+                    if(seen[0])break;
+                    Thread.sleep(30);
+                }while(SystemClock.uptimeMillis()<deadline);
+                scene.onActivity(a->{
+                    assertTrue("The real tap reached the card",tap[0]>=0);
+                    assertEquals(history[0]+1,a.undo.size());assertEquals(1,a.clip().effects().size());
+                    assertEquals(25,a.clip().effects().get(0).type);
+                    assertNotNull(WorkspaceV2Test.described(a.inspector,"Disable effect 1"));
+                    assertTrue("The preview must show inverted pixels",frame[0]>=tap[0]);
+                    android.util.Log.i("BC1TapTiming","image invert tap_to_preview_ms="+(frame[0]-tap[0]));
+                    assertTrue("Tap-to-preview reached the reported three second delay",frame[0]-tap[0]<3000);
+                });
+            }
+        }
+    }
+    private static boolean matchesCenter(EditorActivity a,int rgb){
+        if(!a.liveView.isAvailable()||!a.liveView.isShown())return false;
+        Bitmap frame=a.liveView.getBitmap(32,18);
+        if(frame==null)return false;
+        try{
+            int pixel=frame.getPixel(16,9);
+            for(int shift:new int[]{0,8,16})if(Math.abs(((pixel>>shift)&255)-((rgb>>shift)&255))>16)return false;
+            return true;
+        }finally{frame.recycle();}
+    }
+
+    @Test public void animationsAdvanceAfterReopeningAndSwitchingProjects()throws Exception{
+        Context context=h.inst.getTargetContext();
+        String scale=h.shell("settings get global animator_duration_scale").trim();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS)){
+            h.shell("settings put global animator_duration_scale 1");
+            EditProject first=fixtures.track(fixture(context)),second=fixtures.track(fixture(context));
+            assertNotEquals(first.id,second.id);
+            for(EditProject project:new EditProject[]{first,first,second}){
+                context.getSharedPreferences(EditorActivity.PREFS,0).edit().putString("last-project",project.id)
+                    .putBoolean("reduced-motion",false).commit();
+                AtomicReference<EffectPreviewPlayer> owner=new AtomicReference<>();
+                try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+                    h.waitPresented(scene);
+                    scene.onActivity(a->{
+                        assertEquals(project.id,a.project.id);a.selectClip(0,false);a.effectCatalog.open();
+                        WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Tone").performClick();
+                        owner.set(a.effectCatalog.previews);
+                    });
+                    waitForAnimation(scene);
+                    long[] counts=new long[2];
+                    long end=SystemClock.uptimeMillis()+6000;
+                    do{
+                        scene.onActivity(a->{
+                            counts[1]=0;
+                            for(EffectPreviewPlayer.Preview view:cards(a.getWindow().getDecorView()))counts[1]+=view.drawnFrames();
+                            if(counts[0]==0)counts[0]=counts[1];
+                        });
+                        if(counts[1]>counts[0])break;
+                        Thread.sleep(80);
+                    }while(SystemClock.uptimeMillis()<end);
+                    assertTrue("Reopened catalog draws new frames",counts[1]>counts[0]);
+                }
+                assertTrue(owner.get().isClosed());assertEquals(0,owner.get().activeCount());
+            }
+        }finally{h.shell("settings "+("null".equals(scale)?"delete global animator_duration_scale":"put global animator_duration_scale "+scale));}
+    }
+
     private void nativeImageLayerTap(boolean overlay)throws Exception {
         Context context=h.inst.getTargetContext();
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
@@ -336,7 +473,7 @@ public class EffectPreviewTest {
                     if(overlay)a.selectOverlay(0);else a.selectClip(0,false);
                     a.panels.category("Effects");
                     assertTrue(a.effectCatalog.showing);assertNotNull(a.effectCatalog.target());
-                    WorkspaceV2Test.field(a.getWindow().getDecorView(),"Search effects...").setText("Fine Grain");
+                    WorkspaceV2Test.openCatalogSearch(a).setText("Fine Grain");
                 });
                 h.capture(overlay?"part2-overlay-before-native-effect":"part2-clip-before-native-effect");
                 tapCardLabel(scene,"Film Grain · Fine Grain. Apply effect.","Film Grain · Fine Grain");
@@ -348,7 +485,7 @@ public class EffectPreviewTest {
                     if(overlay)assertFalse("The background remains unchanged",a.project.clips.get(0).hasEffects());
                     assertFalse("The phone must reveal the applied controls",a.effectCatalog.showing);
                     a.effectCatalog.chooseFor(null);
-                    WorkspaceV2Test.field(a.getWindow().getDecorView(),"Search effects...").setText("RGB Split");
+                    WorkspaceV2Test.openCatalogSearch(a).setText("RGB Split");
                 });
                 tapCardLabel(scene,"Glitch & CRT. Apply effect.","Glitch & CRT");
                 scene.onActivity(a->{
@@ -384,11 +521,12 @@ public class EffectPreviewTest {
                 });
                 h.inst.waitForIdleSync();
                 for(int device:new int[]{InputDevice.SOURCE_MOUSE,InputDevice.SOURCE_TOUCHSCREEN}){
+                    scene.onActivity(a->options(a,1));h.inst.waitForIdleSync();
                     scene.onActivity(a->{
                         int history=a.undo.size();
                         String identity=a.clip().effects().get(0).id;
                         View first=WorkspaceV2Test.described(a.inspector,"Drag effect 1 to reorder");
-                        View next=WorkspaceV2Test.described(a.inspector,"Drag effect 2 to reorder");
+                        View next=WorkspaceV2Test.described(a.inspector,"Effect options 2");
                         assertTrue(first.getHeight()>0&&next.getHeight()>0);
                         dragHandle(first,next,device,true);
                         assertEquals(history,a.undo.size());
@@ -403,7 +541,7 @@ public class EffectPreviewTest {
                     int count=a.clip().effects().size();
                     a.effectCatalog.open();
                     View root=a.getWindow().getDecorView();
-                    WorkspaceV2Test.field(root,"Search effects...").setText("Opacity");
+                    WorkspaceV2Test.openCatalogSearch(a).setText("Opacity");
                     WorkspaceV2Test.text(root,"Blending & Opacity").performClick();
                     assertEquals("Blending & Opacity",a.panels.title());
                     assertEquals(count,a.clip().effects().size());
@@ -427,7 +565,7 @@ public class EffectPreviewTest {
 
     private static void applyInvert(EditorActivity a){
         View root=a.getWindow().getDecorView();
-        ((EditText)WorkspaceV2Test.described(root,"Search effects...")).setText("Invert");
+        (WorkspaceV2Test.openCatalogSearch(a)).setText("Invert");
         View apply=WorkspaceV2Test.described(root,"Invert. Apply effect.");
         assertNotNull(apply);assertTrue(apply.isEnabled());assertTrue(apply.performClick());
     }

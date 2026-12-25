@@ -2,7 +2,7 @@ package com.blackice.bc1;
 
 /** Pure pixel geometry for the phone transport; history never shifts the Play center. */
 final class PhoneTransportGeometry {
-    static final int UNDO=0,REDO=1,BACKWARD=2,PLAY=3,FORWARD=4,COUNT=5;
+    static final int UNDO=0,REDO=1,BACKWARD=2,PLAY=3,FORWARD=4,MARKER=5,COUNT=6;
 
     private PhoneTransportGeometry(){}
 
@@ -21,7 +21,7 @@ final class PhoneTransportGeometry {
     static int rows(int width,int target){
         target=Math.max(1,target);width=Math.max(target,width);
         if(width>=7*target)return 1;
-        return (width>=2*target?1:2)+(width>=3*target?1:3);
+        return (width>=2*target?1:2)+(width>=3*target?1:4);
     }
 
     static int height(int width,int target,int rowHeight){
@@ -41,13 +41,14 @@ final class PhoneTransportGeometry {
         int insetY=(rowHeight-target)/2;
         if(rowCount==1){
             int gap=Math.min(preferredGap,(playLeft-3*target)/3);
-            for(int i=0;i<COUNT;i++)result.controls[i]=new Bounds(playLeft+(i-PLAY)*(target+gap),insetY,target);
+            for(int i=0;i<=FORWARD;i++)result.controls[i]=new Bounds(playLeft+(i-PLAY)*(target+gap),insetY,target);
+            result.controls[MARKER]=new Bounds(width-target,insetY,target);
             return result;
         }
 
         int historyRows=width>=2*target?1:2;
         if(historyRows==1){
-            int gap=Math.min(preferredGap,width-2*target);
+            int gap=Math.min(preferredGap,width-(width>=3*target?3:2)*target);
             result.controls[UNDO]=new Bounds(0,insetY,target);
             result.controls[REDO]=new Bounds(target+gap,insetY,target);
         }else{
@@ -57,6 +58,7 @@ final class PhoneTransportGeometry {
 
         int firstMainY=historyRows*rowHeight+insetY;
         if(width>=3*target){
+            result.controls[MARKER]=new Bounds(width-target,insetY,target);
             int gap=Math.min(preferredGap,(width-3*target)/2);
             result.controls[BACKWARD]=new Bounds(playLeft-target-gap,firstMainY,target);
             result.controls[PLAY]=new Bounds(playLeft,firstMainY,target);
@@ -65,6 +67,7 @@ final class PhoneTransportGeometry {
             // Extreme resized windows retain the actual 48dp controls, in reading order.
             for(int i=BACKWARD;i<=FORWARD;i++)
                 result.controls[i]=new Bounds(playLeft,firstMainY+(i-BACKWARD)*rowHeight,target);
+            result.controls[MARKER]=new Bounds(width-target,(rowCount-1)*rowHeight+insetY,target);
         }
         return result;
     }

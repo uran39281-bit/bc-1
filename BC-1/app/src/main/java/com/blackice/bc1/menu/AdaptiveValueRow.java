@@ -3,10 +3,10 @@ import android.content.Context;
 import android.view.*;
 import android.widget.*;
 /** Flexible value row; reflow only when the actual label, value and font cannot fit. */
-final class AdaptiveValueRow extends LinearLayout {
+public final class AdaptiveValueRow extends LinearLayout {
  private final TextView key;private final Button reset;private final TextView label,unit;private final EditText input;
  private final int height;private boolean wide,configured;
- AdaptiveValueRow(Context c,TextView key,TextView label,EditText input,TextView unit,Button reset,int heightDp){super(c);this.key=key;this.label=label;this.input=input;this.unit=unit;this.reset=reset;this.height=heightDp;setOrientation(VERTICAL);configure(false);}
+ public AdaptiveValueRow(Context c,TextView key,TextView label,EditText input,TextView unit,Button reset,int heightDp){super(c);this.key=key;this.label=label;this.input=input;this.unit=unit;this.reset=reset;this.height=heightDp;setOrientation(VERTICAL);configure(false);}
  private int dp(float n){return MenuPalette.dp(getContext(),n);}
  private void detach(View child){if(child!=null&&child.getParent() instanceof ViewGroup)((ViewGroup)child.getParent()).removeView(child);}
  private int resetWidth(){return reset==null?0:Math.max(dp(height<=40?32:48),Math.round(reset.getPaint().measureText(reset.getText().toString()))+dp(8));}

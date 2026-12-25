@@ -48,7 +48,7 @@ public final class CatalogLayoutTest {
                 h.waitLoaded(scene);String[] document={null};int[] undo={0};EffectPreviewPlayer[] owner={null};
                 scene.onActivity(a->{
                     a.selectClip(0,false);a.effectCatalog.open();
-                    ((EditText)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...")).setText("a");
+                    (WorkspaceV2Test.openCatalogSearch(a)).setText("a");
                     android.widget.Spinner modes=(android.widget.Spinner)WorkspaceV2Test.described(a.getWindow().getDecorView(),"Preview mode for Blur");
                     assertNotNull(modes);modes.setSelection(2);owner[0]=a.effectCatalog.previews;
                     document[0]=PortraitWorkspaceTest.document(a.project);undo[0]=a.undo.size();
@@ -132,12 +132,13 @@ public final class CatalogLayoutTest {
                         assertEquals(config[0]+": launch restores the saved workspace preference",focus,a.workspaceFocus);
                         if(a.wideLayout){original[0]=((View)a.mediaBrowser.getParent()).getWidth();original[1]=((View)a.inspector.getParent()).getWidth();original[2]=a.workspace.timelineArea.getHeight();original[3]=a.workspace.leftPanel.getHeight();original[4]=a.timeline.getHeight();}
                         a.selectClip(0,false);a.effectCatalog.open();
-                        WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Light").performClick();
+                        WorkspaceV2Test.described(a.getWindow().getDecorView(),"Color & Tone").performClick();
+                        assertEquals(View.GONE,WorkspaceV2Test.described(a.getWindow().getDecorView(),"Search effects...").getVisibility());WorkspaceV2Test.openCatalogSearch(a);
                     });
                     h.inst.waitForIdleSync();Thread.sleep(200);
                     scene.onActivity(a->{
                         View root=a.getWindow().getDecorView();List<EffectCardGrid> grids=grids(root);assertEquals(1,grids.size());
-                        EffectCardGrid grid=grids.get(0);assertEquals(11,grid.getChildCount());auditGrid(grid);
+                        EffectCardGrid grid=grids.get(0);assertEquals(10,grid.getChildCount());auditGrid(grid);
                         assertEquals("Default catalog adapts to accessible font size",config[0].equals("desktop-large-text")?1:2,grid.columnCount());
                         auditFirstRowNames(grid,config[0]);
                         assertNull("Obsolete instruction removed",WorkspaceV2Test.text(root,"Tap to apply"));
@@ -288,10 +289,10 @@ public final class CatalogLayoutTest {
             Rect bounds=new Rect(card.getLeft(),card.getTop(),card.getRight(),card.getBottom());
             for(int j=0;j<i;j++){View earlier=grid.getChildAt(j);assertFalse("Cards do not overlap",Rect.intersects(bounds,new Rect(earlier.getLeft(),earlier.getTop(),earlier.getRight(),earlier.getBottom())));}
             LinearLayout content=(LinearLayout)card;assertEquals("Cards reserve no extra mode row",2,content.getChildCount());
-            ViewGroup picture=(ViewGroup)content.getChildAt(0);View preview=picture.getChildAt(0);TextView label=(TextView)content.getChildAt(1);
+            ViewGroup picture=(ViewGroup)content.getChildAt(0);View preview=picture.getChildAt(0);ViewGroup caption=(ViewGroup)content.getChildAt(1);TextView label=(TextView)caption.findViewWithTag("effect-name");
             assertTrue("The real effect preview is rendered",preview instanceof EffectPreviewPlayer.Preview);
-            assertTrue("Preview appears above its name",picture.getTop()+preview.getBottom()<=label.getTop());
-            assertTrue("Preview and name share a horizontal center",Math.abs(picture.getLeft()+preview.getLeft()+preview.getWidth()/2f-label.getLeft()-label.getWidth()/2f)<=1.5f);
+            assertTrue("Preview appears above its name",picture.getTop()+preview.getBottom()<=caption.getTop());
+            assertTrue("Preview and caption row share a horizontal center",Math.abs(picture.getLeft()+preview.getLeft()+preview.getWidth()/2f-caption.getLeft()-caption.getWidth()/2f)<=1.5f);
             assertEquals("Effect names are centered",android.view.Gravity.CENTER,label.getGravity());
             assertTrue("Thumbnail remains 16:9",Math.abs(preview.getWidth()/(float)preview.getHeight()-16f/9f)<.08f);
             assertNotNull(label.getLayout());assertTrue("Complete wrapped name fits",label.getLayout().getHeight()<=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom());
@@ -303,7 +304,7 @@ public final class CatalogLayoutTest {
             if(mode!=null){
                 int target=Math.round(48*grid.getResources().getDisplayMetrics().density);
                 assertTrue("Preview modes retain a 48dp input target",mode.getWidth()>=target&&mode.getHeight()>=target);
-                assertTrue("Mode selector remains within the preview area",mode.getLeft()>=0&&mode.getTop()>=0&&mode.getRight()<=picture.getWidth()&&mode.getBottom()<=picture.getHeight());
+                assertTrue("Mode selector cannot intercept thumbnail or label taps",mode.getParent()==caption&&mode.getLeft()>=label.getRight()&&mode.getTop()>=0&&mode.getRight()<=caption.getWidth()&&mode.getBottom()<=caption.getHeight()&&caption.getTop()>=picture.getBottom());
                 assertTrue("Mode selector is actionable",mode.isEnabled()&&mode.isClickable());
             }
         }

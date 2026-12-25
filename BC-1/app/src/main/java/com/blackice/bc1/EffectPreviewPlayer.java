@@ -262,6 +262,8 @@ final class EffectPreviewPlayer implements AutoCloseable {
             if (!view.displayed || !visible(view)) { view.show(false, false); refreshSoon(); return; }
             view.poster = image;
             view.movie = animation;
+            // Legacy Movie drawing requires a software canvas on older GPU drivers.
+            view.setLayerType(animation==null?View.LAYER_TYPE_NONE:View.LAYER_TYPE_SOFTWARE,null);
             view.unavailable = image == null && animation == null;
             view.setTooltipText(view.unavailable ? "Preview unavailable" : "Preview of " + EffectCatalog.name(view.effectId));
             view.startedAt = SystemClock.uptimeMillis();
@@ -322,6 +324,7 @@ final class EffectPreviewPlayer implements AutoCloseable {
                 displayed = animated = unavailable = false;
                 movie = null;
                 poster = null;
+                if(getLayerType()==LAYER_TYPE_SOFTWARE)setLayerType(LAYER_TYPE_NONE,null);
                 // Clear any recorded bitmap from a still-visible RenderNode after trim/pause.
                 if (hadContent) invalidate();
                 return;
@@ -351,11 +354,22 @@ final class EffectPreviewPlayer implements AutoCloseable {
             float left = (getWidth() - WIDTH * scale) / 2f, top = (getHeight() - HEIGHT * scale) / 2f;
             destination.set(left, top, left + WIDTH * scale, top + HEIGHT * scale);
             if (movie != null && visible(this)) {
-                movie.setTime((int) ((SystemClock.uptimeMillis() - startedAt) % movie.duration()));
+                int time=(int)((SystemClock.uptimeMillis()-startedAt)%movie.duration());
+                movie.setTime(time);
                 int saved = canvas.save();
                 canvas.translate(left, top);
                 canvas.scale(scale, scale);
                 movie.draw(canvas, 0, 0, paint);
+                // The source GIFs contain baked badges. Match the generator's 80/80/90 ms cadence.
+                int frame=3*(time/250)+Math.min(2,(time%250)/80);
+                boolean before=frame<5||frame>=33, after=frame>=12&&frame<26;
+                String label=before?"Before":after?"After":"Before / After";
+                float right=before?50:after?44:87;
+                paint.setColor(BlackIceTheme.PRIMARY);
+                canvas.drawRoundRect(2,2,right,20,3,3,paint);
+                paint.setTextAlign(Paint.Align.LEFT);paint.setTextSize(10);
+                paint.setColor(after?BlackIceTheme.ACCENT:BlackIceTheme.ICE);
+                canvas.drawText(label,7,14,paint);
                 canvas.restoreToCount(saved);
                 drawnFrames++;
             } else if (poster != null) canvas.drawBitmap(poster, null, destination, paint);
@@ -363,7 +377,7 @@ final class EffectPreviewPlayer implements AutoCloseable {
                 paint.setColor(BlackIceTheme.MUTED);
                 // Small two-column thumbnails use a compact placeholder; the full effect name
                 // and preview status remain in the card's accessibility description/tooltip.
-                String placeholder=unavailable?"—":"…";
+                String placeholder=unavailable?"—":"";
                 paint.setTextSize(Math.min(11 * getResources().getDisplayMetrics().scaledDensity,getHeight()*.5f));
                 paint.setTextAlign(Paint.Align.CENTER);
                 canvas.drawText(placeholder, getWidth() / 2f,

@@ -1,4 +1,4 @@
-"""Run the existing UI and device checks on the exact Part 2 build 60.
+"""Run the existing UI and device checks on the exact Part 2 build 61.
 Historical retained-key release and upgrade records belong to the older package only.
 """
 import importlib.util
@@ -9,7 +9,7 @@ here = Path(__file__).parent
 spec = importlib.util.spec_from_file_location("qualification", here / "bc1-v1513-release-record.py")
 qa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qa)
-qa.VERSION, qa.CODE, qa.PACKAGE = "1.5.16", 60, "com.blackice.bc1.part2"
+qa.VERSION, qa.CODE, qa.PACKAGE = "1.6.0", 61, "com.blackice.bc1.part2"
 qa.MANIFEST = here / "bc1-v1516-visual-manifest.json"
 # Part 2 instruments the entire Guardian class in the focused, preflight and
 # full native suites. Every named method must start and finish exactly once.

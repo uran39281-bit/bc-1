@@ -159,7 +159,7 @@ public class ReleaseNotesTest {
             AlertDialog opened = awaitNotes(scenario);
             scenario.onActivity(a -> {
                 AlertDialog dialog = ReleaseNotes.visibleDialog(a);
-                for (String section : new String[]{"Part 2 · Effects and motion", "Motion Lab", "Tone Copy", "Universal Color Picker",
+                for (String section : new String[]{"Part 2 · Effects and motion", "1.6.0 · Editor controls", "Tone Copy", "Chroma Key · Color Selector",
                         "Color Mixer and wheels", "RGB curves and LUTs", "Effect order and comparison",
                         "Opacity during Play", "Saved settings", "Timeline and workspace", "Effects on every visual layer",
                         "Adjustment layers",

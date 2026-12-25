@@ -173,18 +173,23 @@ final class UiGuardian {
         View viewport=findDescribed(surface,"Effect preview list");
         if(header==null||search==null||viewport==null){out.issue("Catalog header, search or viewport is missing",path);return;}
         Rect bounds=screenBounds(surface),head=screenBounds(header),field=screenBounds(search),list=screenBounds(viewport);
-        if(outside(head,bounds,tolerance)||outside(field,bounds,tolerance)||outside(list,bounds,tolerance))
+        View action=findDescribed(header,"Search effects");
+        Rect visible=new Rect();
+        if(action==null||!action.isEnabled()||!action.hasOnClickListeners()||!action.getGlobalVisibleRect(visible)
+                ||outside(screenBounds(action),visible,tolerance)||outside(screenBounds(action),head,tolerance))
+            out.issue("Catalog search button is inaccessible",path);
+        if(findDescribed(header,"Back from Effect Catalog")!=null||findDescribed(header,"Close Effect Catalog")!=null)
+            out.issue("Retired catalog actions consume header space",path);
+        if(outside(head,bounds,tolerance)||outside(list,bounds,tolerance))
             out.issue("Catalog chrome escapes its panel boundary",path);
-        if(head.bottom>field.top+tolerance||field.bottom>list.top+tolerance)
-            out.issue("Catalog header/search/results overlap",path);
-        if(Math.abs(field.left-list.left)>tolerance||Math.abs(field.right-list.right)>tolerance)
-            out.issue("Catalog search and results are misaligned",path);
-        for(String description:new String[]{"Back from Effect Catalog","Close Effect Catalog"}){
-            View action=findDescribed(header,description);Rect visible=new Rect();
-            if(action==null||!action.isEnabled()||!action.hasOnClickListeners()||!action.getGlobalVisibleRect(visible)
-                    ||outside(screenBounds(action),visible,tolerance))
-                out.issue("Catalog header action is inaccessible",path);
-        }
+        if(head.bottom>list.top+tolerance)out.issue("Catalog header/results overlap",path);
+        if(search.getVisibility()==View.VISIBLE){
+            if(outside(field,bounds,tolerance)||head.bottom>field.top+tolerance||field.bottom>list.top+tolerance)
+                out.issue("Catalog search outside panel or overlapping results",path);
+            if(Math.abs(field.left-list.left)>tolerance||Math.abs(field.right-list.right)>tolerance)
+                out.issue("Catalog search and results are misaligned",path);
+        }else if(search.getVisibility()!=View.GONE||action!=null&&action.isSelected())
+            out.issue("Search toggle is out of sync",path);
     }
     private static void checkEffectGrid(EffectCardGrid grid,String path,int tolerance,Report out){
         View surface=grid;
@@ -192,6 +197,7 @@ final class UiGuardian {
             surface=surface.getParent() instanceof View?(View)surface.getParent():null;
         if(surface!=null){
             View search=findDescribed(surface,"Search effects...");
+            if(search==null||search.getVisibility()==View.GONE)search=findDescribed(surface,"Effect preview list");
             if(search!=null){
                 Rect field=screenBounds(search),bounds=screenBounds(grid);
                 if(Math.abs(field.left-bounds.left)>tolerance||Math.abs(field.right-bounds.right)>tolerance)
@@ -241,8 +247,17 @@ final class UiGuardian {
             if(picture.bottom>label.top+tolerance)out.issue("Effect preview is not above its name",cardPath);
             if(outside(picture,cardBounds,tolerance)||outside(label,cardBounds,tolerance))
                 out.issue("Effect preview/name escapes card boundary",cardPath);
+            View mode=card.findViewWithTag("effect-preview-mode");
+            Rect caption=new Rect(label);
+            if(mode!=null){
+                Rect button=screenBounds(mode);
+                if(Rect.intersects(button,picture)||Rect.intersects(button,label)||outside(button,cardBounds,tolerance)
+                        ||button.top<picture.bottom-tolerance||!mode.isClickable())
+                    out.issue("Effect mode control obstructs the tap target",cardPath);
+                caption.union(button);
+            }
             if(Math.abs(picture.exactCenterX()-cardBounds.exactCenterX())>tolerance
-                    ||Math.abs(label.exactCenterX()-cardBounds.exactCenterX())>tolerance)
+                    ||Math.abs(caption.exactCenterX()-cardBounds.exactCenterX())>tolerance)
                 out.issue("Effect preview/name is not centered in card",cardPath);
             if(!card.isClickable()||!card.hasOnClickListeners())out.issue("Effect card has no apply action",cardPath);
         }

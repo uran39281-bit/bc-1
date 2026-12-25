@@ -26,8 +26,8 @@ android {
         manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Part2') ? 'BLACK ICE Part 2' : baseLabel]
         minSdk 26
         targetSdk 35
-        versionCode 60
-        versionName '1.5.16'
+        versionCode 61
+        versionName '1.6.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters.addAll(project.hasProperty('bc1Abis') ? project.property('bc1Abis').toString().split(',').toList() : ['arm64-v8a','x86_64']) }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }

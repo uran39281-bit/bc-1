@@ -10,7 +10,7 @@ permissions:
 # Never cancel a Part 2 device run; each candidate must retain complete evidence.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-media-v1
-  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' }}
+  cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' && github.ref_name != 'black-ice-v1.6.0-editor-update' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -124,7 +124,7 @@ jobs:
           python3 .github/scripts/bc1-v1516-verify-candidate.py "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/apk-provenance.json "$GITHUB_SHA" BC-1/app/build/reports/apk-signatures.json
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-test-bundle
+          name: BLACK-ICE-v1.6.0-test-bundle
           path: |
             BC-1/app/build/outputs/apk/debug/app-debug.apk
             BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -153,7 +153,7 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-test-bundle
+          name: BLACK-ICE-v1.6.0-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
@@ -175,7 +175,7 @@ jobs:
           target: google_apis
           # A 320x640 base screen clamps the required 2340px portrait override.
           # Both Part 2 workers run the same strict PhoneMediaSpaceTest fixture.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ github.ref_name == 'black-ice-v1.5.16-part2' && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ (github.ref_name == 'black-ice-v1.5.16-part2' || github.ref_name == 'black-ice-v1.6.0-editor-update') && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
           disable-animations: true
           script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.part2 BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
@@ -270,7 +270,7 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-test-bundle
+          name: BLACK-ICE-v1.6.0-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
@@ -294,7 +294,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BC-1-v1516-regression-results
+          name: BC-1-v160-regression-results
           path: BC-1/app/build/reports/androidTests/
   media-playback-export:
     needs: build
@@ -315,7 +315,7 @@ jobs:
           java-version: '21'
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-test-bundle
+          name: BLACK-ICE-v1.6.0-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
@@ -353,7 +353,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-test-bundle
+          name: BLACK-ICE-v1.6.0-test-bundle
           path: BC-1/app/build/outputs/apk
       - uses: actions/download-artifact@v4
         with:
@@ -365,7 +365,7 @@ jobs:
           path: qualification/device
       - uses: actions/download-artifact@v4
         with:
-          name: BC-1-v1516-regression-results
+          name: BC-1-v160-regression-results
           path: qualification/regressions
       - uses: actions/download-artifact@v4
         with:
@@ -384,13 +384,13 @@ jobs:
       - name: Stage qualified APK and QC evidence
         run: |
           mkdir -p delivery
-          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-Part2-v1.5.16-60.apk
+          cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-Part2-v1.6.0-61.apk
           cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json qualification/build/part2-signing-policy.json delivery/
-          cp docs/CHANGELOG-v1.5.16-PART2.md delivery/
+          cp docs/CHANGELOG-v1.6.0-PART2.md delivery/
           cp qualification/full-media-qc-summary.json delivery/
           cp qualification/full-media-qc-cases.json delivery/
       - uses: actions/upload-artifact@v4
         with:
-          name: BLACK-ICE-v1.5.16-part2-qualified
+          name: BLACK-ICE-v1.6.0-part2-qualified
           path: delivery/
           retention-days: 30

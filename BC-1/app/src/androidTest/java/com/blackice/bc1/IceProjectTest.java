@@ -2,6 +2,10 @@ package com.blackice.bc1;
 
 import android.content.Context;
 import android.net.Uri;
+import android.content.Intent;
+import android.view.View;
+import android.widget.EditText;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.blackice.bc1.editor.*;
@@ -169,6 +173,93 @@ public class IceProjectTest {
             new File(assets.getParentFile(),"project.json").delete();
             assets.delete();
             assets.getParentFile().delete();
+        }
+    }
+
+    @Test public void projectEstimateCountsEachSourceOnceAndLeavesEditorUntouched() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File source = asset(context,new byte[128*1024]);
+        EditProject p = new EditProject();
+        EditProject.Clip clip = new EditProject.Clip();
+        clip.uri = Uri.fromFile(source).toString();
+        clip.outMs = clip.sourceDurationMs = 1000;
+        p.clips.add(clip);
+        p.library.add(clip.copy());
+        String before = ProjectStore.encode(p);
+        try {
+            long bytes = ProjectBundle.estimateBytes(context,p);
+            assertTrue(bytes>source.length());
+            assertTrue("Repeated source must not inflate project size",bytes<2*source.length());
+            assertEquals(before,ProjectStore.encode(p));
+        } finally { source.delete(); }
+        assertEquals(-1,ProjectBundle.estimateBytes(context,p));
+    }
+
+    @Test public void revokedExportDestinationFallsBackWithoutReusingAnOldDocument() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        try (ProjectFixtureScope fixtures = new ProjectFixtureScope(context, ExportService.PREFS)) {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(ExportService.PREFS, 0);
+            String previous = "content://test.invalid/document/prior.mp4";
+            assertTrue(prefs.edit().putString("export.folder", "content://test.invalid/tree/expired")
+                    .remove("export.folder.owned").putString("uri",previous).commit());
+            assertNull(ExportDestination.saved(context));
+            assertFalse(prefs.contains("export.folder"));
+            assertEquals(previous, prefs.getString("uri", null));
+        }
+    }
+
+    @Test public void exportTabsRetainDraftsOnFolderPickerCancelAndValidateBeforeWriting() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        try(ProjectFixtureScope fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,ExportService.PREFS)){
+            EditProject p=fixtures.track(new EditProject());
+            p.name="Two formats";
+            p.overlays.add(ShapeCatalog.create(ShapeCatalog.CINEMA,0));
+            new ProjectStore(context).save(p);
+            Intent open=new Intent(context,EditorActivity.class).putExtra("project-id",p.id);
+            try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(open)){
+                new WorkspaceV2Test().waitLoaded(scene);
+                scene.onActivity(a->{
+                    assertEquals(p.id,a.project.id);
+                    a.exportMenu();
+                    View root=a.exportFormDialog.getWindow().getDecorView();
+                    assertNotNull(WorkspaceV2Test.described(root,"Change destination"));
+                    assertNotNull(WorkspaceV2Test.described(root,"Export video"));
+                    assertNotNull(WorkspaceV2Test.text(root,"Estimated size"));
+                    assertTrue(WorkspaceV2Test.text(root,"Video").isSelected());
+                    assertNotNull(WorkspaceV2Test.described(root,"Resolution"));
+                    assertNotNull(WorkspaceV2Test.described(root,"Frame rate"));
+                    assertNotNull(WorkspaceV2Test.described(root,"Quality"));
+                    assertFalse(WorkspaceV2Test.described(root,"Codec").isShown());
+                    assertTrue(WorkspaceV2Test.described(root,"Expand advanced settings").performClick());
+                    assertTrue(a.exportAdvanced);
+                    WorkspaceV2Test.field(root,"Export filename").setText("Draft video.mp4");
+                    assertTrue(WorkspaceV2Test.text(root,"Project (.ice)").performClick());
+                    assertTrue(a.exportProjectTab);
+                    assertTrue(WorkspaceV2Test.text(root,"Project (.ice)").isSelected());
+                    assertFalse(WorkspaceV2Test.described(root,"Resolution").isShown());
+                    EditText archive=WorkspaceV2Test.field(root,"Project filename");
+                    assertEquals("Two formats.ice",archive.getText().toString());
+                    archive.setText("bad/name");
+                    assertTrue(WorkspaceV2Test.described(root,"Export project").performClick());
+                    assertNotNull(archive.getError());
+                    assertFalse(a.exportPickerPending);
+                    assertFalse(a.exportCreating);
+                    assertNull(a.icePassphrase);
+                    archive.setText("Draft project.ice");
+                    a.exportFormDialog.dismiss();
+                    a.exportPickerPending=true;
+                    a.onActivityResult(ExportDestination.PICK_FOLDER,android.app.Activity.RESULT_CANCELED,null);
+                    assertFalse(a.exportPickerPending);
+                    assertTrue(a.exportFormDialog.isShowing());
+                    View restored=a.exportFormDialog.getWindow().getDecorView();
+                    assertEquals("Draft project.ice",WorkspaceV2Test.field(restored,"Project filename").getText().toString());
+                    assertTrue(WorkspaceV2Test.text(restored,"Video").performClick());
+                    assertFalse(a.exportProjectTab);
+                    assertEquals("Draft video.mp4",WorkspaceV2Test.field(restored,"Export filename").getText().toString());
+                    assertTrue(a.exportAdvanced);
+                    a.exportFormDialog.dismiss();
+                });
+            }
         }
     }
 }

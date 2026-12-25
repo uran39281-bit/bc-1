@@ -58,7 +58,7 @@ public class EffectGroupsTest {
             assertFalse(e.name + " offers a mode for new clips", e.allModes().get(0).legacy);
             for (EffectGroups.Mode m : e.allModes()) assertTrue("Effect " + m.id + " is listed once", ids.add(m.id));
         }
-        assertArrayEquals(new int[]{11, 5, 7, 3, 2}, perCategory);
+        assertArrayEquals(new int[]{10, 0, 6, 2, 7, 3}, perCategory);
         assertTrue("Opacity has moved to layer controls", ids.add(5));
         assertEquals(87, ids.size());
         assertTrue(EffectGroups.entry(5).mode(5).legacy);
@@ -127,8 +127,8 @@ public class EffectGroupsTest {
 
     @Test public void searchFindsEntriesByOldNamesModesAndWords() {
         assertEquals(Arrays.asList("Light"), names(EffectGroups.entries(-1, "exposure")));
-        assertEquals(Arrays.asList("Universal Color Picker"), names(EffectGroups.entries(-1, "green screen")));
-        assertEquals(Arrays.asList("Universal Color Picker"), names(EffectGroups.entries(-1, "Chroma Key (Blue)")));
+        assertEquals(Arrays.asList("Chroma Key"), names(EffectGroups.entries(-1, "green screen")));
+        assertEquals(Arrays.asList("Chroma Key"), names(EffectGroups.entries(-1, "Chroma Key (Blue)")));
         assertEquals(Arrays.asList("Detail"), names(EffectGroups.entries(-1, "unsharp")));
         assertTrue(names(EffectGroups.entries(-1, "warm")).contains("Color Essentials"));
         assertTrue(EffectGroups.entries(4, "blur").isEmpty());
@@ -177,4 +177,15 @@ public class EffectGroupsTest {
     private static List<String> labels(List<EffectGroups.Mode> modes) { List<String> out = new ArrayList<>(); for (EffectGroups.Mode m : modes) out.add(m.label); return out; }
     private static List<String> presetLabels(List<EffectGroups.Preset> presets) { List<String> out = new ArrayList<>(); for (EffectGroups.Preset p : presets) out.add(p.label); return out; }
     private static List<String> names(List<EffectGroups.Entry> entries) { List<String> out = new ArrayList<>(); for (EffectGroups.Entry e : entries) out.add(e.name); return out; }
+
+    @Test public void catalogNavigationRetainsEveryDefinitionAndRoutesRealTransitionsSeparately(){
+        assertEquals(Arrays.asList("Color & Tone","Transitions","Distortion & Glitch","Blur & Focus",
+            "Atmosphere & Overlays","Motion & Keyframe"),Arrays.asList(EffectGroups.CATEGORIES));
+        assertEquals(3,EffectGroups.entry(13).category);
+        assertEquals(4,EffectGroups.entry(42).category);
+        assertEquals(5,EffectGroups.entry(37).category);
+        assertEquals(2,EffectGroups.entry(46).category);
+        assertEquals(69,EffectGroups.entries(-1,"Universal Color Picker").get(0).defaultId());
+        assertTrue(EffectGroups.entries(1,"").isEmpty());
+    }
 }

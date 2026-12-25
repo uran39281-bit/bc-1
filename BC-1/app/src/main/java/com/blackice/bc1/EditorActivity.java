@@ -189,6 +189,9 @@ public final class EditorActivity extends Activity {
         super.onCreate(state);
         if (state != null) {
             exportRange = state.getBoolean("export-range");
+            exportProjectTab = state.getBoolean("export-project-tab");
+            exportAdvanced = state.getBoolean("export-advanced");
+            iceDraftName = state.getString("export-ice-name");
             pendingRangeStart = state.getLong("export-in-ms", -1);
             pendingRangeEnd = state.getLong("export-out-ms", -1);
         }
@@ -251,13 +254,16 @@ public final class EditorActivity extends Activity {
 
     @Override protected void onResume(){super.onResume();workClock.resume();mediaImportWindow.resume();effectCatalog.setForeground(true);}
     @Override protected void onPause(){voiceOver.discard();mappedInput.reset();phoneDrawerDismiss.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused)phoneDrawerDismiss.reset();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused){phoneDrawerDismiss.reset();edgeBack.cancel();}else if(active)effectCatalog.refreshPreviews();}
     @Override protected void onStart(){super.onStart();active=true;schedulePulseStart();if(!loading)showLive();}
     @Override protected void onStop(){if(audioAnalysis!=null)audioAnalysis.dismiss();cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
     @Override protected void onDestroy(){IceExchange.clear(this);ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();MediaPoolImport.detach(this,isChangingConfigurations());if(mediaImportWindow!=null)mediaImportWindow.destroy(isChangingConfigurations());main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
     @Override public void onTrimMemory(int level){if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)effectCatalog.trimMemory();super.onTrimMemory(level);}
     @Override protected void onSaveInstanceState(Bundle state){
         state.putBoolean("export-range", exportRange);
+        state.putBoolean("export-project-tab", exportProjectTab);
+        state.putBoolean("export-advanced", exportAdvanced);
+        state.putString("export-ice-name", iceDraftName);
         state.putLong("export-in-ms", pendingRangeStart);
         state.putLong("export-out-ms", pendingRangeEnd);
         if(portraitPhone())mobile.portrait.capture();phoneState.save(state);NewProjectDialog.save(this,state);state.putBoolean("export-form-open",exportFormDialog!=null&&exportFormDialog.isShowing());state.putBoolean("settings-form-open",settingsDialog!=null&&settingsDialog.isShowing());state.putString("export-draft-name",exportDraftName);state.putBoolean("export-picker-pending",exportPickerPending);state.putString("selected-effect-id",transformPanel.menus.selectedEffectId);transformPanel.menus.save(state);if(panels.showing())state.putString("focused-panel",panels.title());easingControls.save(state);fillPanel.save(state);effectCatalog.save(state);mediaImportWindow.save(state);MediaPoolImport.save(this,state);state.putString("selected-media-uri",selectedMediaUri);state.putString("subtitle-export",pendingSubtitleExport);state.putString("project-id",loading?openingProjectId:project.id);cancelLiveAdjust();state.putBoolean("transform-linked",transformPanel.linked);state.putInt("graph-selection",transformPanel.menus.graphSelection());state.putInt("transform-tab",transformPanel.tab);state.putInt("media-sort",mediaSort);state.putBoolean("media-list",mediaList);state.putBoolean("media-favorites",favoritesOnly);state.putInt("timeline-height",customTimelineHeight);state.putInt("selected",selected);state.putInt("selected-overlay",selectedOverlay);state.putFloat("timeline-zoom",pixelsPerSecond);state.putInt("tab",tab);state.putString("media-query",mediaQuery);state.putString("media-kind",mediaKind.name());if(projectSession!=null)projectSession.checkpoint();super.onSaveInstanceState(state);}
@@ -294,6 +300,7 @@ public final class EditorActivity extends Activity {
         try{
             EditProject snapshot=comparing&&compareSnapshot!=null?ProjectStore.decode(compareSnapshot):ProjectStore.snapshot(project);
             snapshot.playheadMs=project.playheadMs;
+            if(!comparing)panels.previewText(snapshot);
             // Only the live TextureView owns paused frames. Do not leave the inactive
             // SurfaceView's separate surface/hole covering it on device compositors.
             surface.setVisibility(View.INVISIBLE);
@@ -586,7 +593,9 @@ public final class EditorActivity extends Activity {
         TextView next=transportIcon("StepForward","Next frame",v->stepFrames(1));
         jumpEnd=transportIcon("SkipEnd","Jump to end",v->jump(true));
         TextView fullscreen=transportIcon("Fullscreen","Fullscreen preview",v->{fullscreenPreview=!fullscreenPreview;buildWorkspace();});
-        transportControls=new AdaptiveTransportLayout(this,time,new View[]{jumpStart,previous,play,next,jumpEnd},fullscreen,singleRow?11:13);
+        TextView marker=transportIcon("Flag","Add Marker",v->toggleMarker());
+        marker.setOnLongClickListener(v->{LandmarkControls.show(this);return true;});
+        transportControls=new AdaptiveTransportLayout(this,time,new View[]{jumpStart,previous,play,next,jumpEnd},marker,fullscreen,singleRow?11:13);
         LinearLayout transport=column();transport.setTag("workspace-transport");
         if(getResources().getConfiguration().screenHeightDp>=780){
             previewScrubber=new SeekBar(this);previewScrubber.setMax(1000);previewScrubber.setContentDescription("Preview scrubber");
@@ -727,7 +736,8 @@ public final class EditorActivity extends Activity {
     View buildTimeline(){ScrollView vertical=new ScrollView(this);timelineScroll=new HorizontalScrollView(this){@Override public boolean onInterceptTouchEvent(MotionEvent e){return false;}};timelineScroll.setFillViewport(true);timelineScroll.setContentDescription("Timeline scroll");timeline=new TimelineView(this);timelineScroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{ActionTrace.event("timeline_scroll","value","","before_x_px",oldX,"after_x_px",x,"coordinate_space","timeline scroll pixels");timeline.invalidate();});vertical.setOnScrollChangeListener((v,x,y,oldX,oldY)->{ActionTrace.event("timeline_scroll","value","","before_y_px",oldY,"after_y_px",y,"coordinate_space","timeline scroll pixels");timeline.invalidate();if(portraitPhone())mobile.portrait.update();});timelineScroll.addView(timeline,new HorizontalScrollView.LayoutParams(-2,Math.round(timeline.contentHeight())));timelineScroll.setHorizontalScrollBarEnabled(false);timelineScroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol)timelineScroll.post(()->{if(timeline!=null){timeline.requestLayout();timeline.syncScroll();}});});vertical.addView(timelineScroll);return vertical;}
     EditProject.Clip clip(){return selected<0||selected>=project.clips.size()?null:project.clips.get(selected);}
     /** Reserve the phone's usable space for choosing assets; never recreate the player surface. */
-    LinearLayout settingsContent;AlertDialog exportFormDialog,settingsDialog;boolean restoreExportForm,restoreSettingsForm;Bundle restoredNewProjectDraft;String exportDraftName;boolean exportPickerPending;
+    LinearLayout settingsContent;AlertDialog exportFormDialog,settingsDialog;boolean restoreExportForm,restoreSettingsForm;Bundle restoredNewProjectDraft;String exportDraftName,iceDraftName;
+    boolean exportPickerPending,exportCreating,exportProjectTab,exportAdvanced;
     String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException e){return "unknown";}}
     void sizePhoneDrawer(){
         if(mobile!=null){mobile.update();return;}
@@ -1042,7 +1052,7 @@ public final class EditorActivity extends Activity {
         else{
             if(o!=null){if(!o.adjustment&&o.imageUri==null&&o.shape==0)java.util.Collections.addAll(items,"Edit Text","Font","Size","Color","Alignment");else if(o.shape>0)items.add("Color");items.add("Duration");}
             if(c!=null&&c.image)items.add("Duration");
-            if((c!=null&&c.supportsEffects())||(o!=null&&o.supportsEffects()))items.add("Universal Color Picker");
+            if((c!=null&&c.supportsEffects())||(o!=null&&o.supportsEffects()))items.add("Chroma Key");
             items.add("Rename");if(c!=null&&c.track<EditProject.AUDIO_FIRST||o!=null&&o.imageUri!=null)items.add("Replace media…");
             java.util.Collections.addAll(items,"Copy attributes…","Paste attributes…","Copy keyframes at playhead","Paste keyframes at playhead","Save as element","Duplicate Above","Duplicate After");
             if(c!=null&&!c.image){items.add("Playback Speed: "+ToolPanels.trimZero(c.speed)+"×");items.add("Slip");}
@@ -1075,7 +1085,7 @@ public final class EditorActivity extends Activity {
         if(name.startsWith("Playback Speed:")){panels.runTool("Speed");return;}
         EditProject.Clip c=clip();EditProject.Overlay o=overlay();
         switch(name){
-            case "Universal Color Picker":case "Slip":case "Animation":case "Edit Text":case "Font":case "Size":case "Color":case "Alignment":case "Duration":panels.runTool(name);break;
+            case "Universal Color Picker":case "Chroma Key":case "Slip":case "Animation":case "Edit Text":case "Font":case "Size":case "Color":case "Alignment":case "Duration":panels.runTool(name);break;
             case "Rename":renameSelection();break;
             case "Replace media…":if(layerEditable())pick(REPLACE,c!=null?(c.image?"image/*":"video/*"):"image/*");break;
             case "Copy attributes…":copyAttributes();break;
@@ -1084,7 +1094,8 @@ public final class EditorActivity extends Activity {
             case "Paste keyframes at playhead":pasteKeys();break;
             case "Save as element":saveElement();break;
             case "Duplicate Above":duplicate(true);break;
-            case "Duplicate After":case "Duplicate":duplicateSelected();break;
+            case "Duplicate After":duplicate(false);break;
+            case "Duplicate":duplicateSelected();break;
             case "Move to layer / start time…":placementDialog();break;
             case "Close gaps on this track":if(layerEditable()){if(c!=null)edit("Gaps closed",()->LayerOps.closeGaps(project,java.util.List.of(c.track)));else tell("Text, shape and image layers each have their own row.");}break;
             case "Lock layer":case "Unlock layer":toggleTrackFlag(c,o,"lock");break;
@@ -1118,7 +1129,7 @@ public final class EditorActivity extends Activity {
             case "Save as element":saveElement();break;
             case "Copy attributes…":copyAttributes();break;
             case "Paste attributes…":pasteAttributes();break;
-            case "Duplicate":edit("Layers duplicated",()->{java.util.List<Integer> cs=new ArrayList<>(clips);cs.sort(java.util.Collections.reverseOrder());for(int i:cs)LayerOps.duplicateAbove(project,i);java.util.List<Integer> os=new ArrayList<>(overlays);os.sort(java.util.Collections.reverseOrder());for(int i:os)LayerOps.duplicateOverlay(project,i,false);multiClips.clear();multiOverlays.clear();});break;
+            case "Duplicate":edit("Layers duplicated",()->{java.util.List<Integer> cs=new ArrayList<>(clips);cs.sort(java.util.Collections.reverseOrder());for(int i:cs)LayerOps.duplicateInPlace(project,i);java.util.List<Integer> os=new ArrayList<>(overlays);os.sort(java.util.Collections.reverseOrder());for(int i:os)LayerOps.duplicateOverlay(project,i,false);multiClips.clear();multiOverlays.clear();});break;
             case "Delete":deleteSelection();break;
         }
     }
@@ -1524,11 +1535,21 @@ public final class EditorActivity extends Activity {
             if(result == RESULT_OK && data != null && data.getData() != null) SpeechProvision.install(this, data.getData());
             return;
         }
+        if (request == ExportDestination.PICK_FOLDER) {
+            ExportDestination.picked(this, result == RESULT_OK ? data : null);
+            return;
+        }
         if (request == IceExchange.REQUEST) {
+            exportPickerPending = false;
+            if (result != RESULT_OK || data == null || data.getData() == null) {
+                IceExchange.clear(this);
+                ExportDestination.reopen(this);
+                return;
+            }
             IceExchange.picked(this, result == RESULT_OK && data != null ? data.getData() : null);
             return;
         }
-        if(mediaImportWindow!=null&&mediaImportWindow.onActivityResult(request,result,data))return;if(request==EXPORT){exportPickerPending=false;if(result!=RESULT_OK||data==null){ExportWorkspace.show(this);return;}}if(result!=RESULT_OK||data==null){
+        if(mediaImportWindow!=null&&mediaImportWindow.onActivityResult(request,result,data))return;if(request==EXPORT){exportPickerPending=false;if(result!=RESULT_OK||data==null||data.getData()==null){ExportDestination.reopen(this);return;}}if(result!=RESULT_OK||data==null){
             if(request==SUBTITLE_EXPORT&&pendingSubtitleExport!=null){new java.io.File(pendingSubtitleExport).delete();pendingSubtitleExport=null;}return;}
         if(request==SUBTITLE_EXPORT){
             String snapshot=pendingSubtitleExport;pendingSubtitleExport=null;Uri target=data.getData();
@@ -1595,6 +1616,8 @@ public final class EditorActivity extends Activity {
         if(exporting()){ExportWorkspace.progress(this);return;}
         if(loading||importing)return;
         exportRange=false;pendingRangeStart=pendingRangeEnd=-1;
+        exportProjectTab=false;exportAdvanced=false;
+        exportDraftName=iceDraftName=null;
         ExportWorkspace.show(this);
     }
 
@@ -1620,7 +1643,23 @@ public final class EditorActivity extends Activity {
         if(loading||importing||projectSession==null)return;cancelLiveAdjust();pausePlayback();leavingAfterSave=true;projectSession.model=project;projectSession.save(()->{if(isDestroyed())return;leavingAfterSave=false;getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("last-project",project.id).apply();workClock.checkpoint();projectSession.finish();returnHome();});
     }
     /** System gesture Back follows the same state hierarchy as the toolbar and keyboard. */
+    boolean keyboardVisible(){
+        View decor=getWindow().getDecorView();
+        WindowInsets insets=decor.getRootWindowInsets();
+        if(Build.VERSION.SDK_INT>=30&&insets!=null)return insets.isVisible(WindowInsets.Type.ime());
+        android.graphics.Rect visible=new android.graphics.Rect();
+        decor.getWindowVisibleDisplayFrame(visible);
+        return getCurrentFocus() instanceof EditText&&decor.getHeight()-visible.height()>dp(110);
+    }
+    boolean hideEditorKeyboard(){
+        if(!keyboardVisible())return false;
+        android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if(ime==null)return false;
+        ime.hideSoftInputFromWindow(getWindow().getDecorView().getWindowToken(),0);
+        return true;
+    }
     @SuppressWarnings("deprecation") @Override public void onBackPressed(){
+        if(hideEditorKeyboard())return;
         if(effectCatalog.showing){effectCatalog.back();return;}
         if(mediaImportWindow.showing()){mediaImportWindow.close();return;}
         if(fullscreenPreview){fullscreenPreview=false;buildWorkspace();return;}
@@ -1637,14 +1676,33 @@ public final class EditorActivity extends Activity {
         }
         return mappedInput.key(this,event)||super.dispatchKeyEvent(event);
     }
-    @Override public boolean dispatchTouchEvent(MotionEvent event){return phoneDrawerDismiss.handle(event)||mappedInput.touch(this,event)||super.dispatchTouchEvent(event);}
+    private final com.blackice.bc1.menu.RightSwipe edgeBack=new com.blackice.bc1.menu.RightSwipe();
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        int action=event.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            edgeBack.cancel();
+            if(portraitPhone()&&event.getX()<dp(20)&&event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER)
+                edgeBack.start(event.getX(),event.getY(),ViewConfiguration.get(this).getScaledTouchSlop());
+        }else if(action==MotionEvent.ACTION_MOVE&&event.getPointerCount()==1){
+            boolean captured=edgeBack.claimed();
+            if(edgeBack.move(event.getX(),event.getY())){
+                if(!captured){
+                    MotionEvent cancel=MotionEvent.obtain(event);
+                    try{cancel.setAction(MotionEvent.ACTION_CANCEL);phoneDrawerDismiss.reset();mappedInput.reset();super.dispatchTouchEvent(cancel);}
+                    finally{cancel.recycle();}
+                }
+                return true;
+            }
+        }else if(action==MotionEvent.ACTION_UP){
+            boolean captured=edgeBack.claimed();
+            if(edgeBack.finish(event.getX(),event.getY(),dp(64)))onBackPressed();
+            if(captured)return true;
+        }else if(action==MotionEvent.ACTION_CANCEL||event.getPointerCount()>1)edgeBack.cancel();
+        return phoneDrawerDismiss.handle(event)||mappedInput.touch(this,event)||super.dispatchTouchEvent(event);
+    }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event){return phoneDrawerDismiss.handle(event)||mappedInput.motion(this,event)||super.dispatchGenericMotionEvent(event);}
     @Override public boolean onKeyDown(int key,KeyEvent event){
-        if(key==KeyEvent.KEYCODE_BACK&&mobile!=null){mobile.back();return true;}
-        if(key==KeyEvent.KEYCODE_BACK&&!wideLayout&&!fullscreenPreview&&tab==0){tab=1;renderInspector();return true;}
-        if(key==KeyEvent.KEYCODE_BACK&&fullscreenPreview){fullscreenPreview=false;buildWorkspace();return true;}
-        if(key==KeyEvent.KEYCODE_BACK&&panels.showing()){panels.back();return true;}
-        if(key==KeyEvent.KEYCODE_BACK&&(clip()!=null||overlay()!=null)){deselect();return true;}
+        if(key==KeyEvent.KEYCODE_BACK){if(event.getRepeatCount()==0)onBackPressed();return true;}
         // Inspector rebuilds can replace the focused View during key dispatch. Route the focused
         // trackpad's arrows before global frame-stepping shortcuts, including the fallback path.
         if(getCurrentFocus() instanceof com.blackice.bc1.menu.PositionTrackpadView&&
@@ -1654,10 +1712,10 @@ public final class EditorActivity extends Activity {
         if(Shortcuts.dispatch(this,event))return true;
         return super.onKeyDown(key,event);
     }
-    /** Duplicate after when free, otherwise onto an unlocked layer without moving other clips. */
-    void duplicateSelected(){if(multiCount()>1){multiAction("Duplicate");return;}duplicate(false);}
+    /** Duplicate at the same timeline position. Duplicate After is a separate explicit action. */
+    void duplicateSelected(){if(multiCount()>1){multiAction("Duplicate");return;}duplicate(true);}
     void duplicate(boolean above){EditProject.Clip c=clip();EditProject.Overlay o=overlay();if(c==null&&o==null||!layerEditable())return;
-        if(c!=null)edit(above?"Duplicated above":"Clip duplicated",()->{selected=above?LayerOps.duplicateAbove(project,selected):LayerOps.duplicateSafe(project,selected);});
+        if(c!=null)edit(above?"Duplicated above":"Clip duplicated",()->{selected=above?LayerOps.duplicateInPlace(project,selected):LayerOps.duplicateSafe(project,selected);});
         else edit(above?"Duplicated above":"Layer duplicated",()->selectedOverlay=LayerOps.duplicateOverlay(project,selectedOverlay,!above));}
     void placementDialog(){EditProject.Clip c=clip();if(c==null||!editable())return;LinearLayout f=form();EditText track=field(f,"0: main sequence · 1–"+EditProject.LAST_LAYER+": video layers · "+EditProject.AUDIO_FIRST+"–"+EditProject.AUDIO_LAST+": audio",String.valueOf(c.track)),start=field(f,"Timeline start (seconds)",seconds(project.placements().get(selected).startMs));dialog("Layer placement",f,()->{int t=Integer.parseInt(track.getText().toString());long ms=parseMs(start.getText().toString());edit("Layer placement updated",()->selected=TimelineEdits.place(project,selected,t,ms));},null);}
     void fadeDialog(){EditProject.Clip c=clip();LinearLayout f=form();EditText in=field(f,"Fade in (seconds)",seconds(c.fadeInMs)),out=field(f,"Fade out (seconds)",seconds(c.fadeOutMs));dialog("Audio fades",f,()->{long a=parseMs(in.getText().toString()),b=parseMs(out.getText().toString());if(a<0||b<0||a>c.durationMs()||b>c.durationMs())throw new IllegalArgumentException("Fades must fit inside the clip");remember();c.fadeInMs=a;c.fadeOutMs=b;changed("Audio fades updated");},null);}
@@ -1669,7 +1727,7 @@ public final class EditorActivity extends Activity {
     /** Audio layers show real PCM waveforms; decoding runs once per source on the worker thread. */
     void loadWaveform(EditProject.Clip c,boolean quiet){if(waveforms.containsKey(c.uri)||!waveformsLoading.add(c.uri))return;if(!quiet)tell("Decoding audio waveform…");String uri=c.uri;long duration=c.sourceDurationMs;io.execute(()->{try{float[] peaks=AudioWaveform.read(this,uri,duration);main.post(()->{waveformsLoading.remove(uri);waveforms.put(uri,peaks);if(timeline!=null)timeline.invalidate();if(!quiet)tell("Waveform ready");});}catch(Exception e){main.post(()->{waveformsLoading.remove(uri);if(!quiet)tell("Waveform: "+e.getMessage());});}});}
     void bundle(int request,Uri uri){ IceExchange.transfer(this, request, uri, null); }
-    void chromaDialog(){panels.runTool("Universal Color Picker");}
+    void chromaDialog(){panels.runTool("Chroma Key");}
     void transformDialog(){EditProject.Clip c=clip();if(c==null||!editable())return;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Transform & motion").setItems(new String[]{"Static transform","Keyframes"},(d,i)->{
         if(c!=clip())return;
         if(i==1){motionDialog(c.motion,panels.motionTime(),c.sourceDurationMs,panels.currentPose(),true);return;}
