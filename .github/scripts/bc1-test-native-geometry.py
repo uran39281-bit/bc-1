@@ -56,6 +56,7 @@ class GuardianGateTest(unittest.TestCase):
         "phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont",
         "splitScreenMenuArrangesSelectedImagesAndSupportsUndoRedoReload",
         "markerSwipeRejectedByLockDoesNotBecomeNativeClick",
+        "backEdgeRequiresAClearFinalDispatcherRoute",
     )
     identity = "com.blackice.bc1.UiGuardianPhoneRegressionTest"
 
@@ -77,9 +78,9 @@ class GuardianGateTest(unittest.TestCase):
         lines += [f"OK ({len(methods)} tests)", "INSTRUMENTATION_CODE: -1"]
         self.transcript.write_text("\n".join(lines) + "\n")
 
-    def test_part2_all_three_guardian_methods_required(self):
+    def test_part2_all_four_guardian_methods_required(self):
         self.write_status(self.required[::-1])
-        self.assertEqual(self.gate.guardian_focused(self.directory.parent, False), 3)
+        self.assertEqual(self.gate.guardian_focused(self.directory.parent, False), 4)
 
     def test_source_inventory_matches_focused_gate(self):
         src = Path("BC-1/app/src/androidTest/java/com/blackice/bc1/UiGuardianPhoneRegressionTest.java")
@@ -100,7 +101,7 @@ class GuardianGateTest(unittest.TestCase):
     def test_duplicate_or_wrong_method_with_same_total_cannot_pass(self):
         for replacement in (self.required[0], "unrelatedMethod"):
             with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
-                self.write_status((*self.required[:2], replacement))
+                self.write_status((*self.required[:-1], replacement))
                 self.gate.guardian_focused(self.directory.parent, False)
 
     def test_wrong_class_or_nonpassing_completion_cannot_pass(self):
@@ -121,7 +122,7 @@ class GuardianGateTest(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 self.gate.guardian_focused(self.directory.parent)
             (self.directory / "reset.txt").write_text("Success")
-            self.assertEqual(self.gate.guardian_focused(self.directory.parent), 3)
+            self.assertEqual(self.gate.guardian_focused(self.directory.parent), 4)
             self.assertEqual(captures.call_count, 3)
 
     def test_legacy_guardian_gate_still_requires_exactly_one_method(self):

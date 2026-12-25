@@ -17,6 +17,7 @@ qa.GUARDIAN_FOCUSED_METHODS = (
     "phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont",
     "splitScreenMenuArrangesSelectedImagesAndSupportsUndoRedoReload",
     "markerSwipeRejectedByLockDoesNotBecomeNativeClick",
+    "backEdgeRequiresAClearFinalDispatcherRoute",
 )
 if __name__ == "__main__":
     command = sys.argv[1]
