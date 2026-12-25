@@ -90,6 +90,40 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void fastVideoPresetStopsExactlyAtSourceOutAndKeepsTheNextKey() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(false);
+        File video=TestAssetFiles.copy(h.inst.getContext().getAssets().open("red.mp4"),context.getCacheDir(),"red.mp4");
+        sources.add(video);
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context).importClip(Uri.fromFile(video),false);
+        clip.inMs=300;clip.outMs=2302;clip.speed=4f;
+        int axis=com.blackice.bc1.editor.Motion.ROTATION;
+        com.blackice.bc1.editor.Motion.Key outside=new com.blackice.bc1.editor.Motion.Key(2303,37f);
+        clip.motion.put(axis,outside);
+        project.clips.add(clip);
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
+                int history=a.undo.size();
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Roll In Right").performClick());
+                assertEquals(history+1,a.undo.size());
+                java.util.List<com.blackice.bc1.editor.Motion.Key> keys=a.clip().motion.curves.get(axis);
+                assertEquals(5,keys.size());
+                assertEquals(300,keys.get(0).timeMs);
+                assertEquals(2302,keys.get(3).timeMs);
+                assertEquals(2303,keys.get(4).timeMs);
+                assertEquals(outside.id,keys.get(4).id);
+                assertEquals(37f,keys.get(4).value,0);
+                a.undo(false);
+                assertEquals(1,a.project.clips.get(0).motion.curves.get(axis).size());
+                assertEquals(outside.id,a.project.clips.get(0).motion.curves.get(axis).get(0).id);
+            });
+        }
+    }
+
     @Test public void motionLabPanelAppliesEditablePresetAndUndo() throws Exception {
         configurePhone(1f);EditProject project=fixture(true);
         try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){

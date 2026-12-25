@@ -647,7 +647,9 @@ final class ToolPanels {
             if(state!=Keyframes.STATIC)row.addView(a.button("Easing",v->open(Motion.PROPERTIES[p]+" easing",()->curvePanel(p))));
             a.inspector.addView(row);}
         a.inspector.addView(a.note("Animation presets (use the layer's current values as the end state)"));
-        long start=toMotion(c!=null?a.project.placements().get(a.selected).startMs:o.startMs),end=toMotion(c!=null?a.project.placements().get(a.selected).endMs:o.endMs);
+        // Fast playback rounds the timeline duration to whole milliseconds.
+        // Round-tripping through it can overwrite a key just beyond Out.
+        long start=c!=null?c.inMs:0,end=c!=null?c.outMs:o.endMs-o.startMs;
         for(String preset:Keyframes.PRESETS)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
         a.flushGrid();
         a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));
