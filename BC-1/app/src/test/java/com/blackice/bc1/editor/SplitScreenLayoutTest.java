@@ -127,4 +127,36 @@ public class SplitScreenLayoutTest {
         rejected(()->SplitScreenLayout.apply(p,Arrays.asList(1,2),SplitScreenLayout.Layout.SIDE_BY_SIDE));
         assertEquals(a.id,c.parentId);assertEquals(0,a.x,0);assertEquals(0,b.x,0);assertEquals(0,c.x,0);
     }
+
+    @Test public void deferredRequestNeverRetargetsOnSelectionOrClipReplacement(){
+        EditProject p=project(3,"16:9");
+        List<Integer> selected=new ArrayList<>(Arrays.asList(0,1));
+        SplitScreenLayout.Request request=SplitScreenLayout.Request.capture(p,selected);
+        selected.set(1,2);
+        assertFalse(request.matches(p,selected));
+        rejected(()->request.apply(p,selected,SplitScreenLayout.Layout.SIDE_BY_SIDE));
+        selected.set(1,1);
+        assertTrue(request.matches(p,selected));
+        assertFalse(request.matches(p,Arrays.asList(1,0)));
+        EditProject other=project(3,"16:9");
+        assertFalse(request.matches(other,selected));
+        rejected(()->request.apply(other,selected,SplitScreenLayout.Layout.SIDE_BY_SIDE));
+        EditProject.Clip old=p.clips.set(1,new EditProject.Clip());
+        assertFalse(request.matches(p,selected));
+        rejected(()->request.apply(p,selected,SplitScreenLayout.Layout.SIDE_BY_SIDE));
+        for(EditProject.Clip c:p.clips)assertEquals(0,c.x,0);
+        p.clips.set(1,old);
+        request.apply(p,selected,SplitScreenLayout.Layout.SIDE_BY_SIDE);
+        assertEquals(-.5f,p.clips.get(0).x,0);assertEquals(.5f,p.clips.get(1).x,0);
+        assertEquals(0,p.clips.get(2).x,0);
+    }
+
+    @Test public void requestRejectsInvalidInputsBeforeOpeningDialog(){
+        EditProject p=project(3,"16:9");
+        rejected(()->SplitScreenLayout.Request.capture(p,Arrays.asList(0,0)));
+        rejected(()->SplitScreenLayout.Request.capture(p,Arrays.asList(0,-1)));
+        rejected(()->SplitScreenLayout.Request.capture(p,Arrays.asList(0,3)));
+        rejected(()->SplitScreenLayout.Request.capture(p,Arrays.asList(0,null)));
+        rejected(()->SplitScreenLayout.Request.capture(p,Arrays.asList(0)));
+    }
 }

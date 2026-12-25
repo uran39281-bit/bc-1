@@ -149,8 +149,45 @@ public final class UiGuardianPhoneRegressionTest {
             });
             tapDialogItem("Split Screen…");
             tapDialogItem("Side by side");
+            tapDialogItem("Cancel");
             scene.onActivity(a->{
-                assertEquals("Exactly one undoable layout edit",undoBefore[0]+1,a.undo.size());
+                assertEquals("Cancel must leave history intact",undoBefore[0],a.undo.size());
+                assertEquals(.2f,a.project.clips.get(0).x,.00001f);
+                assertEquals(.1f,a.project.clips.get(1).y,.00001f);
+                a.moreMenu();
+            });
+            tapDialogItem("Split Screen…");
+            tapDialogItem("Side by side");
+            scene.onActivity(a->{
+                a.selectClip(0,false);
+                assertEquals(java.util.Arrays.asList(0),a.selectedClips());
+            });
+            tapDialogItem("Apply");
+            scene.onActivity(a->{
+                assertEquals("Changed selection must not edit",undoBefore[0],a.undo.size());
+                assertEquals(.2f,a.project.clips.get(0).x,.00001f);
+                assertEquals(.1f,a.project.clips.get(1).y,.00001f);
+                a.toggleMulti(1,-1);
+                assertEquals(java.util.Arrays.asList(0,1),a.selectedClips());
+                a.moreMenu();
+            });
+            tapDialogItem("Split Screen…");
+            tapDialogItem("Side by side");
+            scene.onActivity(a->{
+                assertEquals("Selecting a layout must not edit before Apply",undoBefore[0],a.undo.size());
+                assertEquals(.2f,a.project.clips.get(0).x,.00001f);
+                assertEquals(.1f,a.project.clips.get(1).y,.00001f);
+            });
+            tapDialogItem("Apply");
+            long editDeadline=SystemClock.elapsedRealtime()+10000;
+            boolean[] applied={false};
+            do{
+                scene.onActivity(a->applied[0]=a.undo.size()==undoBefore[0]+1);
+                if(applied[0])break;
+                Thread.sleep(50);
+            }while(SystemClock.elapsedRealtime()<editDeadline);
+            scene.onActivity(a->{
+                assertEquals("Exactly one undoable layout edit; editor status="+a.message,undoBefore[0]+1,a.undo.size());
                 assertEquals(-.5f,a.project.clips.get(0).x,0);
                 assertEquals(.5f,a.project.clips.get(1).x,0);
                 assertEquals(0f,a.project.clips.get(1).y,0);
@@ -185,19 +222,83 @@ public final class UiGuardianPhoneRegressionTest {
     /** Tap the real dialog row, not the implementation callback. */
     private void tapDialogItem(String label)throws Exception{
         long deadline=SystemClock.elapsedRealtime()+10000;
+        Rect previous=null;int previousWindow=-1,stable=0;
         do{
             h.inst.waitForIdleSync();
             AccessibilityNodeInfo root=h.inst.getUiAutomation().getRootInActiveWindow();
+            Rect found=null;int window=-1;
             if(root!=null){
                 for(AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){
-                    if(!label.contentEquals(node.getText()==null?"":node.getText())||!node.isVisibleToUser())continue;
+                    if(!label.contentEquals(node.getText()==null?"":node.getText())||!node.isVisibleToUser()||!node.isEnabled())continue;
                     Rect bounds=new Rect();node.getBoundsInScreen(bounds);
-                    if(!bounds.isEmpty()){tap(bounds.exactCenterX(),bounds.exactCenterY());return;}
+                    if(!bounds.isEmpty()){found=bounds;window=node.getWindowId();break;}
                 }
             }
-            Thread.sleep(50);
+            // TraceDialogBuilder restyles native rows during pre-draw. Require
+            // a stable active window and row bounds before injecting touch.
+            if(found!=null&&found.equals(previous)&&window==previousWindow){
+                if(++stable>=2){tap(found.exactCenterX(),found.exactCenterY());return;}
+            }else stable=0;
+            previous=found;previousWindow=window;
+            Thread.sleep(100);
         }while(SystemClock.elapsedRealtime()<deadline);
         fail("Native dialog did not present "+label);
+    }
+
+    @Test public void markerSwipeRejectedByLockDoesNotBecomeNativeClick()throws Exception{
+        configurePhone(1f);fixture();
+        java.util.concurrent.atomic.AtomicReference<View> source=new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicInteger clicks=new java.util.concurrent.atomic.AtomicInteger();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                // A real attached Android view drives the production marker listener.
+                TextView marker=new TextView(a);
+                marker.setText("Marker touch regression");
+                marker.setOnClickListener(v->clicks.incrementAndGet());
+                LandmarkControls.dragSource(a,marker);
+                a.addContentView(marker,new android.widget.FrameLayout.LayoutParams(a.dp(96),a.dp(48)));
+                source.set(marker);
+            });
+            awaitLayout(scene,a->source.get());
+            scene.onActivity(a->{
+                View marker=source.get();assertTrue(marker.isAttachedToWindow());
+                float x=marker.getWidth()/2f,y=marker.getHeight()/2f;
+                float move=x+android.view.ViewConfiguration.get(a).getScaledTouchSlop()+2;
+                assertTrue("Move remains within the native target",move<marker.getWidth());
+                long down=SystemClock.uptimeMillis();
+                markerTouch(marker,down,MotionEvent.ACTION_DOWN,x,y);
+                a.uiLocked=true;
+                try{markerTouch(marker,down,MotionEvent.ACTION_MOVE,move,y);}
+                finally{a.uiLocked=false;}
+                markerTouch(marker,down,MotionEvent.ACTION_UP,move,y);
+                assertFalse("Swiping clears native press state",marker.isPressed());
+            });
+            h.inst.waitForIdleSync();
+            assertEquals("Rejected swipe must not turn into a click after unlocking",0,clicks.get());
+            scene.onActivity(a->{
+                View marker=source.get();float x=marker.getWidth()/2f,y=marker.getHeight()/2f;
+                long down=SystemClock.uptimeMillis();
+                markerTouch(marker,down,MotionEvent.ACTION_DOWN,x,y);
+                markerTouch(marker,down,MotionEvent.ACTION_UP,x,y);
+            });
+            h.inst.waitForIdleSync();assertEquals("Ordinary tap still clicks",1,clicks.get());
+            scene.onActivity(a->{
+                View detached=new View(a);detached.setClickable(true);detached.layout(0,0,120,80);
+                LandmarkControls.dragSource(a,detached);
+                long down=SystemClock.uptimeMillis();
+                markerTouch(detached,down,MotionEvent.ACTION_DOWN,20,20);
+                markerTouch(detached,down,MotionEvent.ACTION_MOVE,110,20);
+                markerTouch(detached,down,MotionEvent.ACTION_CANCEL,110,20);
+                assertFalse("Detached source must clear native press state",detached.isPressed());
+            });
+        }
+    }
+
+    private static void markerTouch(View view,long down,int action,float x,float y){
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,x,y,0);
+        event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        try{view.dispatchTouchEvent(event);}finally{event.recycle();}
     }
 
     private static void searchBlur(EditorActivity a){

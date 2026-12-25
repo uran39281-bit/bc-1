@@ -208,18 +208,22 @@ public final class BcExporter {
             for (int n = 0; n < frames; n++) {
                 checkCancelled();
                 long timeUs = FrameClock.frameTimeUs(n, spec.frameRate);
-                long timeMs = span.sourceMs(n, spec.frameRate);
+                long timeMs = span.animationMs(n, spec.frameRate);
                 List<RenderPlan.LayerDraw> layers = renderPlan.layersAt(timeMs, pass[0], pass[1]);
                 // Phase 1: every source picks its frame and starts delivery, so all decoders work at once.
                 FrameSource[] frame = new FrameSource[layers.size()];
                 for (int i = 0; i < layers.size(); i++) {
                     RenderPlan.LayerDraw d = layers.get(i);
+                    // Keep millisecond animation evaluation separate from the decoder's rational
+                    // source clock, including fractional speed, trims and selected export ranges.
+                    long targetUs = d.clip.image ? d.sourceTimeMs * 1000
+                            : span.decoderSourceUs(n,spec.frameRate,d.startMs,d.clip.inMs,d.clip.outMs,d.clip.speed);
                     FrameSource source = sources.get(d.placementIndex);
                     if (source == null) {
                         EditProject.Placement p = renderPlan.placements().get(d.placementIndex);
                         try {
                             source = p.clip.image ? new ImageSource(context, p.clip.uri, compositor)
-                                    : new VideoSource(context, p.clip.uri, Math.min(d.sourceTimeMs, p.clip.outMs - 1), p.clip.outMs, compositor);
+                                    : new VideoSource(context, p.clip.uri, targetUs / 1000, p.clip.outMs, compositor);
                         } catch (VideoSource.DecoderUnavailable e) {
                             int open = baseSource == null ? 0 : 1;
                             for (FrameSource s : sources.values()) if (s instanceof VideoSource) open++;
@@ -228,7 +232,7 @@ public final class BcExporter {
                         sources.put(d.placementIndex, source);
                     }
                     frame[i] = source;
-                    source.prepare(d.sourceTimeMs * 1000);
+                    source.prepare(targetUs);
                 }
                 if (baseSource != null) baseSource.prepare(timeUs + 100); // the intermediate holds this exact frame
                 // Phase 2: take the delivered frames.
@@ -248,7 +252,7 @@ public final class BcExporter {
                 egl.swap();
                 drain(encoder, mux, false);
                 // Release decoders whose placement has ended before the next frame.
-                long nextMs = span.sourceMs(n + 1L, spec.frameRate);
+                long nextMs = span.animationMs(n + 1L, spec.frameRate);
                 for (Iterator<Map.Entry<Integer, FrameSource>> it = sources.entrySet().iterator(); it.hasNext(); ) {
                     Map.Entry<Integer, FrameSource> e = it.next();
                     if (renderPlan.placements().get(e.getKey()).endMs <= nextMs) { releaseSource(e.getValue()); it.remove(); }

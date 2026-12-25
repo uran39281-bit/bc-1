@@ -31,6 +31,46 @@ public final class SplitScreenLayout {
         return out.toArray(new Layout[0]);
     }
 
+    /** Stable selection across a native dialog handoff and subsequent confirmation. */
+    public static final class Request {
+        private final String projectId;
+        private final List<Integer> indices;
+        private final List<String> clipIds;
+
+        private Request(EditProject project,List<Integer> selected) {
+            projectId=project.id;
+            indices=new ArrayList<>(selected);
+            clipIds=new ArrayList<>();
+            for(int i:indices)clipIds.add(project.clips.get(i).id);
+        }
+
+        public static Request capture(EditProject project,List<Integer> selected) {
+            if(project==null||selected==null||SplitScreenLayout.choices(selected.size()).length==0)
+                throw new IllegalArgumentException("Select two, three or four visual clips.");
+            Set<Integer> seen=new HashSet<>();
+            for(Integer i:selected)if(i==null||i<0||i>=project.clips.size()||!seen.add(i))
+                throw new IllegalArgumentException("Select distinct visual clips.");
+            return new Request(project,selected);
+        }
+
+        public Layout[] choices(){return SplitScreenLayout.choices(indices.size());}
+
+        public boolean matches(EditProject project,List<Integer> selected) {
+            if(project==null||!projectId.equals(project.id)||!indices.equals(selected))return false;
+            for(int n=0;n<indices.size();n++){
+                int i=indices.get(n);
+                if(i>=project.clips.size()||!clipIds.get(n).equals(project.clips.get(i).id))return false;
+            }
+            return true;
+        }
+
+        public void apply(EditProject project,List<Integer> selected,Layout layout) {
+            if(!matches(project,selected))
+                throw new IllegalArgumentException("Selection changed. Open Split Screen again.");
+            SplitScreenLayout.apply(project,indices,layout);
+        }
+    }
+
     private static final int[] SPATIAL={Motion.X,Motion.Y,Motion.SCALE,Motion.HEIGHT,
             Motion.ROTATION,Motion.SKEW_X,Motion.SKEW_Y,Motion.ANCHOR_X,Motion.ANCHOR_Y};
 

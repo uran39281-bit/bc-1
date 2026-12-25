@@ -53,6 +53,44 @@ public class VideoEditorTest {
             assertArrayEquals("A later fixture copy must not mutate an open source",expected,held);
         }
     }
+    @Test public void fractionalSpeedExportPicksExactSourceCounterAtFrameBoundary()throws Exception{
+        EditProject p=new EditProject();p.frameRate=30;p.setCanvasRatio("16:9");
+        EditProject.Clip clip=new MediaImporter(context).importClip(Uri.parse(fixture("qc-frame-id.mp4")),false);
+        clip.inMs=100;clip.outMs=3100;clip.speed=2.99f;clip.volume=0;
+        p.clips.add(clip);p.validate();
+        File file=new File(context.getCacheDir(),"fractional-counter-"+System.nanoTime()+".mp4");
+        try{
+            new com.blackice.bc1.engine.bc.BcExporter(context,ProjectStore.snapshot(p),360,
+                    new AtomicBoolean(),n->{}).export(file);
+            assertTrue(file.length()>1000);
+            try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
+                decoder.setDataSource(file.getPath());
+                for(int n=0;n<10;n++){
+                    Bitmap frame=decoder.getFrameAtTime(n*1_000_000L/30,MediaMetadataRetriever.OPTION_CLOSEST);
+                    assertNotNull("Missing fractional-speed output frame "+n,frame);
+                    try{
+                        // Fixture uses complementary grayscale stripe bits for indices 0–119.
+                        int actual=0;
+                        for(int bit=0;bit<8;bit++){
+                            int a=counterStripe(frame,bit),b=counterStripe(frame,bit+8);
+                            assertTrue("Unreadable counter bit "+bit,(a>=150&&b<=100)||(a<=100&&b>=150));
+                            if(a>=150)actual|=1<<bit;
+                        }
+                        // 100ms starts at source ID 3; rational output n/30 × 299/100 speed.
+                        // Integer floor is independent of the production decoder clock.
+                        assertEquals("Incorrect decoded source identity at output frame "+n,3+(299*n)/100,actual);
+                    }finally{frame.recycle();}
+                }
+            }
+        }finally{file.delete();}
+    }
+
+    private static int counterStripe(Bitmap b,int cell){
+        int x=(2*cell+1)*b.getWidth()/32,y=b.getHeight()/2,total=0;
+        for(int yy=y-3;yy<=y+3;yy++)for(int xx=x-3;xx<=x+3;xx++)total+=Color.red(b.getPixel(xx,yy));
+        return total/49;
+    }
+
     private File export(EditProject project,int height) throws Exception {
         File file=new File(context.getCacheDir(),"qa-"+System.nanoTime()+".mp4");CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();AtomicReference<Transformer> running=new AtomicReference<>();
         inst.runOnMainSync(()->{try{

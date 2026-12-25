@@ -1055,7 +1055,19 @@ public final class EditorActivity extends Activity {
             items.add("Select multiple…");items.add("Delete");
         }
         String[] names=items.toArray(new String[0]);
-        new com.blackice.bc1.TraceDialogBuilder(this).setTitle(multi?multiCount()+" layers":"More").setItems(names,(d,i)->moreAction(names[i])).setNegativeButton("Close",null).show();
+        // A second native dialog must not take focus while the first list is
+        // still consuming the tap that selected it. Keep the same selection
+        // checks in splitScreenChoices, but only open it after More dismisses.
+        final SplitScreenLayout.Request splitRequest=items.contains("Split Screen…")
+                ?SplitScreenLayout.Request.capture(project,selectedClips()):null;
+        final boolean[] openSplit={false};
+        AlertDialog menu=new com.blackice.bc1.TraceDialogBuilder(this).setTitle(multi?multiCount()+" layers":"More")
+                .setItems(names,(d,i)->{
+                    if("Split Screen…".equals(names[i]))openSplit[0]=true;
+                    else moreAction(names[i]);
+                }).setNegativeButton("Close",null).create();
+        menu.setOnDismissListener(d->{if(openSplit[0])main.post(()->splitScreenChoices(splitRequest));});
+        menu.show();
     }
     boolean selectionLocked(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();return c!=null?project.tracks[c.track].locked:o!=null&&o.locked;}
     boolean selectionHidden(){EditProject.Clip c=clip();EditProject.Overlay o=overlay();return c!=null?(c.track>=EditProject.AUDIO_FIRST?project.tracks[c.track].muted:project.tracks[c.track].hidden):o!=null&&o.hidden;}
@@ -1114,19 +1126,32 @@ public final class EditorActivity extends Activity {
     void splitScreenChoices(){
         if(!layerEditable())return;
         if(!selectedOverlays().isEmpty()){tell("Select video or image clips on separate timeline tracks.");return;}
-        final java.util.List<Integer> clips=selectedClips();
-        final SplitScreenLayout.Layout[] choices=SplitScreenLayout.choices(clips.size());
-        if(choices.length==0){tell("Select two, three or four visual clips.");return;}
-        final String projectId=project.id;
-        final java.util.List<String> ids=new ArrayList<>();
-        for(int i:clips)ids.add(project.clips.get(i).id);
+        try{splitScreenChoices(SplitScreenLayout.Request.capture(project,selectedClips()));}
+        catch(IllegalArgumentException e){tell(e.getMessage());}
+    }
+    void splitScreenChoices(SplitScreenLayout.Request request){
+        if(request==null||!selectedOverlays().isEmpty()||!request.matches(project,selectedClips())){
+            tell("Selection changed. Open Split Screen again.");return;
+        }
+        if(!layerEditable())return;
+        final SplitScreenLayout.Layout[] choices=request.choices();
         String[] labels=new String[choices.length];for(int i=0;i<labels.length;i++)labels[i]=choices[i].label;
-        new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Split Screen · fit clips")
-                .setItems(labels,(d,i)->{
-                    if(!layerEditable()||!projectId.equals(project.id)||!selectedOverlays().isEmpty()||!clips.equals(selectedClips())){tell("Selection changed. Open Split Screen again.");return;}
-                    for(int n=0;n<clips.size();n++)if(clips.get(n)>=project.clips.size()||!ids.get(n).equals(project.clips.get(clips.get(n)).id)){tell("Selection changed. Open Split Screen again.");return;}
-                    edit("Split Screen applied",()->SplitScreenLayout.apply(project,clips,choices[i]));
-                }).setNegativeButton("Cancel",null).show();
+        // Selecting a layout does not alter the project. An explicit Apply
+        // distinguishes a real confirmed layout edit from a dismissed dialog.
+        final int[] choice={-1};
+        AlertDialog dialog=new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Split Screen · fit clips")
+                .setSingleChoiceItems(labels,-1,(d,i)->{
+                    choice[0]=i;
+                    ((AlertDialog)d).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                }).setPositiveButton("Apply",(d,w)->{
+                    if(choice[0]<0)return;
+                    if(!selectedOverlays().isEmpty()||!request.matches(project,selectedClips())||!layerEditable()){
+                        tell("Selection changed. Open Split Screen again.");return;
+                    }
+                    edit("Split Screen applied",()->request.apply(project,selectedClips(),choices[choice[0]]));
+                }).setNegativeButton("Cancel",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false));
+        dialog.show();
     }
     static final String[] ATTRIBUTE_NAMES=Attributes.NAMES;
     void copyAttributes(){

@@ -26,4 +26,14 @@ public final class ExportSpan {
 
     public long durationMs() { return endMs - startMs; }
     public long sourceMs(long frame, int fps) { return startMs + FrameClock.sampleTimeMs(frame, fps); }
+
+    /** The timeline millisecond containing the actual encoded frame start.
+     * Never activate a layer or advance a keyframe for a boundary still in the future. */
+    public long animationMs(long frame,int fps) { return startMs + FrameClock.frameTimeMs(frame,fps); }
+
+    /** Source decoder target on the rational output clock; unlike animationMs,
+     * this preserves the sub-millisecond portion before applying clip speed. */
+    public long decoderSourceUs(long frame,int fps,long layerStartMs,long inMs,long outMs,float speed) {
+        return FrameClock.sourceSampleTimeUs(frame,fps,startMs,layerStartMs,inMs,outMs,speed);
+    }
 }

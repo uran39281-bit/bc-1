@@ -76,6 +76,7 @@ printf 'python %s\n' "$*" >> calls
 case "$*" in
   *' batches '*) echo 3 ;;
   *'bc1-media-boot.py '*) if [ "$SCENARIO" = boot_error ]; then exit 1; fi ;;
+  *'bc1-frame-id-check.py '*frame-identity-fractional' 99') if [ "$SCENARIO" = fractional ]; then exit 1; fi ;;
 esac
 '''
 
@@ -90,6 +91,14 @@ class MediaDeviceTest(unittest.TestCase):
             self.assertEqual(['adb shell input keyevent KEYCODE_WAKEUP',
                               'adb shell wm dismiss-keyguard', 'launcher'], events[4*i:4*i+3])
             self.assertIn('FrameIdPlaybackTest' if i == 3 else f'mediaBatch {i} ', events[4*i+3])
+
+    def test_fractional_frame_identity_is_mandatory_without_replaying_instrumentation(self):
+        calls = self.run_scenario('fractional', shard=0)
+        self.assertEqual(1, sum('FrameIdPlaybackTest' in c for c in calls))
+        self.assertEqual(1, sum('bc1-frame-id-check.py ' in c and c.endswith('/frame-identity') for c in calls))
+        self.assertEqual(1, sum('bc1-frame-id-check.py ' in c and c.endswith('/frame-identity-fractional 99') for c in calls))
+        self.assertIn('python .github/scripts/test_fractional_frame_identity.py', calls)
+        self.assertIn('collect-qa', calls)
 
     def run_scenario(self, scenario, shard=6):
         with tempfile.TemporaryDirectory() as tmp:

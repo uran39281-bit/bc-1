@@ -175,11 +175,31 @@ class FrameCheckTest(unittest.TestCase):
                 for kind in ('play', 'screen', 'proxy', 'export'):
                     self.png(probe / f'{kind}-{i}.png', index + (kind == 'screen'))
             (probe / 'frame-identity.json').write_text(json.dumps(dict(status='PASS', samples=rows)))
+            # Normal-speed evidence alone must no longer qualify: both
+            # independently encoded routes and both sets of Play captures are mandatory.
+            with self.assertRaisesRegex(ValueError, 'Missing or invalid frame identity evidence'):
+                self.release_gate(path)
+            self.assertFalse((path / 'full-media-qc-summary.json').exists())
+            fractional = output / 'qa/diagnostics/frame-identity-fractional'
+            fractional.mkdir()
+            self.encode(fractional / 'diagnostic-playback-proxy.mp4', (i * 99 // 100 for i in range(120)))
+            (fractional / 'export.mp4').write_bytes((fractional / 'diagnostic-playback-proxy.mp4').read_bytes())
+            fractional_rows = []
+            for i, row in enumerate(rows):
+                source = row['receipt_index'] * 99 // 100
+                adjusted = dict(row)
+                for kind in ('play', 'screen', 'proxy', 'export'):
+                    adjusted[kind + '_index'] = source
+                    self.png(fractional / f'{kind}-{i}.png', source)
+                fractional_rows.append(adjusted)
+            (fractional / 'frame-identity.json').write_text(
+                json.dumps(dict(status='PASS', rate_percent=99, samples=fractional_rows)))
             self.release_gate(path)
             summary = json.loads((path / 'full-media-qc-summary.json').read_text())['frame_identity']
             self.assertEqual((summary['status'], summary['decoded_frames_per_video'], summary['play_samples']),
-                             ('PASS', 120, 3))
-            self.assertEqual(len(summary['evidence']), 16)
+                             ('PASS', 120, 6))
+            self.assertEqual(summary['rates_percent'], [100, 99])
+            self.assertEqual(len(summary['evidence']), 31)
             for item in summary['evidence']:
                 self.assertEqual(item['sha256'], hashlib.sha256((path / item['path']).read_bytes()).hexdigest())
             for invalid in (success.split('INSTRUMENTATION_CODE:')[0],
@@ -193,6 +213,12 @@ class FrameCheckTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'play pixels identify frame 51'):
                 self.release_gate(path)
             self.png(probe / 'play-1.png', 50)
+            # Even matching receipts/pixels cannot substitute a normal-speed
+            # frame for the independently expected 99% source frame.
+            self.png(fractional / 'play-0.png', rows[0]['receipt_index'])
+            with self.assertRaisesRegex(ValueError, 'play pixels identify frame'):
+                self.release_gate(path)
+            self.png(fractional / 'play-0.png', fractional_rows[0]['play_index'])
             self.encode(export, [i if i % 3 == 0 else i - 1 for i in range(120)])
             with self.assertRaisesRegex(ValueError, '80/120 incorrect'):
                 self.release_gate(path)

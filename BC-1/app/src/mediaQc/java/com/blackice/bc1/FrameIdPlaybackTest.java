@@ -24,5 +24,8 @@ public final class FrameIdPlaybackTest {
         File dir=new File(inst.getTargetContext().getFilesDir(),"qa/diagnostics/frame-identity");
         assertTrue("Fresh frame identity evidence",dir.mkdirs());
         new VisualMediaCase(inst).probeFrameIdentity(source,dir);
+        File fractional=new File(dir.getParentFile(),"frame-identity-fractional");
+        assertTrue("Fresh fractional frame identity evidence",fractional.mkdirs());
+        new VisualMediaCase(inst).probeFrameIdentity(source,fractional,99);
     }
 }

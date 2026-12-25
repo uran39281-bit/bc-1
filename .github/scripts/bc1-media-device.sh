@@ -118,7 +118,9 @@ if ! ensure_device_online || ! bash .github/scripts/bc1-collect-qa.sh "$out/qa";
 fi
 if [ "$MEDIA_SHARD" = 0 ]; then
   if ! python3 .github/scripts/test-bc1-frame-id-check.py; then failed=1; fi
+  if ! python3 .github/scripts/test_fractional_frame_identity.py; then failed=1; fi
   if ! python3 .github/scripts/bc1-frame-id-check.py "$out/qa/diagnostics/frame-identity"; then failed=1; fi
+  if ! python3 .github/scripts/bc1-frame-id-check.py "$out/qa/diagnostics/frame-identity-fractional" 99; then failed=1; fi
 fi
 if ! python3 .github/scripts/bc1-media-cases.py collect "$MEDIA_SHARD"; then failed=1; fi
 exit "$failed"

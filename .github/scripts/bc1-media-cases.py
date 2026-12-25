@@ -102,20 +102,26 @@ def check_frame_identity(folder):
     # Recheck the additional probe from the downloaded shard, not its earlier
     # exit status. reports() has already verified this shard's installed APK.
     output = folder / 'media/BC-1-media-0'
-    probe = output / 'qa/diagnostics/frame-identity'
     native = output / 'frame-identity.txt'
-    videos = [probe / name for name in ('diagnostic-playback-proxy.mp4', 'export.mp4')]
-    files = [native, probe / 'frame-identity.json', *videos]
-    files.extend(probe / f'{kind}-{i}.png' for kind in ('play', 'screen', 'proxy', 'export') for i in range(3))
-    for path in files:
-        check(path.is_file() and not path.is_symlink() and path.stat().st_size > 0
-              and path.resolve().is_relative_to(output.resolve()), f'Missing or invalid frame identity evidence: {path.name}')
-    check_batch(native, 'com.blackice.bc1.FrameIdPlaybackTest', 'preparedPlaybackFrameIdentity')
     decoder = runpy.run_path(str(Path(__file__).with_name('bc1-frame-id-check.py')))
-    for path in videos:
-        decoder['verify'](path)
-    decoder['verify_captures'](probe)
-    return dict(status='PASS', decoded_frames_per_video=decoder['COUNT'], play_samples=3,
+    files = [native]
+    check(native.is_file() and not native.is_symlink() and native.stat().st_size > 0
+          and native.resolve().is_relative_to(output.resolve()), f'Missing or invalid frame identity evidence: {native}')
+    check_batch(native, 'com.blackice.bc1.FrameIdPlaybackTest', 'preparedPlaybackFrameIdentity')
+    for name, rate in (('frame-identity', 100), ('frame-identity-fractional', 99)):
+        probe = output / 'qa/diagnostics' / name
+        videos = [probe / name for name in ('diagnostic-playback-proxy.mp4', 'export.mp4')]
+        evidence = [native, probe / 'frame-identity.json', *videos]
+        evidence.extend(probe / f'{kind}-{i}.png' for kind in ('play', 'screen', 'proxy', 'export') for i in range(3))
+        for path in evidence:
+            check(path.is_file() and not path.is_symlink() and path.stat().st_size > 0
+                  and path.resolve().is_relative_to(output.resolve()), f'Missing or invalid frame identity evidence: {path}')
+        for path in videos:
+            decoder['verify'](path, rate)
+        decoder['verify_captures'](probe, rate)
+        files.extend(evidence[1:])
+    return dict(status='PASS', decoded_frames_per_video=decoder['COUNT'], play_samples=6,
+                rates_percent=[100, 99],
                 evidence=[dict(path=str(path.relative_to(folder)), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
                           for path in files])
 

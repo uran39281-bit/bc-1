@@ -803,6 +803,10 @@ final class VisualMediaCase {
     }
 
     void probeFrameIdentity(File source, File dir) throws Exception {
+        probeFrameIdentity(source,dir,100);
+    }
+
+    void probeFrameIdentity(File source, File dir, int ratePercent) throws Exception {
         EditProject p=new EditProject();
         p.name="Synthetic frame identity";
         p.frameRate=30; p.previewHeight=360; p.setCanvasRatio("16:9");
@@ -811,13 +815,13 @@ final class VisualMediaCase {
         assertFalse(clip.image);
         assertEquals(320,clip.width); assertEquals(180,clip.height);
         assertTrue(clip.sourceDurationMs>=4000);
-        clip.outMs=4000; clip.volume=0;
+        clip.outMs=40L*ratePercent; clip.speed=ratePercent/100f; clip.volume=0;
         // Nonconstant opacity forces the same prepared playback route as the baseline.
         clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(0,.90f));
         clip.motion.put(com.blackice.bc1.editor.Motion.OPACITY,new com.blackice.bc1.editor.Motion.Key(3000,1f));
         p.clips.add(clip); p.validate(); new ProjectStore(context).save(p);
         JSONArray rows=new JSONArray(), files=new JSONArray();
-        JSONObject report=new JSONObject().put("samples",rows).put("evidence",files);
+        JSONObject report=new JSONObject().put("samples",rows).put("evidence",files).put("rate_percent",ratePercent);
         try {
             exactCompletionIdentity = true;
             play(p,true);
@@ -855,7 +859,8 @@ final class VisualMediaCase {
                         row.put("proxy_index",proxyId).put("export_index",exportId);
                         save(a,new File(dir,"proxy-"+i+".png"),files);
                         save(b,new File(dir,"export-"+i+".png"),files);
-                        matches &= actual==expected && proxyId==expected && exportId==expected;
+                        int sourceIndex=expected*ratePercent/100;
+                        matches &= actual==sourceIndex && proxyId==sourceIndex && exportId==sourceIndex;
                     } finally {if(a!=null)a.recycle();if(b!=null)b.recycle();}
                 }
             }

@@ -30,7 +30,7 @@ def decode_id(raw):
     return value
 
 
-def verify(path):
+def verify(path, rate_percent=100):
     info = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
         '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'json', str(path)], timeout=60))
     times = [round(float(f['best_effort_timestamp_time']) * 1_000_000) for f in info['frames']]
@@ -42,19 +42,21 @@ def verify(path):
     if len(raw) != COUNT * SIZE:
         raise ValueError('Incomplete decoded diagnostic frames')
     wrong = [(i, actual) for i in range(COUNT)
-             if (actual := decode_id(raw[i * SIZE:(i + 1) * SIZE])) != i]
+             if (actual := decode_id(raw[i * SIZE:(i + 1) * SIZE])) != i * rate_percent // 100]
     if wrong:
         raise ValueError(f'{len(wrong)}/{COUNT} incorrect source frame IDs, first: {wrong[:8]}')
     print(f'{path.name}: {COUNT}/{COUNT} exact decoded frame IDs and timestamps')
 
 
-def verify_captures(folder):
+def verify_captures(folder, rate_percent=100):
     # The video files alone do not prove which frame was visible during Play.
     # Decode the saved SurfaceView and compositor images independently; never
     # search adjacent frames for the best match or equate their capture times.
     report = json.loads((folder / 'frame-identity.json').read_text())
     if report.get('status') != 'PASS':
         raise ValueError('Android frame identity probe did not pass')
+    if report.get('rate_percent', 100) != rate_percent:
+        raise ValueError('Wrong frame identity playback rate')
     rows = report['samples']
     if not isinstance(rows, list) or len(rows) != 3:
         raise ValueError('Expected all three Play samples')
@@ -83,7 +85,7 @@ def verify_captures(folder):
                 '-vf', f'scale={W}:{H},format=rgb24', '-fps_mode', 'passthrough',
                 '-f', 'rawvideo', '-'], timeout=30)
             actual = decode_id(raw)
-            if actual != row[kind + '_index'] or (kind != 'screen' and actual != expected):
+            if actual != row[kind + '_index'] or (kind != 'screen' and actual != expected * rate_percent // 100):
                 raise ValueError(f'Sample {i}: {kind} pixels identify frame {actual}, '
                                  f'reported {row[kind + "_index"]}, receipt {expected}')
     print('Play evidence: 3/3 samples independently decoded, including compositor images')
@@ -91,15 +93,18 @@ def verify_captures(folder):
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
+    rate = int(sys.argv[2]) if len(sys.argv) > 2 else 100
+    if rate not in (100, 99):
+        raise SystemExit('Expected diagnostic rate 100 or 99')
     failed = False
     for name in ('diagnostic-playback-proxy.mp4', 'export.mp4'):
         try:
-            verify(folder / name)
+            verify(folder / name, rate)
         except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
             print(f'{name}: {error}', file=sys.stderr)
             failed = True
     try:
-        verify_captures(folder)
+        verify_captures(folder, rate)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         print(f'Play captures: {error}', file=sys.stderr)
         failed = True
