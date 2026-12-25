@@ -183,6 +183,11 @@ final class NativeDispatcherWindows {
         return result.toArray(new int[0][]);
     }
 
+    static boolean clearTarget(NativeDispatcherWindows snapshot,int left,int top,int right,int bottom){
+        return snapshot!=null && snapshot.containsTarget(left,top,right,bottom)
+                && NativeHitStability.obscuredBottom(left,top,right,bottom,snapshot.blockers)==0;
+    }
+
     boolean containsTarget(int left,int top,int right,int bottom){
         if(left>=right||top>=bottom)return false;
         // A Region may be decomposed into adjacent rectangles (for example

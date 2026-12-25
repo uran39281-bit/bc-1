@@ -1,5 +1,6 @@
 package com.blackice.bc1;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -11,7 +12,6 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import android.widget.Spinner;
@@ -23,8 +23,6 @@ import com.blackice.bc1.editor.ProjectStore;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.junit.After;
 import org.junit.Before;
@@ -356,57 +354,38 @@ public final class UiGuardianPhoneRegressionTest {
         assertEquals("Undo history is unchanged",undo,a.undo.size());assertEquals("Redo history is unchanged",redo,a.redo.size());
     }
 
-    /**
-     * Inject exactly one edge tap after the same native target and hit rectangle have survived two
-     * committed frames. A drawer rebuild or a delayed restored scroll can otherwise replace/move
-     * the button after its coordinates were sampled, causing Pixel/InputDispatcher to hit the
-     * neighboring surface while the assertion labels the Effects Back action as broken.
-     */
     private void tapStableEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
-        long deadline=SystemClock.elapsedRealtime()+10000;float[] point=new float[2];boolean[] settled={false};
-        NativeHitStability stability=new NativeHitStability(2);
-        do{
-            Rect[] presented={null};View[] observed={null};CountDownLatch committed=new CountDownLatch(1);
-            scene.onActivity(a->{
-                View target=find.apply(a);
-                if(target==null){stability.reset();return;}
-                observed[0]=target;presented[0]=screenBounds(target);
-                View root=target.getRootView();
-                root.getViewTreeObserver().registerFrameCommitCallback(
-                    ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
-                root.invalidate();
-            });
-            if(observed[0]==null){Thread.sleep(16);continue;}
-            assertTrue("Effects Back did not reach the display",committed.await(5,TimeUnit.SECONDS));
-            h.inst.getUiAutomation().waitForIdle(300,5000);
-            scene.onActivity(a->{
-                View target=find.apply(a);
-                if(target==null||target!=observed[0]){stability.reset();return;}
-                Rect current=screenBounds(target),safe=new Rect();
-                target.getRootView().getWindowVisibleDisplayFrame(safe);
-                WindowInsets insets=target.getRootWindowInsets();
-                if(insets!=null){
-                    android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                    View root=target.getRootView();int[] xy=new int[2];root.getLocationOnScreen(xy);
-                    if(!safe.intersect(xy[0]+bars.left,xy[1]+bars.top,
-                            xy[0]+root.getWidth()-bars.right,xy[1]+root.getHeight()-bars.bottom))safe.setEmpty();
-                }
-                boolean ready=target.isEnabled()&&target.hasWindowFocus()&&target.isShown()
-                    &&!target.isLayoutRequested()&&!target.getRootView().isLayoutRequested()
-                    &&presented[0].equals(current);
-                if(!stability.observe(target,ready,current.left,current.top,current.right,current.bottom,
-                        safe.left,safe.top,safe.right,safe.bottom))return;
-                Rect visible=fullyVisible(target,"Effects Back");
-                point[0]=visible.exactCenterX();point[1]=visible.bottom-a.dp(1);settled[0]=true;
-            });
-        }while(!settled[0]&&SystemClock.elapsedRealtime()<deadline);
-        assertTrue("Effects Back must have stable app-visible native hit bounds",settled[0]);
-        tap(point[0],point[1]);
+        android.app.UiAutomation automation=h.inst.getUiAutomation();
+        AccessibilityServiceInfo service=automation.getServiceInfo();
+        int previous=service.flags;
+        try{
+            service.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            automation.setServiceInfo(service);
+            new NativeEdgeTap(h).activate(scene,find,InputDevice.SOURCE_TOUCHSCREEN,true);
+        }finally{
+            AccessibilityServiceInfo restored=automation.getServiceInfo();
+            restored.flags=previous;
+            automation.setServiceInfo(restored);
+        }
     }
 
-    private static Rect screenBounds(View view){
-        int[] location=new int[2];view.getLocationOnScreen(location);
-        return new Rect(location[0],location[1],location[0]+view.getWidth(),location[1]+view.getHeight());
+    @Test public void backEdgeRequiresAClearFinalDispatcherRoute(){
+        String app=context.getPackageName()+"/"+EditorActivity.class.getName();
+        String prefix="Input Dispatcher State:\n  Display: 0\n    Windows:\n";
+        String editor="    1: name='fixture "+app+"', id=2, displayId=0, inputConfig=0, "
+                +"touchableRegion=[0,0][768,1664], ownerPid=2\n";
+        String taskbar="    0: name='fixture Taskbar', id=1, displayId=0, inputConfig=NOT_FOCUSABLE, "
+                +"touchableRegion=[0,1198][768,1664], ownerPid=1\n";
+        NativeDispatcherWindows clear=NativeDispatcherWindows.parse(prefix+editor,app,0);
+        NativeDispatcherWindows late=NativeDispatcherWindows.parse(prefix+taskbar+editor,app,0);
+        assertNotNull(clear);
+        assertNotNull(late);
+        assertTrue(NativeDispatcherWindows.clearTarget(clear,32,1104,224,1200));
+        assertFalse("A late Taskbar covers the bottom two pixels despite stable app bounds",
+                NativeDispatcherWindows.clearTarget(late,32,1104,224,1200));
+        assertTrue("An adjacent Taskbar is clear",NativeDispatcherWindows.clearTarget(late,32,1102,224,1198));
+        assertFalse("Unknown routing cannot authorize injection",NativeDispatcherWindows.clearTarget(null,32,1104,224,1200));
+        assertFalse("The full button must be touchable",NativeDispatcherWindows.clearTarget(clear,32,1104,769,1200));
     }
 
     private void tap(float x,float y){
