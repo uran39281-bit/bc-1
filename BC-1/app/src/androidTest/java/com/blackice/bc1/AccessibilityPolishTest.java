@@ -114,6 +114,45 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void quarterSpeedVideoFadeKeepsOffTrimKeysAndUndo() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(false);
+        File video=TestAssetFiles.copy(h.inst.getContext().getAssets().open("red.mp4"),context.getCacheDir(),"red.mp4");
+        sources.add(video);
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context).importClip(Uri.fromFile(video),false);
+        clip.inMs=300;clip.outMs=325;clip.speed=.25f;
+        int axis=com.blackice.bc1.editor.Motion.OPACITY;
+        com.blackice.bc1.editor.Motion.Key before=new com.blackice.bc1.editor.Motion.Key(275,.3f);
+        com.blackice.bc1.editor.Motion.Key after=new com.blackice.bc1.editor.Motion.Key(350,.7f);
+        clip.motion.put(axis,before);clip.motion.put(axis,after);
+        project.clips.add(clip);
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                for(String preset:new String[]{"Fade In","Fade Out"}){
+                    a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
+                    assertEquals(100L,a.clip().durationMs());
+                    int history=a.undo.size();
+                    assertTrue(WorkspaceV2Test.text(a.inspector,preset).performClick());
+                    assertEquals(history+1,a.undo.size());
+                    java.util.List<com.blackice.bc1.editor.Motion.Key> keys=a.clip().motion.curves.get(axis);
+                    assertEquals(4,keys.size());
+                    assertEquals(before.id,keys.get(0).id);
+                    assertEquals(after.id,keys.get(3).id);
+                    assertEquals(preset.equals("Fade In")?300L:313L,keys.get(1).timeMs);
+                    assertEquals(preset.equals("Fade In")?312L:325L,keys.get(2).timeMs);
+                    a.undo(false);
+                    keys=a.project.clips.get(0).motion.curves.get(axis);
+                    assertEquals(2,keys.size());
+                    assertEquals(before.id,keys.get(0).id);
+                    assertEquals(after.id,keys.get(1).id);
+                }
+            });
+        }
+    }
+
     @Test public void fastVideoPresetStopsExactlyAtSourceOutAndKeepsTheNextKey() throws Exception {
         configurePhone(1f);
         EditProject project=fixture(false);

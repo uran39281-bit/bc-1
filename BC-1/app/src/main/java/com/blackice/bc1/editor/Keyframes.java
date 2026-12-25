@@ -125,7 +125,10 @@ public final class Keyframes {
 
     /** Built-in animation in the motion's time base between start and end; current values are the targets. */
     public static void preset(Motion m,String name,long start,long end,float[] current) {
-        long length=Math.max(EditProject.MIN_CLIP_MS,end-start),intro=Math.min(600,length/2);
+        // MIN_CLIP_MS limits timeline duration. At 0.25x a valid 100 ms
+        // clip spans only 25 source ms. Never expand the authored interval.
+        if(start<0||end<=start)throw new IllegalArgumentException("Invalid animation range.");
+        long intro=Math.min(600,(end-start)/2);
         Motion check=m.copy();
         switch(name){
             case "Fade In":key(check,Motion.OPACITY,start,0,2);key(check,Motion.OPACITY,start+intro,current[Motion.OPACITY],2);break;

@@ -81,6 +81,41 @@ public class KeyframesTest {
         Motion m=new Motion();try{Keyframes.set(m,Motion.SKEW_X,0,120,10);fail();}catch(IllegalArgumentException expected){}
         assertTrue(Motion.allowed(Motion.ANCHOR_X,-1.5f));assertFalse(Motion.allowed(Motion.ANCHOR_X,3));
     }
+    @Test public void quarterSpeedIntrosNeverOverwriteTheKeyAfterOut(){
+        for(String preset:new String[]{"Fade In","Slide In Left","Slide In Right","Pop In"}){
+            int axis=preset.equals("Pop In")?Motion.SCALE:preset.startsWith("Slide")?Motion.X:Motion.OPACITY;
+            Motion m=new Motion();
+            Motion.Key outside=new Motion.Key(350,.7f);
+            m.put(axis,outside);
+            Keyframes.preset(m,preset,300,325,labValues());
+            assertEquals(preset,outside.id,Keyframes.keyAt(m,axis,350,0).id);
+            assertEquals(.7f,m.value(axis,350,0),0);
+            assertNotNull(Keyframes.keyAt(m,axis,312,0));
+        }
+    }
+
+    @Test public void quarterSpeedFadeOutPreservesTheKeyBeforeIn(){
+        Motion m=new Motion();
+        Motion.Key before=new Motion.Key(275,.3f);
+        m.put(Motion.OPACITY,before);
+        Keyframes.preset(m,"Fade Out",300,325,labValues());
+        assertEquals(before.id,Keyframes.keyAt(m,Motion.OPACITY,275,0).id);
+        assertEquals(.3f,m.value(Motion.OPACITY,275,0),0);
+        assertNotNull(Keyframes.keyAt(m,Motion.OPACITY,313,0));
+        assertEquals(0,m.value(Motion.OPACITY,325,1),0);
+    }
+
+    @Test public void everyPresetStaysInsideSlowMotionSourceBounds(){
+        for(String[] names:new String[][]{Keyframes.PRESETS,Keyframes.MOTION_LAB})
+            for(String preset:names)for(long span:new long[]{25,26,33,49,50,75,99,100,1200,4000}){
+                Motion m=new Motion();
+                Keyframes.preset(m,preset,700,700+span,labValues());
+                assertTrue(preset,m.animated());
+                for(java.util.List<Motion.Key> keys:m.curves)for(Motion.Key key:keys)
+                    assertTrue(preset,key.timeMs>=700&&key.timeMs<=700+span);
+            }
+    }
+
     @Test public void presetsAnimateTowardCurrentValues() {
         Motion m=new Motion();float[] current={.3f,0,1,0,.8f,.6f,0,0,0,0};
         Keyframes.preset(m,"Fade In",1000,4000,current);assertEquals(0,m.value(Motion.OPACITY,1000,1),1e-6);assertEquals(.8f,m.value(Motion.OPACITY,1600,1),1e-6);
