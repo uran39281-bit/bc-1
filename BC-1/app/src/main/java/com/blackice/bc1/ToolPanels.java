@@ -321,10 +321,11 @@ final class ToolPanels {
     }
 
     // ---- Shared value controls -------------------------------------------------------------------
-    /** Motion time at the playhead in the selected layer's key time base. */
+    /** Match the double multiplication in layer rendering and split. Float
+     * rounding can move a half-ms boundary onto the next key or saturate at int max. */
     long motionTime(){
         EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
-        if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(c.inMs,Math.min(c.outMs,c.inMs+Math.round((a.project.playheadMs-p.startMs)*c.speed)));}
+        if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(c.inMs,Math.min(c.outMs,c.inMs+Math.round((a.project.playheadMs-p.startMs)*(double)c.speed)));}
         if(o!=null)return Math.max(0,Math.min(o.endMs-o.startMs,a.project.playheadMs-o.startMs));
         return 0;
     }
@@ -614,7 +615,7 @@ final class ToolPanels {
     }
     // ---- Animation ---------------------------------------------------------------------------------
     /** Timeline ms → this layer's key time, and back. */
-    long toMotion(long timeline){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(0,c.inMs+Math.round((timeline-p.startMs)*c.speed));}return Math.max(0,timeline-o.startMs);}
+    long toMotion(long timeline){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(0,c.inMs+Math.round((timeline-p.startMs)*(double)c.speed));}return Math.max(0,timeline-o.startMs);}
     long toTimeline(long motion){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return p.startMs+Math.round((motion-c.inMs)/(double)c.speed);}return o.startMs+motion;}
     private void keyNavigation(int... props){
         Motion m=a.selectedMotion();

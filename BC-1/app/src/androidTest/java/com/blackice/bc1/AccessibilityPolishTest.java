@@ -90,6 +90,30 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void fractionalSpeedPlayheadAndMarkerUseRenderClock() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(false);
+        File video=TestAssetFiles.copy(h.inst.getContext().getAssets().open("red.mp4"),context.getCacheDir(),"red.mp4");
+        sources.add(video);
+        EditProject.Clip clip=new com.blackice.bc1.editor.MediaImporter(context).importClip(Uri.fromFile(video),false);
+        clip.inMs=300;clip.outMs=2302;clip.speed=1.3f;
+        project.clips.add(clip);
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);
+                // The stored 1.3f speed times 125 ms falls just below 162.5.
+                a.project.playheadMs=125;
+                assertEquals(462L,a.panels.motionTime());
+                assertEquals(462L,a.panels.toMotion(125));
+                assertEquals(125L,a.panels.toTimeline(462));
+                assertEquals(300L,a.panels.toMotion(0));
+            });
+        }
+    }
+
     @Test public void fastVideoPresetStopsExactlyAtSourceOutAndKeepsTheNextKey() throws Exception {
         configurePhone(1f);
         EditProject project=fixture(false);
