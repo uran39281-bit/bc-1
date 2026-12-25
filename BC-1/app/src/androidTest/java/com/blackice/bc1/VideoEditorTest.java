@@ -323,6 +323,28 @@ public class VideoEditorTest {
     @Test public void audioWaveformDecodesRealPeaks() throws Exception {
         String uri=fixture("music.wav");float[] peaks=AudioWaveform.read(context,uri,1000);float max=0;for(float peak:peaks)max=Math.max(max,peak);assertTrue(max>.03f&&max<=1);assertTrue(AudioWaveform.hasAudio(context,uri));
     }
+    @Test public void checkedIceLiteRangeExportKeepsDecodedIndependentAudioOffset() throws Exception {
+        EditProject p=project(-1);p.clips.remove(1);
+        EditProject.Clip base=p.clips.get(0);base.volume=0;
+        EditProject.Clip audio=base.copy();audio.track=EditProject.AUDIO_FIRST;
+        audio.startMs=600;audio.inMs=300;audio.outMs=1300;audio.volume=1;
+        p.clips.add(audio);p.validate();
+        com.blackice.bc1.core.ExportSpan span=com.blackice.bc1.core.ExportSpan.of(p.durationMs(),250,1750);
+        AtomicBoolean cancel=new AtomicBoolean();
+        com.blackice.bc1.engine.bc.ExportSync sync=new com.blackice.bc1.engine.bc.ExportSync(context,cancel);
+        File out=new File(context.getCacheDir(),"checked-range-"+System.nanoTime()+".mp4");
+        try{
+            new com.blackice.bc1.engine.bc.BcExporter(context,ProjectStore.snapshot(p),360,cancel,n->{})
+                    .range(span).checkAudio(sync).export(out);
+            assertTrue("A private checked export was produced",out.length()>1000);
+            assertFalse("Audio verification or honest review status must be produced",sync.status().isEmpty());
+            float[] peaks=AudioWaveform.read(context,Uri.fromFile(out).toString(),span.durationMs());
+            assertTrue("Audio must remain silent before the independent layer starts",peaks[50]<.01f);
+            assertTrue("Decoded audio is present during the independent layer",peaks[280]>.03f);
+            assertTrue("Audio ends at the intended selected-range offset",peaks[495]<.01f);
+        }finally{out.delete();}
+    }
+
     @Test public void extractedAudioLayerOffsetsAndFadesInExport() throws Exception {
         EditProject p=project(-1);p.clips.remove(1);p.clips.get(0).volume=0;EditProject.Clip audio=p.clips.get(0).copy();audio.track=EditProject.AUDIO_FIRST;audio.startMs=500;audio.outMs=1300;audio.volume=1;audio.fadeInMs=300;audio.fadeOutMs=300;p.clips.add(audio);
         File file=export(p,180);float[] peaks=AudioWaveform.read(context,Uri.fromFile(file).toString(),2000);float middle=peaks[256],early=peaks[145],before=peaks[50],after=peaks[460];assertTrue("Independent audio begins after offset",before<.005f&&middle>.03f);assertTrue("Fade in attenuates the start",early<middle*.65f);assertTrue("Independent audio ends before base video",after<.005f);file.delete();

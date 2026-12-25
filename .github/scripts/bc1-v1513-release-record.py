@@ -29,6 +29,7 @@ PREVIOUS_SIGNED_ARTIFACT = 16595807024
 PREVIOUS_SIGNED_HEAD = "b10ec89cc888d7570fd0f4a96ac5f49fc6fe661e"
 PREVIOUS_ARTIFACT_SHA256 = "1e8b2442aedc37b90f50deba206368ce45934ede39597f081b9b9de938dae8bc"
 TEMPLATE_STYLE = "black-ice-compact-v1513"
+GUARDIAN_FOCUSED_METHODS = ("phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont",)
 GUARDIAN_NAMES = {"phone-inspector", "phone-inspector-large-font", "phone-catalog", "phone-catalog-large-font"}
 HEADER_NAMES = {"desktop", "large-font", "narrow", "narrow-large-font", "live-resize", "keyboard-focus"}
 CONTROL_NAMES = {"disabled", "idle", "focused", "hovered", "pressed", "restored", "selection-first", "selection-second", "selection-restored"}
@@ -258,7 +259,8 @@ def native_suite(directory, parts=None):
     for filename in ["instrumentation.txt", "inspector-preflight.txt"]:
         classes = set(re.findall(r"^INSTRUMENTATION_STATUS: class=(\S+)\s*$", (directory / filename).read_text(), re.M))
         assert REQUIRED_NEW_CLASSES <= classes, (filename, "Required retained and refinement tests did not run", REQUIRED_NEW_CLASSES - classes)
-        required_native_test(directory / filename, "UiGuardianPhoneRegressionTest", "phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont")
+        for method in GUARDIAN_FOCUSED_METHODS:
+            required_native_test(directory / filename, "UiGuardianPhoneRegressionTest", method)
         required_native_test(directory / filename, "DesktopHeaderTest", "desktopHeaderFitsTextAndKeepsActionsAcrossWindowSizes")
         required_native_test(directory / filename, "ControlAppearanceTest", "nativeFocusHoverPressAndDisabledControlsRetainReadableGeometry")
         required_native_test(directory / filename, "ControlAppearanceTest", "nativeSelectionMovesAndRestoresItsRenderedHighlight")
@@ -300,9 +302,10 @@ def guardian_captures(directory):
 def guardian_focused(directory, require_reset=True):
     directory = Path(directory) / "guardian-focused"
     transcript = directory / "instrumentation.txt"
-    count = passed(transcript, 1)
-    assert count == 1, "The focused Guardian gate must execute exactly its phone regression"
-    required_native_test(transcript, "UiGuardianPhoneRegressionTest", "phoneBackTargetAndModeBadgeRemainUsableAtNormalAndLargeFont")
+    count = passed(transcript, len(GUARDIAN_FOCUSED_METHODS))
+    assert count == len(GUARDIAN_FOCUSED_METHODS), "The focused Guardian gate must execute exactly its required regressions"
+    for method in GUARDIAN_FOCUSED_METHODS:
+        required_native_test(transcript, "UiGuardianPhoneRegressionTest", method)
     if require_reset:
         guardian_captures(directory / "qa")
         assert (directory / "reset.txt").read_text().strip() == "Success", "Focused UI data must be independent of the Guardian check"
