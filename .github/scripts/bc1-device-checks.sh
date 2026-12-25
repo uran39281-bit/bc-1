@@ -154,6 +154,20 @@ fi
 adb logcat -b main -b system -b crash -b events -c
 start_logcat
 fi
+# The hosted API 35 image advertises sys.boot_completed before the boot
+# broadcasts finish. Runs 583 and 603 lost Codec2 buffers during that window.
+# Wait outside instrumentation, without replaying tests or changing export clocks.
+startup_failed=0
+if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.part2 ] && [ "$shard" = video ]; then
+  if ! timeout 90s adb shell am wait-for-broadcast-barrier; then
+    echo "Video startup broadcast barrier failed; retaining failure and running all tests" >&2
+    startup_failed=1
+  fi
+  if ! python3 .github/scripts/bc1-media-boot.py BC-1/app/build/reports/androidTests/logcat.txt; then
+    echo "Video startup probe failed; retaining failure and running all tests" >&2
+    startup_failed=1
+  fi
+fi
 filters=()
 if [ -n "$shard" ]; then
   classes=$(python3 .github/scripts/bc1-v1516-shards.py list "$shard")
@@ -178,7 +192,7 @@ assert_no_app_process_failure BC-1/app/build/reports/androidTests/logcat.txt
 
 if [ -n "$shard" ]; then
   python3 .github/scripts/bc1-v1516-shards.py check "$shard" BC-1/app/build/reports/androidTests/instrumentation.txt
-  exit 0
+  exit "$startup_failed"
 fi
 bash .github/scripts/bc1-export-checks.sh
 

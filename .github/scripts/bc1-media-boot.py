@@ -1,11 +1,15 @@
-"""Let the disposable emulator finish startup before timed Play measurements."""
+"""Let the disposable emulator finish startup before media and video checks."""
 import re
 import sys
 import time
 
 # Android reports these warnings when system services are falling behind.
 # Read the existing stream only. Never clear, filter or restart the logger.
-STALL = re.compile(rb" W (?:Looper\s*: Slow (?:dispatch|delivery)\b|ActivityManager\s*: Slow operation:)")
+STALL = re.compile(
+    rb" W (?:Looper\s*: Slow (?:dispatch|delivery)\b|ActivityManager\s*: Slow operation:)"
+    rb"| I ActivityManager\s*: Finished processing BOOT_COMPLETED for u0\b"
+    rb"| E Codec2-types\s*: Failed to receive buffer from bufferpool"
+)
 QUIET_SECONDS = 25
 MAX_SECONDS = 180
 

@@ -232,6 +232,30 @@ public class VideoEditorTest {
         Bitmap frame=retriever.getFrameAtTime(ms*1000,MediaMetadataRetriever.OPTION_CLOSEST);assertNotNull(frame);
         int color=frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);frame.recycle();return color;
     }
+    private void assertWipeMidpoint(MediaMetadataRetriever decoder) {
+        Bitmap frame=decoder.getFrameAtTime(1_750_000L,MediaMetadataRetriever.OPTION_CLOSEST);
+        assertNotNull("Missing wipe midpoint",frame);
+        try {
+            int y=frame.getHeight()/2;
+            int left=frame.getPixel(frame.getWidth()/4,y);
+            int right=frame.getPixel(3*frame.getWidth()/4,y);
+            assertTrue("Incoming blue on the left",Color.blue(left)>180&&Color.red(left)<60);
+            assertTrue("Outgoing red on the right",Color.red(right)>180&&Color.blue(right)<60);
+        } finally { frame.recycle(); }
+    }
+
+    private void assertTransitionAudio(File file,int type) throws Exception {
+        // Run 603 stopped at one AAC packet. Decode well past that point on
+        // both sides of the overlap, outside the region where tones mix.
+        float[] peaks=AudioWaveform.read(context,Uri.fromFile(file).toString(),3500);
+        for(int startMs:new int[]{800,2800}) {
+            float max=0;
+            for(int i=startMs*peaks.length/3500;i<(startMs+300)*peaks.length/3500;i++)
+                max=Math.max(max,peaks[i]);
+            assertTrue("No decoded audio at "+startMs+"ms for transition "+type,max>.03f);
+        }
+    }
+
     @Test public void everyVideoTransitionExportsCorrectEndpointsAndMidpoint() throws Exception {
         boolean previousTracing=DebugTraceUtil.enableTracing;
         try{
@@ -246,9 +270,11 @@ public class VideoEditorTest {
                 assertTrue("First source red, transition "+type,Color.red(first)>200&&Color.blue(first)<40);
                 assertTrue("Last source blue, transition "+type,Color.blue(last)>200&&Color.red(last)<40);
                 if(type==0||type==5)assertTrue("Overlap blends both sources: "+Integer.toHexString(middle),Color.red(middle)>60&&Color.blue(middle)>60);
+                if(type==1)assertWipeMidpoint(r);
                 if(type==6)assertTrue("Dip reaches black: "+Integer.toHexString(middle),Color.red(middle)<35&&Color.blue(middle)<35);
                 long duration=Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));assertTrue("Duration "+duration,Math.abs(duration-3500)<150);
             }
+            assertTransitionAudio(file,type);
             }catch(Exception|AssertionError failure){
                 // Keep actual graph events. Run 583 had a 120s no-sample failure with
                 // tracing disabled; codec allocation alone cannot identify the stalled track.

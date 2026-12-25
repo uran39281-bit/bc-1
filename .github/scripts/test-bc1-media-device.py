@@ -43,6 +43,11 @@ case "$*" in
   'wait-for-device')
     if [ "$SCENARIO" = persistent ]; then exit 1; fi
     rm -f offline; exit 0 ;;
+  'shell settings get global hide_error_dialogs') echo 1 ;;
+  'shell am wait-for-broadcast-barrier')
+    if [ "$SCENARIO" = barrier_error ]; then exit 1; fi ;;
+  'shell am instrument '*VideoEditorTest*)
+    if [ "$SCENARIO" = instrument ]; then echo 'FAILURES!!!'; else echo 'OK (42 tests)'; fi ;;
   'shell am instrument '*FullMediaTest*)
     if [[ "$*" == *'mediaBatch 0 '* ]] && [ "$SCENARIO" = logger_reconnect ]; then
       for ((i=0; i<100; i++)); do [ -s logger_started ] && break; sleep 0.01; done
@@ -75,6 +80,7 @@ set -eu
 printf 'python %s\n' "$*" >> calls
 case "$*" in
   *' batches '*) echo 3 ;;
+  *'bc1-v1516-shards.py list video') echo com.blackice.bc1.VideoEditorTest ;;
   *'bc1-media-boot.py '*) if [ "$SCENARIO" = boot_error ]; then exit 1; fi ;;
   *'bc1-frame-id-check.py '*frame-identity-fractional' 99') if [ "$SCENARIO" = fractional ]; then exit 1; fi ;;
 esac
@@ -100,6 +106,22 @@ class MediaDeviceTest(unittest.TestCase):
         self.assertIn('python .github/scripts/test_fractional_frame_identity.py', calls)
         self.assertIn('collect-qa', calls)
 
+    def test_video_shard_waits_for_broadcasts_and_quiet_once(self):
+        calls = self.run_scenario('normal', shard='video')
+        barrier = calls.index('adb shell am wait-for-broadcast-barrier')
+        waits = [i for i, c in enumerate(calls) if 'bc1-media-boot.py' in c]
+        self.assertEqual(1, len(waits))
+        self.assertLess(barrier, waits[0])
+        self.assertLess(waits[0], next(i for i, c in enumerate(calls) if 'am instrument' in c))
+        self.assertEqual(1, sum(c.endswith(' -c') for c in calls))
+        self.assertIn('collect-qa', calls)
+
+    def test_video_shard_retains_probe_and_instrumentation_failures(self):
+        for scenario in ('barrier_error', 'boot_error', 'instrument'):
+            with self.subTest(scenario=scenario):
+                calls = self.run_scenario(scenario, shard='video')
+                self.assertIn('collect-qa', calls)
+
     def run_scenario(self, scenario, shard=6):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -116,11 +138,20 @@ class MediaDeviceTest(unittest.TestCase):
                 'echo collect-qa >> calls\n[ "$SCENARIO" != collect ]\n')
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ['PATH'],
                        SCENARIO=scenario, MEDIA_SHARD=str(shard))
-            run = subprocess.run(['bash', str(SCRIPT)], cwd=root, env=env,
+            script = SCRIPT
+            if shard == 'video':
+                script = Path(__file__).resolve().with_name('bc1-device-checks.sh')
+                env.update(BC1_USE_PREBUILT='1', BC1_TEST_PACKAGE='com.blackice.bc1.part2',
+                           BC1_RUN_PHASE='video')
+            run = subprocess.run(['bash', str(script)], cwd=root, env=env,
                                  capture_output=True, text=True, timeout=15)
             calls = (root / 'calls').read_text().splitlines()
             self.assertEqual(0 if scenario == 'normal' else 1, run.returncode,
                              run.stdout + run.stderr)
+            if shard == 'video':
+                self.assertEqual(1, sum('am instrument' in c and 'VideoEditorTest' in c
+                                        for c in calls), calls)
+                return calls
             if scenario.startswith('logger_'):
                 self.assertIn('crash evidence incomplete', run.stderr)
             for batch in range(3):
@@ -226,6 +257,12 @@ class MediaBootTest(unittest.TestCase):
             28: b"patch took 120ms main\n",
             52: b"12-22 01:22:52.000 571 590 W Looper  : Slow delivery took 150ms\n",
         }, 77)
+
+    def test_codec_transfer_error_and_boot_completion_restart_quiet_window(self):
+        self.check_wait({
+            19: b' E Codec2-types: Failed to receive buffer from bufferpool -- resultStatus = 4.\n',
+            26: b' I ActivityManager: Finished processing BOOT_COMPLETED for u0\n',
+        }, 51)
 
     def test_persistent_load_does_not_skip_tests(self):
         self.check_wait({t: b" W Looper  : Slow delivery took 130ms\n"
