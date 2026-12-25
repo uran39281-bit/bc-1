@@ -36,9 +36,25 @@ public class AndroidPresentationSyncSourceTest {
         assertTrue("Catalog pixel checks wait for presentation before their own deadline",catalog.contains("h.waitPresented(scene);\n                    awaitFixtureFrame(scene,config[0]);"));
     }
 
+    private static String nativeEdge()throws Exception{
+        String accessibility=method(source("AccessibilityPolishTest.java"),"private void activateEdge(","private void activateKeyboard(");
+        String guardian=method(source("UiGuardianPhoneRegressionTest.java"),"private void tapStableEdge(","@Test public void backEdgeRequiresAClearFinalDispatcherRoute(");
+        String hit=method(source("NativeEdgeTap.java"),"void activate(","private static Rect bounds(");
+        assertTrue("Accessibility must use the shared route without an idle wait",
+                accessibility.contains("new NativeEdgeTap(h).activate(scene,find,source,null)")&&
+                !accessibility.contains("waitForIdle"));
+        assertTrue("Guardian must preserve the original idle check on each committed touch sample",
+                guardian.contains("new NativeEdgeTap(h).activate(scene,find,InputDevice.SOURCE_TOUCHSCREEN,")&&
+                guardian.contains("()->automation.waitForIdle(300,5000)")&&
+                hit.contains("if(frameCheck!=null)frameCheck.await()"));
+        assertFalse("Neither caller may replace the gesture with a direct click",
+                accessibility.contains(".performClick(")||guardian.contains(".performClick("));
+        return hit;
+    }
+
     @Test public void committedAccessibilityFramesAreNotDelayedByUnrelatedGlobalIdle()throws Exception{
         String accessibility=source("AccessibilityPolishTest.java");
-        String hit=method(accessibility,"private void activateEdge(","private void activateKeyboard(");
+        String hit=nativeEdge();
         String wait=method(accessibility,"private void awaitLayout(","private JSONObject capture(");
         // The native gate now requires the same two committed frames plus a
         // 500 ms continuously clear input region. Reject the old count-only
@@ -53,15 +69,21 @@ public class AndroidPresentationSyncSourceTest {
     }
 
     @Test public void nativeEdgeChecksIndependentRoutingAndActualArrival()throws Exception{
-        String hit=method(source("AccessibilityPolishTest.java"),"private void activateEdge(","private void activateKeyboard(");
+        String hit=nativeEdge();
         assertTrue("The initial sample must use both native and accessibility blockers",
                 hit.contains("NativeDispatcherWindows.parse(nativeDump,editor,0)")&&
                 hit.contains("dispatch.combine(accessibility)")&&hit.contains("dispatch.containsTarget("));
         int finalSample=hit.indexOf("NativeDispatcherWindows.parse(h.shell(\"dumpsys input\"),editor,0)");
         int inject=hit.indexOf("h.inst.sendPointerSync(event)");
+        String clear=method(source("NativeDispatcherWindows.java"),"static boolean clearTarget(","boolean containsTarget(");
+        assertTrue("The last dispatcher snapshot must contain the entire unobscured target",
+                clear.contains("snapshot!=null && snapshot.containsTarget(left,top,right,bottom)")&&
+                clear.contains("&& NativeHitStability.obscuredBottom(left,top,right,bottom,snapshot.blockers)==0"));
+        int guard=hit.indexOf("if(!NativeDispatcherWindows.clearTarget(last,hit.left,hit.top,hit.right,hit.bottom))");
         assertTrue("Independently revalidate the native hit before injecting its original edge pointer",
-                finalSample>=0&&inject>finalSample&&hit.contains("last.containsTarget(")&&
-                hit.contains("NativeHitStability.obscuredBottom(hit.left,hit.top,hit.right,hit.bottom,last.blockers)"));
+                finalSample>=0&&guard>finalSample&&inject>guard&&
+                hit.substring(guard,inject).contains("settled[0]=false;stability.reset();")&&
+                hit.substring(guard,inject).contains("assertTrue(\"Phone action must have stable unobscured InputDispatcher hit bounds\",settled[0])"));
         assertTrue("Do not substitute a synthetic click for the original native edge gesture",
                 hit.contains("point[1]=visible.bottom-a.dp(1)")&&
                 hit.contains("new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}")&&

@@ -524,7 +524,7 @@ public final class AccessibilityPolishTest {
     }
     private void activateEdge(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source)throws Exception{
         reveal(scene,find);
-        new NativeEdgeTap(h).activate(scene,find,source,false);
+        new NativeEdgeTap(h).activate(scene,find,source,null);
     }
     private void activateKeyboard(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
         reveal(scene,find);h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB);h.inst.waitForIdleSync();

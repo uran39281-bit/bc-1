@@ -361,7 +361,8 @@ public final class UiGuardianPhoneRegressionTest {
         try{
             service.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
             automation.setServiceInfo(service);
-            new NativeEdgeTap(h).activate(scene,find,InputDevice.SOURCE_TOUCHSCREEN,true);
+            new NativeEdgeTap(h).activate(scene,find,InputDevice.SOURCE_TOUCHSCREEN,
+                    ()->automation.waitForIdle(300,5000));
         }finally{
             AccessibilityServiceInfo restored=automation.getServiceInfo();
             restored.flags=previous;

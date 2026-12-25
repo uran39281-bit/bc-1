@@ -51,7 +51,9 @@ final class NativeEdgeTap {
         }finally{for(AccessibilityWindowInfo window:windows)window.recycle();}
     }
 
-    void activate(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source,boolean awaitIdle)throws Exception{
+    interface FrameCheck { void await() throws Exception; }
+
+    void activate(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find,int source,FrameCheck frameCheck)throws Exception{
         float[] point=new float[2];
         // The first cold launch may have a measured drawer while the splash window is
         // still exiting or the drawer's restored scroll position is being applied. Inject
@@ -73,7 +75,7 @@ final class NativeEdgeTap {
             });
             if(observed[0]==null){Thread.sleep(16);continue;}
             assertTrue("Phone action did not reach the display",shown.await(5,TimeUnit.SECONDS));
-            if(awaitIdle)h.inst.getUiAutomation().waitForIdle(300,5000);
+            if(frameCheck!=null)frameCheck.await();
             int[][] accessibility=higherWindows();
             // CI591's InputDispatcher observed a Taskbar target which the
             // prior accessibility-only precondition did not reject.
