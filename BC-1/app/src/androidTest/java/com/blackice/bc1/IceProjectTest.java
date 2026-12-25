@@ -290,6 +290,7 @@ public class IceProjectTest {
         String fixturePath = "/sdcard/" + folderName;
         Uri expectedFolder = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents",
                 "primary:" + folderName);
+        String pickerDraft = "Retained across picker.ice";
         String archiveName = "Selected destination.ice";
         String content = "Editable roundtrip text";
         Uri folder = null;
@@ -302,7 +303,7 @@ public class IceProjectTest {
             assertTrue(context.getSharedPreferences(ExportService.PREFS, 0).edit()
                     .remove("export.folder").remove("export.folder.owned").commit());
             EditProject original = fixtures.track(new EditProject());
-            original.name = folderName;
+            original.name = "Destination roundtrip";
             EditProject.Overlay text = new EditProject.Overlay();
             text.text = content;
             text.endMs = 1000;
@@ -316,7 +317,7 @@ public class IceProjectTest {
                     a.exportMenu();
                     View root = a.exportFormDialog.getWindow().getDecorView();
                     assertTrue(WorkspaceV2Test.text(root, "Project (.ice)").performClick());
-                    WorkspaceV2Test.field(root, "Project filename").setText(archiveName);
+                    WorkspaceV2Test.field(root, "Project filename").setText(pickerDraft);
                     assertTrue(WorkspaceV2Test.described(root, "Change destination").performClick());
                 });
                 // DocumentsUI handles accessibility clicks on document rows through its RecyclerView.
@@ -339,18 +340,16 @@ public class IceProjectTest {
                     assertNotNull("The selected provider lists its folder", rows);
                     assertEquals("Picking the empty fixture folder writes nothing", 0, rows.getCount());
                 }
-                // Reopen to verify the selected destination remains associated with the file draft.
                 scene.onActivity(a -> {
                     View root = a.exportFormDialog.getWindow().getDecorView();
-                    assertEquals(archiveName, WorkspaceV2Test.field(root, "Project filename").getText().toString());
+                    assertTrue("Returning from Android keeps the Project tab", a.exportProjectTab);
+                    assertEquals(pickerDraft, WorkspaceV2Test.field(root, "Project filename").getText().toString());
                     a.exportFormDialog.dismiss();
                     a.exportMenu();
                 });
-                assertNotNull(awaitNode(inst, n -> matches(n, folderName)));
-                scene.onActivity(a -> {
-                    View root = a.exportFormDialog.getWindow().getDecorView();
-                    assertTrue(WorkspaceV2Test.described(root, "Export project").performClick());
-                });
+                assertNotNull("The freshly opened Export form shows the selected folder",
+                        awaitNode(inst, n -> matches(n, folderName)));
+                scene.onActivity(a -> exportProjectFromNewForm(a, archiveName));
                 String fixturePassphrase = "Selected-folder QA fixture";
                 enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
                 enterText(inst, n -> n.isEditable() && matches(n, "Confirm passphrase"), fixturePassphrase);
@@ -391,6 +390,19 @@ public class IceProjectTest {
             // Handles failures that occurred before the grant. Remove only our own empty directory.
             shell(inst, "rmdir " + fixturePath);
         }
+    }
+
+    private static void exportProjectFromNewForm(EditorActivity editor, String archiveName) {
+        View root = editor.exportFormDialog.getWindow().getDecorView();
+        assertFalse("A fresh Export form starts on Video", editor.exportProjectTab);
+        View projectTab = WorkspaceV2Test.text(root, "Project (.ice)");
+        assertNotNull("New Export form shows the Project tab", projectTab);
+        assertTrue(projectTab.performClick());
+        assertTrue("Project tab is selected", editor.exportProjectTab);
+        WorkspaceV2Test.field(root, "Project filename").setText(archiveName);
+        View export = WorkspaceV2Test.described(root, "Export project");
+        assertNotNull("Project export action is available", export);
+        assertTrue(export.performClick());
     }
 
     private static String shell(Instrumentation inst, String command) throws IOException {
