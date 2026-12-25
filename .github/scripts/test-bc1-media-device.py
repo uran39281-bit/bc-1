@@ -134,9 +134,15 @@ class MediaDeviceTest(unittest.TestCase):
         waits = [i for i, c in enumerate(calls) if 'bc1-media-boot.py' in c]
         self.assertEqual(1, len(waits))
         self.assertLess(barrier, waits[0])
+        self.assertIn('--include-gms-config', calls[waits[0]])
         self.assertLess(waits[0], next(i for i, c in enumerate(calls) if 'am instrument' in c))
         self.assertEqual(1, sum(c.endswith(' -c') for c in calls))
         self.assertIn('collect-qa', calls)
+
+    def test_video_shard_keeps_gms_probe_scoped_to_actions(self):
+        calls = self.run_scenario('normal', shard='video', ci=False)
+        boot = next(c for c in calls if 'bc1-media-boot.py' in c)
+        self.assertNotIn('--include-gms-config', boot)
 
     def test_video_shard_retains_probe_and_instrumentation_failures(self):
         for scenario in ('barrier_error', 'boot_error', 'instrument'):
@@ -151,7 +157,9 @@ class MediaDeviceTest(unittest.TestCase):
         first, second = [i for i, c in enumerate(calls) if c == recovery]
         start = next(i for i, c in enumerate(calls) if 'am instrument' in c)
         self.assertLess(calls.index('adb shell am wait-for-broadcast-barrier'), first)
-        self.assertLess(next(i for i, c in enumerate(calls) if 'bc1-media-boot.py' in c), first)
+        boot = next(i for i, c in enumerate(calls) if 'bc1-media-boot.py' in c)
+        self.assertLess(boot, first)
+        self.assertNotIn('--include-gms-config', calls[boot])
         self.assertLess(first, start)
         self.assertLess(start, second)
         self.assertLess(second, calls.index('collect-qa'))
@@ -283,7 +291,7 @@ class MediaDeviceTest(unittest.TestCase):
 
 
 class MediaBootTest(unittest.TestCase):
-    def check_wait(self, records, expected, quiet=True):
+    def check_wait(self, records, expected, quiet=True, **options):
         class Log:
             elapsed = 0
 
@@ -296,7 +304,7 @@ class MediaBootTest(unittest.TestCase):
                     raise AssertionError("Unbounded startup wait")
 
         log = Log()
-        self.assertEqual(quiet, WAIT(log, lambda: log.elapsed, log.sleep))
+        self.assertEqual(quiet, WAIT(log, lambda: log.elapsed, log.sleep, **options))
         self.assertEqual(expected, log.elapsed)
 
     def test_quiet_and_unrelated_warnings(self):
@@ -315,6 +323,21 @@ class MediaBootTest(unittest.TestCase):
             19: b' E Codec2-types: Failed to receive buffer from bufferpool -- resultStatus = 4.\n',
             26: b' I ActivityManager: Finished processing BOOT_COMPLETED for u0\n',
         }, 51)
+
+    def test_deferred_gms_commits_hold_video_startup(self):
+        commit = b" I MlBenchmarkInstaller: COMMITTED Extra package name: com.google.android.gms.people\n"
+        # Recreate the failed CI window: configuration is visible before the
+        # old quiet decision and continues into the first codec checks.
+        records = {
+            22: b" W Looper  : Slow delivery took 120ms\n",
+            24: commit,
+            40: commit,
+            47: commit,
+            62: commit,
+            80: b" I MlBenchmarkInstaller: COMMITTED Extra package name: other.app\n",
+        }
+        self.check_wait(records, 47)
+        self.check_wait(records, 87, include_gms_config=True)
 
     def test_persistent_load_does_not_skip_tests(self):
         self.check_wait({t: b" W Looper  : Slow delivery took 130ms\n"

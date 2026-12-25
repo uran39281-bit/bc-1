@@ -1,6 +1,6 @@
 """Let the disposable emulator finish startup before media and video checks."""
+import argparse
 import re
-import sys
 import time
 
 # Android reports these warnings when system services are falling behind.
@@ -10,11 +10,16 @@ STALL = re.compile(
     rb"| I ActivityManager\s*: Finished processing BOOT_COMPLETED for u0\b"
     rb"| E Codec2-types\s*: Failed to receive buffer from bufferpool"
 )
+# On the hosted video shard, Play Services can still dispatch deferred configuration
+# commits after Android reports its boot broadcasts finished.
+GMS_CONFIG_COMMIT = re.compile(
+    rb" I MlBenchmarkInstaller:\s+COMMITTED Extra package name: com\.google\.android\.gms\."
+)
 QUIET_SECONDS = 25
 MAX_SECONDS = 180
 
 
-def wait_for_boot(log, clock=time.monotonic, sleep=time.sleep):
+def wait_for_boot(log, clock=time.monotonic, sleep=time.sleep, *, include_gms_config=False):
     start = last_busy = clock()
     count = 0
     partial = b""
@@ -22,7 +27,10 @@ def wait_for_boot(log, clock=time.monotonic, sleep=time.sleep):
         # Match complete records, including a warning split across file reads.
         lines = (partial + log.read()).split(b"\n")
         partial = lines.pop()
-        stalls = sum(1 for line in lines if STALL.search(line))
+        stalls = sum(
+            1 for line in lines
+            if STALL.search(line) or (include_gms_config and GMS_CONFIG_COMMIT.search(line))
+        )
         now = clock()
         if stalls:
             last_busy = now
@@ -36,5 +44,9 @@ def wait_for_boot(log, clock=time.monotonic, sleep=time.sleep):
 
 
 if __name__ == "__main__":
-    with open(sys.argv[1], "rb") as stream:
-        wait_for_boot(stream)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log")
+    parser.add_argument("--include-gms-config", action="store_true")
+    args = parser.parse_args()
+    with open(args.log, "rb") as stream:
+        wait_for_boot(stream, include_gms_config=args.include_gms_config)

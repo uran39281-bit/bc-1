@@ -193,7 +193,12 @@ public class VideoEditorTest {
     }
 
     private File export(EditProject project,int height) throws Exception {
-        File file=new File(context.getCacheDir(),"qa-"+System.nanoTime()+".mp4");CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();AtomicReference<Transformer> running=new AtomicReference<>();
+        File file=new File(context.getCacheDir(),"qa-"+System.nanoTime()+".mp4");
+        export(project,height,file);
+        return file;
+    }
+    private void export(EditProject project,int height,File file) throws Exception {
+        CountDownLatch done=new CountDownLatch(1);AtomicReference<Throwable> error=new AtomicReference<>();AtomicReference<Transformer> running=new AtomicReference<>();
         inst.runOnMainSync(()->{try{
             Transformer transformer=new Transformer.Builder(context)
                     .setMaxDelayBetweenMuxerSamplesMs(ExportMuxerWatchdog.maxDelayBetweenSamples(
@@ -211,7 +216,7 @@ public class VideoEditorTest {
                     }).build();running.set(transformer);transformer.start(CompositionFactory.buildAtHeight(context,project,height),file.getPath());
         }catch(Exception e){error.set(e);done.countDown();}});
         if(!done.await(180,TimeUnit.SECONDS)){inst.runOnMainSync(()->{if(running.get()!=null)running.get().cancel();});fail("Export timed out");}
-        if(error.get()!=null)throw new AssertionError("Export failed for transition "+project.clips.get(0).transition,error.get());assertTrue(file.length()>1000);return file;
+        if(error.get()!=null)throw new AssertionError("Export failed for transition "+project.clips.get(0).transition,error.get());assertTrue(file.length()>1000);
     }
     private File serviceExport(EditProject project,boolean cancel) throws Exception {
         return serviceExport(project,cancel,false);
@@ -474,7 +479,49 @@ public class VideoEditorTest {
 
     @Test public void extractedAudioLayerOffsetsAndFadesInExport() throws Exception {
         EditProject p=project(-1);p.clips.remove(1);p.clips.get(0).volume=0;EditProject.Clip audio=p.clips.get(0).copy();audio.track=EditProject.AUDIO_FIRST;audio.startMs=500;audio.outMs=1300;audio.volume=1;audio.fadeInMs=300;audio.fadeOutMs=300;p.clips.add(audio);
-        File file=export(p,180);float[] peaks=AudioWaveform.read(context,Uri.fromFile(file).toString(),2000);float middle=peaks[256],early=peaks[145],before=peaks[50],after=peaks[460];assertTrue("Independent audio begins after offset",before<.005f&&middle>.03f);assertTrue("Fade in attenuates the start",early<middle*.65f);assertTrue("Independent audio ends before base video",after<.005f);file.delete();
+        boolean previousTracing=DebugTraceUtil.enableTracing;
+        String phase="encoding";
+        File file=new File(context.getCacheDir(),"qa-extracted-audio-"+System.nanoTime()+".mp4");
+        try{
+            // Keep Media3's bounded graph events when the muxer watchdog reports no samples.
+            DebugTraceUtil.enableTracing=true;
+            DebugTraceUtil.reset();
+            export(p,180,file);
+            phase="decoded-audio";
+            float[] peaks=AudioWaveform.read(context,Uri.fromFile(file).toString(),2000);
+            float middle=peaks[256],early=peaks[145],before=peaks[50],after=peaks[460];
+            assertTrue("Independent audio begins after offset",before<.005f&&middle>.03f);
+            assertTrue("Fade in attenuates the start",early<middle*.65f);
+            assertTrue("Independent audio ends before base video",after<.005f);
+        }catch(Exception|AssertionError failure){
+            writeExtractedAudioFailure(phase,failure);
+            throw failure;
+        }finally{
+            DebugTraceUtil.enableTracing=previousTracing;
+            file.delete();
+        }
+    }
+
+    private void writeExtractedAudioFailure(String phase,Throwable failure){
+        try{
+            File qa=new File(context.getFilesDir(),"qa");
+            if(!qa.isDirectory()&&!qa.mkdirs())throw new IOException("Cannot create audio export evidence directory");
+            String trace=DebugTraceUtil.generateTraceSummary()
+                    .replaceAll("(?i)(?:file|content):[^\\s\"')]+","<media-uri>")
+                    .replaceAll("/(?:data|storage|sdcard)/[^\\s\"')]+","<device-path>");
+            StringBuilder evidence=new StringBuilder("Engine: Media3\nPhase: ").append(phase).append("\nCauses:\n");
+            for(Throwable cause=failure;cause!=null;cause=cause.getCause()){
+                evidence.append("- ").append(cause.getClass().getName());
+                if(cause instanceof ExportException)
+                    evidence.append(" (code ").append(((ExportException)cause).errorCode).append(')');
+                evidence.append('\n');
+            }
+            evidence.append("Media3 trace:\n").append(trace).append('\n');
+            java.nio.file.Files.write(new File(qa,"extracted-audio-export-failure.txt").toPath(),
+                    evidence.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }catch(Exception diagnosticFailure){
+            failure.addSuppressed(diagnosticFailure);
+        }
     }
 }
 

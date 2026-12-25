@@ -167,7 +167,11 @@ if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.part2 && ( $shard == video || $catal
     echo "$shard startup broadcast barrier failed; retaining failure and running all tests" >&2
     device_failed=1
   fi
-  if ! python3 .github/scripts/bc1-media-boot.py BC-1/app/build/reports/androidTests/logcat.txt; then
+  boot_options=()
+  if [[ $shard == video && ${GITHUB_ACTIONS:-} == true ]]; then
+    boot_options+=(--include-gms-config)
+  fi
+  if ! python3 .github/scripts/bc1-media-boot.py BC-1/app/build/reports/androidTests/logcat.txt "${boot_options[@]}"; then
     echo "$shard startup probe failed; retaining failure and running all tests" >&2
     device_failed=1
   fi
