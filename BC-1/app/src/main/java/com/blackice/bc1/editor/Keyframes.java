@@ -57,8 +57,24 @@ public final class Keyframes {
     }
     public static void move(Motion m,int property,long from,long to,long tolerance) {
         Motion.Key k=keyAt(m,property,from,tolerance);if(k==null) throw new IllegalArgumentException("No keyframe at the playhead.");
-        if(to<0) throw new IllegalArgumentException("Keyframes cannot move before the start.");
-        Motion.Key moved=k.copy();moved.timeMs=to;m.curves.get(property).remove(k);m.put(property,moved);
+        checkDestination(m,property,k,to);
+        relocate(m,property,k,to);
+    }
+    /** Key times must round-trip through the editor without losing milliseconds. */
+    public static String seconds(long timeMs){return java.math.BigDecimal.valueOf(timeMs,3).toPlainString();}
+    /** A null key represents a new key. Only its original owner may reuse a timestamp. */
+    public static void checkDestination(Motion m,int property,Motion.Key key,long to){
+        if(key!=null&&!m.curves.get(property).contains(key))
+            throw new IllegalArgumentException("This keyframe has changed. Select it again.");
+        if(to<0&&(key==null||to!=key.timeMs))throw new IllegalArgumentException("Keyframes cannot move before the start.");
+        Motion.Key occupied=keyAt(m,property,to,0);
+        if(occupied!=null&&occupied!=key)
+            throw new IllegalArgumentException(Motion.PROPERTIES[property]+" already has a keyframe there. Choose another time.");
+    }
+    private static void relocate(Motion m,int property,Motion.Key key,long to){
+        if(key.timeMs==to)return;
+        Motion.Key moved=key.copy();moved.timeMs=to;
+        m.curves.get(property).remove(key);m.put(property,moved);
     }
     public static void delete(Motion m,int property,long time,long tolerance) {
         Motion.Key k=keyAt(m,property,time,tolerance);if(k==null) throw new IllegalArgumentException("No keyframe at the playhead.");
@@ -251,7 +267,20 @@ public final class Keyframes {
     }
     private static void key(Motion m,int property,long time,float value,int easing){Motion.Key k=new Motion.Key(Math.max(0,time),value);ease(k,easing);m.put(property,k);}
     /** Keys at the playhead (any property) moved to a new time together. */
-    public static int moveAll(Motion m,long from,long to,long tolerance){int moved=0;for(int p=0;p<Motion.COUNT;p++)if(keyAt(m,p,from,tolerance)!=null){move(m,p,from,to,tolerance);moved++;}if(moved==0)throw new IllegalArgumentException("No keyframe at the playhead.");return moved;}
+    /** A snap is one edit. Check every destination before changing any curve. */
+    public static int moveAll(Motion m,long from,long to,long tolerance){
+        Motion.Key[] selected=new Motion.Key[Motion.COUNT];
+        int count=0;
+        for(int p=0;p<Motion.COUNT;p++){
+            selected[p]=keyAt(m,p,from,tolerance);
+            if(selected[p]==null)continue;
+            checkDestination(m,p,selected[p],to);
+            count++;
+        }
+        if(count==0)throw new IllegalArgumentException("No keyframe at the playhead.");
+        for(int p=0;p<Motion.COUNT;p++)if(selected[p]!=null)relocate(m,p,selected[p],to);
+        return count;
+    }
     public static int deleteAll(Motion m,long time,long tolerance){int removed=0;for(int p=0;p<Motion.COUNT;p++){Motion.Key k=keyAt(m,p,time,tolerance);if(k!=null){m.curves.get(p).remove(k);removed++;}}return removed;}
     public static int easeAll(Motion m,long time,long tolerance,float[] curve){int changed=0;for(int p=0;p<Motion.COUNT;p++){Motion.Key k=keyAt(m,p,time,tolerance);if(k!=null){k.easingToNext=-1;for(int i=0;i<CURVES.length;i++)if(java.util.Arrays.equals(curve,CURVES[i]))k.easingToNext=i;k.x1=curve[0];k.y1=curve[1];k.x2=curve[2];k.y2=curve[3];changed++;}}return changed;}
     public static float[] curve(int preset){return CURVES[preset].clone();}

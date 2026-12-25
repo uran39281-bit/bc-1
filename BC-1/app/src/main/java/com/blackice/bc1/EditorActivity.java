@@ -1676,16 +1676,36 @@ public final class EditorActivity extends Activity {
         LinearLayout f=form();EditText x=field(f,"X: −2 to 2",String.valueOf(c.x)),y=field(f,"Y: −2 to 2",String.valueOf(c.y)),scale=field(f,"Scale factor: 0.05 to 100",String.valueOf(c.scale)),rotation=field(f,"Rotation (degrees)",String.valueOf(c.rotation));dialog("Transform",f,()->{float a=parseFloat(x),b=parseFloat(y),z=parseFloat(scale),r=parseFloat(rotation);if(!Motion.allowed(0,a)||!Motion.allowed(1,b)||!Motion.allowed(2,z)||!Motion.allowed(3,r))throw new IllegalArgumentException("Transform out of range");remember();c.x=a;c.y=b;c.scale=z;c.rotation=r;changed("Transform updated");},null);
     }).show();}
     void motionDialog(Motion motion,long current,long limit,float[] defaults,boolean effects){String[] properties=effects?java.util.Arrays.copyOf(Motion.PROPERTIES,Math.min(defaults.length,Motion.COUNT)):java.util.Arrays.copyOf(Motion.PROPERTIES,5);new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Animate property").setItems(properties,(d,property)->{
-        java.util.List<Motion.Key> keys=motion.curves.get(property);String[] choices=new String[keys.size()+1];choices[0]="+ Key at playhead";for(int n=0;n<keys.size();n++)choices[n+1]=seconds(keys.get(n).timeMs)+" s → "+keys.get(n).value;
+        java.util.List<Motion.Key> keys=motion.curves.get(property);String[] choices=new String[keys.size()+1];choices[0]="+ Key at playhead";for(int n=0;n<keys.size();n++)choices[n+1]=Keyframes.seconds(keys.get(n).timeMs)+" s → "+keys.get(n).value;
         new com.blackice.bc1.TraceDialogBuilder(this).setTitle(properties[property]+" • source-time keys").setItems(choices,(dialog,index)->keyDialog(motion,property,index==0?new Motion.Key(current,motion.value(property,current,defaults[property])):keys.get(index-1).copy(),limit,index==0?null:keys.get(index-1))).show();
     }).show();}
-    void keyDialog(Motion motion,int property,Motion.Key key,long limit,Motion.Key existing){LinearLayout f=form();EditText time=field(f,"Source time (seconds)",seconds(key.timeMs)),value=field(f,Motion.PROPERTIES[property]+" value",String.valueOf(key.value));
+    void keyDialog(Motion motion,int property,Motion.Key key,long limit,Motion.Key existing){LinearLayout f=form();EditText time=field(f,"Source time (seconds)",Keyframes.seconds(key.timeMs)),value=field(f,Motion.PROPERTIES[property]+" value",String.valueOf(key.value));
         LinearLayout curves=column();EditText x1=field(curves,"Curve X1 (0–1)",String.valueOf(key.x1)),y1=field(curves,"Curve Y1 (0–1)",String.valueOf(key.y1)),x2=field(curves,"Curve X2 (0–1)",String.valueOf(key.x2)),y2=field(curves,"Curve Y2 (0–1)",String.valueOf(key.y2));
         Motion.Key[] before={key.copy()};Runnable sync=()->{x1.setText(String.valueOf(key.x1));y1.setText(String.valueOf(key.y1));x2.setText(String.valueOf(key.x2));y2.setText(String.valueOf(key.y2));};
         com.blackice.bc1.menu.CurveEditorView graph=new com.blackice.bc1.menu.CurveEditorView(this,new com.blackice.bc1.menu.CurveEditorView.Model(){public com.blackice.bc1.menu.CubicBezier curve(){return CurveEdits.seed(key);}public boolean editable(){return true;}public String intervalLabel(){return Motion.PROPERTIES[property];}public double progressAt(double u){return CurveEdits.progress(key,u);}},new com.blackice.bc1.menu.CurveEditorView.Edits(){public void begin(){before[0]=key.copy();}public void preview(com.blackice.bc1.menu.CubicBezier curve){CurveEdits.write(key,curve);sync.run();}public void commit(){}public void cancel(){Motion.Key old=before[0];key.easingToNext=old.easingToNext;key.x1=old.x1;key.y1=old.y1;key.x2=old.x2;key.y2=old.y2;sync.run();}});curves.addView(graph);
         boolean keyed=!motion.curves.get(property).isEmpty();
         if(keyed){com.blackice.bc1.menu.CollapsibleSection section=new com.blackice.bc1.menu.CollapsibleSection(this,"key-dialog:"+property,easingControls.expanded,"Easing Curve Editor",curves,()->{});section.context(Motion.PROPERTIES[property]);f.addView(section);}
-        dialog(keyed?"Keyframe / curve":"Add keyframe",f,()->{long t=parseMs(time.getText().toString());float val=parseFloat(value);Motion.Key candidate=new Motion.Key(t,val);candidate.id=existing==null?candidate.id:existing.id;candidate.easingToNext=-1;candidate.x1=parseFloat(x1);candidate.y1=parseFloat(y1);candidate.x2=parseFloat(x2);candidate.y2=parseFloat(y2);if(existing!=null&&candidate.x1==existing.x1&&candidate.y1==existing.y1&&candidate.x2==existing.x2&&candidate.y2==existing.y2)candidate.easingToNext=existing.easingToNext;Motion check=motion.copy();if(existing!=null)check.curves.get(property).removeIf(k->k.timeMs==existing.timeMs);check.put(property,candidate);check.validate();if(t>limit)throw new IllegalArgumentException("Key must fit inside the source");remember();if(existing!=null)motion.curves.get(property).remove(existing);motion.put(property,candidate);changed("Keyframe saved");},existing==null?null:()->{remember();motion.curves.get(property).remove(existing);changed("Keyframe removed");});
+        dialog(keyed?"Keyframe / curve":"Add keyframe",f,()->{
+            if(motion!=selectedMotion())throw new IllegalArgumentException("Select the original layer again.");
+            long t=parseMs(time.getText().toString());
+            if(t>limit)throw new IllegalArgumentException("Key must fit inside the source");
+            Keyframes.checkDestination(motion,property,existing,t);
+            Motion.Key candidate=new Motion.Key(t,parseFloat(value));
+            if(existing!=null)candidate.id=existing.id;
+            candidate.easingToNext=-1;
+            candidate.x1=parseFloat(x1);candidate.y1=parseFloat(y1);candidate.x2=parseFloat(x2);candidate.y2=parseFloat(y2);
+            if(existing!=null&&candidate.x1==existing.x1&&candidate.y1==existing.y1&&candidate.x2==existing.x2&&candidate.y2==existing.y2)
+                candidate.easingToNext=existing.easingToNext;
+            Motion check=motion.copy();
+            if(existing!=null)check.curves.get(property).removeIf(k->k.timeMs==existing.timeMs);
+            check.put(property,candidate);check.validate();
+            remember();
+            if(existing!=null)motion.curves.get(property).remove(existing);
+            motion.put(property,candidate);changed("Keyframe saved");
+        },existing==null?null:()->{
+            if(motion!=selectedMotion()||!motion.curves.get(property).contains(existing))return;
+            remember();motion.curves.get(property).remove(existing);changed("Keyframe removed");
+        });
     }
 
 

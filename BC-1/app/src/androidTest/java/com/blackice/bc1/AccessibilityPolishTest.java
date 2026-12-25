@@ -21,6 +21,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.MediaFilter;
+import com.blackice.bc1.editor.Motion;
 import com.blackice.bc1.editor.ProjectStore;
 import java.io.File;
 import java.io.FileInputStream;
@@ -221,6 +222,33 @@ public final class AccessibilityPolishTest {
                 assertEquals(15f,a.clip().motion.value(rotation,4000,0),1e-5);
                 a.undo(false);
                 assertEquals(45f,a.project.clips.get(0).motion.value(rotation,4000,0),1e-5);
+            });
+        }
+    }
+
+    @Test public void imageSnapRejectsOccupiedMarkerWithoutMovingPlayheadOrOtherKeys() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(true);
+        Motion m=project.clips.get(0).motion;
+        m.put(Motion.X,new Motion.Key(0,12));
+        m.put(Motion.OPACITY,new Motion.Key(0,.3f));
+        m.put(Motion.OPACITY,new Motion.Key(1000,.7f));
+        project.markers.add(1000L);
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.seek(0);a.panels.reset();a.panels.runTool("Animation");
+                int history=a.undo.size();
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Snap to nearest marker").performClick());
+                assertEquals(0L,a.project.playheadMs);
+                assertEquals(history,a.undo.size());
+                Motion actual=a.project.clips.get(0).motion;
+                assertEquals(0L,actual.curves.get(Motion.X).get(0).timeMs);
+                assertEquals(2,actual.curves.get(Motion.OPACITY).size());
+                assertEquals(.3f,actual.value(Motion.OPACITY,0,0),1e-6);
+                assertEquals(.7f,actual.value(Motion.OPACITY,1000,0),1e-6);
             });
         }
     }

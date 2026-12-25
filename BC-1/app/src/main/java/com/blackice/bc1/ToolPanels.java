@@ -399,7 +399,7 @@ final class ToolPanels {
     interface TimeAction{void apply(long ms);}
     void timeField(String title,long ms,TimeAction action){
         LinearLayout row=a.row();row.setGravity(Gravity.CENTER_VERTICAL);row.addView(a.label(title,12,EditorActivity.TEXT,true),new LinearLayout.LayoutParams(0,-2,1));
-        EditText field=new EditText(a);field.setText(EditorActivity.seconds(ms));field.setTextColor(EditorActivity.TEXT);field.setSingleLine(true);field.setSelectAllOnFocus(true);
+        EditText field=new EditText(a);field.setText(ms%10==0?EditorActivity.seconds(ms):Keyframes.seconds(ms));field.setTextColor(EditorActivity.TEXT);field.setSingleLine(true);field.setSelectAllOnFocus(true);
         field.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);field.setContentDescription(title);field.setGravity(Gravity.END);
         row.addView(field,new LinearLayout.LayoutParams(a.dp(96),a.dp(48)));
         row.addView(a.button("Set",v->{if(!a.layerEditable())return;try{action.apply(EditorActivity.parseMs(field.getText().toString().trim()));}catch(NumberFormatException e){a.tell("Enter a time in seconds, for example 3.50.");}catch(IllegalArgumentException e){a.tell(e.getMessage());}}),new LinearLayout.LayoutParams(-2,a.dp(48)));
@@ -615,7 +615,41 @@ final class ToolPanels {
     }
     // ---- Animation ---------------------------------------------------------------------------------
     /** Timeline ms → this layer's key time, and back. */
-    long toMotion(long timeline){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return Math.max(0,c.inMs+Math.round((timeline-p.startMs)*(double)c.speed));}return Math.max(0,timeline-o.startMs);}
+    long toMotion(long timeline){
+        EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
+        if(c!=null){
+            EditProject.Placement p=a.project.placements().get(a.selected);
+            if(timeline>=p.startMs&&timeline<=p.endMs)
+                return Math.min(c.outMs,c.inMs+Math.round((timeline-p.startMs)*(double)c.speed));
+        }else if(o!=null&&timeline>=o.startMs&&timeline<=o.endMs){
+            return timeline-o.startMs;
+        }
+        throw new IllegalArgumentException("Choose a time inside the selected layer.");
+    }
+    private void snapKeys(Motion m,long from,long tolerance){
+        if(m!=a.selectedMotion()||!a.layerEditable())return;
+        long start,end;
+        if(a.clip()!=null){
+            EditProject.Placement p=a.project.placements().get(a.selected);
+            start=p.startMs;end=p.endMs;
+        }else{
+            start=a.overlay().startMs;end=a.overlay().endMs;
+        }
+        ArrayList<Long> times=new ArrayList<>(a.project.markers);
+        for(EditProject.Landmark marker:a.project.landmarks)times.add(marker.timeMs);
+        long best=-1;
+        for(long time:times){
+            if(time<start||time>end)continue;
+            if(best<0||Math.abs(time-a.project.playheadMs)<Math.abs(best-a.project.playheadMs))best=time;
+        }
+        if(best<0){a.tell("Add a marker inside the selected layer first.");return;}
+        long target=best;
+        a.edit("Keyframes snapped to marker",()->{
+            Keyframes.moveAll(m,from,toMotion(target),tolerance);
+            // Refresh the inspector and preview at the destination only on success.
+            a.project.playheadMs=target;
+        });
+    }
     long toTimeline(long motion){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();if(c!=null){EditProject.Placement p=a.project.placements().get(a.selected);return p.startMs+Math.round((motion-c.inMs)/(double)c.speed);}return o.startMs+motion;}
     private void keyNavigation(int... props){
         Motion m=a.selectedMotion();
@@ -668,9 +702,13 @@ final class ToolPanels {
         List<String> here=new ArrayList<>();for(int p=0;p<Motion.COUNT;p++)if(Keyframes.keyAt(m,p,t,tol)!=null)here.add(Motion.PROPERTIES[p]);
         a.inspector.addView(a.label(here.isEmpty()?"No keyframe at the playhead":"Keyframes here: "+String.join(", ",here),12,EditorActivity.TEXT,true));
         if(!here.isEmpty()){
-            timeField("Move keyframes to (timeline seconds)",a.project.playheadMs,value->a.edit("Keyframes moved",()->Keyframes.moveAll(m,t,toMotion(value),tol)));
+            timeField("Move keyframes to (timeline seconds)",a.project.playheadMs,value->{
+                if(m!=a.selectedMotion())return;
+                long destination=toMotion(value);
+                a.edit("Keyframes moved",()->Keyframes.moveAll(m,t,destination,tol));
+            });
             LinearLayout row=a.row();
-            row.addView(a.button("Snap to nearest marker",v->{if(!a.layerEditable())return;ArrayList<Long> snapTimes=new ArrayList<>(a.project.markers);for(EditProject.Landmark landmark:a.project.landmarks)snapTimes.add(landmark.timeMs);if(snapTimes.isEmpty()){a.tell("Add a timeline marker first.");return;}long best=snapTimes.get(0);for(long mk:snapTimes)if(Math.abs(mk-a.project.playheadMs)<Math.abs(best-a.project.playheadMs))best=mk;long target=best;a.edit("Keyframes snapped to marker",()->Keyframes.moveAll(m,t,toMotion(target),tol));a.seek(target);}),new LinearLayout.LayoutParams(0,a.dp(48),1));
+            row.addView(a.button("Snap to nearest marker",v->snapKeys(m,t,tol)),new LinearLayout.LayoutParams(0,a.dp(48),1));
             row.addView(a.button("Delete keyframes here",v->{if(a.layerEditable())a.edit("Keyframes deleted",()->Keyframes.deleteAll(m,t,tol));}),new LinearLayout.LayoutParams(0,a.dp(48),1));
             a.inspector.addView(row);
         }

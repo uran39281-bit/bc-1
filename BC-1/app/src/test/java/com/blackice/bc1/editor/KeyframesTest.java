@@ -20,6 +20,61 @@ public class KeyframesTest {
         Keyframes.delete(m,Motion.X,3000,10);assertEquals(2,m.curves.get(Motion.X).size());
         try{Keyframes.delete(m,Motion.X,2222,10);fail();}catch(IllegalArgumentException expected){}
     }
+    @Test public void dialogPreservesNeighboringMillisecondsAndRejectsStaleKeys(){
+        Motion m=new Motion();
+        Motion.Key a=new Motion.Key(1000,.2f),b=new Motion.Key(1004,.8f);
+        m.put(Motion.OPACITY,a);m.put(Motion.OPACITY,b);
+        assertEquals("1.000",Keyframes.seconds(a.timeMs));
+        assertEquals("1.004",Keyframes.seconds(b.timeMs));
+        Keyframes.checkDestination(m,Motion.OPACITY,b,1004);
+        Keyframes.checkDestination(m,Motion.OPACITY,null,1001);
+        try{Keyframes.checkDestination(m,Motion.OPACITY,null,1000);fail();}
+        catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("Opacity"));}
+        try{Keyframes.checkDestination(m,Motion.OPACITY,b.copy(),1500);fail();}
+        catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("changed"));}
+        assertEquals(2,m.curves.get(Motion.OPACITY).size());
+    }
+
+    @Test public void movingOntoAnotherKeyCannotEraseItsValueOrEasing(){
+        Motion m=new Motion();
+        Motion.Key from=new Motion.Key(1000,.2f),target=new Motion.Key(1010,.8f);
+        Keyframes.ease(target,3);
+        m.put(Motion.OPACITY,from);m.put(Motion.OPACITY,target);
+        try{Keyframes.move(m,Motion.OPACITY,1001,1010,16);fail("Occupied destination");}
+        catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("Opacity"));}
+        assertEquals(2,m.curves.get(Motion.OPACITY).size());
+        assertEquals(from.id,Keyframes.keyAt(m,Motion.OPACITY,1000,0).id);
+        assertEquals(target.id,Keyframes.keyAt(m,Motion.OPACITY,1010,0).id);
+        assertEquals(.8f,m.value(Motion.OPACITY,1010,0),1e-6);
+        assertEquals(3,Keyframes.easingOf(Keyframes.keyAt(m,Motion.OPACITY,1010,0)));
+        m.validate();
+    }
+    @Test public void snapChecksEveryPropertyBeforeMovingAnyKey(){
+        Motion m=new Motion();
+        Motion.Key x=new Motion.Key(490,12),opacity=new Motion.Key(508,.5f);
+        Keyframes.ease(x,2);
+        m.put(Motion.X,x);m.put(Motion.OPACITY,opacity);
+        m.put(Motion.OPACITY,new Motion.Key(900,.9f));
+        try{Keyframes.moveAll(m,500,900,16);fail("Late conflict must reject whole snap");}
+        catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("Opacity"));}
+        assertEquals(x.id,Keyframes.keyAt(m,Motion.X,490,0).id);
+        assertEquals(2,Keyframes.easingOf(Keyframes.keyAt(m,Motion.X,490,0)));
+        assertEquals(opacity.id,Keyframes.keyAt(m,Motion.OPACITY,508,0).id);
+        assertEquals(.9f,m.value(Motion.OPACITY,900,0),1e-6);
+        m.validate();
+    }
+    @Test public void snapAllowsNearbyKeysAndUnrelatedPropertiesAtDestination(){
+        Motion m=new Motion();
+        Motion.Key x=new Motion.Key(500,1),nearby=new Motion.Key(902,2);
+        m.put(Motion.X,x);m.put(Motion.X,nearby);m.put(Motion.Y,new Motion.Key(900,3));
+        assertEquals(1,Keyframes.moveAll(m,500,900,16));
+        assertEquals(2,Keyframes.moveAll(m,900,900,0));
+        assertEquals(x.id,Keyframes.keyAt(m,Motion.X,900,0).id);
+        assertEquals(nearby.id,Keyframes.keyAt(m,Motion.X,902,0).id);
+        assertEquals(3,m.value(Motion.Y,900,0),0);
+        m.validate();
+    }
+
     @Test public void closeKeysEditAndCopyTheExactOrNearestAuthoredKey() {
         Motion m=new Motion();
         Motion.Key a=new Motion.Key(1000,.2f),b=new Motion.Key(1010,.8f);
