@@ -569,6 +569,27 @@ public final class AccessibilityPolishTest {
                 "    transform (ROT_0) (SCALE TRANSLATE)\n        9.0000 0.0000 999.0000\n        0.0000 9.0000 999.0000\n        0.0000 0.0000 1.0000\n";
     }
 
+    @Test public void dispatcherAcceptsAndroid15IdentityWithoutMatrixRows(){
+        String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
+        // Android 15 Transform::dump stops after this header for identity.
+        String identity="        transform (ROT_0) (IDENTITY)\n";
+        String prefix="Input Dispatcher State:\n  Display: 0\n    logicalSize=768x1664\n";
+        String stack="    Windows:\n"+
+                "      0: name=fixture StatusBar, id=9, displayId=0, inputConfig=NOT_FOCUSABLE, touchableRegion=[0,0][768,32], ownerPid=1\n"+
+                "    transform (ROT_0) (IDENTITY)\n"+
+                "      1: name=fixture "+app+", id=10, displayId=0, inputConfig=0x0, touchableRegion=[0,0][768,1664], ownerPid=2\n";
+        NativeDispatcherWindows windows=NativeDispatcherWindows.parse(prefix+identity+stack,app,0);
+        assertNotNull("Android's matrix-less identity has defined geometry",windows);
+        assertTrue("The native thumbnail point is inside the editor",
+                NativeDispatcherWindows.clearTarget(windows,80,542,81,543));
+        assertFalse("The native status bar still blocks an overlapping point",
+                NativeDispatcherWindows.clearTarget(windows,80,10,81,11));
+        assertFalse("A point beyond the native editor region cannot pass",
+                NativeDispatcherWindows.clearTarget(windows,768,542,769,543));
+        assertNull("A different matrix-less header cannot establish geometry",
+                NativeDispatcherWindows.parse(prefix+identity.replace("(IDENTITY)","(SCALE)")+stack,app,0));
+    }
+
     @Test public void dispatcherTransformsRotatedRegionsAndFailsClosedOnMissingGeometry(){
         String app="com.blackice.bc1.part2/com.blackice.bc1.EditorActivity";
         String prefix="Input Dispatcher State:\n  Display: 0\n    logicalSize=160x200\n"+

@@ -493,7 +493,7 @@ public class EffectPreviewTest {
                 View[] hitTarget={null};
                 int[] point=new int[2];long[] tap={-1},frame={-1};int[] history={-1};
                 int[] cardDown={0},cardUp={0},cardCancel={0};
-                boolean[] ready={false};String[] state={"no card"};
+                boolean[] ready={false};String[] state={"no card"},lastRoute={"no native snapshot sampled"};
                 String editor=context.getPackageName()+"/"+EditorActivity.class.getName();
                 long deadline=SystemClock.uptimeMillis()+6000;
                 do{
@@ -543,15 +543,17 @@ public class EffectPreviewTest {
                             ready[0]=clear&&card!=null&&card.isEnabled()&&card.isClickable()
                                     &&current==hitTarget[0]&&stableTouchTarget(a,current,stable,visible)
                                     &&visible.centerX()==point[0]&&visible.centerY()==point[1];
-                            state[0]+=" nativeClear="+clear+" finalBounds="+visible;
+                            lastRoute[0]="native="+(routing==null?"unavailable":clear?"clear":"not clear")
+                                    +" point="+point[0]+","+point[1]+" finalBounds="+visible;
                         });
                         if(ready[0])break;
                         stable.reset();
                     }
                     Thread.sleep(40);
                 }while(SystemClock.uptimeMillis()<deadline);
-                assertTrue("Original fixture is visible before the tap on a stable thumbnail: "+state[0],ready[0]);
-                android.util.Log.i("BC1TapTiming","thumbnail hit point="+point[0]+","+point[1]+" "+state[0]);
+                assertTrue("Original fixture is visible before the tap on a stable thumbnail: "
+                        +state[0]+" "+lastRoute[0],ready[0]);
+                android.util.Log.i("BC1TapTiming","thumbnail hit: "+state[0]+" "+lastRoute[0]);
                 h.shell("input tap "+point[0]+" "+point[1]);
                 deadline=SystemClock.uptimeMillis()+6000;
                 boolean[] seen={false};

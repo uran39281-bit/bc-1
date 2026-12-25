@@ -45,10 +45,16 @@ final class NativeDispatcherWindows {
                 // dumped between window rows. Only the former maps regions to
                 // the logical coordinates used by View and input injection.
                 if(trimmed.startsWith("transform (")){
-                    if(transform!=null||i+3>=lines.length)return null;
-                    transform=DisplayTransform.parse(lines[i+1],lines[i+2],lines[i+3]);
-                    if(transform==null)return null;
-                    i+=3;
+                    if(transform!=null)return null;
+                    // Android omits matrix rows for the explicit identity transform.
+                    if(trimmed.equals("transform (ROT_0) (IDENTITY)")){
+                        transform=DisplayTransform.IDENTITY;
+                    }else{
+                        if(i+3>=lines.length)return null;
+                        transform=DisplayTransform.parse(lines[i+1],lines[i+2],lines[i+3]);
+                        if(transform==null)return null;
+                        i+=3;
+                    }
                 }
                 continue;
             }
@@ -98,6 +104,7 @@ final class NativeDispatcherWindows {
 
     /** Axis-aligned display rotations/scales map a native Region to logical pixels. */
     private static final class DisplayTransform {
+        private static final DisplayTransform IDENTITY=new DisplayTransform(new double[]{1,0,0,0,1,0,0,0,1});
         private final double[] m;
         private DisplayTransform(double[] m){this.m=m;}
 

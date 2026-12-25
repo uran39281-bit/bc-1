@@ -3,11 +3,15 @@ package com.blackice.bc1;
 import android.app.Instrumentation;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
@@ -16,8 +20,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.blackice.bc1.editor.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.UUID;
 import java.util.function.Predicate;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -283,11 +289,18 @@ public class IceProjectTest {
         Context context = inst.getTargetContext();
         ContentResolver resolver = context.getContentResolver();
         ProjectStore store = new ProjectStore(context);
-        String folderName = "BLACK ICE QC " + Long.toUnsignedString(System.nanoTime());
+        String folderName = "BLACK-ICE-QC-" + UUID.randomUUID();
+        String fixturePath = "/sdcard/" + folderName;
+        Uri expectedFolder = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents",
+                "primary:" + folderName);
         String archiveName = "Selected destination.ice";
         String content = "Editable roundtrip text";
         Uri folder = null;
+        // Create only the fixture. DocumentsUI still selects it and grants access through Android.
+        // Start with an empty child so the test can use the native picker's default storage root.
+        shell(inst, "mkdir " + fixturePath);
         try (ProjectFixtureScope fixtures = new ProjectFixtureScope(context, EditorActivity.PREFS, ExportService.PREFS)) {
+            assertEquals("Disposable shared-storage folder", fixturePath, shell(inst, "ls -d " + fixturePath).trim());
             // Unset the preference without revoking anyone else's pre-existing grant.
             assertTrue(context.getSharedPreferences(ExportService.PREFS, 0).edit()
                     .remove("export.folder").remove("export.folder.owned").commit());
@@ -309,23 +322,24 @@ public class IceProjectTest {
                     WorkspaceV2Test.field(root, "Project filename").setText(archiveName);
                     assertTrue(WorkspaceV2Test.described(root, "Change destination").performClick());
                 });
-                // Obtain a real Android tree grant through DocumentsUI, using a disposable folder.
-                if (!clickNode(inst, n -> idEnds(n, ":id/menu_create_dir"), 1500)) {
-                    click(inst, "More options");
-                    click(inst, "New folder", "Create folder");
-                }
-                enterText(inst, n -> n.isEditable(), folderName);
-                click(inst, "OK", "Create");
-                click(inst, "Use this folder");
-                click(inst, "Allow");
-                new WorkspaceV2Test().waitLoaded(scene);
+                tapDocumentsFolder(inst, folderName);
+                assertTrue("Use this folder is enabled for the opened child", clickNode(inst,
+                        n -> fromDocumentsUi(n) && n.isEnabled() && matches(n, "Use this folder"), 10000));
+                assertTrue("DocumentsUI shows an enabled confirmation for the destination", clickNode(inst,
+                        n -> fromDocumentsUi(n) && n.isEnabled() && matches(n, "Allow"), 10000));
+                waitUntil(scene, a -> !a.exportPickerPending && a.exportFormDialog != null
+                        && a.exportFormDialog.isShowing(), "The native folder picker did not return to Export");
                 folder = ExportDestination.saved(context);
-                assertNotNull("Android returned a persistable read/write folder", folder);
+                assertEquals("Android granted the exact fixture folder", expectedFolder, folder);
                 Uri selected = folder;
                 assertEquals(folderName, ExportDestination.label(context, selected));
                 Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(selected,
                         DocumentsContract.getTreeDocumentId(selected));
-                assertNull("Picking a folder alone writes nothing", findArchive(resolver, selected, children, archiveName));
+                try (android.database.Cursor rows = resolver.query(children,
+                        new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                    assertNotNull("The selected provider lists its folder", rows);
+                    assertEquals("Picking the empty fixture folder writes nothing", 0, rows.getCount());
+                }
                 // Reopen to verify the selected destination remains associated with the file draft.
                 scene.onActivity(a -> {
                     View root = a.exportFormDialog.getWindow().getDecorView();
@@ -363,13 +377,55 @@ public class IceProjectTest {
                 });
             } finally {
                 if (folder == null) folder = ExportDestination.saved(context);
-                if (folder != null && folderName.equals(ExportDestination.label(context, folder))) {
-                    Uri document = DocumentsContract.buildDocumentUriUsingTree(folder,
-                            DocumentsContract.getTreeDocumentId(folder));
-                    ExportDestination.discard(context, document);
+                try {
+                    if (expectedFolder.equals(folder)) {
+                        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(folder,
+                                DocumentsContract.getTreeDocumentId(folder));
+                        Uri archive = findArchive(resolver, folder, children, archiveName);
+                        if (archive != null) ExportDestination.discard(context, archive);
+                    }
+                } finally {
+                    ExportDestination.askEachTime(context);
                 }
-                ExportDestination.askEachTime(context);
             }
+        } finally {
+            // Handles failures that occurred before the grant. Remove only our own empty directory.
+            shell(inst, "rmdir " + fixturePath);
+        }
+    }
+
+    private static String shell(Instrumentation inst, String command) throws IOException {
+        try (InputStream output = new ParcelFileDescriptor.AutoCloseInputStream(
+                inst.getUiAutomation().executeShellCommand(command))) {
+            return new String(output.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static boolean fromDocumentsUi(AccessibilityNodeInfo node) {
+        return node.getPackageName() != null && node.getPackageName().toString().endsWith(".documentsui");
+    }
+
+    private static void tapDocumentsFolder(Instrumentation inst, String name) throws Exception {
+        AccessibilityNodeInfo folder = awaitNode(inst, n -> fromDocumentsUi(n) && matches(n, name));
+        AccessibilityNodeInfo root = inst.getUiAutomation().getRootInActiveWindow();
+        assertNotNull("Disposable folder is visible in DocumentsUI. Active package: "
+                + (root == null ? "<none>" : root.getPackageName()), folder);
+        Rect bounds = new Rect();
+        folder.getBoundsInScreen(bounds);
+        assertFalse("The DocumentsUI folder row has a tappable area", bounds.isEmpty());
+        long time = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN,
+                bounds.centerX(), bounds.centerY(), 0);
+        MotionEvent up = MotionEvent.obtain(time, time, MotionEvent.ACTION_UP,
+                bounds.centerX(), bounds.centerY(), 0);
+        try {
+            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            assertTrue("Touch the DocumentsUI folder", inst.getUiAutomation().injectInputEvent(down, true));
+            assertTrue("Release the DocumentsUI folder", inst.getUiAutomation().injectInputEvent(up, true));
+        } finally {
+            down.recycle();
+            up.recycle();
         }
     }
 
@@ -416,11 +472,6 @@ public class IceProjectTest {
         return label.contentEquals(node.getText() == null ? "" : node.getText())
                 || label.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())
                 || label.contentEquals(node.getHintText() == null ? "" : node.getHintText());
-    }
-
-    private static boolean idEnds(AccessibilityNodeInfo node, String suffix) {
-        String id = node.getViewIdResourceName();
-        return id != null && id.endsWith(suffix);
     }
 
     private static AccessibilityNodeInfo findNode(AccessibilityNodeInfo node, Predicate<AccessibilityNodeInfo> match) {
