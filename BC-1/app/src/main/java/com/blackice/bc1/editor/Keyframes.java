@@ -104,7 +104,8 @@ public final class Keyframes {
      * Negative keys are retained interval endpoints, never generated baseline keys. */
     public static void splitAt(Motion m,long offset) {shift(m,-offset);}
     public static final String[] PRESETS={"Fade In","Fade Out","Pop In","Slide In Left","Slide In Right","Spin"};
-    public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up","Drift Down","Pan Left","Pan Right"};
+    public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up","Drift Down","Pan Left","Pan Right",
+            "Roll In Left","Roll In Right"};
     /** Built-in animation in the motion's time base between start and end; current values are the targets. */
     public static void preset(Motion m,String name,long start,long end,float[] current) {
         long length=Math.max(EditProject.MIN_CLIP_MS,end-start),intro=Math.min(600,length/2);
@@ -130,6 +131,7 @@ public final class Keyframes {
             case "Spin":key(check,Motion.ROTATION,start,current[Motion.ROTATION],3);key(check,Motion.ROTATION,end,current[Motion.ROTATION]+360,3);break;
             case "Zoom Pulse":case "Push In":case "Pull Out":case "Drift Up":
             case "Drift Down":case "Pan Left":case "Pan Right":
+            case "Roll In Left":case "Roll In Right":
                 motionLab(check,name,start,end,current);break;
             default:throw new IllegalArgumentException("Unknown animation preset.");
         }
@@ -150,6 +152,10 @@ public final class Keyframes {
                 directional(m,Motion.X,current[Motion.X],.35f,start,first,last,end);return;
             case "Pan Right":
                 directional(m,Motion.X,current[Motion.X],-.35f,start,first,last,end);return;
+            case "Roll In Left":
+                directional(m,Motion.ROTATION,current[Motion.ROTATION],22f,start,first,last,end);return;
+            case "Roll In Right":
+                directional(m,Motion.ROTATION,current[Motion.ROTATION],-22f,start,first,last,end);return;
         }
         float width=current[Motion.SCALE];
         float height=current.length>Motion.HEIGHT?current[Motion.HEIGHT]:width;
@@ -172,8 +178,11 @@ public final class Keyframes {
     private static void directional(Motion motion,int axis,float target,float offset,
                                     long start,long first,long last,long end){
         double opening=(double)target+offset;
-        if(!Motion.allowed(axis,target)||Math.abs(opening)>100000)
-            throw new IllegalArgumentException("Position is outside the motion range.");
+        boolean rotation=axis==Motion.ROTATION;
+        if(!Motion.allowed(axis,target)||!Motion.allowed(axis,(float)opening)
+                ||(rotation?(float)opening==target:Math.abs(opening)>100000))
+            throw new IllegalArgumentException(rotation?"Rotation has no room for this preset."
+                    :"Position is outside the motion range.");
         replaceRange(motion,axis,start,end);
         key(motion,axis,start,(float)opening,0);
         key(motion,axis,first,(float)opening,3);

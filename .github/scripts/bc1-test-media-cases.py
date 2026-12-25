@@ -40,9 +40,17 @@ DIRECTIONAL_MOTION_CASES = {f'motion-lab/{preset}/{layer}'
                             for preset in ('drift-down', 'pan-left', 'pan-right')
                             for layer in ('image', 'video')}
 
+ROLL_MOTION_CASES = {f'motion-lab/{preset}/{layer}'
+                     for preset in ('roll-in-left', 'roll-in-right')
+                     for layer in ('image', 'video')}
+
+def before_roll_plan():
+    return [[batch for batch in shard if not (len(batch)==1 and batch[0] in ROLL_MOTION_CASES)]
+            for shard in media['plan']()]
+
 def before_directional_motion_plan():
     return [[batch for batch in shard if not (len(batch)==1 and batch[0] in DIRECTIONAL_MOTION_CASES)]
-            for shard in media['plan']()]
+            for shard in before_roll_plan()]
 
 def before_split_plan():
     # Run all earlier additive slot/count assertions against the same pre-growth inventory.
@@ -63,7 +71,7 @@ class CoverageTests(unittest.TestCase):
         self.assertTrue(SPLIT_SCREEN_CASES <= media['GATE']['inventory']()[0])
 
     def test_directional_motion_adds_six_routes_without_moving_443_cases(self):
-        plan=media['plan']()
+        plan=before_roll_plan()
         old=before_directional_motion_plan()
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1,449)
@@ -72,6 +80,18 @@ class CoverageTests(unittest.TestCase):
         for n in range(len(plan)):
             self.assertEqual(plan[n][:len(old[n])],old[n])
         for n,case in zip((6,7,4,5,2,3),sorted(DIRECTIONAL_MOTION_CASES)):
+            self.assertEqual(plan[n][-1],[case])
+
+    def test_roll_motion_adds_four_routes_without_moving_449_cases(self):
+        plan=media['plan']()
+        old=before_roll_plan()
+        rows=[case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1,453)
+        self.assertEqual(len(set(rows)),len(rows))
+        self.assertTrue(ROLL_MOTION_CASES <= media['GATE']['inventory']()[0])
+        for n in range(len(plan)):
+            self.assertEqual(plan[n][:len(old[n])],old[n])
+        for n,case in zip((0,1,6,7),sorted(ROLL_MOTION_CASES)):
             self.assertEqual(plan[n][-1],[case])
 
     def test_visualizer_adds_two_routes_to_431(self):
@@ -577,7 +597,8 @@ class CoverageTests(unittest.TestCase):
                             bad[phase]['samples'][1][field] = invalid
                             with self.assertRaisesRegex(ValueError, 'grain variant'):
                                 media['verify_row'](folder, bad, bad['id'])
-            for name in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up', 'drift-down', 'pan-left', 'pan-right'):
+            for name in ('zoom-pulse', 'push-in', 'pull-out', 'drift-up', 'drift-down', 'pan-left', 'pan-right',
+                         'roll-in-left', 'roll-in-right'):
                 for layer in ('image', 'video'):
                     lab = copy.deepcopy(original)
                     lab['id'] = f'motion-lab/{name}/{layer}'
@@ -587,7 +608,9 @@ class CoverageTests(unittest.TestCase):
                               'drift-up': (.35, .30625, 0.),
                               'drift-down': (-.35, -.30625, 0.),
                               'pan-left': (.35, .30625, 0.),
-                              'pan-right': (-.35, -.30625, 0.)}[name]
+                              'pan-right': (-.35, -.30625, 0.),
+                              'roll-in-left': (22., 19.25, 0.),
+                              'roll-in-right': (-22., -19.25, 0.)}[name]
                     for phase in ('playback', 'export'):
                         for n, (sample, value) in enumerate(zip(lab[phase]['samples'], values)):
                             sample['motion_lab_value'] = value

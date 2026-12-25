@@ -16,7 +16,10 @@ BASE_MOTION_LAB_CASES = frozenset(f"motion-lab/{name}/{layer}"
 DIRECTIONAL_MOTION_CASES = frozenset(f"motion-lab/{name}/{layer}"
                                       for name in ("drift-down", "pan-left", "pan-right")
                                       for layer in ("image", "video"))
-MOTION_LAB_CASES = BASE_MOTION_LAB_CASES | DIRECTIONAL_MOTION_CASES
+ROLL_MOTION_CASES = frozenset(f"motion-lab/{name}/{layer}"
+                               for name in ("roll-in-left", "roll-in-right")
+                               for layer in ("image", "video"))
+MOTION_LAB_CASES = BASE_MOTION_LAB_CASES | DIRECTIONAL_MOTION_CASES | ROLL_MOTION_CASES
 GRAIN_CASES = frozenset(f"effect/42/{layer}/{variant}/static" for layer in ("image", "video")
                          for variant in ("fine-grain", "coarse-grain"))
 BW_LEVELS_BASE_CASES = frozenset(f"effect/86/{layer}/{scenario}" for layer in ("image", "video")

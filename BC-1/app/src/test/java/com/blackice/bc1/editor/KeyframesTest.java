@@ -172,6 +172,42 @@ public class KeyframesTest {
         assertEquals(original.id,m.curves.get(Motion.X).get(0).id);
     }
 
+    @Test public void rollInUsesOppositeAnglesAtSourceTimeWithoutChangingOtherChannels(){
+        String[] names={"Roll In Left","Roll In Right"};
+        float[] offsets={22,-22};
+        for(int i=0;i<names.length;i++){
+            Motion m=new Motion();
+            Motion.Key before=new Motion.Key(100,-8),after=new Motion.Key(6000,15);
+            Motion.Key position=new Motion.Key(1600,.3f);
+            m.put(Motion.ROTATION,before);m.put(Motion.ROTATION,new Motion.Key(2300,43));
+            m.put(Motion.ROTATION,after);m.put(Motion.X,position);
+            float[] current=labValues();current[Motion.ROTATION]=12;
+            Keyframes.preset(m,names[i],700,4700,current);
+            assertEquals(12+offsets[i],m.value(Motion.ROTATION,700,0),1e-6);
+            assertEquals(12+offsets[i],m.value(Motion.ROTATION,1700,0),1e-6);
+            assertEquals(12+offsets[i]/2,m.value(Motion.ROTATION,2700,0),1e-6);
+            assertEquals(12,m.value(Motion.ROTATION,3700,0),1e-6);
+            assertEquals(12,m.value(Motion.ROTATION,4700,0),1e-6);
+            assertEquals(before.id,m.curves.get(Motion.ROTATION).get(0).id);
+            assertEquals(after.id,m.curves.get(Motion.ROTATION).get(5).id);
+            assertEquals(position.id,m.curves.get(Motion.X).get(0).id);
+            assertTrue(m.curves.get(Motion.SCALE).isEmpty());
+            assertTrue(m.curves.get(Motion.HEIGHT).isEmpty());
+            assertTrue(Keyframes.keyAt(m,Motion.ROTATION,2300,0)==null);
+        }
+    }
+
+    @Test public void unrepresentableRollLeavesExistingKeysInPlace(){
+        Motion m=new Motion();
+        Motion.Key original=new Motion.Key(1000,15);
+        m.put(Motion.ROTATION,original);
+        float[] current=labValues();current[Motion.ROTATION]=Float.MAX_VALUE;
+        try{Keyframes.preset(m,"Roll In Left",700,4700,current);fail();}
+        catch(IllegalArgumentException e){assertEquals("Rotation has no room for this preset.",e.getMessage());}
+        assertEquals(1,m.curves.get(Motion.ROTATION).size());
+        assertEquals(original.id,m.curves.get(Motion.ROTATION).get(0).id);
+    }
+
     @Test public void motionLabReplacesOnlyAffectedVisibleKeys(){
         Motion m=new Motion();
         Motion.Key before=new Motion.Key(100,.4f),after=new Motion.Key(5000,.8f),rotation=new Motion.Key(1600,24);

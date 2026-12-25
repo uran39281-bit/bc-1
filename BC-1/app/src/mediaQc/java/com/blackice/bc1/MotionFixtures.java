@@ -107,6 +107,8 @@ final class MotionFixtures {
             case "drift-down":preset="Drift Down";break;
             case "pan-left":preset="Pan Left";break;
             case "pan-right":preset="Pan Right";break;
+            case "roll-in-left":preset="Roll In Left";break;
+            case "roll-in-right":preset="Roll In Right";break;
             default:throw new IllegalArgumentException(id);
         }
         boolean still=parts[2].equals("image");
@@ -118,6 +120,7 @@ final class MotionFixtures {
         clip.outMs=DURATION;clip.volume=0;clip.scale=.65f;clip.heightScale=clip.scale*clip.aspect;
         float[] values=new float[Motion.COUNT];
         values[Motion.SCALE]=clip.scale;values[Motion.HEIGHT]=clip.heightScale;values[Motion.Y]=clip.y;values[Motion.X]=clip.x;
+        values[Motion.ROTATION]=clip.rotation;
         Keyframes.preset(clip.motion,preset,clip.inMs,clip.outMs,values);
         project.clips.add(clip);project.validate();
         return project;
@@ -136,6 +139,8 @@ final class MotionFixtures {
         if(id.startsWith("motion-lab/pull-out/"))return 1+.4*remaining;
         if(id.startsWith("motion-lab/drift-up/")||id.startsWith("motion-lab/pan-left/"))return .35*remaining;
         if(id.startsWith("motion-lab/drift-down/")||id.startsWith("motion-lab/pan-right/"))return -.35*remaining;
+        if(id.startsWith("motion-lab/roll-in-left/"))return 22*remaining;
+        if(id.startsWith("motion-lab/roll-in-right/"))return -22*remaining;
         throw new IllegalArgumentException(id);
     }
     private static double easeInOut(double t) { return t<.5?2*t*t:1-2*(1-t)*(1-t); }
@@ -143,8 +148,10 @@ final class MotionFixtures {
         EditProject reference=animated.copy();
         EditProject.Clip clip=reference.clips.get(0);
         int axis=animated.name.startsWith("motion-lab/drift-")?Motion.Y
-                :animated.name.startsWith("motion-lab/pan-")?Motion.X:-1;
+                :animated.name.startsWith("motion-lab/pan-")?Motion.X
+                :animated.name.startsWith("motion-lab/roll-in-")?Motion.ROTATION:-1;
         double v=labValue(animated.name,ms);
+        float base=axis==Motion.Y?clip.y:axis==Motion.X?clip.x:clip.rotation;
         int found=0;
         for(int property=0;property<Motion.COUNT;property++){
             List<Motion.Key> keys=clip.motion.curves.get(property);
@@ -154,7 +161,7 @@ final class MotionFixtures {
                 continue;
             }
             if(keys.size()!=(labPulse(animated.name)?5:4))throw new AssertionError("Missing authored Motion Lab keys");
-            float fixed=axis>=0?(float)((axis==Motion.Y?clip.y:clip.x)+v)
+            float fixed=axis>=0?(float)(base+v)
                     :(float)((property==Motion.SCALE?clip.scale:clip.heightScale)*v);
             // The expected image uses the independently evaluated fixed property.
             // Check the persisted animation too, but never use that value for the reference.

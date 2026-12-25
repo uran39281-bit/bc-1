@@ -71,6 +71,8 @@ def plan():
         batches[n % SHARDS].append([case])
     for n, case in zip((6,7,4,5,2,3), sorted(GATE["DIRECTIONAL_MOTION_CASES"])):
         batches[n].append([case])
+    for n, case in zip((0,1,6,7), sorted(GATE["ROLL_MOTION_CASES"])):
+        batches[n].append([case])
     return batches
 
 
@@ -275,7 +277,8 @@ def verify_row(folder, row, case):
                         name = case.split('/')[1]
                         target = {"push-in": 1-.35*remaining, "pull-out": 1+.4*remaining,
                                   "drift-up": .35*remaining, "drift-down": -.35*remaining,
-                                  "pan-left": .35*remaining, "pan-right": -.35*remaining}[name]
+                                  "pan-left": .35*remaining, "pan-right": -.35*remaining,
+                                  "roll-in-left": 22*remaining, "roll-in-right": -22*remaining}[name]
                     value = s.get("motion_lab_value")
                     check(type(value) in (int, float) and abs(value-target) < 1e-6,
                           "Missing or incorrect Motion Lab reference")
