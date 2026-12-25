@@ -134,6 +134,19 @@ public class KeyframesTest {
         assertTrue(Beats.detect(peaks,6400,2000).size()<beats.size());assertTrue(Beats.detect(new float[3],1000,100).isEmpty());
     }
 
+    @Test public void fadesSampleEasedOpacityBeforeWritingTheirOwnKeys(){
+        for(String preset:new String[]{"Fade In","Fade Out"}){
+            Motion m=new Motion();
+            Motion.Key first=new Motion.Key(300,.2f);Keyframes.ease(first,1);
+            m.put(Motion.OPACITY,first);m.put(Motion.OPACITY,new Motion.Key(4300,1));
+            float[] base=labValues();base[Motion.OPACITY]=.9f;
+            float[] pose=Keyframes.motionLabValues(m,2300,base,1);
+            Keyframes.preset(m,preset,300,4300,pose);
+            assertEquals(.4f,m.value(Motion.OPACITY,preset.equals("Fade In")?900:3700,0),1e-6);
+            assertEquals(.9f,base[Motion.OPACITY],0);
+        }
+    }
+
     @Test public void dollyProjectiveScaleKeepsTrimAndAspect(){
         Motion m=new Motion();
         m.put(Motion.X,new Motion.Key(2000,.2f));

@@ -1328,7 +1328,9 @@ public final class EditorActivity extends Activity {
         addAction("Duration: "+seconds(o.endMs-o.startMs)+" s",()->numberDialog("Duration (seconds)",seconds(o.endMs-o.startMs),value->edit("Duration updated",()->{long length=parseMs(value);if(length<100)throw new IllegalArgumentException("Keep at least 0.10 seconds");o.endMs=Math.addExact(o.startMs,length);})));
         addAction("Transform",()->{LinearLayout f=form();EditText x=field(f,"X (−1 to 1)",String.valueOf(o.x)),y=field(f,"Y (−1 to 1)",String.valueOf(o.y)),size=field(f,"Scale factor (0.1 to 100)",String.valueOf(o.scale));dialog("Overlay transform",f,()->edit("Transform updated",()->{o.x=parseFloat(x);o.y=parseFloat(y);o.scale=parseFloat(size);}),null);});
         addAction("Opacity",()->percentPanel("Opacity",o.opacity,1,value->o.opacity=value));
-        addAction("Keyframes",()->motionDialog(o.motion,Math.max(0,project.playheadMs-o.startMs),o.endMs-o.startMs,new float[]{o.x,o.y,o.scale,0,o.opacity,0},false));
+        addAction("Keyframes",()->{
+            if(o==overlay())motionDialog(o.motion,panels.motionTime(),o.endMs-o.startMs,panels.currentPose(),false);
+        });
         addAction("Timing / advanced",()->overlayDialog(o));
         addAction("Remove overlay",()->edit("Overlay removed",()->{project.overlays.remove(o);selectedOverlay=-1;}));
     }
@@ -1669,7 +1671,8 @@ public final class EditorActivity extends Activity {
     void bundle(int request,Uri uri){ IceExchange.transfer(this, request, uri, null); }
     void chromaDialog(){panels.runTool("Universal Color Picker");}
     void transformDialog(){EditProject.Clip c=clip();if(c==null||!editable())return;new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Transform & motion").setItems(new String[]{"Static transform","Keyframes"},(d,i)->{
-        if(i==1){motionDialog(c.motion,Math.max(c.inMs,Math.min(c.outMs,Math.round((project.playheadMs-project.placements().get(selected).startMs)*c.speed)+c.inMs)),c.sourceDurationMs,panels.currentValues(),true);return;}
+        if(c!=clip())return;
+        if(i==1){motionDialog(c.motion,panels.motionTime(),c.sourceDurationMs,panels.currentPose(),true);return;}
         LinearLayout f=form();EditText x=field(f,"X: −2 to 2",String.valueOf(c.x)),y=field(f,"Y: −2 to 2",String.valueOf(c.y)),scale=field(f,"Scale factor: 0.05 to 100",String.valueOf(c.scale)),rotation=field(f,"Rotation (degrees)",String.valueOf(c.rotation));dialog("Transform",f,()->{float a=parseFloat(x),b=parseFloat(y),z=parseFloat(scale),r=parseFloat(rotation);if(!Motion.allowed(0,a)||!Motion.allowed(1,b)||!Motion.allowed(2,z)||!Motion.allowed(3,r))throw new IllegalArgumentException("Transform out of range");remember();c.x=a;c.y=b;c.scale=z;c.rotation=r;changed("Transform updated");},null);
     }).show();}
     void motionDialog(Motion motion,long current,long limit,float[] defaults,boolean effects){String[] properties=effects?java.util.Arrays.copyOf(Motion.PROPERTIES,Math.min(defaults.length,Motion.COUNT)):java.util.Arrays.copyOf(Motion.PROPERTIES,5);new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Animate property").setItems(properties,(d,property)->{

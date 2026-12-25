@@ -651,11 +651,15 @@ final class ToolPanels {
             EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
             Motion motion=a.selectedMotion();
             long start=c!=null?c.inMs:0,end=c!=null?c.outMs:o.endMs-o.startMs;
-            float linked=c!=null?(c.heightScale<0?c.aspect:-1):(o.heightScale<0?o.aspect:-1);
-            float[] pose=Keyframes.motionLabValues(motion,motionTime(),currentValues(),linked);
+            float[] pose=currentPose();
             a.edit(preset+" applied",()->Keyframes.preset(motion,preset,start,end,pose));
         });
         a.flushGrid();
+    }
+    float[] currentPose(){
+        EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();
+        float linked=c!=null?(c.heightScale<0?c.aspect:-1):(o.heightScale<0?o.aspect:-1);
+        return Keyframes.motionLabValues(a.selectedMotion(),motionTime(),currentValues(),linked);
     }
     private void animationPanel(){
         Motion m=a.selectedMotion();if(m==null)return;EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();long t=motionTime(),tol=tolerance();
@@ -682,7 +686,11 @@ final class ToolPanels {
         // Fast playback rounds the timeline duration to whole milliseconds.
         // Round-tripping through it can overwrite a key just beyond Out.
         long start=c!=null?c.inMs:0,end=c!=null?c.outMs:o.endMs-o.startMs;
-        for(String preset:Keyframes.PRESETS)a.gridAction(preset,()->{if(a.layerEditable())a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,currentValues()));});
+        for(String preset:Keyframes.PRESETS)a.gridAction(preset,()->{
+            if(m!=a.selectedMotion()||!a.layerEditable())return;
+            float[] pose=currentPose();
+            a.edit(preset+" applied",()->Keyframes.preset(m,preset,start,end,pose));
+        });
         a.flushGrid();
         if(canUseMotionLab()){
             a.inspector.addView(a.label("Motion Lab",14,EditorActivity.TEXT,true));

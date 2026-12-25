@@ -116,7 +116,7 @@ public final class Keyframes {
      * when the affected keys will be replaced. Resolve before mutating. */
     public static float[] motionLabValues(Motion motion,long at,float[] base,float linkedAspect){
         float[] values=base.clone();
-        for(int p:new int[]{Motion.X,Motion.Y,Motion.ROTATION,Motion.SCALE})
+        for(int p:new int[]{Motion.X,Motion.Y,Motion.ROTATION,Motion.SCALE,Motion.OPACITY})
             values[p]=motion.value(p,at,base[p]);
         float height=linkedAspect>0?values[Motion.SCALE]*linkedAspect:base[Motion.HEIGHT];
         values[Motion.HEIGHT]=motion.value(Motion.HEIGHT,at,height);

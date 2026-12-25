@@ -225,6 +225,30 @@ public final class AccessibilityPolishTest {
         }
     }
 
+    @Test public void fadeInUsesTheImageOpacityAtTapAndUndoRestoresAnimation() throws Exception {
+        configurePhone(1f);
+        EditProject project=fixture(true);
+        EditProject.Clip c=project.clips.get(0);
+        int opacity=com.blackice.bc1.editor.Motion.OPACITY;
+        c.motion.put(opacity,new com.blackice.bc1.editor.Motion.Key(0,.2f));
+        c.motion.put(opacity,new com.blackice.bc1.editor.Motion.Key(4000,.8f));
+        new ProjectStore(context).save(project);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                a.selectClip(0,false);a.panels.reset();a.panels.runTool("Animation");
+                a.seek(2000);
+                assertTrue(WorkspaceV2Test.text(a.inspector,"Fade In").performClick());
+                assertEquals(.5f,a.clip().motion.value(opacity,600,0),1e-5);
+                assertEquals(.8f,a.clip().motion.value(opacity,4000,0),1e-5);
+                a.undo(false);
+                assertEquals(2,a.project.clips.get(0).motion.curves.get(opacity).size());
+                assertEquals(.2f,a.project.clips.get(0).motion.value(opacity,0,0),1e-5);
+            });
+        }
+    }
+
     @Test public void dollyZoomKeepsSeparateForegroundAndUndoesAsOneEdit() throws Exception {
         configurePhone(1f);
         EditProject project=fixture(true);
