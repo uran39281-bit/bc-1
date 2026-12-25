@@ -1,0 +1,130 @@
+"""Sign both APKs before provenance and verify the stable certificate before delivery."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+APKS = {
+    "application": "debug/app-debug.apk",
+    "instrumentation": "androidTest/debug/app-debug-androidTest.apk",
+}
+ALIAS = "black-ice-part2"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def fingerprint(text):
+    value = text.strip().lower()
+    require(re.fullmatch(r"[0-9a-f]{64}", value), "Invalid Part 2 signer SHA-256 fingerprint")
+    return value
+
+
+def write_record(path, record):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + "\n")
+
+
+def inspect_signer(tools, apk):
+    report = subprocess.check_output(
+        [tools / "apksigner", "verify", "--verbose", "--print-certs", apk],
+        text=True, timeout=90,
+    )
+    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$", report, re.M)
+    require(len(signers) == 1 and re.search(r"^Verified using v[23] scheme .*: true$", report, re.M),
+            "Expected one verified v2/v3 APK signer")
+    return signers[0]
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def sign(tools, root, output, commit, env):
+    key_b64 = env.get("BC1_PART2_KEYSTORE_B64", "")
+    password = env.get("BC1_PART2_KEYSTORE_PASSWORD", "")
+    expected = env.get("BC1_PART2_SIGNER_SHA256", "")
+    if not (key_b64 or password or expected):
+        # Keep native QC runnable before the owner configures signing. This
+        # APK is CI-only and the final delivery gate will reject it.
+        write_record(output, {"source_commit": commit, "mode": "ephemeral-test-only"})
+        print("Part 2 CI-only APKs: permanent signing key is not configured.")
+        return
+    require(all((key_b64, password, expected)), "Incomplete Part 2 signing configuration")
+    expected = fingerprint(expected)
+    # The secret is scoped to this step. Do not persist the keystore in the
+    # repository, Gradle cache, APK reports, or workflow artifacts.
+    child_env = dict(env)
+    child_env.pop("BC1_PART2_KEYSTORE_B64", None)
+    child_env["BC1_PART2_KEYSTORE_PASSWORD"] = password
+    with tempfile.TemporaryDirectory(prefix="bc1-part2-sign-") as work:
+        work = Path(work)
+        key = work / "part2.p12"
+        key.write_bytes(base64.b64decode(key_b64, validate=True))
+        key.chmod(0o600)
+        signed = {}
+        for kind, name in APKS.items():
+            out = work / (kind + ".apk")
+            subprocess.run([
+                tools / "apksigner", "sign",
+                "--ks", key, "--ks-type", "PKCS12", "--ks-key-alias", ALIAS,
+                "--ks-pass", "env:BC1_PART2_KEYSTORE_PASSWORD",
+                "--key-pass", "env:BC1_PART2_KEYSTORE_PASSWORD",
+                "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
+                "--v4-signing-enabled", "false",
+                "--out", out, root / name,
+            ], env=child_env, check=True, timeout=180)
+            require(inspect_signer(tools, out) == expected,
+                    "Part 2 signing certificate changed; refusing both APKs")
+            subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", out],
+                           check=True, timeout=90)
+            signed[kind] = out
+        # Neither original APK is replaced until both signatures and alignment
+        # have been independently verified against the pinned certificate.
+        for kind, out in signed.items():
+            dest = root / APKS[kind]
+            # Temp and build paths may be on different filesystems.
+            import shutil
+            staged = dest.with_name(dest.name + ".stable")
+            shutil.copyfile(out, staged)
+            staged.replace(dest)
+    write_record(output, {
+        "source_commit": commit, "mode": "stable", "signer_sha256": expected,
+        "files": {kind: digest(root / name) for kind, name in APKS.items()},
+    })
+    print("Part 2 APKs signed with pinned certificate " + expected)
+
+
+def release(record, signatures, expected_commit, apk_root, configured_pin):
+    require(record.get("mode") == "stable",
+            "Part 2 delivery blocked: configure permanent signing in repository Actions secrets and variable. CI-only debug APKs cannot be delivered.")
+    expected = fingerprint(record.get("signer_sha256", ""))
+    require(expected == fingerprint(configured_pin), "Repository signing pin changed during qualification")
+    require(record.get("source_commit") == signatures.get("source_commit") == expected_commit,
+            "Signing records must identify the qualified commit")
+    for kind, name in APKS.items():
+        info = signatures["files"][kind]
+        require(info["signer_sha256"] == expected, "Qualified APK signer does not match pinned certificate")
+        require(info["sha256"] == record["files"][kind] == digest(apk_root / name),
+                "Qualified APK bytes do not match stable signing record")
+    print("Stable signing gate passed for both qualified APKs: " + expected)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "sign":
+        _, _, tools, root, record, commit = sys.argv
+        sign(Path(tools), Path(root), Path(record), commit, os.environ)
+    elif sys.argv[1] == "release":
+        _, _, record, signatures, commit, root = sys.argv
+        release(json.loads(Path(record).read_text()), json.loads(Path(signatures).read_text()),
+                commit, Path(root), os.environ.get("BC1_PART2_SIGNER_SHA256", ""))
+    else:
+        raise SystemExit("Expected sign or release")

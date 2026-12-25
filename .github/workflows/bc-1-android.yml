@@ -86,6 +86,7 @@ jobs:
       - name: Check media coverage plan and reject invalid evidence
         run: |
           python3 .github/scripts/bc1-v1516-identity-test.py
+          python3 .github/scripts/bc1-test-part2-sign.py
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
           python3 .github/scripts/bc1-test-native-geometry.py
@@ -110,6 +111,12 @@ jobs:
           (output / 'qualification.json').write_text(json.dumps(counts, indent=2) + '\n')
           print(json.dumps(counts))
           PY
+      - name: Sign Part 2 APKs with the pinned permanent certificate
+        env:
+          BC1_PART2_KEYSTORE_B64: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && secrets.BC1_PART2_KEYSTORE_B64 || '' }}
+          BC1_PART2_KEYSTORE_PASSWORD: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && secrets.BC1_PART2_KEYSTORE_PASSWORD || '' }}
+          BC1_PART2_SIGNER_SHA256: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && vars.BC1_PART2_SIGNER_SHA256 || '' }}
+        run: python3 .github/scripts/bc1-part2-sign.py sign "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/part2-signing-policy.json "$GITHUB_SHA"
       - name: Record exact application and test APK hashes
         run: python3 .github/scripts/bc1-v1516-apk-provenance.py record
       - name: Verify signed APKs, package identity, ABIs and alignment
@@ -370,11 +377,15 @@ jobs:
           bash .github/scripts/bc1-install-media-tools.sh
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-full-media-gate.py qualification
+      - name: Require permanent signing before delivery
+        env:
+          BC1_PART2_SIGNER_SHA256: ${{ vars.BC1_PART2_SIGNER_SHA256 }}
+        run: python3 .github/scripts/bc1-part2-sign.py release qualification/build/part2-signing-policy.json qualification/build/apk-signatures.json "$GITHUB_SHA" BC-1/app/build/outputs/apk
       - name: Stage qualified APK and QC evidence
         run: |
           mkdir -p delivery
           cp BC-1/app/build/outputs/apk/debug/app-debug.apk delivery/BLACK-ICE-Part2-v1.5.16-60.apk
-          cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json delivery/
+          cp qualification/build/apk-provenance.json qualification/build/apk-signatures.json qualification/build/part2-signing-policy.json delivery/
           cp docs/CHANGELOG-v1.5.16-PART2.md delivery/
           cp qualification/full-media-qc-summary.json delivery/
           cp qualification/full-media-qc-cases.json delivery/

@@ -4,11 +4,15 @@
 
 The Part 2 delivery candidate uses package `com.blackice.bc1.part2` and launcher
 label `BLACK ICE Part 2`. This is distinct from the accepted Part 1 build 60
-package `com.blackice.bc1.preview60`. CI produces an Android debug-signed
-installable APK, not a production-key or Play Store build. Only the exact APK
-that passes all qualification gates is eligible for distribution. Keep both
-apps, projects, and original media; use encrypted .ice export/import to transfer
-projects and verify the imported media before deleting anything.
+package `com.blackice.bc1.preview60`. CI signs delivery candidates with one
+pinned Part 2 certificate before any APK hash or Android QC is recorded. Without the
+permanent key, CI still produces debug-signed test APKs but cannot publish a qualified delivery.
+Only the exact stably signed APK that passes all qualification gates is
+eligible for distribution. The initial transition from an earlier ephemeral
+debug certificate requires an encrypted project backup and fresh install.
+Keep both apps, projects, and original media; use encrypted .ice export/import to transfer
+projects and verify the imported media before deleting anything. See the
+[permanent signing setup](PART2-SIGNING.md) for initial configuration.
 
 ## Part 2 changes
 
