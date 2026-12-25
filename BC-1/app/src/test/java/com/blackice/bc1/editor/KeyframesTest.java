@@ -136,6 +136,42 @@ public class KeyframesTest {
             m.validate();
         }
     }
+    @Test public void directionalMotionLabPresetsUseSourceTimeAndRetainOtherCurves(){
+        String[] names={"Drift Down","Pan Left","Pan Right"};
+        int[] axes={Motion.Y,Motion.X,Motion.X};
+        float[] offsets={-.35f,.35f,-.35f};
+        for(int i=0;i<names.length;i++){
+            Motion m=new Motion();
+            int axis=axes[i],other=axis==Motion.X?Motion.Y:Motion.X;
+            Motion.Key before=new Motion.Key(100,.05f),after=new Motion.Key(6000,.2f);
+            Motion.Key untouched=new Motion.Key(1600,.3f);
+            m.put(axis,before);m.put(axis,new Motion.Key(2300,.42f));m.put(axis,after);
+            m.put(other,untouched);
+            float[] current=labValues();current[axis]=.1f;
+            Keyframes.preset(m,names[i],700,4700,current);
+            assertEquals(.1f+offsets[i],m.value(axis,1700,0),1e-6);
+            assertEquals(.1f+offsets[i]/2,m.value(axis,2700,0),1e-6);
+            assertEquals(.1f,m.value(axis,3700,0),1e-6);
+            assertEquals(.1f,m.value(axis,4700,0),1e-6);
+            assertEquals(before.id,m.curves.get(axis).get(0).id);
+            assertEquals(after.id,m.curves.get(axis).get(5).id);
+            assertEquals(untouched.id,m.curves.get(other).get(0).id);
+            assertTrue(m.curves.get(Motion.SCALE).isEmpty());
+            assertTrue(Keyframes.keyAt(m,axis,2300,0)==null);
+        }
+    }
+
+    @Test public void directionalMotionLabRejectsPositionOverflowAtomically(){
+        Motion m=new Motion();
+        Motion.Key original=new Motion.Key(1000,.2f);
+        m.put(Motion.X,original);
+        float[] current=labValues();current[Motion.X]=100000;
+        try{Keyframes.preset(m,"Pan Left",700,4700,current);fail();}
+        catch(IllegalArgumentException expected){assertEquals("Position is outside the motion range.",expected.getMessage());}
+        assertEquals(1,m.curves.get(Motion.X).size());
+        assertEquals(original.id,m.curves.get(Motion.X).get(0).id);
+    }
+
     @Test public void motionLabReplacesOnlyAffectedVisibleKeys(){
         Motion m=new Motion();
         Motion.Key before=new Motion.Key(100,.4f),after=new Motion.Key(5000,.8f),rotation=new Motion.Key(1600,24);

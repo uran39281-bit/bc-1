@@ -104,7 +104,7 @@ public final class Keyframes {
      * Negative keys are retained interval endpoints, never generated baseline keys. */
     public static void splitAt(Motion m,long offset) {shift(m,-offset);}
     public static final String[] PRESETS={"Fade In","Fade Out","Pop In","Slide In Left","Slide In Right","Spin"};
-    public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up"};
+    public static final String[] MOTION_LAB={"Zoom Pulse","Push In","Pull Out","Drift Up","Drift Down","Pan Left","Pan Right"};
     /** Built-in animation in the motion's time base between start and end; current values are the targets. */
     public static void preset(Motion m,String name,long start,long end,float[] current) {
         long length=Math.max(EditProject.MIN_CLIP_MS,end-start),intro=Math.min(600,length/2);
@@ -129,6 +129,7 @@ public final class Keyframes {
             case "Slide In Left":case "Slide In Right":key(check,Motion.X,start,name.endsWith("Left")?-2:2,2);key(check,Motion.X,start+intro,current[Motion.X],2);break;
             case "Spin":key(check,Motion.ROTATION,start,current[Motion.ROTATION],3);key(check,Motion.ROTATION,end,current[Motion.ROTATION]+360,3);break;
             case "Zoom Pulse":case "Push In":case "Pull Out":case "Drift Up":
+            case "Drift Down":case "Pan Left":case "Pan Right":
                 motionLab(check,name,start,end,current);break;
             default:throw new IllegalArgumentException("Unknown animation preset.");
         }
@@ -140,13 +141,15 @@ public final class Keyframes {
     private static void motionLab(Motion m,String name,long start,long end,float[] current){
         if(start<0||end<=start||end-start<4)throw new IllegalArgumentException("Layer range is too short.");
         long span=end-start, first=start+span/4, middle=start+span/2, last=end-span/4;
-        if("Drift Up".equals(name)){
-            float y=current[Motion.Y];
-            if(!Motion.allowed(Motion.Y,y)||y>99999.65f)throw new IllegalArgumentException("Position is outside the motion range.");
-            replaceRange(m,Motion.Y,start,end);
-            key(m,Motion.Y,start,y+.35f,0);key(m,Motion.Y,first,y+.35f,3);
-            key(m,Motion.Y,last,y,0);key(m,Motion.Y,end,y,0);
-            return;
+        switch(name){
+            case "Drift Up":
+                directional(m,Motion.Y,current[Motion.Y],.35f,start,first,last,end);return;
+            case "Drift Down":
+                directional(m,Motion.Y,current[Motion.Y],-.35f,start,first,last,end);return;
+            case "Pan Left":
+                directional(m,Motion.X,current[Motion.X],.35f,start,first,last,end);return;
+            case "Pan Right":
+                directional(m,Motion.X,current[Motion.X],-.35f,start,first,last,end);return;
         }
         float width=current[Motion.SCALE];
         float height=current.length>Motion.HEIGHT?current[Motion.HEIGHT]:width;
@@ -165,6 +168,17 @@ public final class Keyframes {
             if("Zoom Pulse".equals(name))key(m,property,middle,target*large,3);
             key(m,property,last,target,0);key(m,property,end,target,0);
         }
+    }
+    private static void directional(Motion motion,int axis,float target,float offset,
+                                    long start,long first,long last,long end){
+        double opening=(double)target+offset;
+        if(!Motion.allowed(axis,target)||Math.abs(opening)>100000)
+            throw new IllegalArgumentException("Position is outside the motion range.");
+        replaceRange(motion,axis,start,end);
+        key(motion,axis,start,(float)opening,0);
+        key(motion,axis,first,(float)opening,3);
+        key(motion,axis,last,target,0);
+        key(motion,axis,end,target,0);
     }
     private static void replaceRange(Motion motion,int property,long start,long end){
         motion.curves.get(property).removeIf(k->k.timeMs>=start&&k.timeMs<=end);

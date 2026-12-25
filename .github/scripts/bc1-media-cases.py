@@ -49,7 +49,7 @@ def plan():
         batches[n].extend(shard[i:i+BATCH] for i in range(0, len(shard), BATCH))
     # Append each new preset route to a separate batch; preserve every
     # existing case and device evidence slot.
-    for n, case in enumerate(sorted(GATE["MOTION_LAB_CASES"])):
+    for n, case in enumerate(sorted(GATE["BASE_MOTION_LAB_CASES"])):
         batches[n % SHARDS].append([case])
     for n, case in enumerate(sorted(GATE["GRAIN_CASES"])):
         batches[n % SHARDS].append([case])
@@ -69,6 +69,8 @@ def plan():
         batches[n].append([case])
     for n, case in enumerate(sorted(GATE["SPLIT_SCREEN_CASES"])):
         batches[n % SHARDS].append([case])
+    for n, case in zip((6,7,4,5,2,3), sorted(GATE["DIRECTIONAL_MOTION_CASES"])):
+        batches[n].append([case])
     return batches
 
 
@@ -272,7 +274,8 @@ def verify_row(folder, row, case):
                         remaining = 1-eased(max(0, min(1, (frame_ms-1000)/2000)))
                         name = case.split('/')[1]
                         target = {"push-in": 1-.35*remaining, "pull-out": 1+.4*remaining,
-                                  "drift-up": .35*remaining}[name]
+                                  "drift-up": .35*remaining, "drift-down": -.35*remaining,
+                                  "pan-left": .35*remaining, "pan-right": -.35*remaining}[name]
                     value = s.get("motion_lab_value")
                     check(type(value) in (int, float) and abs(value-target) < 1e-6,
                           "Missing or incorrect Motion Lab reference")

@@ -10,9 +10,13 @@ ROOT = Path("BC-1/app/src/main/java/com/blackice/bc1")
 PRESET_CASES = frozenset(f"effect/66/{layer}/preset-keys" for layer in ("image", "video"))
 EXPOSURE_CASES = PRESET_CASES | frozenset(f"effect/66/{layer}/parameter-keys" for layer in ("image", "video"))
 RGB_SPLIT_CASES = frozenset(f"effect/46/{layer}/parameter-keys" for layer in ("image", "video"))
-MOTION_LAB_CASES = frozenset(f"motion-lab/{name}/{layer}"
+BASE_MOTION_LAB_CASES = frozenset(f"motion-lab/{name}/{layer}"
                              for name in ("zoom-pulse", "push-in", "pull-out", "drift-up")
                              for layer in ("image", "video"))
+DIRECTIONAL_MOTION_CASES = frozenset(f"motion-lab/{name}/{layer}"
+                                      for name in ("drift-down", "pan-left", "pan-right")
+                                      for layer in ("image", "video"))
+MOTION_LAB_CASES = BASE_MOTION_LAB_CASES | DIRECTIONAL_MOTION_CASES
 GRAIN_CASES = frozenset(f"effect/42/{layer}/{variant}/static" for layer in ("image", "video")
                          for variant in ("fine-grain", "coarse-grain"))
 BW_LEVELS_BASE_CASES = frozenset(f"effect/86/{layer}/{scenario}" for layer in ("image", "video")
