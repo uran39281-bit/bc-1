@@ -430,6 +430,15 @@ public final class UiGuardianPhoneRegressionTest {
         assertTrue("An adjacent Taskbar is clear",NativeDispatcherWindows.clearTarget(late,32,1102,224,1198));
         assertFalse("Unknown routing cannot authorize injection",NativeDispatcherWindows.clearTarget(null,32,1104,224,1200));
         assertFalse("The full button must be touchable",NativeDispatcherWindows.clearTarget(clear,32,1104,769,1200));
+
+        NativeHitStability presentation=new NativeHitStability(2);
+        Object target=new Object();
+        assertFalse(presentation.observe(target,true,628,1528,740,1640,0,24,768,1640));
+        assertTrue(presentation.observe(target,true,628,1528,740,1640,0,24,768,1640));
+        assertTrue("A final snapshot of the same committed geometry can inject",
+                presentation.matches(target,628,1528,740,1640,0,24,768,1640));
+        assertFalse("Late system insets invalidate the original bottom-edge point",
+                presentation.matches(target,628,1528,740,1640,0,48,768,1616));
     }
 
     private void tap(float x,float y){

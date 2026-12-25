@@ -850,26 +850,44 @@ public final class AccessibilityPolishTest {
     private static Rect bounds(View view){int[] xy=new int[2];view.getLocationOnScreen(xy);return new Rect(xy[0],xy[1],xy[0]+view.getWidth(),xy[1]+view.getHeight());}
 
     private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
-        long deadline=SystemClock.elapsedRealtime()+10000;boolean[] ready={false};
+        long started=SystemClock.elapsedRealtime(),deadline=started+10000;boolean[] ready={false};
         PresentedLayoutStability stability=new PresentedLayoutStability(2);
+        PresentedLayoutStability unfocusedLayout=new PresentedLayoutStability(2);
+        PlayFocusRecovery focusRecovery=new PlayFocusRecovery();
         do{
             h.inst.waitForIdleSync();View[] observed={null};Rect[] prior={null};CountDownLatch committed=new CountDownLatch(1);
+            EditorActivity[] promote={null};
             scene.onActivity(a->{
                 View view=find.apply(a);
-                if(view==null){stability.reset();return;}
+                if(view==null){stability.reset();unfocusedLayout.reset();return;}
                 observed[0]=view;prior[0]=bounds(view);View root=view.getRootView();
+                Rect rect=prior[0];
+                boolean lacksFocus=view.isAttachedToWindow()&&view.isShown()&&view.getWidth()>0&&view.getHeight()>0
+                        &&!view.isLayoutRequested()&&!view.hasWindowFocus();
+                boolean settledWithoutFocus=unfocusedLayout.observe(view,lacksFocus,rect.left,rect.top,rect.right,rect.bottom);
+                // A window without focus may not commit a frame until its existing task is foregrounded.
+                if(settledWithoutFocus&&SystemClock.elapsedRealtime()-started>=2000
+                        &&focusRecovery.promoteAfterTimeout(false,true)){
+                    promote[0]=a;
+                    return;
+                }
                 root.getViewTreeObserver().registerFrameCommitCallback(
                         ()->root.postOnAnimation(()->root.postOnAnimation(committed::countDown)));
                 root.invalidate();
             });
+            if(promote[0]!=null){
+                stability.reset();
+                VisualMediaCase.promoteExistingEditor(h.inst,promote[0]);
+                continue;
+            }
             if(observed[0]==null){Thread.sleep(50);continue;}
             if(!committed.await(5,TimeUnit.SECONDS)){stability.reset();continue;}
             scene.onActivity(a->{
                 View view=find.apply(a);Rect current=view==null?null:bounds(view);
-                boolean presented=view==observed[0]&&view.isAttachedToWindow()&&view.isShown()
-                        &&view.hasWindowFocus()&&view.getWidth()>0&&view.getHeight()>0
-                        &&!view.isLayoutRequested()&&prior[0].equals(current);
-                ready[0]=stability.observe(view,presented,current==null?0:current.left,current==null?0:current.top,
+                boolean laidOut=view==observed[0]&&view.isAttachedToWindow()&&view.isShown()
+                        &&view.getWidth()>0&&view.getHeight()>0&&!view.isLayoutRequested()&&prior[0].equals(current);
+                boolean focused=laidOut&&view.hasWindowFocus();
+                ready[0]=stability.observe(view,focused,current==null?0:current.left,current==null?0:current.top,
                         current==null?0:current.right,current==null?0:current.bottom);
             });
             if(ready[0])return;Thread.sleep(50);
@@ -877,7 +895,9 @@ public final class AccessibilityPolishTest {
         scene.onActivity(a->{
             View view=find.apply(a);
             android.util.Log.e("BC1DeviceTest","Native layout timeout panel="+a.panels.title()+" catalog="+a.effectCatalog.showing+
-                    " focus="+a.hasWindowFocus()+" view="+(view==null?"absent":bounds(view)+" shown="+view.isShown()+" requested="+view.isLayoutRequested()));
+                    " activityFocus="+a.hasWindowFocus()+" focusPromotions="+focusRecovery.promotions()+
+                    " view="+(view==null?"absent":bounds(view)+" focused="+view.hasWindowFocus()+
+                    " shown="+view.isShown()+" requested="+view.isLayoutRequested()));
         });
         fail("Native accessibility test surface did not finish layout");
     }

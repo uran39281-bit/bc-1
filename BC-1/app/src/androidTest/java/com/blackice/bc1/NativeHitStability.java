@@ -51,12 +51,17 @@ final class NativeHitStability {
                 &&right>left&&bottom>top&&safeRight>safeLeft&&safeBottom>safeTop;
         if(target==null||!ready||!inside||obscuredBottom(left,top,right,bottom,higherWindows)>0){reset();return false;}
         // A drawer rebuild may replace a view without moving its rectangle.
-        boolean unchanged=sampledTarget==target&&this.left==left&&this.top==top&&this.right==right&&this.bottom==bottom
-                &&this.safeLeft==safeLeft&&this.safeTop==safeTop&&this.safeRight==safeRight&&this.safeBottom==safeBottom;
+        boolean unchanged=matches(target,left,top,right,bottom,safeLeft,safeTop,safeRight,safeBottom);
         if(!unchanged||nowMs<firstClearMs){samples=0;firstClearMs=nowMs;}
         sampledTarget=target;
         this.left=left;this.top=top;this.right=right;this.bottom=bottom;
         this.safeLeft=safeLeft;this.safeTop=safeTop;this.safeRight=safeRight;this.safeBottom=safeBottom;
         return ++samples>=requiredSamples&&nowMs-firstClearMs>=quietMs;
+    }
+    // The last native routing check must still correspond to the app frame that settled.
+    boolean matches(Object target,int left,int top,int right,int bottom,
+            int safeLeft,int safeTop,int safeRight,int safeBottom){
+        return target!=null&&sampledTarget==target&&this.left==left&&this.top==top&&this.right==right&&this.bottom==bottom
+                &&this.safeLeft==safeLeft&&this.safeTop==safeTop&&this.safeRight==safeRight&&this.safeBottom==safeBottom;
     }
 }
