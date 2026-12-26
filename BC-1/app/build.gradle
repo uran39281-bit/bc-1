@@ -33,6 +33,17 @@ android {
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON' } }
     }
 
+    // Exercise the very same non-debuggable app in ordinary and signed editor QC.
+    // Keep the existing instrumentation variant and local debugging workflow.
+    if (project.hasProperty('bc1Part2') && System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true') {
+        buildTypes {
+            debug {
+                debuggable false
+                jniDebuggable false
+            }
+        }
+    }
+
     externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
     if (!litePackage) {
         sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/modelAssets')

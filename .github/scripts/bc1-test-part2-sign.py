@@ -45,9 +45,58 @@ class SigningTests(unittest.TestCase):
     def signed_records(self):
         report = json.loads(self.record.read_text())
         signatures = {"source_commit": COMMIT, "files": {
-            kind: {"signer_sha256": EXPECTED, "sha256": signing.digest(self.root / name)}
+            kind: {"certificate": "CN=BLACK ICE Part 2", "signer_sha256": EXPECTED, "sha256": signing.digest(self.root / name)}
             for kind, name in signing.APKS.items()}}
         return report, signatures
+
+    def editor_env(self):
+        return {
+            "GITHUB_REPOSITORY": "uran39281-bit/bc-1",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_REF": "refs/heads/black-ice-v1.6.0-editor-update",
+            "GITHUB_ACTOR": "uran39281-bit", "GITHUB_TRIGGERING_ACTOR": "uran39281-bit",
+            "GITHUB_SHA": COMMIT, "REQUESTED_SHA": COMMIT,
+            "EDITOR_KEY_B64": CONFIG["BC1_PART2_KEYSTORE_B64"],
+            "EDITOR_PASSWORD": CONFIG["BC1_PART2_KEYSTORE_PASSWORD"],
+            "EDITOR_PIN": EXPECTED,
+        }
+
+    def test_editor_rejects_unapproved_requests_before_using_key(self):
+        for key, bad in [
+            ("GITHUB_REPOSITORY", "fork/bc-1"), ("GITHUB_ACTOR", "another-user"),
+            ("GITHUB_EVENT_NAME", "push"), ("GITHUB_TRIGGERING_ACTOR", "other"),
+            ("GITHUB_REF", "refs/heads/main"),
+            ("GITHUB_REF", "refs/tags/black-ice-v1.6.0-editor-update"),
+            ("GITHUB_SHA", "c"*40), ("REQUESTED_SHA", ""), ("REQUESTED_SHA", COMMIT[:7]),
+            ("EDITOR_KEY_B64", ""), ("EDITOR_PASSWORD", ""), ("EDITOR_PIN", ""),
+        ]:
+            with self.subTest(key=key, bad=bad), patch.object(signing, "sign") as sign:
+                env = self.editor_env()
+                env[key] = bad
+                with self.assertRaises(ValueError):
+                    signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, env)
+                sign.assert_not_called()
+                self.assertFalse(self.record.exists())
+
+    def test_editor_requires_both_verified_apks_and_rejects_debug_identity(self):
+        with patch.object(signing.subprocess, "run", side_effect=self.mock_command) as cmd, \
+                patch.object(signing, "inspect_signer", return_value=EXPECTED) as check:
+            signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, self.editor_env())
+            self.assertEqual(check.call_count, 2)
+            for call in cmd.call_args_list:
+                env = call.kwargs.get("env", {})
+                self.assertNotIn("EDITOR_KEY_B64", env)
+                self.assertNotIn("EDITOR_PASSWORD", env)
+        record, signatures = self.signed_records()
+        signing.release(record, signatures, COMMIT, self.root, EXPECTED)
+        for kind in signing.APKS:
+            record, signatures = self.signed_records()
+            del signatures["files"][kind]["certificate"]
+            with self.assertRaisesRegex(ValueError, "Missing signer certificate"):
+                signing.release(record, signatures, COMMIT, self.root, EXPECTED)
+            signatures["files"][kind]["certificate"] = "CN=Android Debug, O=Android"
+            with self.assertRaisesRegex(ValueError, "Android Debug"):
+                signing.release(record, signatures, COMMIT, self.root, EXPECTED)
 
     def test_missing_config_allows_ci_only_and_blocks_delivery(self):
         self.run_sign({})

@@ -52,15 +52,39 @@ contains(workflow, "-Pbc1Part2", "com.blackice.bc1.part2",
          "BLACK-ICE-v1.6.0-part2-qualified", "BLACK-ICE-v1.6.0-test-bundle",
          "docs/CHANGELOG-v1.6.0-PART2.md",
          "cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' && github.ref_name != 'black-ice-v1.6.0-editor-update' }}")
-# This development branch gets CI-only APKs. Do not broaden signing secret access.
+# Legacy signing credentials stay restricted to the original branch. Only the
+# public pin is shared with the separately approved editor signing environment.
 for key, source in [("KEYSTORE_B64", "secrets"), ("KEYSTORE_PASSWORD", "secrets"), ("SIGNER_SHA256", "vars")]:
     name = "BC1_PART2_" + key
     expected = name + ": ${{ github.ref_name == 'black-ice-v1.5.16-part2' && " + source + "." + name + " || '' }}"
     allowed = [expected]
     if key == "SIGNER_SHA256":
+        allowed.append("EDITOR_PIN: ${{ vars.BC1_PART2_SIGNER_SHA256 }}")
         # The final gate also compares the public fingerprint with the repository variable.
         allowed.append("BC1_PART2_SIGNER_SHA256: ${{ vars.BC1_PART2_SIGNER_SHA256 }}")
     assert [line.strip() for line in workflow.splitlines() if name in line] == allowed, name
+
+# Normal editor pushes never request protected signing. Manual releases must
+# identify a single reviewed commit, run on a fresh runner, and sign before QC.
+compile_job, package_job = workflow.split("\n  build:\n")
+package_job, device_jobs = package_job.split("\n  gpu-tests:\n")
+contains(compile_job, 'test "$GITHUB_EVENT_NAME" = workflow_dispatch',
+         'test "$GITHUB_REPOSITORY" = uran39281-bit/bc-1',
+         'test "$GITHUB_REF" = refs/heads/black-ice-v1.6.0-editor-update',
+         'test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"',
+         'test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"',
+         'test "$REQUESTED_SHA" = "$GITHUB_SHA"', "BC1_EDITOR_DISTRIBUTION: 'true'")
+contains(gradle, "System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true'", "debuggable false", "jniDebuggable false")
+contains(package_job, "needs: compile", "runs-on: ubuntu-latest",
+         "name: ${{ inputs.release_sha != '' && 'black-ice-v160-signing' || 'black-ice-ci' }}",
+         "if: inputs.release_sha == ''", "if: inputs.release_sha != ''",
+         "BC1_EDITOR_DISTRIBUTION: 'true'")
+assert package_job.index("bc1-part2-sign.py sign-editor") < package_job.index("bc1-v1516-apk-provenance.py record") < package_job.index("bc1-v1516-verify-candidate.py")
+for name in ("BLACK_ICE_V160_P12", "BLACK_ICE_V160_PASSWORD"):
+    assert workflow.count(name) == 1 and "secrets." + name in package_job
+    assert name not in compile_job and name not in device_jobs
+assert "gradle --" not in package_job
+assert device_jobs.count("needs: build") == 3
 
 for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1",
                   "-Pbc1Parallel60", "com.blackice.bc1.preview60", "evaluation-qualified",

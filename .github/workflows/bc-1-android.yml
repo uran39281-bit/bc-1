@@ -3,8 +3,14 @@ on:
   # Builds and tests the app whenever its source, this workflow or its scripts change; never for APK-only commits.
   push:
     branches-ignore: ['qa-screenshots/**', 'test-apk/**']
-    paths: ['BC-1/**', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json', '.github/scripts/*_evidence.py']
+    paths: ['BC-1/**', 'tools/sign_editor.py', 'tools/test_sign_editor.py', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json', '.github/scripts/*_evidence.py']
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: 'Owner signing only. Full reviewed editor commit SHA. Leave empty for ordinary QC.'
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 # Never cancel a Part 2 device run; each candidate must retain complete evidence.
@@ -12,9 +18,21 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-media-v1
   cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' && github.ref_name != 'black-ice-v1.6.0-editor-update' }}
 jobs:
-  build:
+  compile:
     runs-on: ubuntu-latest
     steps:
+      - name: Reject unapproved signing requests before building
+        if: inputs.release_sha != ''
+        env:
+          REQUESTED_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -eu
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REPOSITORY" = uran39281-bit/bc-1
+          test "$GITHUB_REF" = refs/heads/black-ice-v1.6.0-editor-update
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$REQUESTED_SHA" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -87,11 +105,14 @@ jobs:
         run: |
           python3 .github/scripts/bc1-v1516-identity-test.py
           python3 .github/scripts/bc1-test-part2-sign.py
+          python3 tools/test_sign_editor.py
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
           python3 .github/scripts/bc1-test-native-geometry.py
       - name: Unit tests, lint, APK and GPU test APK
         working-directory: BC-1
+        env:
+          BC1_EDITOR_DISTRIBUTION: 'true'
         run: gradle --no-daemon -Pbc1Part2 testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
       - name: Record JVM and lint qualification
         run: |
@@ -111,15 +132,66 @@ jobs:
           (output / 'qualification.json').write_text(json.dumps(counts, indent=2) + '\n')
           print(json.dumps(counts))
           PY
+      - name: Stage only the two APKs and their build reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: BC-1-pre-signing
+          path: |
+            BC-1/app/build/outputs/apk/debug/app-debug.apk
+            BC-1/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            BC-1/app/build/reports/
+          if-no-files-found: error
+          retention-days: 1
+  build:
+    # Isolate signing from Gradle, test processes, and their caches. Only a
+    # manual, owner-requested run can reach the protected editor environment.
+    needs: compile
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.release_sha != '' && 'black-ice-v160-signing' || 'black-ice-ci' }}
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /BC-1/app/build.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-pre-signing
+          path: BC-1/app/build
+      - name: Check SDK signing tools on the fresh runner
+        run: |
+          if ! test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"; then
+            sdkmanager "build-tools;35.0.0"
+          fi
+          for tool in apksigner aapt2 zipalign; do test -x "$ANDROID_HOME/build-tools/35.0.0/$tool"; done
       - name: Sign Part 2 APKs with the pinned permanent certificate
+        if: inputs.release_sha == ''
         env:
           BC1_PART2_KEYSTORE_B64: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && secrets.BC1_PART2_KEYSTORE_B64 || '' }}
           BC1_PART2_KEYSTORE_PASSWORD: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && secrets.BC1_PART2_KEYSTORE_PASSWORD || '' }}
           BC1_PART2_SIGNER_SHA256: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && vars.BC1_PART2_SIGNER_SHA256 || '' }}
         run: python3 .github/scripts/bc1-part2-sign.py sign "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/part2-signing-policy.json "$GITHUB_SHA"
+      - name: Sign the owner-approved v1.6.0 pair before QC
+        if: inputs.release_sha != ''
+        env:
+          REQUESTED_SHA: ${{ inputs.release_sha }}
+          EDITOR_KEY_B64: ${{ secrets.BLACK_ICE_V160_P12 }}
+          EDITOR_PASSWORD: ${{ secrets.BLACK_ICE_V160_PASSWORD }}
+          EDITOR_PIN: ${{ vars.BC1_PART2_SIGNER_SHA256 }}
+        run: python3 .github/scripts/bc1-part2-sign.py sign-editor "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/part2-signing-policy.json "$GITHUB_SHA"
       - name: Record exact application and test APK hashes
         run: python3 .github/scripts/bc1-v1516-apk-provenance.py record
       - name: Verify signed APKs, package identity, ABIs and alignment
+        env:
+          BC1_EDITOR_DISTRIBUTION: 'true'
         run: |
           python3 .github/scripts/bc1-v1516-verify-candidate.py "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/apk-provenance.json "$GITHUB_SHA" BC-1/app/build/reports/apk-signatures.json
       - uses: actions/upload-artifact@v4

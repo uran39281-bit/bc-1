@@ -2,19 +2,25 @@
 
 GitHub-hosted runners previously used Gradle's generated Android debug key. A different runner could generate a different certificate for the same package, which Android rejects as an update. The private key cannot be obtained from an APK, signature receipt, or public certificate.
 
-## One-time repository owner setup
+## v1.6.0 editor release
 
-On a trusted computer, authenticate GitHub CLI as an account authorized to manage Actions repository secrets and variables for `uran39281-bit/bc-1`. Install/use the JDK's `keytool`, OpenSSL and Bash. From the checked-out `black-ice-v1.5.16-part2` branch run:
+Use your own trusted computer. You need Git, Python 3, JDK 17+ (keytool) and the GitHub CLI authenticated as the repository owner. Windows users can use WSL. Never send a keystore, password or token in chat. Do not use the older branch's repository signing script for the editor.
 
-```bash
-bash .github/scripts/bc1-setup-part2-signing.sh
-```
+1. After ordinary CI finishes, review the exact editor commit, especially the workflow, signing code and setup helper. From a clean checkout of that commit, run the commands below. Use a fresh directory if you already have a checkout with changes.
 
-The script creates a password-protected PKCS#12 key (alias `black-ice-part2`) only if no existing certificate has been configured. It uses the GitHub CLI to set Actions secrets `BC1_PART2_KEYSTORE_B64` (base64 PKCS#12) and `BC1_PART2_KEYSTORE_PASSWORD`, plus variable `BC1_PART2_SIGNER_SHA256` (public certificate SHA-256). It refuses to overwrite a different pinned certificate. Re-running with the same backup safely completes an interrupted setup.
+   ```bash
+   gh auth login --hostname github.com
+   gh repo clone uran39281-bit/bc-1 black-ice-sign -- --single-branch --branch black-ice-v1.6.0-editor-update
+   cd black-ice-sign
+   git log -1
+   python3 tools/sign_editor.py
+   ```
 
-Keep an offline encrypted backup of the key and password in the script's private backup directory, printed after setup. Never commit either file, make them an Actions artifact, or share them in chat. Losing this key prevents in-place updates signed by it. Do not rotate it simply to fix a CI failure.
+2. Confirm the commit before typing `SIGN`. The helper configures a new GitHub environment named `black-ice-v160-signing` with owner review and a branch restriction. It stops if existing rules are incompatible. If setup stopped midway, check Settings → Environments. Require `uran39281-bit` as the only reviewer, allow self-review and select only branch `black-ice-v1.6.0-editor-update` (no tags). Rerun the helper.
+3. Reuse your original `~/.config/black-ice/part2-signing/part2.p12` (PKCS#12 alias `black-ice-part2`) and `password`. Restore them there first if you stored them elsewhere. Type `CREATE` only for the first signing identity for this package. Secure an encrypted offline backup of both files, then type `BACKED UP`. The helper compares the public fingerprint to `BC1_PART2_SIGNER_SHA256`, creates this repository variable only if missing, and sends missing `BLACK_ICE_V160_P12` and `BLACK_ICE_V160_PASSWORD` secrets to the protected environment through GitHub CLI. It never replaces an existing pin or uploads a new key over existing secrets.
+4. Open [Actions](https://github.com/uran39281-bit/bc-1/actions) and approve only the owner-requested run for the exact reviewed commit. The script dispatches this run once. Ordinary pushes use a temporary signer for QC and cannot qualify for delivery. For subsequent releases rerun the helper from the newly reviewed checkout. With both environment secrets and the pin set it needs no local private key.
 
-After setup, rerun the workflow on the Part 2 branch. Both APKs must match the pinned signer before their hashes are recorded and all Android tests run. The final delivery gate rejects any debug-only candidate, wrong signer, or changed APK bytes.
+The signing job runs on a separate runner after Gradle. The job verifies both the app and instrumentation APK against the pinned certificate before recording hashes for Android QC. Only the application is distributable. The job rejects a debuggable editor, wrong package/version, mismatched signer, or changed bytes. Complete all QC including physical touchscreen and DeX checks before distribution.
 
 ## Existing installations
 

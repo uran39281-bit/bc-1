@@ -1,5 +1,6 @@
 """Verify the actual Part 2 evaluation APK and its test companion using Android SDK tools."""
 import hashlib
+import os
 import json
 from pathlib import Path
 import re
@@ -32,6 +33,9 @@ def verify(tools, root, provenance, sha):
         fields = dict(re.findall(r"(\w+)='([^']*)'", badge.splitlines()[0]))
         check(fields['name'] == (package if kind == 'application' else package + '.test'), 'APK package mismatch')
         if kind == 'application':
+            if os.environ.get('BC1_EDITOR_DISTRIBUTION') == 'true':
+                check('application-debuggable' not in badge.splitlines(),
+                      'Editor distribution APK must not be debuggable')
             check((fields['versionName'], fields['versionCode']) == (version, str(code)), 'APK version mismatch')
             launcher = re.search(r"^launchable-activity: .* label='([^']+)'", badge, re.M)
             check(launcher and launcher.group(1) == 'BLACK ICE Part 2', 'Part 2 launcher label mismatch')

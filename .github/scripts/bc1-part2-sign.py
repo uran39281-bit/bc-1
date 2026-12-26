@@ -103,15 +103,39 @@ def sign(tools, root, output, commit, env):
     print("Part 2 APKs signed with pinned certificate " + expected)
 
 
+def sign_editor(tools, root, output, commit, env):
+    """Manual release builds must never fall back to a runner debug key."""
+    owner = "uran39281-bit"
+    require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and env.get("GITHUB_REPOSITORY") == owner + "/bc-1"
+            and env.get("GITHUB_REF") == "refs/heads/black-ice-v1.6.0-editor-update"
+            and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR") == owner
+            and re.fullmatch("[0-9a-f]{40}", commit)
+            and env.get("GITHUB_SHA") == env.get("REQUESTED_SHA") == commit,
+            "Signing requires an owner dispatch for the exact reviewed v1.6.0 commit")
+    require(all(env.get(k) for k in ("EDITOR_KEY_B64", "EDITOR_PASSWORD", "EDITOR_PIN")),
+            "Missing protected signing environment credentials or repository certificate pin")
+    # Keep both key aliases out of inherited SDK subprocess environments.
+    clean = {k: v for k, v in env.items() if not k.startswith("EDITOR_")}
+    clean.update(BC1_PART2_KEYSTORE_B64=env["EDITOR_KEY_B64"],
+                 BC1_PART2_KEYSTORE_PASSWORD=env["EDITOR_PASSWORD"],
+                 BC1_PART2_SIGNER_SHA256=env["EDITOR_PIN"])
+    sign(tools, root, output, commit, clean)
+
+
 def release(record, signatures, expected_commit, apk_root, configured_pin):
     require(record.get("mode") == "stable",
-            "Part 2 delivery blocked: configure permanent signing in repository Actions secrets and variable. CI-only debug APKs cannot be delivered.")
+            "Part 2 delivery blocked: use the owner-approved signing workflow in docs/PART2-SIGNING.md. CI-only debug APKs cannot be delivered.")
     expected = fingerprint(record.get("signer_sha256", ""))
     require(expected == fingerprint(configured_pin), "Repository signing pin changed during qualification")
     require(record.get("source_commit") == signatures.get("source_commit") == expected_commit,
             "Signing records must identify the qualified commit")
     for kind, name in APKS.items():
         info = signatures["files"][kind]
+        certificate = info.get("certificate")
+        require(isinstance(certificate, str) and certificate.strip(), "Missing signer certificate")
+        require("android debug" not in certificate.lower(),
+                "Refusing an Android Debug certificate for delivery")
         require(info["signer_sha256"] == expected, "Qualified APK signer does not match pinned certificate")
         require(info["sha256"] == record["files"][kind] == digest(apk_root / name),
                 "Qualified APK bytes do not match stable signing record")
@@ -119,12 +143,16 @@ def release(record, signatures, expected_commit, apk_root, configured_pin):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "sign":
+    if sys.argv[1] in ("sign", "sign-editor"):
         _, _, tools, root, record, commit = sys.argv
-        sign(Path(tools), Path(root), Path(record), commit, os.environ)
+        action = sign_editor if sys.argv[1] == "sign-editor" else sign
+        env = os.environ.copy()
+        for name in ("EDITOR_KEY_B64", "EDITOR_PASSWORD", "BC1_PART2_KEYSTORE_B64", "BC1_PART2_KEYSTORE_PASSWORD"):
+            os.environ.pop(name, None)
+        action(Path(tools), Path(root), Path(record), commit, env)
     elif sys.argv[1] == "release":
         _, _, record, signatures, commit, root = sys.argv
         release(json.loads(Path(record).read_text()), json.loads(Path(signatures).read_text()),
                 commit, Path(root), os.environ.get("BC1_PART2_SIGNER_SHA256", ""))
     else:
-        raise SystemExit("Expected sign or release")
+        raise SystemExit("Expected sign, sign-editor or release")
