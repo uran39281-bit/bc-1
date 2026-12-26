@@ -3,6 +3,7 @@ package com.blackice.bc1.editor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Validated stacking edits. Reuses the saved overlay order and track IDs; no document migration. */
@@ -20,6 +21,10 @@ public final class LayerOrder {
         if (from == to) return new ArrayList<>(p.overlays);
         Set<String> groups = collapsed == null ? Collections.emptySet() : collapsed;
         EditProject.Overlay source = p.overlays.get(from), target = p.overlays.get(to);
+        // A row handle moves all of its joined text clips, including locked-member checks.
+        Map<Integer,List<Integer>> rows = TextRows.layout(p);
+        List<Integer> sourceRow = rows.get(from), targetRow = rows.get(to);
+        if (sourceRow != null && sourceRow == targetRow) return new ArrayList<>(p.overlays);
         String movingGroup = source.group != null && groups.contains(source.group) ? source.group : null;
         String targetGroup = target.group != null && groups.contains(target.group) ? target.group : null;
         if (movingGroup != null && movingGroup.equals(target.group)) return new ArrayList<>(p.overlays);
@@ -30,26 +35,24 @@ public final class LayerOrder {
 
         List<EditProject.Overlay> moving = new ArrayList<>();
         List<EditProject.Overlay> remaining = new ArrayList<>();
-        int first = Math.min(from, to), last = Math.max(from, to);
+        boolean above = (targetRow == null ? to : targetRow.get(0))
+                > (sourceRow == null ? from : sourceRow.get(0));
+        int first = Math.min(from, to), last = Math.max(from, to), insertion = -1;
         for (int i = 0; i < p.overlays.size(); i++) {
             EditProject.Overlay o = p.overlays.get(i);
-            boolean selected = movingGroup == null ? o == source : movingGroup.equals(o.group);
-            if (selected || targetGroup != null && targetGroup.equals(o.group)) {
+            boolean selected = sourceRow != null ? rows.get(i) == sourceRow
+                    : movingGroup == null ? o == source : movingGroup.equals(o.group);
+            boolean destination = targetRow != null ? rows.get(i) == targetRow
+                    : targetGroup == null ? o == target : targetGroup.equals(o.group);
+            if (selected || destination) {
                 first = Math.min(first, i); last = Math.max(last, i);
             }
+            if (destination && (insertion < 0 || above)) insertion = remaining.size() + (above ? 1 : 0);
             (selected ? moving : remaining).add(o);
         }
         for (int i = first; i <= last; i++) if (p.overlays.get(i).locked)
             throw new IllegalArgumentException("Unlock the layers between these positions to reorder them.");
 
-        boolean above = to > from;
-        int insertion = -1;
-        for (int i = 0; i < remaining.size(); i++) {
-            EditProject.Overlay o = remaining.get(i);
-            if (targetGroup == null ? o == target : targetGroup.equals(o.group)) {
-                if (insertion < 0 || above) insertion = i + (above ? 1 : 0);
-            }
-        }
         if (insertion < 0) return new ArrayList<>(p.overlays);
         remaining.addAll(insertion, moving);
         return remaining;

@@ -154,6 +154,72 @@ public class LayerOrderUiTest {
         } finally {h.shell("wm size "+size);h.shell("wm density "+density);}
     }
 
+    @Test public void adjacentTextClipsShareOneRowAndRemainIndividuallySelectable() throws Exception {
+        String size = h.override(h.shell("wm size")), density = h.override(h.shell("wm density"));
+        try {
+            for (boolean phone : new boolean[]{true, false}) {
+                h.shell("wm size " + (phone ? "1080x1920" : "1920x1080"));
+                h.shell("wm density " + (phone ? "320" : "160"));
+                EditProject p = fixtures.track(new Workspace144Test().fixture());
+                p.overlays.clear();
+                String[] ids = new String[3];
+                for (int i = 0; i < ids.length; i++) {
+                    EditProject.Overlay text = new EditProject.Overlay();
+                    text.text = "Caption " + i;
+                    text.startMs = i * 1000L;
+                    text.endMs = text.startMs + 1000;
+                    p.overlays.add(text);
+                    ids[i] = text.id;
+                }
+                Context context = h.inst.getTargetContext();
+                new ProjectStore(context).save(p);
+                assertTrue(context.getSharedPreferences(EditorActivity.PREFS, 0).edit()
+                        .putString("last-project", p.id).commit());
+                try (ActivityScenario<EditorActivity> scene = ActivityScenario.launch(EditorActivity.class)) {
+                    h.waitLoaded(scene); h.inst.waitForIdleSync();
+                    scene.onActivity(a -> {
+                        a.seek(1500); a.deselect(); if (a.mobile != null) a.mobile.dismiss();
+                        int history = a.undo.size(), rows = a.timeline.rows().size();
+                        float half = a.timeline.rowHeight() / 2f;
+                        for (int i = 1; i < ids.length; i++) {
+                            float from = a.timeline.rowTopOfOverlay(i), to = a.timeline.rowTopOfOverlay(0);
+                            assertTrue("Separate text rows before drop", from >= 0 && to >= 0 && from != to);
+                            float x = a.timeline.x(i * 1000L + 500) - a.timelineScroll.getScrollX();
+                            long now = SystemClock.uptimeMillis();
+                            dispatch(a, phone, now, 0, MotionEvent.ACTION_DOWN, x, from + half);
+                            dispatch(a, phone, now, 40, MotionEvent.ACTION_MOVE, x + a.dp(3), to + half);
+                            dispatch(a, phone, now, 80, MotionEvent.ACTION_UP, x + a.dp(3), to + half);
+                            assertEquals("Joining removes only the vacated row", rows - i, a.timeline.rows().size());
+                            assertEquals(history + i, a.undo.size());
+                            assertEquals(1500, a.project.playheadMs);
+                        }
+                        a.undo(false); assertEquals(rows - 1, a.timeline.rows().size());
+                        a.undo(true); assertEquals(rows - 2, a.timeline.rows().size());
+                        assertEquals(3, a.project.overlays.size());
+                        float top = a.timeline.rowTopOfOverlay(0);
+                        assertTrue(top >= 0);
+                        assertEquals(0, a.timeline.hitOverlay(a.timeline.x(999), top + half));
+                        assertEquals(1, a.timeline.hitOverlay(a.timeline.x(1000), top + half));
+                        for (int i = 0; i < ids.length; i++) {
+                            assertEquals(top, a.timeline.rowTopOfOverlay(i), 0f);
+                            float x = a.timeline.x(i * 1000L + 500) - a.timelineScroll.getScrollX();
+                            long now = SystemClock.uptimeMillis();
+                            dispatch(a, phone, now, 0, MotionEvent.ACTION_DOWN, x, top + half);
+                            dispatch(a, phone, now, 40, MotionEvent.ACTION_UP, x, top + half);
+                            assertNotNull(a.overlay());
+                            assertEquals(ids[i], a.overlay().id);
+                            assertEquals("Caption " + i, a.overlay().text);
+                            assertEquals(i * 1000L, a.overlay().startMs);
+                            assertEquals((i + 1) * 1000L, a.overlay().endMs);
+                            if (a.mobile != null) a.mobile.dismiss();
+                        }
+                        assertEquals("Selection adds no edits", history + 2, a.undo.size());
+                    });
+                }
+            }
+        } finally { h.shell("wm size " + size); h.shell("wm density " + density); }
+    }
+
     private static void dragBody(EditorActivity a,float from,float to,boolean touch,boolean cancel){
         long down=SystemClock.uptimeMillis();float x=a.timeline.x(1000),half=a.timeline.rowHeight()/2f;
         event(a,touch,down,down,MotionEvent.ACTION_DOWN,x,from+half);

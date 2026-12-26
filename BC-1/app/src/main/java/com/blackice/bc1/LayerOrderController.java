@@ -2,8 +2,10 @@ package com.blackice.bc1;
 
 import com.blackice.bc1.editor.EditProject;
 import com.blackice.bc1.editor.LayerOrder;
+import com.blackice.bc1.editor.TextRows;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Shared policy for layer buttons, accessible actions and timeline drag handles. */
@@ -67,9 +69,12 @@ final class LayerOrderController {
             return null;
         }
         if (row[1] < 0 || row[1] >= a.project.overlays.size()) return null;
+        Map<Integer,List<Integer>> shared = TextRows.layout(a.project);
+        rows.removeIf(r -> r[0] == 1 && shared.containsKey(r[1]) && shared.get(r[1]).get(0) != r[1]);
+        int visible = shared.containsKey(row[1]) ? shared.get(row[1]).get(0) : row[1];
         String group = a.project.overlays.get(row[1]).group;
         for (int i = 0; i < rows.size(); i++) if (rows.get(i)[0] == row[0]
-                && (rows.get(i)[1] == row[1] || group != null && a.collapsedGroups.contains(group)
+                && (rows.get(i)[1] == visible || group != null && a.collapsedGroups.contains(group)
                 && group.equals(a.project.overlays.get(rows.get(i)[1]).group))) {
             int next = i + (up ? -1 : 1);
             return next >= 0 && next < rows.size() ? rows.get(next) : null;
@@ -90,6 +95,14 @@ final class LayerOrderController {
         if (a.overlay() != null) { moveRow(a, new int[]{1, a.selectedOverlay}, up); return; }
         int[] to = neighbor(a, new int[]{0, a.clip().track}, up);
         moveClip(a, a.selected, to[1]);
+    }
+
+    static void joinText(EditorActivity a, int index, int target) {
+        if (!available(a) || !a.editable()) return;
+        a.edit("Text clips now share a row", () -> {
+            if (!available(a)) throw new IllegalStateException("Layer ordering is temporarily unavailable.");
+            TextRows.join(a.project, index, target);
+        });
     }
 
     static void moveClip(EditorActivity a, int index, int target) {

@@ -20,7 +20,13 @@ final class TimelineView extends View {
     private final RectF thumbBounds=new RectF();
     private final ScaleGestureDetector pinch;
     /** Row kinds: 0 track (index = track number), 1 text/shape/image layer (index = overlay), 2 music. */
-    static final class Row{final int kind,index;float top;Row(int k,int i){kind=k;index=i;}}
+    static final class Row {
+        final int kind,index;
+        float top;
+        List<Integer> textClips;
+        Row(int k,int i){kind=k;index=i;}
+        boolean containsOverlay(int i){return kind==1&&(index==i||textClips!=null&&textClips.contains(i));}
+    }
     private List<Row> rows=new ArrayList<>();
     // Gesture state
     private float downX,downY,lastRawX,lastRawY,lastEventX,lastEventY;private int lastEventScroll;private long downTime;
@@ -46,7 +52,7 @@ final class TimelineView extends View {
 
     TimelineView(EditorActivity activity){
         super(activity);a=activity;accessibility=activity.getSystemService(AccessibilityManager.class);setFocusable(true);
-        setContentDescription("Timeline: drag a layer up or down to change rows, or drag its left handle to reorder the whole row. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
+        setContentDescription("Timeline: drag a layer up or down to change rows, or drag its left handle to reorder the whole row. Text clips can share a row if their times do not overlap. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
         pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             public boolean onScaleBegin(ScaleGestureDetector d){pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();return true;}
             public boolean onScale(ScaleGestureDetector d){a.zoomTimeline(d.getScaleFactor(),d.getFocusX()-a.timelineScroll.getScrollX());return true;}
@@ -248,13 +254,22 @@ final class TimelineView extends View {
     int barHeight(){return a.portraitPhone()?Math.min(a.dp(34),rowHeight()-a.dp(8)):a.dp(BAR_DP);}
     List<Row> rows(){
         List<Row> list=new ArrayList<>();float y=a.dp(RULER_DP);
-        for(int[] r:a.layerRows()){Row row=new Row(r[0],r[1]);row.top=y;y+=rowHeight();list.add(row);}
+        // Only the timeline packs text. Each clip stays individually editable in Layers.
+        Map<Integer,List<Integer>> shared=TextRows.layout(a.project);
+        for(int[] r:a.layerRows()){
+            List<Integer> members=r[0]==1?shared.get(r[1]):null;
+            if(members!=null&&members.get(0)!=r[1])continue;
+            // Header actions follow the selected text instead of silently editing a neighbor.
+            int index=members!=null&&members.contains(a.selectedOverlay)?a.selectedOverlay:r[1];
+            Row row=new Row(r[0],index);row.textClips=members;
+            row.top=y;y+=rowHeight();list.add(row);
+        }
         Row music=new Row(2,0);music.top=y;list.add(music);rows=list;return list;
     }
-    float contentHeight(){return a.dp(RULER_DP)+(a.layerRows().size()+1)*rowHeight()+a.dp(8);}
+    float contentHeight(){return a.dp(RULER_DP)+rows().size()*rowHeight()+a.dp(8);}
     Row rowAt(float y){for(Row r:rows)if(y>=r.top&&y<r.top+rowHeight())return r;return null;}
     float rowTopOfTrack(int track){for(Row r:rows())if(r.kind==0&&r.index==track)return r.top;return -1;}
-    float rowTopOfOverlay(int overlay){for(Row r:rows())if(r.kind==1&&r.index==overlay)return r.top;return -1;}
+    float rowTopOfOverlay(int overlay){for(Row r:rows())if(r.containsOverlay(overlay))return r.top;return -1;}
     /** Room after the last clip so layers can be dragged, and media dropped, past the current end. */
     private float tail(){return Math.max(viewport()*.75f,a.dp(320));}
     @Override protected void onMeasure(int w,int h){setMeasuredDimension(Math.max(viewport()+1,Math.round(pad()+a.timelineEnd()/1000f*timelineScale()+tail())),Math.round(contentHeight()));}
@@ -283,6 +298,7 @@ final class TimelineView extends View {
         for(EditProject.Placement pl:placements){float y=rowTopOfTrackCached(rows,pl.clip.track);if(y<0)continue;float l=x(pl.startMs),r=x(pl.endMs);if(r<left||l>right||y+bar<top||y>bottom)continue;drawClip(canvas,pl,l,r,y+inset,bar,left,right);}
         for(Row row:rows)if(row.kind==1){String g=a.project.overlays.get(row.index).group;
             if(g!=null&&a.collapsedGroups.contains(g)){for(int i=0;i<a.project.overlays.size();i++)if(g.equals(a.project.overlays.get(i).group))drawOverlay(canvas,i,row.top+inset,bar,left,right);}
+            else if(row.textClips!=null){for(int i:row.textClips)drawOverlay(canvas,i,row.top+inset,bar,left,right);}
             else drawOverlay(canvas,row.index,row.top+inset,bar,left,right);}
         Row musicRow=rows.get(rows.size()-1);
         if(p.music!=null){long end=p.music.loop?p.durationMs():Math.min(p.durationMs(),p.music.startMs+p.music.outMs-p.music.inMs);paint.setColor(0xFF15604A);canvas.drawRoundRect(x(p.music.startMs),musicRow.top+inset,x(end),musicRow.top+inset+bar,a.dp(6),a.dp(6),paint);paint.setColor(EditorActivity.TEXT);paint.setTextSize(a.dp(11));canvas.drawText("♫  "+p.music.name,Math.max(x(p.music.startMs),left+headerWidth())+a.dp(8),musicRow.top+inset+bar/2+a.dp(4),paint);}
@@ -444,7 +460,25 @@ final class TimelineView extends View {
 
     // ---- Hit testing -------------------------------------------------------------------------------
     int hitClip(float xx,float yy){Row r=rowAt(yy);if(r==null||r.kind!=0)return -1;List<EditProject.Placement> ps=a.project.placements();for(int i=ps.size()-1;i>=0;i--){EditProject.Placement p=ps.get(i);if(p.clip.track==r.index&&xx>=x(p.startMs)-a.dp(6)&&xx<=x(p.endMs)+a.dp(6))return p.index;}return -1;}
-    int hitOverlay(float xx,float yy){Row r=rowAt(yy);if(r==null||r.kind!=1)return -1;EditProject.Overlay o=a.project.overlays.get(r.index);return xx>=x(o.startMs)-a.dp(6)&&xx<=x(o.endMs)+a.dp(6)?r.index:-1;}
+    int hitOverlay(float xx,float yy){
+        Row r=rowAt(yy);
+        if(r==null||r.kind!=1)return -1;
+        if(r.textClips==null){
+            EditProject.Overlay o=a.project.overlays.get(r.index);
+            return xx>=x(o.startMs)-a.dp(6)&&xx<=x(o.endMs)+a.dp(6)?r.index:-1;
+        }
+        // Exact ownership of a shared boundary goes to the clip starting there.
+        int nearest=-1;
+        float distance=a.dp(6);
+        for(int i:r.textClips){
+            EditProject.Overlay o=a.project.overlays.get(i);
+            float left=x(o.startMs),right=x(o.endMs);
+            if(xx>=left&&xx<right)return i;
+            float gap=Math.min(Math.abs(xx-left),Math.abs(xx-right));
+            if(gap<=distance){nearest=i;distance=gap;}
+        }
+        return nearest;
+    }
     private boolean inHeader(float xx){return xx<a.timelineScroll.getScrollX()+headerWidth();}
     /** The row a dragged clip would land on: a row of the same kind (visual / audio) under the finger. */
     int targetTrack(){
@@ -584,6 +618,13 @@ final class TimelineView extends View {
         if(verticalBody&&original!=null){
             if(target.kind==0&&LayerOrder.clipMoveReason(a.project,original.index,target.index)==null)
                 reorderTo=rows.indexOf(target);
+        }else if(verticalBody&&originalOverlay!=null&&target.kind==1&&TextRows.canJoin(a.project,hitOverlay,target.index)){
+            reorderTo=rows.indexOf(target);
+        }else if(verticalBody&&source.textClips!=null){
+            // Moving a single joined title must never drag its neighbors along.
+            if(target.kind==0&&target.index>0&&!EditProject.audioTrack(target.index)
+                    &&!a.project.tracks[target.index].locked&&a.trackEmpty(target.index))
+                reorderTo=rows.indexOf(target);
         }else if(LayerOrderController.canReorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index}))
             reorderTo=rows.indexOf(target);
     }
@@ -597,6 +638,7 @@ final class TimelineView extends View {
         Row target=reorderTo>=0&&reorderTo<rows.size()?rows.get(reorderTo):null;
         Row under=rowAt(e.getY());
         EditProject.Placement clip=original;
+        int draggedOverlay=body&&originalOverlay!=null?hitOverlay:-1;
         reset();
         if(!valid||source==null)return;
         if(!dragged){
@@ -606,6 +648,11 @@ final class TimelineView extends View {
         }
         if(target==null){
             if(under==source)return;
+            if(draggedOverlay>=0&&originalOverlay.isText()&&originalOverlay.group==null){
+                a.tell(source.textClips==null?"Drag onto another unlocked text row to share it without overlapping."
+                        :"Choose a free time in another text row or drop on an empty video row to separate this title.");
+                return;
+            }
             String reason=body&&clip!=null&&under!=null&&under.kind==0
                     ?LayerOrder.clipMoveReason(a.project,clip.index,under.index):null;
             a.tell(reason!=null?reason:source.kind==1?"Drop on an unlocked text, shape or image layer.":"Drop on an unlocked compatible layer.");
@@ -616,9 +663,18 @@ final class TimelineView extends View {
         if(body){
             // Delay selection until the drop. Opening a phone sheet mid-drag hides lower lanes.
             if(clip!=null&&a.clip()!=clip.clip)a.selectClip(clip.index,false);
-            else if(clip==null&&a.selectedOverlay!=source.index)a.selectOverlay(source.index);
+            else if(draggedOverlay>=0&&a.selectedOverlay!=draggedOverlay)a.selectOverlay(draggedOverlay);
         }
         if(body&&clip!=null)LayerOrderController.moveClip(a,clip.index,target.index);
+        else if(draggedOverlay>=0&&source.textClips!=null&&target.kind==0){
+            a.edit("Text moved to its own row",()->{
+                EditProject.Overlay text=a.project.overlays.get(draggedOverlay);
+                if(text!=originalOverlay||text.locked||a.project.tracks[target.index].locked||!a.trackEmpty(target.index))
+                    throw new IllegalStateException("Choose an empty unlocked row.");
+                text.textRow=null;
+            });
+        }else if(draggedOverlay>=0&&target.kind==1&&TextRows.canJoin(a.project,draggedOverlay,target.index))
+            LayerOrderController.joinText(a,draggedOverlay,target.index);
         else LayerOrderController.reorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index});
         if(hidden&&a.mobile!=null)a.mobile.dismiss();
     }
