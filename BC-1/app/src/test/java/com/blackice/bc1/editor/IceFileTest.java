@@ -11,8 +11,12 @@ public class IceFileTest {
     private static final String PASS = "My test project • 123";
 
     private static byte[] seal(byte[] input) throws IOException {
+        return seal(input, PASS.toCharArray());
+    }
+
+    private static byte[] seal(byte[] input, char[] code) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        IceFile.Writer writer = new IceFile.Writer(output, PASS.toCharArray());
+        IceFile.Writer writer = new IceFile.Writer(output, code);
         try (ZipOutputStream zip = new ZipOutputStream(writer)) {
             zip.putNextEntry(new ZipEntry("project.json"));
             zip.write(input);
@@ -36,6 +40,29 @@ public class IceFileTest {
             reader.verifyEnd();
         }
         return result.toByteArray();
+    }
+
+    @Test public void sharedExportsUseOnePublicCodeAcrossVersionsAndIndependentBuffers() throws Exception {
+        char[] first = IceProjectCode.shared();
+        char[] second = IceProjectCode.shared();
+        assertNotSame(first, second);
+        byte[] payload = {44, 7, 31};
+        byte[] one = seal(payload, first);
+        Arrays.fill(first, (char) 0);
+        byte[] two = seal(payload, second);
+        assertFalse("Each archive must still have fresh random parameters", Arrays.equals(one, two));
+        assertArrayEquals(payload, open(one, "BLACK-ICE-SHARE"));
+        assertArrayEquals(payload, open(two, "BLACK-ICE-SHARE"));
+        assertArrayEquals(payload, open(seal(payload, "BLACK-ICE-SHARE".toCharArray()), new String(second)));
+    }
+
+    @Test public void publicCodeCannotOpenAPrivateArchive() throws Exception {
+        byte[] privateFile = seal(new byte[]{9, 5});
+        reject(privateFile, new String(IceProjectCode.shared()));
+        assertArrayEquals(new byte[]{9, 5}, open(privateFile, PASS));
+        byte[] shared = seal(new byte[]{4}, IceProjectCode.shared());
+        reject(shared, PASS);
+        reject(Arrays.copyOf(shared, shared.length - 1), IceProjectCode.SHARED);
     }
 
     @Test public void encryptedZipRoundTripsAcrossRecordBoundaries() throws Exception {

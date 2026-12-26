@@ -8,6 +8,8 @@ Development candidate for `com.blackice.bc1.part2`. Keep the existing installati
 - Preview text drafts on the canvas before applying them. Sample the visible composition with Color Selector in Chroma Key.
 - Choose a shape, edit its solid or gradient fill, and adjust the border and shadow. The brightness and fill opacity controls support keyframes.
 - Choose Video or Project (.ice), edit the name and select a destination before exporting. Open Advanced for codec and bitrate controls.
+- Choose **Export shared** for a portable .ice file. BLACK ICE supplies the same public code, `BLACK-ICE-SHARE`, for everyone. Choose **Open shared project** to open it. Earlier versions supporting encrypted .ice files can enter the code manually, including both hyphens.
+- Shared projects include all Project Media, including unused files. Anyone with a copy can open them. Choose **Private export** for confidential projects. Existing private files still require their original passphrases.
 
 ## Qualification
 

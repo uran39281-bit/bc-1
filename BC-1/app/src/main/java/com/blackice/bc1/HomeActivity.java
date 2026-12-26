@@ -343,7 +343,7 @@ public final class HomeActivity extends Activity {
             try {
                 return ProjectBundle.read(this, getContentResolver().openInputStream(uri), passphrase);
             } catch (ProjectBundle.NeedsPassphrase challenge) {
-                main.post(() -> IceExchange.prompt(this, false, entered -> importProject(uri, entered)));
+                main.post(() -> IceExchange.unlock(this, entered -> importProject(uri, entered)));
                 return null;
             } finally {
                 if (passphrase != null) Arrays.fill(passphrase, (char)0);
@@ -375,7 +375,7 @@ public final class HomeActivity extends Activity {
         toggle.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean(key,checked).apply());
         content.addView(toggle,new LinearLayout.LayoutParams(-1,dp(56)));
     }
-    private void help(){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE").setMessage("New project: choose a name, canvas and frame rate.\n\nImport project: open an encrypted .ice project with its passphrase, or restore a legacy .bc1zip backup. BLACK ICE validates and saves a fresh copy.\n\nOpen a project to continue editing. Use its three-dot menu to rename, duplicate or delete it. Copies keep the same media references.\n\nProjects shows all saved work. Search filters names; Last edited changes sorting. Settings opens the existing application controls.\n\nThe interface layout and project aspect ratio are independent.").setPositiveButton("Got it",null).show();}
+    private void help(){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE").setMessage("New project: choose a name, canvas and frame rate.\n\nImport project: choose Open shared project for shared .ice files, enter the original passphrase for private files, or restore a legacy .bc1zip backup. BLACK ICE validates and saves a fresh copy.\n\nOpen a project to continue editing. Use its three-dot menu to rename, duplicate or delete it. Copies keep the same media references.\n\nProjects shows all saved work. Search filters names; Last edited changes sorting. Settings opens the existing application controls.\n\nThe interface layout and project aspect ratio are independent.").setPositiveButton("Got it",null).show();}
     private void error(String value){new com.blackice.bc1.TraceDialogBuilder(this).setTitle("BLACK ICE").setMessage(value).setPositiveButton("OK",null).show();}
     private Spinner spinner(LinearLayout form,String label,String[] values,int selected){form.addView(text(label,14,MUTED,false));Spinner s=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);s.setAdapter(adapter);s.setSelection(selected);form.addView(s,new LinearLayout.LayoutParams(-1,dp(48)));return s;}
     private EditText field(String value){EditText t=new EditText(this);t.setText(value);t.setTextColor(TEXT);t.setSingleLine();t.setSelectAllOnFocus(true);return t;}

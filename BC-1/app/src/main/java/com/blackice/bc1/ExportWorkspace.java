@@ -80,7 +80,7 @@ final class ExportWorkspace {
   LinearLayout video=a.column(),project=a.column(),advanced=a.column();
   add(a,shell.content,video,0);
   add(a,shell.content,project,0);
-  add(a,project,a.note("The encrypted project includes all Project Media, even unused files. Set a passphrase at export. The size estimate is before compression."),12);
+  add(a,project,a.note("Includes all Project Media, even unused files. Shared exports open for anyone. Choose Private export for confidential work. Size is shown before compression."),12);
   LinearLayout columns=a.column();
   columns.setOrientation(shell.wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
   LinearLayout settings=a.column(),summary=a.column();

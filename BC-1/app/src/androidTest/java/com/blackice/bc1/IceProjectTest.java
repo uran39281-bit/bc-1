@@ -282,6 +282,14 @@ public class IceProjectTest {
     }
 
     @Test public void selectedAndroidFolderReceivesEncryptedProjectAndEditorReimportsIt() throws Exception {
+        destinationRoundTrip(false);
+    }
+
+    @Test public void sharedProjectUsesThePublishedCodeWithoutTypingAtEitherEnd() throws Exception {
+        destinationRoundTrip(true);
+    }
+
+    private void destinationRoundTrip(boolean shared) throws Exception {
         Instrumentation inst = InstrumentationRegistry.getInstrumentation();
         Context context = inst.getTargetContext();
         ContentResolver resolver = context.getContentResolver();
@@ -351,9 +359,19 @@ public class IceProjectTest {
                         awaitNode(inst, n -> matches(n, folderName)));
                 scene.onActivity(a -> exportProjectFromNewForm(a, archiveName));
                 String fixturePassphrase = "Selected-folder QA fixture";
-                enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
-                enterText(inst, n -> n.isEditable() && matches(n, "Confirm passphrase"), fixturePassphrase);
-                click(inst, "Export project");
+                assertNotNull("Sharing is explicit", awaitNode(inst, n -> matches(n, "Export shared")));
+                assertNotNull("The same public code is visible to older clients",
+                        awaitNode(inst, n -> !n.isEditable() && matches(n, "BLACK-ICE-SHARE")));
+                assertNull("No passphrase is needed to share", findNode(
+                        inst.getUiAutomation().getRootInActiveWindow(), AccessibilityNodeInfo::isEditable));
+                if (shared) {
+                    click(inst, "Export shared");
+                } else {
+                    click(inst, "Private export");
+                    enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
+                    enterText(inst, n -> n.isEditable() && matches(n, "Confirm passphrase"), fixturePassphrase);
+                    click(inst, "Export project");
+                }
                 Uri archive = awaitArchive(resolver, selected, children, archiveName);
                 waitUntil(scene, a -> !a.exportCreating && !a.importing, "Encrypted export did not finish");
                 try (InputStream encrypted = resolver.openInputStream(archive)) {
@@ -364,8 +382,15 @@ public class IceProjectTest {
                 scene.onActivity(a -> a.onActivityResult(EditorActivity.RESTORE, android.app.Activity.RESULT_OK,
                         new Intent().setData(archive)));
                 assertNotNull(awaitNode(inst, n -> matches(n, "Unlock project")));
-                enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
-                click(inst, "Import project");
+                if (shared) {
+                    assertNull("No code entry on shared import", findNode(
+                            inst.getUiAutomation().getRootInActiveWindow(), AccessibilityNodeInfo::isEditable));
+                    click(inst, "Open shared project");
+                } else {
+                    click(inst, "Enter passphrase");
+                    enterText(inst, n -> n.isEditable() && matches(n, "Project passphrase"), fixturePassphrase);
+                    click(inst, "Import project");
+                }
                 waitUntil(scene, a -> !a.loading && !a.importing && a.project != null
                         && !original.id.equals(a.project.id), "Editor did not open the reimported project");
                 scene.onActivity(a -> {

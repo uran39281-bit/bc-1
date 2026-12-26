@@ -120,7 +120,7 @@ final class ExportDestination {
             }
             return;
         }
-        // Create a fresh child only after the final button (and passphrase for .ice).
+        // Create a fresh child only after the final button (and sharing choice for .ice).
         // Never open the tree itself for writing, or overwrite the previous file.
         AlertDialog origin = a.exportFormDialog;
         a.exportCreating = true;
