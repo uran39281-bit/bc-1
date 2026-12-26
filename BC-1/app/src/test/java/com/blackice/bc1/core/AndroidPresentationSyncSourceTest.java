@@ -45,6 +45,18 @@ public class AndroidPresentationSyncSourceTest {
         }
     }
 
+    @Test public void keyboardDeliveryWaitsForTheOriginalFieldWithoutReinjectingText()throws Exception{
+        String typing=method(source("AccessibilityPolishTest.java"),"private void typeLayerText(","@Test public void nativeHitGate");
+        String send="h.inst.sendStringSync(value)";
+        inOrder(typing,"if(value.contentEquals(text))delivered.countDown()",
+                "entry.requestFocus()","entry.selectAll()","target[0]=entry",
+                "entry.addTextChangedListener(watcher)",send,"delivered.await(5,TimeUnit.SECONDS)",
+                "h.inst.waitForIdleSync()","assertSame(target[0],entry)","assertSame(entry,a.getCurrentFocus())",
+                "value,entry.getText().toString()","finally","removeTextChangedListener(watcher)");
+        assertEquals("Only one native injection",typing.indexOf("sendStringSync("),typing.lastIndexOf("sendStringSync("));
+        assertFalse("The test must never fill the field itself",typing.contains(".setText(")||typing.contains(".append("));
+    }
+
     private static String nativeEdge()throws Exception{
         String accessibility=method(source("AccessibilityPolishTest.java"),"private void activateEdge(","private void activateKeyboard(");
         String guardian=method(source("UiGuardianPhoneRegressionTest.java"),"private void tapStableEdge(","@Test public void backEdgeRequiresAClearFinalDispatcherRoute(");

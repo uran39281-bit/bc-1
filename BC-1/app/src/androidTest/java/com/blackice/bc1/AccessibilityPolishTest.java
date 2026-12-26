@@ -11,6 +11,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
@@ -500,21 +502,41 @@ public final class AccessibilityPolishTest {
     private void typeLayerText(ActivityScenario<EditorActivity> scene,String description,String value)throws Exception{
         Function<EditorActivity,View> field=a->WorkspaceV2Test.field(a.inspector,description);
         reveal(scene,field);
+        // The IME can still be dispatching a key when the activity queue becomes idle.
+        // Observe delivery on the original field without typing a second time.
+        EditText[] target={null};
+        CountDownLatch delivered=new CountDownLatch(1);
+        TextWatcher watcher=new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count){}
+            @Override public void afterTextChanged(Editable text){
+                if(value.contentEquals(text))delivered.countDown();
+            }
+        };
         scene.onActivity(a->{
             EditText entry=WorkspaceV2Test.field(a.inspector,description);
             assertNotNull(entry);
             assertTrue("The actual text field receives keyboard focus",entry.requestFocus());
             assertSame(entry,a.getCurrentFocus());
             entry.selectAll();
+            target[0]=entry;
+            entry.addTextChangedListener(watcher);
         });
-        h.inst.sendStringSync(value);
-        h.inst.waitForIdleSync();
-        scene.onActivity(a->{
-            EditText entry=WorkspaceV2Test.field(a.inspector,description);
-            assertNotNull(entry);
-            assertSame(entry,a.getCurrentFocus());
-            assertEquals("Native keyboard events reach the text layer field",value,entry.getText().toString());
-        });
+        try{
+            h.inst.sendStringSync(value);
+            boolean received=delivered.await(5,TimeUnit.SECONDS);
+            h.inst.waitForIdleSync();
+            scene.onActivity(a->{
+                EditText entry=WorkspaceV2Test.field(a.inspector,description);
+                assertNotNull(entry);
+                assertSame(target[0],entry);
+                assertSame(entry,a.getCurrentFocus());
+                assertEquals("Native keyboard events reach the text layer field",value,entry.getText().toString());
+            });
+            assertTrue("The IME must deliver the complete draft within five seconds",received);
+        }finally{
+            scene.onActivity(a->target[0].removeTextChangedListener(watcher));
+        }
     }
 
     @Test public void nativeHitGateRejectsOccludedOrChangingSurfaces(){
