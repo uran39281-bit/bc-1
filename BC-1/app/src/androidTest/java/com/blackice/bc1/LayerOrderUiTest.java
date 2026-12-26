@@ -1,6 +1,11 @@
 package com.blackice.bc1;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -218,6 +223,287 @@ public class LayerOrderUiTest {
                 }
             }
         } finally { h.shell("wm size " + size); h.shell("wm density " + density); }
+    }
+
+    @Test public void marqueeExpandsAndContractsAcrossSharedTitlesAndMedia() throws Exception {
+        String size = h.override(h.shell("wm size")), density = h.override(h.shell("wm density"));
+        try {
+            for (boolean phone : new boolean[]{true, false}) {
+                h.shell("wm size " + (phone ? "1080x1920" : "1920x1080"));
+                h.shell("wm density " + (phone ? "320" : "160"));
+                EditProject p = fixtures.track(new Workspace144Test().fixture());
+                p.clips.get(0).track = 3;
+                p.overlays.clear();
+                for (int i = 0; i < 2; i++) {
+                    EditProject.Overlay title = new EditProject.Overlay();
+                    title.text = "Title " + i;
+                    title.startMs = 600 + i * 1000;
+                    title.endMs = title.startMs + 800;
+                    p.overlays.add(title);
+                }
+                TextRows.join(p, 1, 0);
+                Context context = h.inst.getTargetContext();
+                new ProjectStore(context).save(p);
+                assertTrue(context.getSharedPreferences(EditorActivity.PREFS, 0).edit()
+                        .putString("last-project", p.id).commit());
+                try (ActivityScenario<EditorActivity> scene = ActivityScenario.launch(EditorActivity.class)) {
+                    h.waitLoaded(scene); h.inst.waitForIdleSync();
+                    int[] history = new int[1];
+                    scene.onActivity(a -> {
+                        assertEquals(phone, a.portraitPhone());
+                        a.deselect(); if (a.mobile != null) a.mobile.dismiss();
+                        a.seek(1000);
+                        history[0] = a.undo.size();
+                        float y = a.timeline.rowTopOfOverlay(0) + a.timeline.rowHeight() / 2f;
+                        if (phone) {
+                            // A swipe before the hold threshold must still scrub.
+                            float x = a.timeline.x(100) - a.timelineScroll.getScrollX();
+                            long now = SystemClock.uptimeMillis();
+                            dispatch(a, true, now, 0, MotionEvent.ACTION_DOWN, x, y);
+                            dispatch(a, true, now, 25, MotionEvent.ACTION_MOVE, x - a.dp(20), y);
+                            dispatch(a, true, now, 50, MotionEvent.ACTION_UP, x - a.dp(20), y);
+                            assertTrue(a.project.playheadMs > 1000);
+                            assertEquals(0, a.multiCount());
+                            a.seek(1000);
+                        }
+                        dragMarquee(a, phone, true);
+                        // A stationary pointer at the edge continues expanding the same selection.
+                        int before = a.timelineScroll.getScrollX();
+                        int held = android.view.ViewConfiguration.getLongPressTimeout() + 40;
+                        long down = SystemClock.uptimeMillis() - held;
+                        float start = a.timeline.x(100) - before, edge = a.timelineScroll.getWidth() - 1;
+                        marqueeEvent(a, phone, down, 0, MotionEvent.ACTION_DOWN, start, y);
+                        marqueeEvent(a, phone, down, held, MotionEvent.ACTION_MOVE, edge, y);
+                        a.timeline.marquee.run();
+                        assertTrue(a.timelineScroll.getScrollX() > before);
+                        marqueeEvent(a, phone, down, held + 30, MotionEvent.ACTION_CANCEL, edge, y);
+                        assertEquals(before, a.timelineScroll.getScrollX());
+                        assertFalse(a.timeline.marquee.active());
+                        assertEquals(0, a.multiCount());
+                        assertEquals(-1, a.selected); assertEquals(-1, a.selectedOverlay);
+                        dragMarquee(a, phone, false);
+                    });
+                    h.inst.waitForIdleSync();
+                    scene.onActivity(a -> {
+                        assertEquals(Collections.singleton(0), a.multiClips);
+                        assertEquals(Collections.singleton(0), a.multiOverlays);
+                        assertEquals(1000, a.project.playheadMs);
+                        assertEquals(history[0], a.undo.size());
+                        assertEquals(600, a.project.overlays.get(0).startMs);
+                        assertEquals(1400, a.project.overlays.get(0).endMs);
+                        assertEquals(3, a.project.clips.get(0).track);
+                        for (String name : new String[]{"Delete","Group","Ungroup","Merge","Duplicate","Move","Deselect All"})
+                            selectionAction(a, name);
+                        assertTrue(selectionAction(a, "Group").performClick());
+                        assertEquals(history[0] + 1, a.undo.size());
+                        String group = a.project.clips.get(0).group;
+                        assertNotNull(group);
+                        assertEquals(group, a.project.overlays.get(0).group);
+                        assertNull(a.project.overlays.get(1).group);
+                        assertEquals("Title 0", a.project.overlays.get(0).text);
+                        a.undo(false);
+                        assertNull(a.project.clips.get(0).group);
+                        assertNull(a.project.overlays.get(0).group);
+                        a.undo(true);
+                        assertEquals(group, a.project.clips.get(0).group);
+                        assertEquals(group, a.project.overlays.get(0).group);
+                    });
+                    h.inst.waitForIdleSync();
+                    scene.onActivity(a -> {
+                        assertTrue(selectionAction(a, "Ungroup").performClick());
+                        assertNull(a.project.clips.get(0).group);
+                        assertNull(a.project.overlays.get(0).group);
+                        assertTrue(selectionAction(a, "Deselect All").performClick());
+                        assertEquals(0, a.multiCount());
+                        assertEquals(-1, a.selected); assertEquals(-1, a.selectedOverlay);
+                        assertEquals(history[0] + 2, a.undo.size());
+                    });
+                    h.inst.waitForIdleSync();
+                    scene.onActivity(a -> {
+                        dragMarquee(a, phone, false);
+                        a.snapping = false;
+                        float center = a.timeline.rowTopOfTrack(3) + a.timeline.rowHeight() / 2f;
+                        int sx = a.timelineScroll.getScrollX();
+                        int held = android.view.ViewConfiguration.getLongPressTimeout() + 40;
+                        long down = SystemClock.uptimeMillis() - held;
+                        float x = a.timeline.x(1000) - sx, end = a.timeline.x(1200) - sx;
+                        marqueeEvent(a, phone, down, 0, MotionEvent.ACTION_DOWN, x, center);
+                        marqueeEvent(a, phone, down, held, MotionEvent.ACTION_MOVE, end, center);
+                        marqueeEvent(a, phone, down, held + 25, MotionEvent.ACTION_UP, end, center);
+                        assertEquals(200, a.project.clips.get(0).startMs);
+                        assertEquals(800, a.project.overlays.get(0).startMs);
+                        assertEquals(1600, a.project.overlays.get(1).startMs);
+                        a.undo(false);
+                        assertEquals(0, a.project.clips.get(0).startMs);
+                        assertEquals(600, a.project.overlays.get(0).startMs);
+                        a.undo(true);
+                        assertEquals(200, a.project.clips.get(0).startMs);
+                        assertEquals(800, a.project.overlays.get(0).startMs);
+                        assertTrue(selectionAction(a, "Duplicate").performClick());
+                        assertEquals(2, a.project.clips.size()); assertEquals(3, a.project.overlays.size());
+                        assertEquals(2, a.multiCount());
+                        String copy = a.clip().id;
+                        assertNotEquals(p.clips.get(0).id, copy);
+                        assertTrue(selectionAction(a, "Delete").performClick());
+                        assertEquals(1, a.project.clips.size()); assertEquals(2, a.project.overlays.size());
+                        assertEquals(p.clips.get(0).id, a.project.clips.get(0).id);
+                        assertEquals(history[0] + 5, a.undo.size());
+                        a.undo(false); assertEquals(copy, a.project.clips.get(1).id);
+                        a.undo(false); assertEquals(1, a.project.clips.size());
+                        a.undo(true); assertEquals(copy, a.project.clips.get(1).id);
+                        a.undo(true); assertEquals(1, a.project.clips.size());
+                    });
+                }
+            }
+        } finally { h.shell("wm size " + size); h.shell("wm density " + density); }
+    }
+
+    private static void dragMarquee(EditorActivity a, boolean phone, boolean cancel) {
+        float half = a.timeline.rowHeight() / 2f;
+        float top = a.timeline.rowTopOfOverlay(0) + half, bottom = a.timeline.rowTopOfTrack(3) + half;
+        assertEquals(top, a.timeline.rowTopOfOverlay(1) + half, 0f);
+        assertTrue(bottom > top);
+        int scroll = a.timelineScroll.getScrollX();
+        float start = a.timeline.x(100) - scroll, expanded = a.timeline.x(2100) - scroll;
+        float end = a.timeline.x(1000) - scroll;
+        int delay = phone ? android.view.ViewConfiguration.getLongPressTimeout() + 40 : 30;
+        long down = SystemClock.uptimeMillis() - delay;
+        marqueeEvent(a, phone, down, 0, MotionEvent.ACTION_DOWN, start, top);
+        marqueeEvent(a, phone, down, delay, MotionEvent.ACTION_MOVE, expanded, bottom);
+        assertTrue(a.timeline.marquee.includesClip(0));
+        assertTrue(a.timeline.marquee.includesOverlay(0));
+        assertTrue(a.timeline.marquee.includesOverlay(1));
+        marqueeEvent(a, phone, down, delay + 16, MotionEvent.ACTION_MOVE, end, bottom);
+        assertTrue(a.timeline.marquee.includesClip(0));
+        assertTrue(a.timeline.marquee.includesOverlay(0));
+        assertFalse(a.timeline.marquee.includesOverlay(1));
+        marqueeEvent(a, phone, down, delay + 32, cancel ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP, end, bottom);
+    }
+
+    private static void marqueeEvent(EditorActivity a, boolean phone, long down, int offset, int action, float x, float y) {
+        if (phone) { dispatch(a, true, down, offset, action, x, y); return; }
+        MotionEvent.PointerProperties mouse = new MotionEvent.PointerProperties();
+        mouse.id = 0; mouse.toolType = MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords point = new MotionEvent.PointerCoords();
+        point.x = x; point.y = y;
+        int buttons = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ? 0 : MotionEvent.BUTTON_PRIMARY;
+        MotionEvent e = MotionEvent.obtain(down, down + offset, action, 1, new MotionEvent.PointerProperties[]{mouse},
+                new MotionEvent.PointerCoords[]{point}, 0, buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
+        try { assertTrue(a.timelineScroll.dispatchTouchEvent(e)); } finally { e.recycle(); }
+    }
+
+    private static View selectionAction(EditorActivity a, String name) {
+        View strip = WorkspaceV2Test.described(a.timeline.getRootView(), "Timeline selection actions");
+        assertNotNull(strip); assertTrue(strip.isShown());
+        View action = WorkspaceV2Test.text(strip, name);
+        assertNotNull("Missing selection action " + name, action);
+        return action;
+    }
+
+    @Test public void marqueeMergeRendersTimedTitleIntoVideoAndRestoresSourcesInOneUndo() throws Exception {
+        String size = h.override(h.shell("wm size")), density = h.override(h.shell("wm density"));
+        Context context = h.inst.getTargetContext();
+        File png = File.createTempFile("marquee-fixture-", ".png", context.getCacheDir());
+        File[] output = new File[1];
+        try {
+            h.shell("wm size 1920x1080"); h.shell("wm density 160");
+            Bitmap source = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
+            source.eraseColor(0xFF00B428);
+            try (FileOutputStream out = new FileOutputStream(png)) {
+                assertTrue(source.compress(Bitmap.CompressFormat.PNG, 100, out));
+            } finally { source.recycle(); }
+            EditProject p = fixtures.track(new EditProject());
+            EditProject.Clip image = new EditProject.Clip();
+            image.name = "Test background"; image.image = true; image.track = 3;
+            image.uri = android.net.Uri.fromFile(png).toString();
+            image.width = 320; image.height = 180; image.outMs = image.sourceDurationMs = 1000;
+            p.clips.add(image);
+            EditProject.Overlay title = new EditProject.Overlay();
+            title.text = "ICE"; title.y = 0; title.scale = 1.5f; title.startMs = 500; title.endMs = 1000;
+            p.overlays.add(title);
+            new ProjectStore(context).save(p);
+            assertTrue(context.getSharedPreferences(EditorActivity.PREFS, 0).edit()
+                    .putString("last-project", p.id).putString("mode", "AUTO").putBoolean("ui-locked", false).commit());
+            try (ActivityScenario<EditorActivity> scene = ActivityScenario.launch(EditorActivity.class)) {
+                h.waitLoaded(scene); h.inst.waitForIdleSync();
+                int[] history = new int[1];
+                scene.onActivity(a -> {
+                    assertEquals(p.id, a.project.id);
+                    a.deselect(); a.seek(500);
+                    history[0] = a.undo.size();
+                    float half = a.timeline.rowHeight() / 2f;
+                    float top = a.timeline.rowTopOfOverlay(0) + half, bottom = a.timeline.rowTopOfTrack(3) + half;
+                    int scroll = a.timelineScroll.getScrollX();
+                    float from = a.timeline.x(50) - scroll, to = a.timeline.x(850) - scroll;
+                    long now = SystemClock.uptimeMillis();
+                    marqueeEvent(a, false, now, 0, MotionEvent.ACTION_DOWN, from, top);
+                    marqueeEvent(a, false, now, 30, MotionEvent.ACTION_MOVE, to, bottom);
+                    marqueeEvent(a, false, now, 60, MotionEvent.ACTION_UP, to, bottom);
+                    assertEquals(2, a.multiCount());
+                    MarqueeActions.render(a);
+                    assertTrue("Rendering started", a.importing);
+                    assertEquals(history[0], a.undo.size());
+                    assertEquals(image.id, a.project.clips.get(0).id);
+                    assertEquals(title.id, a.project.overlays.get(0).id);
+                });
+                boolean[] rendering = {true};
+                long deadline = SystemClock.elapsedRealtime() + 90000;
+                while (rendering[0] && SystemClock.elapsedRealtime() < deadline) {
+                    Thread.sleep(100);
+                    scene.onActivity(a -> rendering[0] = a.importing);
+                }
+                assertFalse("Merge exceeded the render deadline", rendering[0]);
+                scene.onActivity(a -> {
+                    assertEquals(p.id, a.project.id);
+                    assertEquals(history[0] + 1, a.undo.size());
+                    assertEquals(1, a.project.clips.size()); assertTrue(a.project.overlays.isEmpty());
+                    EditProject.Clip merged = a.project.clips.get(0);
+                    assertFalse(merged.image); assertNotNull(merged.nestedSource);
+                    assertEquals(1000, merged.durationMs());
+                    File mp4 = new File(android.net.Uri.parse(merged.uri).getPath());
+                    assertEquals(new File(context.getFilesDir(), "media"), mp4.getParentFile());
+                    assertTrue(mp4.getName().matches("merge-[0-9a-fA-F-]{36}\\.mp4"));
+                    output[0] = mp4;
+                    a.undo(false);
+                    assertEquals(image.id, a.project.clips.get(0).id);
+                    assertEquals(title.id, a.project.overlays.get(0).id);
+                    assertEquals(500, a.project.overlays.get(0).startMs);
+                    a.undo(true);
+                    assertTrue(a.project.overlays.isEmpty());
+                    assertEquals(merged.uri, a.project.clips.get(0).uri);
+                });
+            }
+            MediaMetadataRetriever reader = new MediaMetadataRetriever();
+            try {
+                reader.setDataSource(output[0].getAbsolutePath());
+                assertEquals("No title before its in-point", 0, whitePixels(reader, 100000));
+                assertTrue("The rendered title appears over the image", whitePixels(reader, 750000) > 20);
+            } finally { reader.release(); }
+        } finally {
+            if (output[0] != null) output[0].delete();
+            png.delete();
+            h.shell("wm size " + size); h.shell("wm density " + density);
+        }
+    }
+
+    private static int whitePixels(MediaMetadataRetriever reader, long timeUs) {
+        Bitmap frame = reader.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST);
+        assertNotNull("Decode the merged MP4", frame);
+        Bitmap sample = Bitmap.createScaledBitmap(frame, 320, 180, true);
+        try {
+            int green = 0, white = 0;
+            for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) {
+                int px = sample.getPixel(x, y);
+                int r = Color.red(px), g = Color.green(px), b = Color.blue(px);
+                if (g > r + 80 && g > b + 80) green++;
+                if (r > 200 && g > 200 && b > 200) white++;
+            }
+            assertTrue("The selected green image is present in both frames", green > 320 * 180 / 2);
+            return white;
+        } finally {
+            if (sample != frame) sample.recycle();
+            frame.recycle();
+        }
     }
 
     private static void dragBody(EditorActivity a,float from,float to,boolean touch,boolean cancel){

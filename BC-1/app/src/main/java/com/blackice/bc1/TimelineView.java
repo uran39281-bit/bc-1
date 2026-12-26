@@ -19,6 +19,7 @@ final class TimelineView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF thumbBounds=new RectF();
     private final ScaleGestureDetector pinch;
+    final TimelineMarquee marquee;
     /** Row kinds: 0 track (index = track number), 1 text/shape/image layer (index = overlay), 2 music. */
     static final class Row {
         final int kind,index;
@@ -51,10 +52,10 @@ final class TimelineView extends View {
     static final int OP_TRIM_START=1,OP_TRIM_END=2,OP_MOVE=3,OP_OV_START=4,OP_OV_END=5,OP_OV_MOVE=6,OP_MULTI=7,OP_SCRUB=8;
 
     TimelineView(EditorActivity activity){
-        super(activity);a=activity;accessibility=activity.getSystemService(AccessibilityManager.class);setFocusable(true);
-        setContentDescription("Timeline: drag a layer up or down to change rows, or drag its left handle to reorder the whole row. Text clips can share a row if their times do not overlap. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
+        super(activity);a=activity;marquee=new TimelineMarquee(a,this);accessibility=activity.getSystemService(AccessibilityManager.class);setFocusable(true);
+        setContentDescription("Timeline: hold empty space and drag to select, or left-drag with a mouse. Drag a layer up or down to change rows, or drag its left handle to reorder the whole row. Text clips can share a row if their times do not overlap. Hold then drag a layer to move it in time, drag a selected layer's edges to trim, drag the timeline beneath the centered playhead to scrub, tap the ruler to seek, pinch to zoom. Drop media from Project Media onto a row.");
         pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
-            public boolean onScaleBegin(ScaleGestureDetector d){pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();return true;}
+            public boolean onScaleBegin(ScaleGestureDetector d){marquee.cancel();pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();return true;}
             public boolean onScale(ScaleGestureDetector d){a.zoomTimeline(d.getScaleFactor(),d.getFocusX()-a.timelineScroll.getScrollX());return true;}
         });
     }
@@ -217,6 +218,7 @@ final class TimelineView extends View {
     protected void onDetachedFromWindow() {
         this.hoveredRow = -1;
         this.accessibleFocus = -1;
+        marquee.cancel();
         stopAutoScroll();
         super.onDetachedFromWindow();
     }
@@ -289,14 +291,14 @@ final class TimelineView extends View {
 
     // ---- Drawing ----------------------------------------------------------------------------------
     @Override protected void onDraw(Canvas canvas){
-        List<Row> rows=rows();int height=getHeight();float left=a.timelineScroll.getScrollX(),right=left+viewport();
+        List<Row> rows=marquee.active()&&currentDrag()?this.rows:rows();int height=getHeight();float left=a.timelineScroll.getScrollX(),right=left+viewport();
         float top=0,bottom=height;if(a.timelineScroll.getParent() instanceof ScrollView){ScrollView sv=(ScrollView)a.timelineScroll.getParent();top=sv.getScrollY();bottom=top+sv.getHeight();}
         canvas.drawColor(0xFF060D17);
         for(int i=0;i<rows.size();i++){Row r=rows.get(i);paint.setColor(i%2==0?0xFF08121E:0xFF060D17);canvas.drawRect(left,r.top,right,r.top+rowHeight(),paint);paint.setColor(0xFF0E1C2B);canvas.drawRect(left,r.top+rowHeight()-a.dp(1),right,r.top+rowHeight(),paint);}
         drawRuler(canvas,left,right,height);
         EditProject p=a.project;List<EditProject.Placement> placements=p.placements();float bar=barHeight(),inset=(rowHeight()-bar)/2f;
         for(EditProject.Placement pl:placements){float y=rowTopOfTrackCached(rows,pl.clip.track);if(y<0)continue;float l=x(pl.startMs),r=x(pl.endMs);if(r<left||l>right||y+bar<top||y>bottom)continue;drawClip(canvas,pl,l,r,y+inset,bar,left,right);}
-        for(Row row:rows)if(row.kind==1){String g=a.project.overlays.get(row.index).group;
+        for(Row row:rows)if(row.kind==1&&row.top+inset+bar>=top&&row.top+inset<=bottom){String g=a.project.overlays.get(row.index).group;
             if(g!=null&&a.collapsedGroups.contains(g)){for(int i=0;i<a.project.overlays.size();i++)if(g.equals(a.project.overlays.get(i).group))drawOverlay(canvas,i,row.top+inset,bar,left,right);}
             else if(row.textClips!=null){for(int i:row.textClips)drawOverlay(canvas,i,row.top+inset,bar,left,right);}
             else drawOverlay(canvas,row.index,row.top+inset,bar,left,right);}
@@ -306,6 +308,7 @@ final class TimelineView extends View {
         if(dropAsset!=null&&dropTrack>=0)drawDropPreview(canvas,rows,bar,inset);
         if(dropShape!=null&&dropShapeIndex>=0)ghost(canvas,x(dropStart),dropShapeY+inset,x(dropStart+3000),bar,EditProject.SHAPES[dropShape.shape]+" · new layer");
         if(guide>=0){paint.setColor(0xAA9FEAFF);paint.setStrokeWidth(a.dp(1));for(float y=a.dp(RULER_DP);y<height;y+=a.dp(8))canvas.drawLine(x(guide),y,x(guide),y+a.dp(4),paint);}
+        marquee.draw(canvas);
         if(!a.portraitPhone())drawHeaders(canvas,rows,left);
         else for(Row row:rows)if(row.kind!=2&&row.top+rowHeight()>top&&row.top<bottom
             &&portraitHandle(row))drawReorderHandle(canvas,row,left,a.dp(44));
@@ -356,7 +359,7 @@ final class TimelineView extends View {
     private static int clipColor(EditProject.Clip c){return c.track>=EditProject.AUDIO_FIRST?(c.track==EditProject.AUDIO_FIRST?0xFF145A44:0xFF233A8C):c.image?0xFF4B3591:0xFF15304A;}
     private static int clipEdge(EditProject.Clip c){return c.track>=EditProject.AUDIO_FIRST?(c.track==EditProject.AUDIO_FIRST?0xFF2FB98A:0xFF5A78F0):c.image?0xFF9A7BFF:0xFF3C88C0;}
     private void drawClip(Canvas canvas,EditProject.Placement pl,float l,float r,float y,float bar,float left,float right){
-        EditProject p=a.project;EditProject.Clip c=pl.clip;boolean selected=pl.index==a.selected||multiSelected(pl.index),hidden=c.track<EditProject.AUDIO_FIRST?p.tracks[c.track].hidden:p.tracks[c.track].muted;
+        EditProject p=a.project;EditProject.Clip c=pl.clip;boolean selected=marquee.active()?marquee.includesClip(pl.index):pl.index==a.selected||multiSelected(pl.index),hidden=c.track<EditProject.AUDIO_FIRST?p.tracks[c.track].hidden:p.tracks[c.track].muted;
         float radius=a.dp(6);paint.setAlpha(255);paint.setColor(clipColor(c));canvas.drawRoundRect(l,y,r,y+bar,radius,radius,paint);
         if(c.track<EditProject.AUDIO_FIRST){Bitmap thumb=a.thumbnails.get(c,a.timelineThumbnailsReady);if(thumb!=null){canvas.save();canvas.clipRect(l+a.dp(1),y+a.dp(1),r-a.dp(1),y+bar-a.dp(1));float tw=bar*thumb.getWidth()/thumb.getHeight();float firstX=l+Math.max(0,(float)Math.floor((left-l)/tw))*tw;for(float tx=firstX;tx<Math.min(r,right);tx+=tw){thumbBounds.set(tx,y,tx+tw,y+bar);canvas.drawBitmap(thumb,null,thumbBounds,paint);}canvas.restore();}}
         float[] peaks=a.waveforms.get(c.uri);if(peaks!=null){paint.setColor(c.track>=EditProject.AUDIO_FIRST?(c.track==EditProject.AUDIO_FIRST?0xFF3EE0A4:0xFF8FA6FF):0xFF74D3C1);for(float xx=Math.max(l,left);xx<Math.min(r,right);xx+=a.dp(2)){long source=c.inMs+(long)((xx-l)/(r-l)*(c.outMs-c.inMs));int bin=(int)Math.min(peaks.length-1,source*peaks.length/Math.max(1,c.sourceDurationMs));float amp=peaks[Math.max(0,bin)]*bar*.38f;canvas.drawLine(xx,y+bar/2-amp,xx,y+bar/2+amp,paint);}}
@@ -388,7 +391,7 @@ final class TimelineView extends View {
         for(long t:times){float xx=at.x(t);if(xx<Math.max(l,left)||xx>Math.min(r,right))continue;Path d=new Path();float s=Math.min(a.dp(5),bar*.22f),cy=y+bar/2;d.moveTo(xx,cy-s);d.lineTo(xx+s,cy);d.lineTo(xx,cy+s);d.lineTo(xx-s,cy);d.close();canvas.drawPath(d,paint);}
     }
     private void drawOverlay(Canvas canvas,int index,float y,float bar,float left,float right){
-        EditProject.Overlay o=a.project.overlays.get(index);boolean chosen=(index==a.selectedOverlay&&a.selected<0)||a.multiOverlays.contains(index);
+        EditProject.Overlay o=a.project.overlays.get(index);boolean chosen=marquee.active()?marquee.includesOverlay(index):(index==a.selectedOverlay&&a.selected<0)||a.multiOverlays.contains(index);
         long delta=chosen&&operation>=OP_OV_START&&operation<=OP_OV_MOVE&&moved?pendingDelta:0;
         float l=x(o.startMs+(operation==OP_OV_START||operation==OP_OV_MOVE?delta:0)),r=x(o.endMs+(operation==OP_OV_END||operation==OP_OV_MOVE?delta:0));
         if(r<left||l>right)return;
@@ -411,8 +414,37 @@ final class TimelineView extends View {
         if(original!=null&&operation<=OP_MOVE){int track=operation==OP_MOVE?targetTrack():original.clip.track;float y=rowTopOfTrackCached(rows,track)+inset,l=x(original.startMs+(operation==OP_TRIM_START||operation==OP_MOVE?pendingDelta:0)),r=x(original.endMs+(operation==OP_TRIM_END||operation==OP_MOVE?pendingDelta:0));
             long length=original.clip.durationMs()+(operation==OP_TRIM_START?-pendingDelta:operation==OP_TRIM_END?pendingDelta:0);
             ghost(canvas,l,y,r,bar,operation==OP_MOVE?EditorActivity.seconds(original.startMs+pendingDelta)+" s":EditorActivity.seconds(length)+" s");}
-        if(operation==OP_MULTI){paint.setColor(0x5540BFFF);for(int i:a.selectedClips()){EditProject.Placement pl=a.project.placements().get(i);float y=rowTopOfTrackCached(rows,pl.clip.track)+inset;canvas.drawRect(x(pl.startMs+pendingDelta),y,x(pl.endMs+pendingDelta),y+bar,paint);}
-            for(int i:a.selectedOverlays()){EditProject.Overlay o=a.project.overlays.get(i);float y=rowTopOfOverlay(i)+inset;canvas.drawRect(x(o.startMs+pendingDelta),y,x(o.endMs+pendingDelta),y+bar,paint);}}
+        if(operation==OP_MULTI){
+            paint.setColor(0x5540BFFF);
+            List<EditProject.Placement> placed=a.project.placements();
+            for(int i:a.multiClips){
+                EditProject.Placement pl=placed.get(i);
+                float y=rowTopOfTrackCached(rows,pl.clip.track)+inset;
+                canvas.drawRect(x(pl.startMs+pendingDelta),y,x(pl.endMs+pendingDelta),y+bar,paint);
+            }
+            float[] tops=overlayTops(rows);
+            for(int i:a.multiOverlays){
+                EditProject.Overlay o=a.project.overlays.get(i);
+                float y=tops[i]+inset;
+                canvas.drawRect(x(o.startMs+pendingDelta),y,x(o.endMs+pendingDelta),y+bar,paint);
+            }
+        }
+    }
+    /** Resolve shared titles and collapsed group members in one pass per layout. */
+    float[] overlayTops(List<Row> visible){
+        float[] tops=new float[a.project.overlays.size()];
+        Map<String,Float> collapsed=new HashMap<>();
+        for(Row row:visible)if(row.kind==1){
+            String group=a.project.overlays.get(row.index).group;
+            if(group!=null&&a.collapsedGroups.contains(group))collapsed.put(group,row.top);
+            else if(row.textClips!=null){for(int i:row.textClips)tops[i]=row.top;}
+            else tops[row.index]=row.top;
+        }
+        if(!collapsed.isEmpty())for(int i=0;i<tops.length;i++){
+            Float top=collapsed.get(a.project.overlays.get(i).group);
+            if(top!=null)tops[i]=top;
+        }
+        return tops;
     }
     private void drawDropPreview(Canvas canvas,List<Row> rows,float bar,float inset){
         float y=rowTopOfTrackCached(rows,dropTrack);if(y<0)return;long length=dropAsset.durationMs();ghost(canvas,x(dropStart),y+inset,x(dropStart+length),bar,dropAsset.name+"  ·  "+EditorActivity.seconds(dropStart)+" s");
@@ -465,6 +497,13 @@ final class TimelineView extends View {
         if(r==null||r.kind!=1)return -1;
         if(r.textClips==null){
             EditProject.Overlay o=a.project.overlays.get(r.index);
+            if(o.group!=null&&a.collapsedGroups.contains(o.group)){
+                for(int i=a.project.overlays.size()-1;i>=0;--i){
+                    EditProject.Overlay child=a.project.overlays.get(i);
+                    if(o.group.equals(child.group)&&xx>=x(child.startMs)-a.dp(6)&&xx<=x(child.endMs)+a.dp(6))return i;
+                }
+                return -1;
+            }
             return xx>=x(o.startMs)-a.dp(6)&&xx<=x(o.endMs)+a.dp(6)?r.index:-1;
         }
         // Exact ownership of a shared boundary goes to the clip starting there.
@@ -499,13 +538,14 @@ final class TimelineView extends View {
     @Override public boolean onTouchEvent(MotionEvent e){
         int action=e.getActionMasked();pinch.onTouchEvent(e);
         if(action==MotionEvent.ACTION_DOWN)return down(e);
-        if(e.getPointerCount()>1){pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();invalidate();return true;}
+        if(e.getPointerCount()>1){marquee.cancel();pinching=true;operation=0;reorderFrom=reorderTo=-1;pendingDelta=0;guide=-1;stopAutoScroll();invalidate();return true;}
         if(action==MotionEvent.ACTION_MOVE&&!pinching)return move(e);
         if(action==MotionEvent.ACTION_UP)return up(e);
         if(action==MotionEvent.ACTION_CANCEL)reset();
         return true;
     }
     private boolean down(MotionEvent e){
+        marquee.cancel();
         rows();downX=e.getX();downY=e.getY();lastEventX=downX;lastEventY=downY;lastEventScroll=a.timelineScroll.getScrollX();lastRawX=e.getRawX();lastRawY=e.getRawY();downTime=e.getEventTime();
         downRawX=e.getRawX();downPlayhead=a.project.playheadMs;moved=false;pinching=false;vertical=false;suppressClick=false;operation=0;hitClip=-1;hitOverlay=-1;pendingDelta=0;guide=-1;original=null;originalOverlay=null;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;
         verticalBody=false;dragDocument=a.project;dragRevision=a.editRevision;
@@ -530,7 +570,19 @@ final class TimelineView extends View {
         // Edge handles of the selected clip win even slightly outside its bar.
         if(a.multiCount()<=1&&a.clip()!=null&&!LayerOps.locked(a.project,a.selected)){EditProject.Placement chosen=a.project.placements().get(a.selected);float y=rowTopOfTrack(chosen.clip.track);
             if(y>=0&&downY>=y&&downY<=y+rowHeight()&&Math.min(Math.abs(downX-x(chosen.startMs)),Math.abs(downX-x(chosen.endMs)))<=a.dp(16))hitClip=a.selected;}
+        if(hitClip<0&&hitOverlay<0&&a.multiCount()<=1&&a.overlay()!=null&&!a.overlay().locked
+                &&handle!=null&&handle.containsOverlay(a.selectedOverlay)){
+            EditProject.Overlay chosen=a.overlay();
+            if(Math.min(Math.abs(downX-x(chosen.startMs)),Math.abs(downX-x(chosen.endMs)))<=a.dp(16))
+                hitOverlay=a.selectedOverlay;
+        }
         if(!LayerOrderController.available(a))return true;
+        if(hitClip<0&&hitOverlay<0){
+            EditProject.Music music=a.project.music;
+            boolean onMusic=handle!=null&&handle.kind==2&&music!=null&&downX>=x(music.startMs)
+                    &&downX<=x(music.loop?a.project.durationMs():Math.min(a.project.durationMs(),music.startMs+music.outMs-music.inMs));
+            if(!onMusic)marquee.arm(e);
+        }
         if(a.multiCount()>1&&(hitClip>=0&&a.multiClips.contains(hitClip)||hitOverlay>=0&&a.multiOverlays.contains(hitOverlay))){boolean anyLocked=false;for(int i:a.selectedClips())anyLocked|=LayerOps.locked(a.project,i);for(int i:a.selectedOverlays())anyLocked|=a.project.overlays.get(i).locked;if(!anyLocked)operation=OP_MULTI;return true;}
         if(hitClip>=0&&!LayerOps.locked(a.project,hitClip)){original=a.project.placements().get(hitClip);
             if(hitClip==a.selected){float dl=Math.abs(downX-x(original.startMs)),dr=Math.abs(downX-x(original.endMs));operation=Math.min(dl,dr)<=a.dp(16)?(dl<dr?OP_TRIM_START:OP_TRIM_END):OP_MOVE;}
@@ -543,10 +595,16 @@ final class TimelineView extends View {
         return true;
     }
     private boolean move(MotionEvent e){
+        if(marquee.active()){marquee.move(e);return true;}
         float dy=e.getRawY()-lastRawY;
         if(!moved){
             float xDistance=Math.abs(e.getRawX()-downRawX),yDistance=Math.abs(dy);
             if(Math.hypot(xDistance,yDistance)<=a.dp(6))return true;
+            if(marquee.begin(downX,downY,e.getEventTime()-downTime,rows)){
+                moved=true;
+                marquee.move(e);
+                return true;
+            }
             // The first touch or DeX mouse event is often diagonal. A single
             // ambiguous sample must not turn a vertical lift into a scrub or
             // trim. Wait a few pixels for a clear axis, then decide once.
@@ -585,7 +643,7 @@ final class TimelineView extends View {
     private void updateDrag(){
         float xx=contentX();EditProject p=a.project;long tol=Math.round(a.dp(8)*1000/timelineScale());
         pendingDelta=time(xx)-time(downX);guide=-1;
-        if(operation==OP_MULTI){long earliest=Long.MAX_VALUE;for(int i:a.selectedClips())earliest=Math.min(earliest,p.placements().get(i).startMs);for(int i:a.selectedOverlays())earliest=Math.min(earliest,p.overlays.get(i).startMs);
+        if(operation==OP_MULTI){long earliest=Long.MAX_VALUE;List<EditProject.Placement> placed=p.placements();for(int i:a.multiClips)earliest=Math.min(earliest,placed.get(i).startMs);for(int i:a.multiOverlays)earliest=Math.min(earliest,p.overlays.get(i).startMs);
             if(a.snapping){long snapped=TimelineEdits.snap(p,-1,earliest+pendingDelta,tol);if(snapped!=earliest+pendingDelta)guide=snapped;pendingDelta=snapped-earliest;}pendingDelta=Math.max(-earliest,pendingDelta);invalidate();return;}
         if(operation>=OP_OV_START){long anchor=operation==OP_OV_END?originalOverlay.endMs:originalOverlay.startMs;if(a.snapping){long snapped=TimelineEdits.snap(p,-1,anchor+pendingDelta,tol);if(snapped!=anchor+pendingDelta)guide=snapped;pendingDelta=snapped-anchor;}
             long before=pendingDelta;pendingDelta=Math.max(operation==OP_OV_END?originalOverlay.startMs+EditProject.MIN_CLIP_MS-originalOverlay.endMs:-originalOverlay.startMs,pendingDelta);if(operation==OP_OV_START)pendingDelta=Math.min(originalOverlay.endMs-originalOverlay.startMs-EditProject.MIN_CLIP_MS,pendingDelta);if(pendingDelta!=before)guide=-1;invalidate();return;}
@@ -628,7 +686,7 @@ final class TimelineView extends View {
         }else if(LayerOrderController.canReorder(a,new int[]{source.kind,source.index},new int[]{target.kind,target.index}))
             reorderTo=rows.indexOf(target);
     }
-    private boolean currentDrag(){
+    boolean currentDrag(){
         return a.project==dragDocument&&a.editRevision==dragRevision&&LayerOrderController.available(a);
     }
     private void finishReorder(MotionEvent e,boolean longPress){
@@ -698,6 +756,9 @@ final class TimelineView extends View {
     private void stopAutoScroll(){autoDirection=0;reorderDirection=0;removeCallbacks(autoScroll);removeCallbacks(reorderScroll);}
     private boolean up(MotionEvent e){
         if(suppressClick||pinching){reset();return true;}
+        // A coalesced hold-drag may deliver only DOWN and UP. Never turn it into a marker.
+        if(!moved&&marquee.armed()&&Math.hypot(e.getRawX()-downRawX,e.getRawY()-lastRawY)>a.dp(6))move(e);
+        if(marquee.active()){marquee.finish(e);reset();return true;}
         // A fast drag can end before Android dispatches another MOVE. Resolve
         // the last row on UP, but never promote a cancelled gesture to an edit.
         if(!moved&&(reorderFrom>=0||original!=null||originalOverlay!=null)
@@ -738,15 +799,20 @@ final class TimelineView extends View {
     }
     private void commit(){
         int op=operation;long delta=pendingDelta;EditProject.Placement origin=original;EditProject.Overlay ov=originalOverlay;int track=op==OP_MOVE?targetTrack():-1;
-        if(op==OP_MULTI){java.util.List<Integer> clips=a.selectedClips(),overlays=a.selectedOverlays();java.util.List<Integer> movable=new ArrayList<>();for(int i:clips)if(a.project.clips.get(i).track>0)movable.add(i);
-            if(movable.size()<clips.size())a.tell("Main-sequence clips keep their order; other selected layers moved.");a.edit("Layers moved",()->LayerOps.moveMany(a.project,movable,overlays,delta));return;}
+        if(op==OP_MULTI){
+            if(currentDrag()&&a.layerEditable()){
+                List<Integer> clips=a.selectedClips(),overlays=a.selectedOverlays();
+                a.edit("Layers moved",()->MarqueeMove.move(a.project,clips,overlays,delta));
+            }
+            return;
+        }
         a.edit(op==OP_MOVE?(track!=origin.clip.track?"Moved to "+a.project.tracks[track].name:"Clip moved"):op==OP_OV_MOVE?"Layer moved":"Trim applied",()->{
             if(op>=OP_OV_START){if(op==OP_OV_START){ov.trimKeys(delta);}if(op==OP_OV_START||op==OP_OV_MOVE)ov.startMs+=delta;if(op==OP_OV_END||op==OP_OV_MOVE)ov.endMs+=delta;}
             else if(op<OP_MOVE)TimelineEdits.edge(a.project,a.selected,op==OP_TRIM_START,delta);
             else a.selected=TimelineEdits.place(a.project,origin.index,track,origin.startMs+delta);
         });
     }
-    private void reset(){stopAutoScroll();verticalBody=false;dragDocument=null;movingMarker=null;operation=0;guide=-1;pendingDelta=0;pinching=false;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;getParent().requestDisallowInterceptTouchEvent(false);invalidate();}
+    private void reset(){marquee.cancel();stopAutoScroll();verticalBody=false;dragDocument=null;movingMarker=null;operation=0;guide=-1;pendingDelta=0;pinching=false;headerZone=-1;reorderFrom=-1;reorderTo=-1;pendingClip=-1;pendingOverlay=-1;getParent().requestDisallowInterceptTouchEvent(false);invalidate();}
     @Override public boolean performClick(){super.performClick();return true;}
 
     // ---- Media dropped from Project Media ------------------------------------------------------------

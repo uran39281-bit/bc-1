@@ -579,7 +579,9 @@ public final class EditorActivity extends Activity {
         timelineTools.addView(button,lp);
     }
     /** Groups, left to right: Trash/Undo/Redo, Trim Start/Split/Trim End, then snapping/fit/markers. There is no timeline zoom control here. */
-    void renderTimelineTools(){if(timelineTools==null)return;timelineTools.removeAllViews();playheadTools.clear();EditProject.Clip c=clip();EditProject.Overlay o=overlay();boolean any=c!=null||o!=null;
+    void renderTimelineTools(){if(timelineTools==null)return;timelineTools.removeAllViews();playheadTools.clear();
+        if(MarqueeActions.toolbar(this))return;
+        EditProject.Clip c=clip();EditProject.Overlay o=overlay();boolean any=c!=null||o!=null;
         boolean pointer=pointerToolbar();timelineTools.setGravity(Gravity.CENTER_VERTICAL);timelineTools.setPadding(dp(8),dp(pointer?2:2),dp(8),dp(2));
         TextView delete=toolbarButton("Delete","Delete selected layer",v->deleteSelection(),pointer);dim(delete,any);toolbarAdd(delete,pointer,false,true);
         // The landscape playback row already keeps both history controls visible.
@@ -792,7 +794,7 @@ public final class EditorActivity extends Activity {
         }
     }
     private void renderInspectorContents() {
-        if(inspector==null)return;if(portraitPhone())mobile.portrait.capture();sizePhoneDrawer();renderTimelineTools();if(selected>=0)selectedOverlay=-1;pruneSelection();renderHeader();updateMediaSelection();if(timeline!=null)timeline.invalidate();if(previewControls!=null)previewControls.invalidate();updateJumpLabels();inspector.removeAllViews();contextualRow=null;contextualCount=0;gridRow=null;gridCount=0;
+        if(inspector==null)return;if(portraitPhone())mobile.portrait.capture();if(selected>=0)selectedOverlay=-1;pruneSelection();sizePhoneDrawer();renderTimelineTools();renderHeader();updateMediaSelection();if(timeline!=null)timeline.invalidate();if(previewControls!=null)previewControls.invalidate();updateJumpLabels();inspector.removeAllViews();contextualRow=null;contextualCount=0;gridRow=null;gridCount=0;
         for(int i=0;i<navTabs.size();i++)BlackIceTheme.styleControl(navTabs.get(i),i==tab);
         if(portraitPhone()){mobile.portrait.render(inspector);return;}
         if(panels.showing()&&"Effects".equals(panels.title())){panels.render(inspector);return;}
@@ -953,14 +955,19 @@ public final class EditorActivity extends Activity {
     /** Reorders rows without touching timing: visual layers swap tracks, overlays change stacking order. */
     void moveRow(int[] r,boolean up){LayerOrderController.moveRow(this,r,up); }
     // ---- Selection, top bar and contextual helpers --------------------------------------------------
+    String marqueeOwner;
     int multiCount(){return multiClips.size()+multiOverlays.size();}
     void pruneSelection(){multiClips.removeIf(i->i>=project.clips.size());multiOverlays.removeIf(i->i>=project.overlays.size());if(multiCount()==1){multiClips.clear();multiOverlays.clear();}}
-    void deselect(){compareSnapshot=null;selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();panels.reset();renderInspector();}
+    void clearTimelineSelection(){
+        marqueeOwner=null;compareSnapshot=null;selected=-1;selectedOverlay=-1;
+        multiClips.clear();multiOverlays.clear();
+    }
+    void deselect(){clearTimelineSelection();panels.reset();renderInspector();}
     void baseline(){try{compareSnapshot=ProjectStore.encode(project);}catch(Exception e){compareSnapshot=null;}}
-    void selectClip(int index,boolean seekToStart){ActionTrace.event("selection","complete","","selected_layer_id",project.clips.get(index).id);if(portraitPhone())mobile.dismissed=false;selectedMediaUri=project.clips.get(index).uri;if(index!=selected)baseline();selected=index;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tab=1;if(seekToStart)seek(project.placements().get(index).startMs);renderInspector();}
-    void selectOverlay(int index){ActionTrace.event("selection","complete","","selected_layer_id",project.overlays.get(index).id);if(portraitPhone())mobile.dismissed=false;if(selected>=0||index!=selectedOverlay)baseline();selected=-1;selectedOverlay=index;multiClips.clear();multiOverlays.clear();tab=1;renderInspector();}
+    void selectClip(int index,boolean seekToStart){marqueeOwner=null;ActionTrace.event("selection","complete","","selected_layer_id",project.clips.get(index).id);if(portraitPhone())mobile.dismissed=false;selectedMediaUri=project.clips.get(index).uri;if(index!=selected)baseline();selected=index;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tab=1;if(seekToStart)seek(project.placements().get(index).startMs);renderInspector();}
+    void selectOverlay(int index){marqueeOwner=null;ActionTrace.event("selection","complete","","selected_layer_id",project.overlays.get(index).id);if(portraitPhone())mobile.dismissed=false;if(selected>=0||index!=selectedOverlay)baseline();selected=-1;selectedOverlay=index;multiClips.clear();multiOverlays.clear();tab=1;renderInspector();}
     /** Ctrl/Shift-click or long-press: add or remove a layer from the multi-selection; groups select together. */
-    void toggleMulti(int clipIndex,int overlayIndex){
+    void toggleMulti(int clipIndex,int overlayIndex){marqueeOwner=null;
         if(multiCount()==0){if(selected>=0)multiClips.add(selected);if(selectedOverlay>=0)multiOverlays.add(selectedOverlay);}
         java.util.Set<Integer> set=clipIndex>=0?multiClips:multiOverlays;int index=clipIndex>=0?clipIndex:overlayIndex;
         if(!set.remove(index)){set.add(index);LayerOps.expandGroups(project,multiClips,multiOverlays);}
@@ -1050,7 +1057,7 @@ public final class EditorActivity extends Activity {
         }
         edit((clips.size()+overlays.size())>1?"Layers deleted • Undo is available":"Layer deleted • Undo is available",()->{
             java.util.List<Integer> cs=new ArrayList<>(clips),os=new ArrayList<>(overlays);cs.sort(java.util.Collections.reverseOrder());os.sort(java.util.Collections.reverseOrder());
-            for(int i:cs)project.clips.remove(i);for(int i:os)project.overlays.remove(i);selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();});
+            for(int i:cs)project.clips.remove(i);for(int i:os)project.overlays.remove(i);clearTimelineSelection();});
         panels.reset();
     }
     void moreMenu(){
@@ -1115,7 +1122,7 @@ public final class EditorActivity extends Activity {
             case "Locate selected layer":locateSelected();break;
             case "Center on canvas":if(layerEditable())edit("Centered on canvas",()->alignLayer(0,0,true,true));break;
             case "Split Screen…":splitScreenChoices();break;
-            case "Select multiple…":tell("Long-press timeline clips (or Ctrl/Shift-click) to add them to the selection.");if(multiCount()==0){if(selected>=0)multiClips.add(selected);else if(selectedOverlay>=0)multiOverlays.add(selectedOverlay);}renderInspector();break;
+            case "Select multiple…":tell("Hold and drag empty space, or left-drag with a mouse. Long-press a clip or Ctrl/Shift-click to toggle it.");if(multiCount()==0){if(selected>=0)multiClips.add(selected);else if(selectedOverlay>=0)multiOverlays.add(selectedOverlay);}renderInspector();break;
             case "Delete":deleteSelection();break;
             default:multiAction(name);break;
         }
@@ -1141,7 +1148,9 @@ public final class EditorActivity extends Activity {
             case "Save as element":saveElement();break;
             case "Copy attributes…":copyAttributes();break;
             case "Paste attributes…":pasteAttributes();break;
-            case "Duplicate":edit("Layers duplicated",()->{java.util.List<Integer> cs=new ArrayList<>(clips);cs.sort(java.util.Collections.reverseOrder());for(int i:cs)LayerOps.duplicateInPlace(project,i);java.util.List<Integer> os=new ArrayList<>(overlays);os.sort(java.util.Collections.reverseOrder());for(int i:os)LayerOps.duplicateOverlay(project,i,false);multiClips.clear();multiOverlays.clear();});break;
+            case "Duplicate":
+                if(MarqueeActions.active(this)){MarqueeActions.duplicate(this,clips,overlays);break;}
+                edit("Layers duplicated",()->{java.util.List<Integer> cs=new ArrayList<>(clips);cs.sort(java.util.Collections.reverseOrder());for(int i:cs)LayerOps.duplicateInPlace(project,i);java.util.List<Integer> os=new ArrayList<>(overlays);os.sort(java.util.Collections.reverseOrder());for(int i:os)LayerOps.duplicateOverlay(project,i,false);multiClips.clear();multiOverlays.clear();});break;
             case "Delete":deleteSelection();break;
         }
     }
@@ -1528,7 +1537,7 @@ public final class EditorActivity extends Activity {
             if(index==3){saveNow();tell("Saving project…");}if(index==4)undo(false);if(index==5)undo(true);
         }).show();
     }
-    void openProject(String id){if(projectSession!=null){projectSession.model=project;projectSession.save(()->{projectSession.finish();releasePreview();undo.clear();redo.clear();selected=-1;selectedOverlay=-1;loadSession(id);});}else loadSession(id);}
+    void openProject(String id){if(projectSession!=null){projectSession.model=project;projectSession.save(()->{projectSession.finish();releasePreview();undo.clear();redo.clear();clearTimelineSelection();loadSession(id);});}else loadSession(id);}
     void chooseMode(){if(uiLocked){tell("Unlock to change workspace layout");return;}new com.blackice.bc1.TraceDialogBuilder(this).setTitle("Workspace layout").setSingleChoiceItems(BlackIceDialog.choiceAdapter(this,"Workspace layout",new String[]{"Auto • phone / tablet / DeX","Phone portrait workspace","Wide tablet / DeX workspace"}),mode.ordinal(),(d,i)->{mode=LayoutPolicy.Preference.values()[i];getSharedPreferences(PREFS,MODE_PRIVATE).edit().putString("mode",mode.name()).apply();d.dismiss();buildWorkspace();}).show();}
     void openMediaBrowser(){
         if(!editable())return;

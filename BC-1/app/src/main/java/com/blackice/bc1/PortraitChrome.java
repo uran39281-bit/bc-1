@@ -35,6 +35,7 @@ final class PortraitChrome {
         a.phoneTransport=m.transport();m.previewColumn.addView(a.phoneTransport,new LinearLayout.LayoutParams(-1,transportHeight(dp(a.getResources().getConfiguration().screenWidthDp))));
         // No idle editing toolbar. Commands remain in the project/context menus.
         a.phoneTimelineTools=a.buildTimelineTools();a.phoneTimelineTools.setVisibility(View.GONE);
+        m.stage.addView(a.phoneTimelineTools,new FrameLayout.LayoutParams(-1,dp(56),Gravity.BOTTOM));
         a.phoneTimelineArea=a.buildTimeline();a.phoneTimelineArea.setBackgroundColor(0xFF07111B);a.phoneTimelineArea.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(t!=ot||b-t!=ob-ot)m.stage.post(this::update);});m.content.addView(a.phoneTimelineArea,new LinearLayout.LayoutParams(-1,dp(306)));
         if(a.phoneTimelineArea instanceof ScrollView){((ScrollView)a.phoneTimelineArea).setVerticalScrollBarEnabled(false);ScrollView tracks=(ScrollView)a.phoneTimelineArea;int restoreY=state.timelineScroll;tracks.post(()->{if(a.mobile==m&&a.phoneTimelineArea==tracks)tracks.scrollTo(0,restoreY);});}
         m.add=a.button("+",v->openAdd(0));m.add.setTextSize(32);m.add.setContentDescription("Add content");m.add.setTextColor(BlackIceTheme.ON_ACCENT);m.add.setBackground(BlackIceTheme.primary(a.getResources().getDisplayMetrics().density));m.add.setElevation(dp(2));
@@ -100,7 +101,7 @@ final class PortraitChrome {
     void update(){if(updating||m.stage==null||a.mobile!=m||a.isDestroyed())return;updating=true;try{
         String selection=a.selected+":"+a.selectedOverlay+":"+a.multiCount();if(!selection.equals(state.selection)){state.selection=selection;m.dismissed=false;}
         boolean selected=a.clip()!=null||a.overlay()!=null||a.multiCount()>1;
-        boolean visible=!m.dismissed&&(a.tab!=1||selected||a.effectCatalog.showing||a.panels.showing());
+        boolean visible=!MarqueeActions.active(a)&&!m.dismissed&&(a.tab!=1||selected||a.effectCatalog.showing||a.panels.showing());
         state.drawer=!visible?PhoneWorkspaceState.Drawer.BASE:a.tab==0?PhoneWorkspaceState.Drawer.ADD_MEDIA:PhoneWorkspaceState.Drawer.SELECTED_LAYER;state.dismissed=m.dismissed;
         int w=m.stage.getWidth(),h=m.stage.getHeight();if(w<=0||h<=0)return;
         // Six complete native lanes; reserve footer space independently of which drawer is showing.
@@ -174,7 +175,7 @@ final class PortraitChrome {
         if(a.phoneTimelineArea.getPaddingBottom()!=covered)
             a.phoneTimelineArea.setPadding(0,0,0,covered);
         FrameLayout.LayoutParams sp=(FrameLayout.LayoutParams)m.sheet.getLayoutParams();sp.height=Math.max(1,h-top);sp.gravity=Gravity.BOTTOM;m.sheet.setLayoutParams(sp);
-        m.sheet.setVisibility(visible?View.VISIBLE:View.GONE);m.add.setVisibility(visible?View.GONE:View.VISIBLE);
+        m.sheet.setVisibility(visible?View.VISIBLE:View.GONE);m.add.setVisibility(visible||MarqueeActions.active(a)?View.GONE:View.VISIBLE);
         boolean catalog=a.effectCatalog.showing;m.catalogHost.setVisibility(catalog?View.VISIBLE:View.GONE);a.phoneDrawer.setVisibility(catalog?View.GONE:View.VISIBLE);
         if(a.project.clips.isEmpty()&&a.project.overlays.isEmpty()){android.text.SpannableString hint=new android.text.SpannableString("Tap + to add media.");hint.setSpan(new android.text.style.ForegroundColorSpan(EditorActivity.CYAN),4,5,0);a.emptyPreview.setText(hint);}sync();a.workspace.positionMobileHandles(m);
     }finally{updating=false;}}

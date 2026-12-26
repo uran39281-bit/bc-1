@@ -41,6 +41,8 @@ import java.util.function.Function;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -53,7 +55,63 @@ public final class AccessibilityPolishTest {
     private final ArrayList<File> sources=new ArrayList<>();
     private Context context;
     private ProjectFixtureScope fixtures;
-    private String oldSize,oldDensity,oldFont;
+    private static PhoneDisplay display;
+
+    // Switching size before density temporarily creates a tablet and a native
+    // taskbar. On API 35 the dispatcher can lose focus during the next launch.
+    // Use one phone profile for this suite. Only the requested font varies.
+    private static final class PhoneDisplay {
+        interface Shell { String run(String command) throws Exception; }
+        private final Shell shell;
+        private final String size,density,font;
+        private boolean installed;
+        private float requestedFont=Float.NaN;
+
+        PhoneDisplay(Shell shell,String size,String density,String font){
+            this.shell=shell;this.size=size;this.density=density;this.font=font;
+        }
+        void apply(float scale)throws Exception{
+            if(!installed){
+                installed=true; // @AfterClass must also unwind partial setup
+                shell.run("wm density 320");
+                shell.run("wm size 768x1664");
+            }
+            if(scale!=requestedFont){
+                shell.run("settings put system font_scale "+scale);
+                requestedFont=scale;
+            }
+        }
+        void restore()throws Exception{
+            if(!installed)return;
+            try{shell.run("wm size "+size);}
+            finally{
+                try{shell.run("wm density "+density);}
+                finally{shell.run("settings "+("null".equals(font)?"delete system font_scale":"put system font_scale "+font));}
+            }
+        }
+    }
+
+    @BeforeClass public static void preserveDisplay()throws Exception{
+        WorkspaceV2Test device=new WorkspaceV2Test();
+        display=new PhoneDisplay(device::shell,device.override(device.shell("wm size")),
+                device.override(device.shell("wm density")),device.shell("settings get system font_scale").trim());
+    }
+
+    @AfterClass public static void restoreDisplay()throws Exception{
+        if(display!=null)display.restore();
+    }
+
+    @Test public void phoneDisplayAvoidsIntermediateTabletAndRestoresOverrides()throws Exception{
+        ArrayList<String> commands=new ArrayList<>();
+        PhoneDisplay profile=new PhoneDisplay(command->{commands.add(command);return "";},
+                "reset","160","null");
+        profile.apply(1f);profile.apply(1f);profile.apply(1.3f);profile.apply(1f);profile.restore();
+        assertEquals(java.util.Arrays.asList("wm density 320","wm size 768x1664",
+                "settings put system font_scale 1.0","settings put system font_scale 1.3",
+                "settings put system font_scale 1.0","wm size reset","wm density 160",
+                "settings delete system font_scale"),commands);
+    }
+
     private Boolean oldTouchMode;
     private Integer oldAccessibilityFlags;
 
@@ -64,8 +122,6 @@ public final class AccessibilityPolishTest {
         service.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         h.inst.getUiAutomation().setServiceInfo(service);
         fixtures=new ProjectFixtureScope(context,EditorActivity.PREFS,DynamicWorkspace.PREFS,ReleaseNotes.PREFS,"keyboard-shortcuts");
-        oldSize=h.override(h.shell("wm size"));oldDensity=h.override(h.shell("wm density"));
-        oldFont=h.shell("settings get system font_scale").trim();
         context.getSharedPreferences(ReleaseNotes.PREFS,0).edit().putLong(ReleaseNotes.ACK,ReleaseNotes.versionCode(context)).commit();
         context.getSharedPreferences(DynamicWorkspace.PREFS,0).edit().clear().commit();
         Shortcuts.prefs(context).edit().clear().commit();
@@ -73,24 +129,15 @@ public final class AccessibilityPolishTest {
 
     @After public void restoreState()throws Exception{
         try{
-            try{if(oldSize!=null)h.shell("wm size "+oldSize);}
-            finally{
-                try{if(oldDensity!=null)h.shell("wm density "+oldDensity);}
-                finally{if(oldFont!=null)h.shell("settings "+("null".equals(oldFont)?"delete system font_scale":"put system font_scale "+oldFont));}
+            if(oldAccessibilityFlags!=null){
+                AccessibilityServiceInfo service=h.inst.getUiAutomation().getServiceInfo();
+                service.flags=oldAccessibilityFlags;
+                h.inst.getUiAutomation().setServiceInfo(service);
             }
+            if(oldTouchMode!=null)h.inst.setInTouchMode(oldTouchMode);
         }finally{
-            try{
-                if(oldAccessibilityFlags!=null){
-                    AccessibilityServiceInfo service=h.inst.getUiAutomation().getServiceInfo();
-                    service.flags=oldAccessibilityFlags;
-                    h.inst.getUiAutomation().setServiceInfo(service);
-                }
-                if(oldTouchMode!=null)h.inst.setInTouchMode(oldTouchMode);
-            }
-            finally{
-                try{if(fixtures!=null)fixtures.close();}
-                finally{for(File source:sources)source.delete();}
-            }
+            try{if(fixtures!=null)fixtures.close();}
+            finally{for(File source:sources)source.delete();}
         }
     }
 
@@ -1106,7 +1153,7 @@ public final class AccessibilityPolishTest {
         fail("Confirmed native import did not complete");
     }
     private void configurePhone(float font)throws Exception{
-        h.shell("wm size 768x1664");h.shell("wm density 320");h.shell("settings put system font_scale "+font);
+        display.apply(font);
         long deadline=SystemClock.elapsedRealtime()+15000;
         while(SystemClock.elapsedRealtime()<deadline){Configuration config=context.getResources().getConfiguration();if(config.screenWidthDp==384&&config.screenHeightDp==832&&config.densityDpi==320&&Math.abs(config.fontScale-font)<.001f){h.inst.getUiAutomation().waitForIdle(300,5000);return;}Thread.sleep(50);}
         fail("The requested phone/font configuration did not settle");
