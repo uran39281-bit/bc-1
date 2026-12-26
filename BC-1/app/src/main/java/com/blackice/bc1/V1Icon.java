@@ -80,6 +80,14 @@ final class V1Icon extends Drawable {
             case "Slip":line(3,12,21,12);line(3,12,7,8);line(3,12,7,16);line(21,12,17,8);line(21,12,17,16);break;
             case "Fade In":line(3,20,21,4);line(3,20,21,20);break;
             case "Fade Out":line(3,4,21,20);line(3,20,21,20);break;
+            case "Pencil":path.moveTo(4,15);path.lineTo(16,3);path.lineTo(21,8);path.lineTo(9,20);path.lineTo(3,21);path.close();line(13,6,18,11);break;
+            case "Font":line(2,19,7,5);line(7,5,12,19);line(4,14,10,14);path.addCircle(17.5f,15.5f,3.5f,Path.Direction.CW);line(21,12,21,19);break;
+            case "Size":line(4,20,20,4);line(4,13,4,20);line(4,20,11,20);line(13,4,20,4);line(20,4,20,11);break;
+            case "Alignment":line(3,5,21,5);line(6,10,18,10);line(3,15,21,15);line(7,20,17,20);break;
+            case "Text Along Path":path.moveTo(3,17);path.quadTo(12,-4,21,17);path.addCircle(3,19,2,Path.Direction.CW);path.addCircle(21,19,2,Path.Direction.CW);break;
+            case "Duration":line(5,3,19,3);line(5,21,19,21);path.moveTo(6,3);path.lineTo(6,7);path.lineTo(18,17);path.lineTo(18,21);path.moveTo(18,3);path.lineTo(18,7);path.lineTo(6,17);path.lineTo(6,21);break;
+            case "Equalizer":line(5,3,5,11);line(5,15,5,21);path.addCircle(5,13,2,Path.Direction.CW);line(12,3,12,6);line(12,10,12,21);path.addCircle(12,8,2,Path.Direction.CW);line(19,3,19,14);line(19,18,19,21);path.addCircle(19,16,2,Path.Direction.CW);break;
+            case "Voice-over":path.addRoundRect(9,2,15,14,3,3,Path.Direction.CW);path.moveTo(5,11);path.cubicTo(5,20,19,20,19,11);line(12,18,12,22);line(9,22,15,22);break;
             case "Keyboard":path.addRoundRect(2,5,22,19,2,2,Path.Direction.CW);for(int y:new int[]{8,11})for(int x:new int[]{6,10,14,18})line(x,y,x+.5f,y);line(7,16,17,16);break;
             case "Monitor":path.addRoundRect(2,3,22,17,2,2,Path.Direction.CW);line(12,17,12,21);line(7,21,17,21);break;
             case "Clock":path.addCircle(12,12,9,Path.Direction.CW);line(12,6,12,12);line(12,12,16,14);break;

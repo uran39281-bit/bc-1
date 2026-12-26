@@ -296,16 +296,20 @@ public final class EditorActivity extends Activity {
      */
     void renderLive(){
         if(live==null||liveView==null||!active||loading||exporting())return;
-        if((project.clips.isEmpty()&&project.overlays.isEmpty())){liveView.setVisibility(View.GONE);return;}
         try{
             EditProject snapshot=comparing&&compareSnapshot!=null?ProjectStore.decode(compareSnapshot):ProjectStore.snapshot(project);
             snapshot.playheadMs=project.playheadMs;
             if(!comparing)panels.previewText(snapshot);
+            if(snapshot.clips.isEmpty()&&snapshot.overlays.isEmpty()){
+                liveView.setVisibility(View.GONE);
+                if(emptyPreview!=null)emptyPreview.setVisibility(View.VISIBLE);
+                return;
+            }
             // Only the live TextureView owns paused frames. Do not leave the inactive
             // SurfaceView's separate surface/hole covering it on device compositors.
             surface.setVisibility(View.INVISIBLE);
             liveView.setVisibility(View.VISIBLE);if(emptyPreview!=null)emptyPreview.setVisibility(View.GONE);
-            live.request(snapshot,project.playheadMs);
+            live.request(snapshot,snapshot.playheadMs);
         }catch(Exception e){tell("Live preview: "+e.getMessage());}
     }
     /** Live preview after an edit or reload: drop the playback player (Play prepares it again). */
@@ -1219,14 +1223,15 @@ public final class EditorActivity extends Activity {
         String payload=PresetStore.element(project,clips,overlays);numberDialog("Element name","My element",name->{presets.save(name,PresetStore.ELEMENT,payload);tell("Saved element • find it in + Add → Saved");});
     }
     void insertElement(PresetStore.Preset preset,long at){edit("Element added",()->{int added=PresetStore.insertElement(project,preset.payload,at);selected=-1;selectedOverlay=-1;multiClips.clear();multiOverlays.clear();tell("Added "+added+" layer(s)");});}
-    void openTextSettings(){
+    void openTextSettings(){openTextSettings(false);}
+    void openTextSettings(boolean forceNew){
         if(!editable())return;
         if(effectCatalog.showing)effectCatalog.close();
         workspace.revealInspector();
         if(mobile!=null)mobile.dismissed=false;
         tab=1;panels.reset();
         EditProject.Overlay existing=overlay();
-        if(existing!=null&&!existing.adjustment&&existing.shape==0&&existing.imageUri==null&&existing.visualizerClipId==null){
+        if(!forceNew&&existing!=null&&!existing.adjustment&&existing.shape==0&&existing.imageUri==null&&existing.visualizerClipId==null){
             panels.category("Text & Style");return;
         }
         panels.open("Text settings",()->{
@@ -1234,13 +1239,14 @@ public final class EditorActivity extends Activity {
             box.setTextColor(TEXT);box.setHintTextColor(MUTED);box.setHint("Type your text");
             box.setMinLines(2);box.setMaxLines(6);box.setContentDescription("New layer text");
             box.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
+            panels.bindTextDraft(box,null);
             inspector.addView(box,new LinearLayout.LayoutParams(-1,-2));
             inspector.addView(button("Add text layer",v->{
                 String value=box.getText().toString();
                 if(value.trim().isEmpty()){box.setError("Enter text");return;}
                 int before=project.overlays.size();
                 addOverlay(0,value,1f);
-                if(project.overlays.size()>before){panels.reset();panels.category("Text & Style");}
+                if(project.overlays.size()>before){hideEditorKeyboard();panels.reset();panels.category("Text & Style");}
             }),new LinearLayout.LayoutParams(-1,dp(48)));
         });
         workspace.apply();
@@ -1259,12 +1265,17 @@ public final class EditorActivity extends Activity {
         });
         if(overlay()==layer)panels.category("Effects");
     }
+    static EditProject.Overlay textLayer(String text,float scale,long at){
+        EditProject.Overlay o=new EditProject.Overlay();o.shape=0;o.text=text;
+        o.scale=Math.max(.1f,Math.min(2,scale*.7f));
+        o.startMs=at;o.endMs=at+Math.max(EditProject.MIN_CLIP_MS,3000);
+        return o;
+    }
     void addOverlay(int shape,String text,float scale){
         if(shape>0){addShapeAt(shape,QuickInsertion.start(project.playheadMs,3000),project.overlays.size());return;}
         if(!editable())return;if(project.regularOverlayCount()>=20){tell("Up to 20 text, shape and image layers.");return;}
         long at=addDrawer.insertTime();
-        edit(shape>0?EditProject.SHAPES[shape]+" added":"Text added",()->{EditProject.Overlay o=new EditProject.Overlay();o.shape=shape;if(shape==0)o.text=text;else{o.text=EditProject.SHAPES[shape];o.y=0;o.color=0xFF40BFFF;}o.scale=Math.max(.1f,Math.min(2,scale*.7f));
-            o.startMs=at;o.endMs=at+Math.max(EditProject.MIN_CLIP_MS,Math.min(3000,Math.max(project.durationMs()-at,3000)));project.overlays.add(o);selected=-1;selectedOverlay=project.overlays.size()-1;tab=1;});
+        edit("Text added",()->{project.overlays.add(textLayer(text,scale,at));selected=-1;selectedOverlay=project.overlays.size()-1;tab=1;});
     }
     void toggleMarker(){LandmarkControls.add(this,project.playheadMs);}
     void jumpMarker(boolean next){long now=project.playheadMs,best=-1;for(EditProject.Landmark marker:project.landmarks){long m=marker.timeMs;if(next&&m>now&&(best<0||m<best))best=m;if(!next&&m<now&&(best<0||m>best))best=m;}if(best<0){tell(next?"No later marker":"No earlier marker");return;}seek(best);}

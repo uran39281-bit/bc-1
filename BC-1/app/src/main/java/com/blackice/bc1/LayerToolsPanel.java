@@ -57,17 +57,19 @@ final class LayerToolsPanel {
             back.setContentDescription("Back to Media Settings");
             bar.addView(back, new LinearLayout.LayoutParams(-2, a.dp(44)));
         }
-        TextView title = a.label(TITLE, 18, EditorActivity.TEXT, true);
-        title.setPadding(a.dp(12), 0, 0, 0);
+        boolean phone = a.portraitPhone();
+        TextView title = a.label(TITLE, phone ? 13 : 18, phone ? EditorActivity.CYAN : EditorActivity.TEXT, true);
+        title.setPadding(a.dp(phone ? 10 : 12), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        if (a.portraitPhone()) {
+        if (phone) {
             bar.addView(a.headerIcon("More", "Layer actions", v -> a.panels.layerActions()),
                 new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
         }
         inspector.addView(bar);
         layerOrder(inspector);
         if(!available(tab))tab=0;
-        inspector.addView(tabStrip());
+        if (phone) phoneTabs(inspector);
+        else inspector.addView(tabStrip());
         switch (tab) {
             case 0:
                 if(still() && a.selectedMotion()!=null) {
@@ -84,7 +86,21 @@ final class LayerToolsPanel {
         if (scrollView != null) { int y = scroll[tab]; scrollView.post(() -> scrollView.scrollTo(0, y)); }
     }
 
-    /** The strip scrolls sideways if five labels do not fit; the panel itself never does. */
+    /** Keep every available tool in the drawer's single vertical scroll area. */
+    private void phoneTabs(LinearLayout into) {
+        EditorToolGrid grid = new EditorToolGrid(a, into, 3);
+        String[] icons = {still() ? "Time" : "Speed", "StepBack", "Image", "Link", "Duplicate"};
+        for (int i = 0; i < TABS.length; i++) {
+            if (!available(i)) continue;
+            final int index = i;
+            boolean selected = i == tab;
+            TextView button = grid.add(tabLabel(i), icons[i], v -> select(index), selected);
+            button.setContentDescription(tabLabel(i) + (selected ? ", selected tab" : " tab"));
+        }
+        grid.finish();
+    }
+
+    /** Retain the scrollable strip in the desktop inspector. */
     private View tabStrip() {
         HorizontalScrollView strip = new HorizontalScrollView(a);
         strip.setHorizontalScrollBarEnabled(false);

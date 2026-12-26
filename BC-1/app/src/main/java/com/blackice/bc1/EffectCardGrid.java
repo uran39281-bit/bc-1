@@ -4,18 +4,19 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Two equal columns, or one when the available width/font scale needs it.
+/** Adaptive columns in the catalog, fixed columns in the phone inspector.
  * Measure wrapped names first, then give every card the same height.
- * The grid belongs to the catalog's bounded vertical ScrollView; it never adds another scroller.
+ * The grid belongs to its parent's vertical ScrollView; it never adds another scroller.
  */
 final class EffectCardGrid extends ViewGroup {
-    private final int gap;
+    private final int gap, fixedColumns;
     private int cardWidth, cardHeight, columns=2;
     private int minimumCardHeight;
     int cardHeight(){return cardHeight;}
     int columnCount(){return columns;}
 
     int columnsForWidth(int width) {
+        if(fixedColumns>0)return fixedColumns;
         int available=Math.max(1,width-getPaddingLeft()-getPaddingRight());
         float fontScale=Math.max(1f,getResources().getConfiguration().fontScale);
         int readableWidth=Math.round(96*getResources().getDisplayMetrics().density*fontScale);
@@ -42,15 +43,20 @@ final class EffectCardGrid extends ViewGroup {
     }
 
     EffectCardGrid(Context context) {
+        this(context, 0);
+    }
+
+    EffectCardGrid(Context context, int fixedColumns) {
         super(context);
+        this.fixedColumns = fixedColumns;
         gap = Math.round(8 * context.getResources().getDisplayMetrics().density);
-        setContentDescription("Effects in two columns");
+        if(fixedColumns==0)setContentDescription("Effects in two columns");
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
         columns = columnsForWidth(width);
-        setContentDescription(columns == 2 ? "Effects in two columns" : "Effects in one column");
+        if(fixedColumns==0)setContentDescription(columns == 2 ? "Effects in two columns" : "Effects in one column");
         cardWidth = cardWidthFor(width);
         cardHeight = 0;
         int childWidth = MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY);

@@ -116,13 +116,20 @@ final class PortraitChrome {
         // Measuring an oversized ScrollView would clip tracks that it incorrectly considers visible.
         timelineHeight=Math.min(timelineHeight,Math.max(dp(44),h-dp(4)-preview-transportHeight-footer));
         int customizedTimeline=a.workspace.mobileTimelineHeight(timelineHeight,preview);preview+=timelineHeight-customizedTimeline;timelineHeight=customizedTimeline;
-        boolean typing=visible&&a.keyboardVisible()&&("Edit Text".equals(a.panels.title())||a.effectCatalog.showing);
+        boolean typing=visible&&a.keyboardVisible()&&(a.panels.textEntry()||a.effectCatalog.showing);
         // Include the drawer grip, which sits outside the catalog panel. Use the actual
         // row height at this width and font scale, including the 48dp mode selector.
         int catalogMinimum=a.effectCatalog.showing?dp(24)+a.effectCatalog.minimumBodyHeightPx(w):0;
         if(typing){
-            preview=Math.max(1,Math.min(Math.round(w*.56f),Math.round(h*.42f)));
-            if(catalogMinimum>0)preview=CatalogViewport.top(preview,Math.min(preview,dp(44)),h-dp(4),catalogMinimum);
+            if(catalogMinimum>0){
+                preview=Math.max(1,Math.min(Math.round(w*.56f),Math.round(h*.42f)));
+                preview=CatalogViewport.top(preview,Math.min(preview,dp(44)),h-dp(4),catalogMinimum);
+            }else{
+                // Keep the normal width-based monitor while typing. The grip, heading,
+                // two-line field and action share a scrollable sheet on short screens.
+                int entryHeight=Math.min(h/2,dp(172*Math.max(1f,a.getResources().getConfiguration().fontScale)));
+                preview=Math.max(1,Math.min(Math.round((w-dp(16))*.65f),h-dp(4)-entryHeight));
+            }
             timelineHeight=0;transportHeight=0;
         }
         if(a.phonePreview.getLayoutParams().height!=preview){a.phonePreview.getLayoutParams().height=preview;a.phonePreview.requestLayout();}
@@ -133,7 +140,9 @@ final class PortraitChrome {
         int timelineTop=dp(4)+preview+transportHeight,scroll=a.phoneTimelineArea instanceof ScrollView?((ScrollView)a.phoneTimelineArea).getScrollY():0;
         int addTop=timelineTop+Math.round(a.timeline.rows().get(2).top)-scroll;
         if(a.timeline.getHeight()>0&&a.phoneTimelineArea.getHeight()>0){int[] timeOrigin=new int[2],stageOrigin=new int[2];a.timeline.getLocationOnScreen(timeOrigin);m.stage.getLocationOnScreen(stageOrigin);addTop=timeOrigin[1]-stageOrigin[1]+Math.round(a.timeline.rows().get(2).top);}
-        int selectedHeight=Math.max(dp(256),Math.round(h*.34f));int selectedTop=h-selectedHeight;
+        int selectedHeight=Math.max(dp(256),Math.round(h*.34f));
+        if("Text & Style".equals(a.panels.title()))selectedHeight=Math.max(selectedHeight,dp(344));
+        int selectedTop=h-selectedHeight;
         int top=a.tab==0?addTop:selectedTop;
         if(state.drawerHeightDp>0)top=h-dp(state.drawerHeightDp);
         // The catalog has two fixed controls plus category and card rows. Reserve a

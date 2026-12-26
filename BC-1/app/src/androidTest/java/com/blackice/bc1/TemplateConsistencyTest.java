@@ -133,6 +133,7 @@ public final class TemplateConsistencyTest {
             }
             scene.onActivity(a->{a.selectOverlay(1);a.panels.reset();a.renderInspector();clickDescription(a.inspector,"Media Settings: Text & Style");});
             capture(scene,"phone-text-style",a->a.inspector);
+            scene.onActivity(TemplateConsistencyTest::checkPhoneTextTools);
             scene.onActivity(a->{a.selectClip(2,false);a.panels.reset();a.renderInspector();clickDescription(a.inspector,"Media Settings: Audio");});
             capture(scene,"phone-audio",a->a.inspector);
             scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.tab=2;a.renderInspector();clickText(a.inspector,"Styles");});
@@ -382,6 +383,41 @@ public final class TemplateConsistencyTest {
     private static void assertFullyVisible(View view,String message){
         assertNotNull(message,view);Rect visible=new Rect();assertTrue(message,visibleOnScreen(view,visible));
         assertEquals(message+" without viewport clipping",rect(view),visible);
+    }
+    private static void checkPhoneTextTools(EditorActivity a){
+        String[] labels={"Edit Text","Font","Size","Color","Alignment","Text Along Path","Transform","Opacity","Effects"};
+        int[][] locations=new int[labels.length][2];
+        TextView first=WorkspaceV2Test.text(a.inspector,labels[0]);
+        assertNotNull(first);
+        assertTrue("Large text tools",first.getHeight()>=a.dp(64));
+        for(int i=0;i<labels.length;i++){
+            String name=labels[i];
+            TextView card=WorkspaceV2Test.text(a.inspector,name);
+            assertNotNull(name,card);
+            assertTrue(name,card.isClickable()&&card.isFocusable()&&card.isEnabled());
+            assertEquals(name,name,card.getContentDescription().toString());
+            assertNotNull(name,card.getCompoundDrawables()[1]);
+            assertEquals(name,first.getWidth(),card.getWidth());
+            assertEquals(name,first.getHeight(),card.getHeight());
+            completeText(card,name);
+            card.getLocationOnScreen(locations[i]);
+            assertEquals(name,locations[i%3][0],locations[i][0]);
+            assertEquals(name,locations[i-i%3][1],locations[i][1]);
+            if(i%3!=0)assertTrue(name,Math.abs(locations[i][0]-locations[i-1][0])>first.getWidth());
+            if(i>=3)assertTrue(name,locations[i][1]-locations[i-3][1]>first.getHeight());
+        }
+        EditProject.Overlay layer=a.overlay();
+        String label="Duration: "+EditorActivity.seconds(layer.endMs-layer.startMs)+" s";
+        TextView duration=WorkspaceV2Test.text(a.inspector,label);
+        assertNotNull(label,duration);
+        int[] pos=new int[2];duration.getLocationOnScreen(pos);
+        assertTrue("Duration below all three rows",pos[1]>=locations[8][1]+first.getHeight());
+        assertTrue("Full-width Duration action",duration.isClickable()&&duration.getWidth()>=3*first.getWidth());
+        completeText(duration,label);
+        assertTrue(scrollAncestor(duration));
+        assertNotNull(WorkspaceV2Test.text(a.inspector,"Animation"));
+        assertTrue(duration.performClick());
+        assertEquals("Duration",a.panels.title());
     }
     private static void clickDescription(View root,String description){View target=WorkspaceV2Test.described(root,description);assertNotNull(description,target);assertTrue(description,target.performClick());}
     private static void clickText(View root,String label){View target=WorkspaceV2Test.text(root,label);assertNotNull(label,target);assertTrue(label,target.performClick());}

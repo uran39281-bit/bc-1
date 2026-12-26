@@ -1,5 +1,6 @@
 package com.blackice.bc1;
 import android.app.AlertDialog;
+import android.view.View;
 import android.widget.*;
 import com.blackice.bc1.audio.*;
 import com.blackice.bc1.editor.*;
@@ -7,6 +8,90 @@ import com.blackice.bc1.engine.bc.AudioAnalysis;
 import java.util.concurrent.atomic.AtomicBoolean;
 /** Non-destructive local audio controls, using the editor's undo and save path. */
 final class AudioToolsPanel {
+    /** Keep one set of actions for the portrait drawer and the desktop inspector. */
+    private static final class Actions {
+        final EditorActivity a;
+        final EditorToolGrid grid;
+
+        Actions(EditorActivity a) {
+            this.a = a;
+            grid = a.portraitPhone() ? new EditorToolGrid(a, a.inspector, 2) : null;
+        }
+
+        void add(String label, String icon, View.OnClickListener action) {
+            if (grid == null) a.inspector.addView(a.button(label, action));
+            else grid.add(label, icon, action);
+        }
+
+        void finish() { if (grid != null) grid.finish(); }
+    }
+
+    static void build(EditorActivity a) {
+        Actions tools = new Actions(a);
+        tools.add("Speech to Text", "Captions", v -> a.speechToText());
+        EditProject.Clip c = a.clip();
+        if (c == null || c.image) {
+            tools.finish();
+            a.inspector.addView(a.note("Select an audio clip or video containing speech to transcribe."));
+            return;
+        }
+        boolean muted = c.unmutedVolume >= 0;
+        tools.add(muted ? "Unmute" : "Mute", muted ? "Volume" : "Mute", v -> {
+            if (a.layerEditable()) a.edit("Audio mute updated", () -> ClipAudio.toggleMute(c));
+        });
+        // The phone grid is attached after the full-width volume ruler so every card
+        // has the same height, even when larger text wraps a label onto another line.
+        a.panels.percent("Volume", c.volume, 1, v -> {
+            c.volume = v;
+            c.unmutedVolume = -1;
+        }, c.motion, Motion.VOLUME);
+        if (c.fadeInMs > 0 || c.fadeOutMs > 0)
+            a.inspector.addView(a.note("Saved legacy fades remain active."));
+
+        tools.add("Noise reduction", "Settings", v -> noise(a));
+        tools.add("Equalizer", "Equalizer", v -> eq(a));
+        tools.add("Loudness normalization", "Volume", v -> normalize(a));
+        tools.add("Record voice-over", "Voice-over", v -> a.voiceOver.request(a.project.playheadMs));
+        tools.add("Detect beats", "Flag", v -> a.detectBeats());
+        tools.add("Find silence", "Search", v -> AudioCueTools.silence(a));
+        tools.add(c.audio.duckDb == 0 ? "Music ducking" : c.audio.duckBypassed
+                ? "Music ducking · Bypassed" : "Music ducking · −" + c.audio.duckDb + " dB",
+                "Fade Out", v -> AudioCueTools.duck(a));
+        tools.add("Audio visualizer", "Monitor", v -> {
+            if (!a.layerEditable()) return;
+            for (int i = 0; i < a.project.overlays.size(); i++) {
+                if (c.id.equals(a.project.overlays.get(i).visualizerClipId)) {
+                    a.selectOverlay(i);
+                    return;
+                }
+            }
+            if (a.project.regularOverlayCount() >= 20) {
+                a.tell("Up to 20 text, shape and image layers.");
+                return;
+            }
+            EditProject.Placement placement = a.project.placements().get(a.selected);
+            a.edit("Audio visualizer added", () -> a.project.overlays.add(
+                    AudioVisualizer.create(c.id, placement.startMs, placement.endMs, EditorActivity.CYAN)));
+            a.selectOverlay(a.project.overlays.size() - 1);
+        });
+        tools.add("Keep pitch in ICE Lite · " + (c.audio.preservePitch ? "On" : "Off"), "Audio", v -> {
+            if (a.layerEditable()) a.edit("Pitch mode changed", () -> c.audio.preservePitch = !c.audio.preservePitch);
+        });
+        if (c.track < EditProject.AUDIO_FIRST)
+            tools.add("Extract Audio", "Extract Audio", v -> a.panels.runTool("Extract Audio"));
+        tools.add("Reset Audio Settings", "Undo", v -> {
+            if (a.layerEditable()) a.edit("Audio reset", () -> {
+                c.volume = 1;
+                c.unmutedVolume = -1;
+                c.fadeInMs = 0;
+                c.fadeOutMs = 0;
+                c.audio = new AudioSettings();
+                c.motion.curves.get(Motion.VOLUME).clear();
+            });
+        });
+        tools.finish();
+    }
+
  static boolean ready(EditorActivity a){return a.layerEditable()&&a.clip()!=null&&!a.clip().image;}
  static void noise(EditorActivity a){
   if(!ready(a))return;EditProject.Clip c=a.clip();String id=a.project.id;

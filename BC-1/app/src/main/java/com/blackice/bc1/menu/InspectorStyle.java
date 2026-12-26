@@ -18,7 +18,7 @@ public final class InspectorStyle {
    int target=MenuPalette.dp(root.getContext(),Math.max(48,44*root.getResources().getConfiguration().fontScale));
    // PhoneActionView intercepts pointer input in its full-size wrapper. Its marked
    // child keeps the compact painted frame and must not be expanded a second time.
-   if(root instanceof TextView&&root.isClickable()&&!(root instanceof KeyframeButton)&&!"phone-action-artwork".equals(root.getTag())){
+   if(root instanceof TextView&&root.isClickable()&&!(root instanceof KeyframeButton)&&!"phone-action-artwork".equals(root.getTag())&&!"editor-tool-card".equals(root.getTag())){
     TextView t=(TextView)root;ViewGroup.LayoutParams lp=t.getLayoutParams();if(lp!=null&&lp.height>0&&lp.height<=MenuPalette.dp(root.getContext(),56))lp.height=target;
     t.setMinHeight(target);t.setMinimumHeight(target);t.setPadding(t.getPaddingLeft(),MenuPalette.dp(root.getContext(),2),t.getPaddingRight(),MenuPalette.dp(root.getContext(),2));
    }

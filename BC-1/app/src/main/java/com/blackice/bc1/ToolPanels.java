@@ -34,7 +34,13 @@ final class ToolPanels {
     static boolean drawsOwnHeader(String title){return "Move & Transform".equals(title)||"Blending & Opacity".equals(title)||"Effects".equals(title)||LayerToolsPanel.TITLE.equals(title);}
     /** Opens a focused panel; the previous one is kept for Back. */
     void open(String title,Runnable build){if(current!=null)stack.push(current);current=new Panel(title,build);owner=selectionKey();a.renderInspector();}
-    void back(){if("Edit Text".equals(title()))clearDraft();current=stack.isEmpty()?null:stack.pop();a.renderInspector();}
+    void back(){
+        if(textEntry()){
+            if(a.hideEditorKeyboard())return;
+            clearDraft();
+        }
+        current=stack.isEmpty()?null:stack.pop();a.renderInspector();
+    }
     void reset(){clearDraft();stack.clear();current=null;}
     boolean showing(){return current!=null&&owner.equals(selectionKey());}
     String title(){return current==null?null:current.title;}
@@ -176,32 +182,30 @@ final class ToolPanels {
         }
     }
 
-    private void audioPanel(){
-        a.inspector.addView(a.button("Speech to Text",v->a.speechToText()));
-        EditProject.Clip c=a.clip();if(c==null||c.image){a.inspector.addView(a.note("Select an audio clip or video containing speech to transcribe."));return;}
-        a.inspector.addView(a.button(c.unmutedVolume>=0?"Unmute":"Mute",v->{if(a.layerEditable())a.edit("Audio mute updated",()->ClipAudio.toggleMute(c));}));
-        percent("Volume",c.volume,1,v->{c.volume=v;c.unmutedVolume=-1;},c.motion,Motion.VOLUME);
-        if(c.fadeInMs>0||c.fadeOutMs>0)a.inspector.addView(a.note("Saved legacy fades remain active."));
-        a.inspector.addView(a.button("Noise reduction",v->AudioToolsPanel.noise(a)));
-        a.inspector.addView(a.button("Equalizer",v->AudioToolsPanel.eq(a)));
-        a.inspector.addView(a.button("Loudness normalization",v->AudioToolsPanel.normalize(a)));
-        a.inspector.addView(a.button("Record voice-over",v->a.voiceOver.request(a.project.playheadMs)));
-        a.inspector.addView(a.button("Detect beats",v->a.detectBeats()));
-        a.inspector.addView(a.button("Find silence",v->AudioCueTools.silence(a)));
-        a.inspector.addView(a.button(c.audio.duckDb==0?"Music ducking":c.audio.duckBypassed?"Music ducking · Bypassed":"Music ducking · −"+c.audio.duckDb+" dB",v->AudioCueTools.duck(a)));
-        a.inspector.addView(a.button("Audio visualizer",v->{
-            if(!a.layerEditable())return;
-            for(int i=0;i<a.project.overlays.size();i++)if(c.id.equals(a.project.overlays.get(i).visualizerClipId)){a.selectOverlay(i);return;}
-            if(a.project.regularOverlayCount()>=20){a.tell("Up to 20 text, shape and image layers.");return;}
-            EditProject.Placement placement=a.project.placements().get(a.selected);
-            a.edit("Audio visualizer added",()->a.project.overlays.add(
-                    AudioVisualizer.create(c.id,placement.startMs,placement.endMs,EditorActivity.CYAN)));
-            a.selectOverlay(a.project.overlays.size()-1);
-        }));
-        a.inspector.addView(a.button("Keep pitch in ICE Lite · "+(c.audio.preservePitch?"On":"Off"),
-                v->{if(a.layerEditable())a.edit("Pitch mode changed",()->c.audio.preservePitch=!c.audio.preservePitch);}));
-        if(c.track<EditProject.AUDIO_FIRST)a.inspector.addView(a.button("Extract Audio",v->runTool("Extract Audio")));
-        a.inspector.addView(a.button("Reset Audio Settings",v->{if(a.layerEditable())a.edit("Audio reset",()->{c.volume=1;c.unmutedVolume=-1;c.fadeInMs=0;c.fadeOutMs=0;c.audio=new com.blackice.bc1.audio.AudioSettings();c.motion.curves.get(Motion.VOLUME).clear();});}));
+    private void audioPanel(){AudioToolsPanel.build(a);}
+
+    private void textStylePanel(){
+        List<String> names=tools(a.clip(),a.overlay());
+        if(!a.portraitPhone()){
+            for(String tool:names)a.gridAction(tool,()->runTool(tool));
+            a.flushGrid();
+            return;
+        }
+        EditorToolGrid grid=new EditorToolGrid(a,a.inspector,3);
+        for(String tool:names){
+            if(tool.startsWith("Duration:")||tool.equals("Animation"))continue;
+            grid.add(tool,tool.equals("Edit Text")?"Pencil":tool,v->runTool(tool));
+        }
+        grid.finish();
+        for(String tool:names){
+            boolean duration=tool.startsWith("Duration:");
+            if(!duration&&!tool.equals("Animation"))continue;
+            TextView row=a.button(tool,v->runTool(tool));
+            row.setBackground(a.buttonBackground(false));
+            row.setCompoundDrawables(a.icon(duration?"Duration":tool,EditorActivity.TEXT),null,null,null);
+            row.setCompoundDrawablePadding(a.dp(8));
+            a.inspector.addView(row);
+        }
     }
     private boolean locked(){EditProject.Clip c=a.clip();EditProject.Overlay o=a.overlay();return c!=null?LayerOps.locked(a.project,a.selected):LayerOps.locked(o);}
     static String kind(EditProject.Clip c,EditProject.Overlay o){
@@ -308,10 +312,7 @@ final class ToolPanels {
             case "Layer Tools":a.layerTools.open();return;
             case "Audio":open(name,this::audioPanel);return;
             case "Duration":open(name,this::durationPanel);return;
-            case "Text & Style":open(name,()->{
-                for(String tool:tools(a.clip(),a.overlay()))a.gridAction(tool,()->runTool(tool));
-                a.flushGrid();
-            });return;
+            case "Text & Style":open(name,this::textStylePanel);return;
             case "Move & Transform":open(name,()->a.transformPanel.build(a.inspector));return;
             case "Shape & Style":open(name,this::shapePanel);return;
             case "Color & Fill":open(name,this::colorPanel);return;
@@ -579,36 +580,62 @@ final class ToolPanels {
     // Drafts belong only to the paused preview. Undo, autosave and export see committed text.
     private String draftProject,draftLayer,draftValue;
     private final Runnable refreshDraft=this::renderDraft;
-    private void renderDraft(){if(a.active&&!a.isDestroyed())a.renderLive();}
+    boolean textEntry(){return showing()&&("Edit Text".equals(title())||"Text settings".equals(title()));}
+    private void renderDraft(){
+        if(!a.active||a.isDestroyed())return;
+        if(draftValue!=null&&(a.player!=null||a.previewPending))a.releasePreview();
+        a.renderLive();
+    }
     private void clearDraft(){
-        if(draftLayer==null)return;
+        if(draftValue==null)return;
         draftLayer=draftProject=draftValue=null;
         a.main.removeCallbacks(refreshDraft);
         a.main.post(refreshDraft);
     }
     private boolean draftMatches(EditProject.Overlay layer){
-        return layer!=null&&layer.id.equals(draftLayer)&&a.project.id.equals(draftProject);
+        return draftValue!=null&&a.project.id.equals(draftProject)&&(layer==null?draftLayer==null:layer.id.equals(draftLayer));
     }
     void previewText(EditProject snapshot){
-        if(draftValue==null||!showing()||!"Edit Text".equals(title())||!draftMatches(a.overlay()))return;
-        for(EditProject.Overlay layer:snapshot.overlays)if(layer.id.equals(draftLayer)){layer.text=draftValue;return;}
+        if(draftValue==null||!textEntry())return;
+        if("Text settings".equals(title())){
+            if(!draftMatches(null)||draftValue.trim().isEmpty())return;
+            EditProject.Overlay layer=EditorActivity.textLayer(draftValue,1f,a.addDrawer.insertTime());
+            snapshot.overlays.add(layer);
+            frameForDraft(snapshot,layer);
+        }else if(draftMatches(a.overlay())){
+            for(EditProject.Overlay layer:snapshot.overlays)if(layer.id.equals(draftLayer)){
+                layer.text=draftValue;
+                frameForDraft(snapshot,layer);
+                return;
+            }
+        }
     }
-    private void textPanel(){
-        EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
-        EditText text=new EditText(a);
-        text.setText(draftMatches(o)?draftValue:o.text);
-        text.setTextColor(EditorActivity.TEXT);text.setMinLines(2);text.setMaxLines(4);
-        text.setContentDescription("Layer text");
+    // A layer can be selected from the list while the playhead is outside its span.
+    // Show an interior frame only in the preview copy, without seeking the timeline.
+    private static void frameForDraft(EditProject snapshot,EditProject.Overlay layer){
+        if(snapshot.playheadMs<layer.startMs||snapshot.playheadMs>=layer.endMs)
+            snapshot.playheadMs=layer.startMs+(layer.endMs-layer.startMs)/2;
+    }
+    void bindTextDraft(EditText text,EditProject.Overlay o){
+        text.setText(draftMatches(o)?draftValue:o==null?"":o.text);
         text.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         text.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
             public void afterTextChanged(android.text.Editable value){
-                if(o!=a.overlay()||!showing()||!"Edit Text".equals(title()))return;
-                draftProject=a.project.id;draftLayer=o.id;draftValue=value.toString();
+                if(!textEntry()||!text.isAttachedToWindow())return;
+                if(o==null?!"Text settings".equals(title()):o!=a.overlay()||!"Edit Text".equals(title()))return;
+                draftProject=a.project.id;draftLayer=o==null?null:o.id;draftValue=value.toString();
                 a.main.removeCallbacks(refreshDraft);a.main.postDelayed(refreshDraft,40);
             }
         });
+    }
+    private void textPanel(){
+        EditProject.Overlay o=a.overlay();if(o==null||!o.isText())return;
+        EditText text=new EditText(a);
+        text.setTextColor(EditorActivity.TEXT);text.setMinLines(2);text.setMaxLines(4);
+        text.setContentDescription("Layer text");
+        bindTextDraft(text,o);
         a.inspector.addView(text);
         a.inspector.addView(a.button("Apply text",v->{
             if(!a.layerEditable()||o!=a.overlay())return;

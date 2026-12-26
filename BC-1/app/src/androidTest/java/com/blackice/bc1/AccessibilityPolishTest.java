@@ -435,16 +435,62 @@ public final class AccessibilityPolishTest {
                     assertEquals("Text settings",a.panels.title());
                     unchanged(a,document[0],history);
                 });
-                if(font==1f) verifyKeyboardTextDrafts(scene,document[0],history);
+                if(font==1f){
+                    String ime=h.shell("settings get secure show_ime_with_hard_keyboard").trim();
+                    try{
+                        h.shell("settings put secure show_ime_with_hard_keyboard 1");
+                        verifyKeyboardTextDrafts(scene,document[0],history);
+                    }finally{
+                        h.shell("settings "+("null".equals(ime)?"delete secure show_ime_with_hard_keyboard":"put secure show_ime_with_hard_keyboard "+ime));
+                    }
+                }
             }
         }
         writeReceipt("v1513-accessibility-phone-actions.json",json("profiles",profiles,"captures",captures));
     }
 
+    @Test public void emptyProjectShowsAndClearsUncommittedText()throws Exception{
+        configurePhone(1f);
+        EditProject project=fixture(false);
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            String[] document={null};
+            int[] history={0,0};
+            scene.onActivity(a->{
+                assertEquals(project.id,a.project.id);
+                assertTimelineEmpty(a);
+                document[0]=PortraitWorkspaceTest.document(a.project);
+                history[0]=a.undo.size();history[1]=a.redo.size();
+                a.openTextSettings();
+            });
+            awaitLayout(scene,a->WorkspaceV2Test.field(a.inspector,"New layer text"));
+            scene.onActivity(a->WorkspaceV2Test.field(a.inspector,"New layer text").setText("First title"));
+            awaitDraftPixels(scene,0);
+            scene.onActivity(a->{
+                unchanged(a,document[0],history);
+                assertFalse(a.emptyPreview.isShown());
+                a.renderInspector();
+                EditText field=WorkspaceV2Test.field(a.inspector,"New layer text");
+                assertEquals("First title",field.getText().toString());
+                field.setText("");
+            });
+            awaitLayout(scene,a->a.emptyPreview.isShown()&&!a.liveView.isShown()?a.emptyPreview:null);
+            scene.onActivity(a->{assertTimelineEmpty(a);unchanged(a,document[0],history);});
+        }
+    }
+
     private void verifyKeyboardTextDrafts(ActivityScenario<EditorActivity> scene,String document,int[] history)throws Exception{
         String original="original title",discarded="discarded draft",applied="applied title";
         typeLayerText(scene,"New layer text",original);
-        scene.onActivity(a->unchanged(a,document,history));
+        int originalPixels=awaitDraftPixels(scene,0);
+        scene.onActivity(a->{
+            unchanged(a,document,history);
+            EditProject preview=ProjectStore.snapshot(a.project);
+            a.panels.previewText(preview);
+            assertEquals("Exactly one uncommitted layer appears in the preview",1,preview.overlays.size());
+            assertEquals(original,preview.overlays.get(0).text);
+        });
+        dismissDraftKeyboard(scene,"New layer text",original);
         activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Add text layer"));
 
         String[] saved={null};
@@ -465,16 +511,20 @@ public final class AccessibilityPolishTest {
 
         activateKeyboard(scene,a->WorkspaceV2Test.described(a.inspector,"Edit Text"));
         typeLayerText(scene,"Layer text",discarded);
+        awaitDraftPixels(scene,originalPixels);
         scene.onActivity(a->{
             unchanged(a,saved[0],savedHistory);
             EditProject preview=ProjectStore.snapshot(a.project);
             a.panels.previewText(preview);
             assertEquals("Typing previews the draft without committing it",discarded,preview.overlays.get(0).text);
+            long at=a.project.playheadMs;
+            EditProject.Overlay layer=preview.overlays.get(0);
+            preview.playheadMs=layer.endMs;
+            a.panels.previewText(preview);
+            assertTrue("Off-screen text is visible in the preview copy",preview.playheadMs>=layer.startMs&&preview.playheadMs<layer.endMs);
+            assertEquals("Drafts never seek the timeline",at,a.project.playheadMs);
         });
-        // Typing may have opened the IME. Clear it before the one Back
-        // intended for the panel, so Back's IME priority stays intact.
-        scene.onActivity(a->a.hideEditorKeyboard());
-        awaitLayout(scene,a->a.keyboardVisible()?null:WorkspaceV2Test.field(a.inspector,"Layer text"));
+        dismissDraftKeyboard(scene,"Layer text",discarded);
         h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         h.inst.waitForIdleSync();
         scene.onActivity(a->{
@@ -499,6 +549,36 @@ public final class AccessibilityPolishTest {
         });
     }
 
+    private void dismissDraftKeyboard(ActivityScenario<EditorActivity> scene,String description,String value)throws Exception{
+        h.inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        awaitLayout(scene,a->!a.keyboardVisible()&&a.phoneTransport.getHeight()>0&&a.phoneTimelineArea.getHeight()>0
+                ?WorkspaceV2Test.field(a.inspector,description):null);
+        scene.onActivity(a->assertEquals("Back dismisses only the keyboard",value,WorkspaceV2Test.field(a.inspector,description).getText().toString()));
+    }
+
+    // The fixtures are black or solid blue. Only the white draft glyphs brighten these pixels.
+    private int awaitDraftPixels(ActivityScenario<EditorActivity> scene,int previous)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+10000;
+        int[] signature={0};
+        do{
+            scene.onActivity(a->{
+                if(!a.liveView.isShown()||!a.liveView.isAvailable())return;
+                Bitmap frame=a.liveView.getBitmap(320,180);
+                if(frame==null)return;
+                try{
+                    int[] pixels=new int[320*180];
+                    frame.getPixels(pixels,0,320,0,0,320,180);
+                    int bright=0,hash=1;
+                    for(int i=0;i<pixels.length;i++)if(android.graphics.Color.red(pixels[i])>200){bright++;hash=31*hash+i;}
+                    if(bright>=8)signature[0]=hash;
+                }finally{frame.recycle();}
+            });
+            if(signature[0]!=0&&signature[0]!=previous)return signature[0];
+            Thread.sleep(80);
+        }while(SystemClock.elapsedRealtime()<deadline);
+        throw new AssertionError("Live text pixels did not change before committing the draft");
+    }
+
     private void typeLayerText(ActivityScenario<EditorActivity> scene,String description,String value)throws Exception{
         Function<EditorActivity,View> field=a->WorkspaceV2Test.field(a.inspector,description);
         reveal(scene,field);
@@ -521,8 +601,17 @@ public final class AccessibilityPolishTest {
             entry.selectAll();
             target[0]=entry;
             entry.addTextChangedListener(watcher);
+            entry.post(()->a.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(entry,0));
         });
         try{
+            awaitLayout(scene,a->a.keyboardVisible()&&a.phoneTransport.getHeight()==0&&a.phoneTimelineArea.getHeight()==0?a.phonePreview:null);
+            int[] typingHeight={0};
+            scene.onActivity(a->{
+                typingHeight[0]=a.phonePreview.getHeight();
+                assertTrue("The preview uses the available space above the keyboard",
+                        typingHeight[0]>=Math.min(a.dp(200),Math.round(a.mobile.stage.getHeight()*.45f)));
+                assertTrue("The text field is visible above the keyboard",target[0].getGlobalVisibleRect(new Rect()));
+            });
             h.inst.sendStringSync(value);
             boolean received=delivered.await(5,TimeUnit.SECONDS);
             h.inst.waitForIdleSync();
@@ -531,6 +620,7 @@ public final class AccessibilityPolishTest {
                 assertNotNull(entry);
                 assertSame(target[0],entry);
                 assertSame(entry,a.getCurrentFocus());
+                assertEquals("Typing keeps the preview stable",typingHeight[0],a.phonePreview.getHeight());
                 assertEquals("Native keyboard events reach the text layer field",value,entry.getText().toString());
             });
             assertTrue("The IME must deliver the complete draft within five seconds",received);
