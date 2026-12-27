@@ -11,7 +11,9 @@ if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.preview59 ]; then
   bc1_record=.github/scripts/bc1-v1515-checks.py
   bc1_provenance=.github/scripts/bc1-v1515-apk-provenance.py
 fi
-if [ "$BC1_TEST_PACKAGE" = com.blackice.bc1.part2 ]; then
+bc1_editor=false
+if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.candidate || $BC1_TEST_PACKAGE == com.blackice.bc1.part2 ]]; then
+  bc1_editor=true
   bc1_record=.github/scripts/bc1-v1516-checks.py
   bc1_provenance=.github/scripts/bc1-v1516-apk-provenance.py
 fi
@@ -159,10 +161,10 @@ fi
 # Wait outside instrumentation, without replaying tests or changing export clocks.
 device_failed=0
 catalog_ci=false
-if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.part2 && $shard == catalog && ${GITHUB_ACTIONS:-} == true ]]; then
+if [[ $bc1_editor == true && $shard == catalog && ${GITHUB_ACTIONS:-} == true ]]; then
   catalog_ci=true
 fi
-if [[ $BC1_TEST_PACKAGE == com.blackice.bc1.part2 && ( $shard == video || $catalog_ci == true ) ]]; then
+if [[ $bc1_editor == true && ( $shard == video || $catalog_ci == true ) ]]; then
   if ! timeout 90s adb shell am wait-for-broadcast-barrier; then
     echo "$shard startup broadcast barrier failed; retaining failure and running all tests" >&2
     device_failed=1

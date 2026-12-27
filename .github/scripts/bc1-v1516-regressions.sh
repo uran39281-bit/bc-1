@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export BC1_TEST_PACKAGE=com.blackice.bc1.part2
+export BC1_TEST_PACKAGE=com.blackice.bc1.candidate
 root=BC-1/app/build
 out=$root/reports/androidTests
 mkdir -p "$out"

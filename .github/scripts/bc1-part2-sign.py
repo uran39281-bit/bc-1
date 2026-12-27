@@ -14,6 +14,9 @@ APKS = {
     "instrumentation": "androidTest/debug/app-debug-androidTest.apk",
 }
 ALIAS = "black-ice-part2"
+EDITOR_ALIAS = "black-ice-candidate"
+EDITOR_PACKAGE = "com.blackice.bc1.candidate"
+EDITOR_VERSION = ("1.6.0", 61)
 
 
 def require(condition, message):
@@ -25,6 +28,33 @@ def fingerprint(text):
     value = text.strip().lower()
     require(re.fullmatch(r"[0-9a-f]{64}", value), "Invalid Part 2 signer SHA-256 fingerprint")
     return value
+
+
+def check_editor_pin(value):
+    path = Path(__file__).resolve().parents[2] / "tools/candidate-cert.sha256"
+    require(fingerprint(value) == fingerprint(path.read_text(encoding="ascii")),
+            "Signing pin differs from the approved BLACK ICE Candidate certificate")
+
+
+def check_editor_inputs(tools, root):
+    """Reject other applications before the owner key is used."""
+    for kind, name in APKS.items():
+        badge = subprocess.check_output(
+            [tools / "aapt2", "dump", "badging", root / name], text=True, timeout=60)
+        fields = dict(re.findall(r"(\w+)='([^']*)'", badge.splitlines()[0]))
+        package = EDITOR_PACKAGE if kind == "application" else EDITOR_PACKAGE + ".test"
+        require(fields.get("name") == package, "Unexpected Candidate identity for " + kind)
+        if kind == "application":
+            version, code = EDITOR_VERSION
+            require(fields.get("versionName") == version and fields.get("versionCode") == str(code)
+                    and "application-debuggable" not in badge.splitlines(),
+                    "Unexpected Candidate version or debuggable editor")
+        else:
+            manifest = subprocess.check_output(
+                [tools / "aapt2", "dump", "xmltree", root / name, "--file", "AndroidManifest.xml"],
+                text=True, timeout=60)
+            targets = re.findall(r'android:targetPackage(?:\(0x[0-9a-fA-F]+\))?="([^"]+)"', manifest)
+            require(targets == [EDITOR_PACKAGE], "Unexpected Candidate instrumentation target")
 
 
 def write_record(path, record):
@@ -48,7 +78,7 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def sign(tools, root, output, commit, env):
+def sign(tools, root, output, commit, env, *, alias=ALIAS):
     key_b64 = env.get("BC1_PART2_KEYSTORE_B64", "")
     password = env.get("BC1_PART2_KEYSTORE_PASSWORD", "")
     expected = env.get("BC1_PART2_SIGNER_SHA256", "")
@@ -56,7 +86,7 @@ def sign(tools, root, output, commit, env):
         # Keep native QC runnable before the owner configures signing. This
         # APK is CI-only and the final delivery gate will reject it.
         write_record(output, {"source_commit": commit, "mode": "ephemeral-test-only"})
-        print("Part 2 CI-only APKs: permanent signing key is not configured.")
+        print("CI-only APKs. Permanent signing requires an approved owner run.")
         return
     require(all((key_b64, password, expected)), "Incomplete Part 2 signing configuration")
     expected = fingerprint(expected)
@@ -75,7 +105,7 @@ def sign(tools, root, output, commit, env):
             out = work / (kind + ".apk")
             subprocess.run([
                 tools / "apksigner", "sign",
-                "--ks", key, "--ks-type", "PKCS12", "--ks-key-alias", ALIAS,
+                "--ks", key, "--ks-type", "PKCS12", "--ks-key-alias", alias,
                 "--ks-pass", "env:BC1_PART2_KEYSTORE_PASSWORD",
                 "--key-pass", "env:BC1_PART2_KEYSTORE_PASSWORD",
                 "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
@@ -115,12 +145,14 @@ def sign_editor(tools, root, output, commit, env):
             "Signing requires an owner dispatch for the exact reviewed v1.6.0 commit")
     require(all(env.get(k) for k in ("EDITOR_KEY_B64", "EDITOR_PASSWORD", "EDITOR_PIN")),
             "Missing protected signing environment credentials or repository certificate pin")
+    check_editor_pin(env["EDITOR_PIN"])
+    check_editor_inputs(tools, root)
     # Keep both key aliases out of inherited SDK subprocess environments.
     clean = {k: v for k, v in env.items() if not k.startswith("EDITOR_")}
     clean.update(BC1_PART2_KEYSTORE_B64=env["EDITOR_KEY_B64"],
                  BC1_PART2_KEYSTORE_PASSWORD=env["EDITOR_PASSWORD"],
                  BC1_PART2_SIGNER_SHA256=env["EDITOR_PIN"])
-    sign(tools, root, output, commit, clean)
+    sign(tools, root, output, commit, clean, alias=EDITOR_ALIAS)
 
 
 def release(record, signatures, expected_commit, apk_root, configured_pin):
@@ -128,6 +160,10 @@ def release(record, signatures, expected_commit, apk_root, configured_pin):
             "Part 2 delivery blocked: use the owner-approved signing workflow in docs/PART2-SIGNING.md. CI-only debug APKs cannot be delivered.")
     expected = fingerprint(record.get("signer_sha256", ""))
     require(expected == fingerprint(configured_pin), "Repository signing pin changed during qualification")
+    check_editor_pin(expected)
+    require(signatures.get("package") == EDITOR_PACKAGE and
+            (signatures.get("version"), signatures.get("version_code")) == EDITOR_VERSION,
+            "Unexpected Candidate identity in qualification report")
     require(record.get("source_commit") == signatures.get("source_commit") == expected_commit,
             "Signing records must identify the qualified commit")
     for kind, name in APKS.items():

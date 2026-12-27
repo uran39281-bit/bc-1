@@ -52,9 +52,9 @@ case "$*" in
       echo 'mCurrentFocus=Window{99d2bfb u0 Application Not Responding: com.google.android.apps.nexuslauncher}'
     elif [[ $SCENARIO == app_anr && -e running ]]; then
       touch app_anr_seen
-      echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.part2}'
+      echo 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.candidate}'
     else
-      echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.part2/.MainActivity}'
+      echo 'mCurrentFocus=Window{abc u0 com.blackice.bc1.candidate/.MainActivity}'
     fi ;;
   'shell am force-stop --user 0 com.google.android.apps.nexuslauncher')
     if [[ -e running ]]; then touch late_cleared; else touch cleared; fi ;;
@@ -110,6 +110,18 @@ esac
 
 
 class MediaDeviceTest(unittest.TestCase):
+    def test_candidate_uses_editor_provenance_and_companion_on_every_worker(self):
+        for shard in ('video', 'catalog', 0):
+            with self.subTest(shard=shard):
+                calls = self.run_scenario('normal', shard=shard)
+                provenance = [c for c in calls if c.endswith('apk-provenance.py installed')]
+                self.assertEqual(['python .github/scripts/bc1-v1516-apk-provenance.py installed'], provenance)
+                commands = [c for c in calls if 'am instrument' in c]
+                self.assertTrue(commands)
+                for command in commands:
+                    self.assertTrue(command.endswith(
+                        ' com.blackice.bc1.candidate.test/androidx.test.runner.AndroidJUnitRunner'), command)
+
     def test_each_batch_and_frame_probe_get_fresh_window_preparation(self):
         calls = self.run_scenario('normal', shard=0)
         events = [c for c in calls if c in ('adb shell input keyevent KEYCODE_WAKEUP',
@@ -195,7 +207,7 @@ class MediaDeviceTest(unittest.TestCase):
             script = SCRIPT
             if shard in ('video', 'catalog'):
                 script = Path(__file__).resolve().with_name('bc1-device-checks.sh')
-                env.update(BC1_USE_PREBUILT='1', BC1_TEST_PACKAGE='com.blackice.bc1.part2',
+                env.update(BC1_USE_PREBUILT='1', BC1_TEST_PACKAGE='com.blackice.bc1.candidate',
                            BC1_RUN_PHASE=shard, GITHUB_ACTIONS='true' if ci else 'false')
                 if shard == 'catalog':
                     helper = 'bc1-recover-launcher.sh'
@@ -265,7 +277,7 @@ class MediaDeviceTest(unittest.TestCase):
     def test_transient_offline_does_not_abandon_batches(self):
         calls = self.run_scenario('transient')
         self.assertIn('adb wait-for-device', calls)
-        self.assertIn('adb shell am force-stop com.blackice.bc1.part2', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.candidate', calls)
         self.assertIn('collect-qa', calls)
 
     def test_persistent_offline_still_attempts_every_batch_and_host_checks(self):
@@ -277,7 +289,7 @@ class MediaDeviceTest(unittest.TestCase):
 
     def test_instrumentation_failure_is_not_replayed_or_cleared(self):
         calls = self.run_scenario('instrument')
-        self.assertIn('adb shell am force-stop com.blackice.bc1.part2', calls)
+        self.assertIn('adb shell am force-stop com.blackice.bc1.candidate', calls)
         self.assertNotIn('adb wait-for-device', calls)
 
     def test_preparation_failure_retains_failure_and_remaining_batches(self):

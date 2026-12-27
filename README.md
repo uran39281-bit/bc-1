@@ -1,8 +1,20 @@
 # BC-1 — Black Ice editor
 
-**Next continuation: BLACK ICE v1.5.10 (build 54).** Based on the exact v1.5.9 commit `51cb04015448034d6bc949772ab1a19d3d7dd603`, preserving the editor, ICE Lite and UI Guardian. Adds the approved vertical Effect Catalog and a persistent resizable workspace. [Changelog](docs/CHANGELOG-v1.5.10.md) · [QC contract](docs/QA-v1.5.10.md). The direct APK will be listed after exact-source and signed-package qualification pass.
+## BLACK ICE v1.6.0 (build 61)
 
-**Current retained-key Preview update: v1.5.6 (build 50) — animated effect previews and consistent playback controls.** [Download Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) · [QA, screenshots and limitations](v1.5.6/QA.md) · [Checksum](v1.5.6/SHA256SUMS.txt) · [Changelog](docs/CHANGELOG-v1.5.6.md). Individual loops use the supplied paintings to demonstrate all 80 effect modes inside the existing 35 catalog entries. At most six visible cards animate at once; caching is bounded and reduced motion shows still posters. A shared 48 dp circular Play/Pause button keeps its shape and centered icon across editing menus, portrait, landscape, wide layouts and fullscreen. Existing projects, effect stacks and undo remain supported.
+**Candidate · Release checks pending**
+
+[What changed and QC status](docs/CHANGELOG-v1.6.0-PART2.md) · [Android runs](https://github.com/uran39281-bit/bc-1/actions/workflows/bc-1-android.yml?query=branch%3Ablack-ice-v1.6.0-editor-update) · [Update signing](docs/PART2-SIGNING.md)
+
+Long-press empty timeline space and drag to select clips and layers. On DeX, drag with the left mouse button. Group, merge, duplicate, move or delete the selection. This update also adds one-tap effects and project export to a chosen folder.
+
+The public APK link will appear here after the signed Candidate passes the full checks. Keep earlier installations and project media while testing.
+
+## Earlier builds
+
+**BLACK ICE v1.5.10 (build 54).** Based on the exact v1.5.9 commit `51cb04015448034d6bc949772ab1a19d3d7dd603`, preserving the editor, ICE Lite and UI Guardian. Adds the approved vertical Effect Catalog and a persistent resizable workspace. [Changelog](docs/CHANGELOG-v1.5.10.md) · [QC contract](docs/QA-v1.5.10.md). The direct APK will be listed after exact-source and signed-package qualification pass.
+
+**Earlier retained-key Preview update: v1.5.6 (build 50) — animated effect previews and consistent playback controls.** [Download Preview APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) · [QA, screenshots and limitations](v1.5.6/QA.md) · [Checksum](v1.5.6/SHA256SUMS.txt) · [Changelog](docs/CHANGELOG-v1.5.6.md). Individual loops use the supplied paintings to demonstrate all 80 effect modes inside the existing 35 catalog entries. At most six visible cards animate at once; caching is bounded and reduced motion shows still posters. A shared 48 dp circular Play/Pause button keeps its shape and centered icon across editing menus, portrait, landscape, wide layouts and fullscreen. Existing projects, effect stacks and undo remain supported.
 
 **Qualification:** 297 JVM tests passed; lint has 0 errors and 119 existing warnings. Full Android suite: **122/122 passed; 17 overlapping preflight checks passed**. Independent exports: **32 passed; reverse-audio validation passed**. Signed Preview 1.5.4 → 1.5.6 upgrade: **passed; saved projects, effects, media and clock retained**. Phone and wide layout qualification uses an emulator; physical Samsung phones and real Samsung DeX performance remain unmeasured. The 1.5.5 debug app and its projects remain separate.
 
@@ -118,6 +130,7 @@ Published APKs and development builds, newest update first. Source-only checkpoi
 
 | Version | Download | Verification |
 | --- | --- | --- |
+| **v1.6.0 (build 61)** · Editor | [Status and notes](docs/CHANGELOG-v1.6.0-PART2.md) | Candidate signing and Android checks pending. No public APK yet. |
 | v1.5.8 (build 51) — UI Guardian and visual consistency (development candidate) | [APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/debug/v1.5.8/Black-Ice-Editor-v1.5.8-build51-debug.apk) | Build, JVM tests and lint passed; Android/GPU checks in progress as of Dec 5, 2026; [live QC](https://github.com/uran39281-bit/bc-1/actions/runs/47609723450); [candidate QA](https://github.com/uran39281-bit/bc-1/blob/f1ef20c0988d9ddd11833f03788e9332bc3466e8/v1.5.8/QA.md). Debug candidate, not a retained-key signed upgrade. Do not uninstall your existing Preview. |
 | v1.5.6 (build 50) — Animated effect previews and circular playback controls (current Preview upgrade) | [APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/test-apk/preview/v1.5.6/Black-Ice-Editor-v1.5.6-Preview-build50.apk) | 297 JVM tests; **122/122 passed; 17 overlapping preflight checks passed**; **32 passed; reverse-audio validation passed**; 1.5.4 upgrade: **passed; saved projects, effects, media and clock retained**; retained Preview key; [QA and screenshots](v1.5.6/QA.md) |
 | v1.5.5 (build 49) — 18 new effects, phone UI and diagnostics (previous separate debug build) | [APK](https://raw.githubusercontent.com/uran39281-bit/bc-1/e99121a8eed3ff4c74249c049fbee08ae15b89ac/Black-Ice-Editor-v1.5.5-build49-debug.apk) | Installs alongside Preview. [QA and screenshots](docs/QA-v1.5.5-phone-diagnostics.md). |

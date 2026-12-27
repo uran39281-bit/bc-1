@@ -3,7 +3,7 @@ plugins { id 'com.android.application' }
 // Optional smaller package keeps the offline speech code but imports a verified model on demand.
 def litePackage = project.hasProperty('bc1Lite')
 // Do not silently build the base app if an old Part 2 command selected Part 1.
-if (project.hasProperty('bc1Parallel60')) throw new GradleException('Part 1 build 60 is reserved; use -Pbc1Part2')
+if (project.hasProperty('bc1Parallel60')) throw new GradleException('Part 1 build 60 is reserved; use -Pbc1Candidate')
 def installVariants = ['bc1SideBySide', 'bc1IceLite', 'bc1Candidate', 'bc1Part2'].findAll { project.hasProperty(it) }
 if (installVariants.size() > 1) throw new GradleException('Choose only one BLACK ICE install variant: ' + installVariants.join(', '))
 
@@ -18,12 +18,14 @@ android {
         if (project.hasProperty('bc1SideBySide')) applicationIdSuffix '.preview'
         // ICE Lite test builds install beside the released app and never touch its projects.
         if (project.hasProperty('bc1IceLite')) { applicationIdSuffix '.icelite'; versionNameSuffix '-icelite' }
-        // A review candidate can be installed without replacing any existing signed editor.
+        // This is the retained package for upgrades of the signed Candidate.
         if (project.hasProperty('bc1Candidate')) applicationIdSuffix '.candidate'
         // Part 2 must coexist with the accepted Part 1 preview60 installation.
         if (project.hasProperty('bc1Part2')) applicationIdSuffix '.part2'
         def baseLabel = litePackage ? 'BLACK ICE Lite' : 'BLACK ICE'
-        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: project.hasProperty('bc1Part2') ? 'BLACK ICE Part 2' : baseLabel]
+        def launcher = project.hasProperty('bc1Part2') ? 'BLACK ICE Part 2' : baseLabel
+        if (project.hasProperty('bc1Candidate')) launcher = 'BLACK ICE Candidate'
+        manifestPlaceholders = [appLabel: baseLabel, launcherLabel: launcher]
         minSdk 26
         targetSdk 35
         versionCode 61
@@ -35,7 +37,8 @@ android {
 
     // Exercise the very same non-debuggable app in ordinary and signed editor QC.
     // Keep the existing instrumentation variant and local debugging workflow.
-    if (project.hasProperty('bc1Part2') && System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true') {
+    if ((project.hasProperty('bc1Part2') || project.hasProperty('bc1Candidate')) &&
+            System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true') {
         buildTypes {
             debug {
                 debuggable false

@@ -58,6 +58,7 @@ grep -Fq 'NexusLauncherActivity}' "$work/log"
 run persistent emulator-5554 true "$launcher" 1 3 'persistent external ANR fails after bounded attempts'
 run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 com.blackice.bc1.part2/.EditorActivity}' 0 0 'healthy focus untouched'
 run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.part2}' 1 0 'app ANR untouched and fails preparation'
+run recover emulator-5554 true 'mCurrentFocus=Window{abc u0 Application Not Responding: com.blackice.bc1.candidate}' 1 0 'Candidate app ANR untouched and fails preparation'
 run recover physical-phone true "$launcher" 1 0 'physical phone refused'
 run recover emulator-5554 false "$launcher" 1 0 'non-CI emulator refused'
 run other emulator-5554 true "$launcher" 1 1 'new app ANR not treated as recovered'

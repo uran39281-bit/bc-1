@@ -14,9 +14,9 @@ def check(valid, message):
 def verify(tools, root, provenance, sha):
     check(provenance['source_commit'] == sha and re.fullmatch('[a-f0-9]{40}', sha), 'Wrong commit')
     package, version, code = provenance['package'], provenance['version'], provenance['version_code']
-    check((package, version, code) == ('com.blackice.bc1.part2', '1.6.0', 61), 'Unexpected target')
+    check((package, version, code) == ('com.blackice.bc1.candidate', '1.6.0', 61), 'Unexpected target')
     record = dict(source_commit=sha, package=package, version=version, version_code=code,
-                  distribution='Part 2 separate install candidate', files={})
+                  distribution='BLACK ICE Candidate', files={})
     for kind, name in [('application', 'debug/app-debug.apk'),
                        ('instrumentation', 'androidTest/debug/app-debug-androidTest.apk')]:
         apk = root / name
@@ -37,8 +37,9 @@ def verify(tools, root, provenance, sha):
                 check('application-debuggable' not in badge.splitlines(),
                       'Editor distribution APK must not be debuggable')
             check((fields['versionName'], fields['versionCode']) == (version, str(code)), 'APK version mismatch')
+            check("application-label:'BLACK ICE'" in badge.splitlines(), 'Application label mismatch')
             launcher = re.search(r"^launchable-activity: .* label='([^']+)'", badge, re.M)
-            check(launcher and launcher.group(1) == 'BLACK ICE Part 2', 'Part 2 launcher label mismatch')
+            check(launcher and launcher.group(1) == 'BLACK ICE Candidate', 'Candidate launcher label mismatch')
             abis = re.search(r'^native-code: (.+)$', badge, re.M)
             check(abis and {'arm64-v8a', 'x86_64'} <= set(re.findall(r"'([^']+)'", abis.group(1))),
                   'Missing Android device or emulator ABI')

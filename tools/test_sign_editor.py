@@ -1,8 +1,9 @@
 """Offline tests for owner setup. No network, private keys or GitHub credentials required."""
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import sign_editor as setup
 
@@ -38,10 +39,90 @@ class SetupTests(unittest.TestCase):
             (home / "password").write_text("placeholder")
             with self.assertRaises(SystemExit):
                 setup.credentials(home, "")
-            (home / "part2.p12").write_bytes(b"placeholder")
+            (home / "black-ice-candidate.p12").write_bytes(b"placeholder")
             with self.assertRaises(SystemExit):
                 setup.credentials(home, "a" * 64)
             prompt.assert_not_called()
+
+    def test_empty_setup_never_offers_to_create_a_key(self):
+        with tempfile.TemporaryDirectory() as d, patch("builtins.input") as prompt, \
+                patch.object(setup, "call") as command:
+            with self.assertRaises(SystemExit):
+                setup.credentials(Path(d), "")
+            prompt.assert_not_called()
+            command.assert_not_called()
+            self.assertFalse(list(Path(d).iterdir()))
+
+    def test_candidate_backup_must_match_even_on_first_setup(self):
+        with tempfile.TemporaryDirectory() as d, patch("builtins.input") as prompt, \
+                patch.object(setup, "call", return_value=b"untrusted certificate") as command:
+            home = Path(d)
+            (home / "password").write_text("placeholder")
+            (home / "black-ice-candidate.p12").write_bytes(b"placeholder")
+            with self.assertRaisesRegex(SystemExit, "Certificate mismatch"):
+                setup.credentials(home, "")
+            prompt.assert_not_called()
+            self.assertEqual(command.call_args.args[:4],
+                             ("keytool", "-exportcert", "-alias", "black-ice-candidate"))
+
+    def test_matching_backup_uses_only_the_original_candidate(self):
+        der = b"test certificate"
+        digest = hashlib.sha256(der).hexdigest()
+        with tempfile.TemporaryDirectory() as d, patch("builtins.input", return_value="BACKED UP"), \
+                patch.object(setup, "call", return_value=der), \
+                patch.object(setup, "candidate_pin", return_value=digest), patch("builtins.print"):
+            home = Path(d)
+            (home / "password").write_text("placeholder\n")
+            (home / "black-ice-candidate.p12").write_bytes(b"test")
+            for pin in ("", digest):
+                self.assertEqual(setup.credentials(home, pin),
+                                 (digest, {setup.KEY: b"dGVzdA==", setup.PASSWORD: b"placeholder"}))
+            with self.assertRaises(SystemExit):
+                setup.credentials(home, "a" * 64)
+
+    def test_preconfigured_environment_cannot_dispatch_a_different_identity(self):
+        root = str(Path(__file__).resolve().parents[1]).encode()
+        with patch.dict(setup.os.environ, {"CI": ""}), patch.object(setup.os, "umask"), \
+                patch.object(setup, "call", side_effect=[root, b"", b"b" * 40]), \
+                patch.object(setup, "gh", side_effect=[{"login": setup.OWNER, "id": 123},
+                                                        [], ["a" * 64], {}]) as query, \
+                patch.object(setup, "protected_secrets", return_value={setup.KEY, setup.PASSWORD}) as env, \
+                patch.object(setup, "check_head"), patch("builtins.input", return_value="SIGN"), \
+                patch("builtins.print"):
+            with self.assertRaisesRegex(SystemExit, "repository pin"):
+                setup.main()
+            env.assert_not_called()
+            self.assertEqual(query.call_count, 3)
+
+    def test_initial_setup_checks_pin_before_sending_credentials(self):
+        root = str(Path(__file__).resolve().parents[1]).encode()
+        sha = "b" * 40
+        pin = setup.candidate_pin()
+        values = {setup.KEY: b"test", setup.PASSWORD: b"placeholder"}
+        for confirmed in (True, False):
+            with self.subTest(confirmed=confirmed), patch.dict(setup.os.environ, {"CI": ""}), \
+                    patch.object(setup.os, "umask"), patch.object(Path, "home", return_value=Path("/owner")), \
+                    patch.object(setup, "call", side_effect=[root, b"", sha.encode(), b"", b""]) as command, \
+                    patch.object(setup, "gh", side_effect=[{"login": setup.OWNER, "id": 123}, [], [], {},
+                                                            [pin] if confirmed else [], {}]) as query, \
+                    patch.object(setup, "protected_secrets", return_value=set()), \
+                    patch.object(setup, "credentials", return_value=(pin, values)) as restored, \
+                    patch.object(setup, "check_head"), patch("builtins.input", return_value="SIGN"), \
+                    patch("builtins.print"):
+                if confirmed:
+                    setup.main()
+                    query.assert_called_with(setup.API + "/actions/workflows/bc-1-android.yml/dispatches",
+                                             "POST", {"ref": setup.BRANCH, "inputs": {"release_sha": sha}})
+                else:
+                    with self.assertRaisesRegex(SystemExit, "repository pin"):
+                        setup.main()
+                    self.assertEqual(query.call_count, 5)
+                restored.assert_called_once_with(Path("/owner/.config/black-ice/candidate-signing"), "")
+                self.assertEqual(query.call_args_list[3], call(setup.API + "/actions/variables", "POST",
+                                                               {"name": setup.PIN, "value": pin}))
+                uploads = [call("gh", "secret", "set", name, "-R", "github.com/" + setup.REPO,
+                                "--env", setup.ENV, data=value) for name, value in values.items()]
+                self.assertEqual(command.call_args_list[3:], uploads if confirmed else [])
 
     def test_refuse_redirected_backup(self):
         with tempfile.TemporaryDirectory() as d:

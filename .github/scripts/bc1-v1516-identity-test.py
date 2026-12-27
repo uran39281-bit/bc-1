@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed when a Part 2 candidate carries Part 1 release identity."""
+"""Verify that the editor workflow exercises the retained Candidate install identity."""
 
 import json
 from pathlib import Path
@@ -35,21 +35,24 @@ assert base and suffix, "Cannot establish selected variant's package"
 selected_package = base[1] + suffix[1]
 assert selected_package != "com.blackice.bc1.preview60", (
     "Part 2 would replace or collide with PRIME's installed Part 1 build 60")
-assert selected_package == "com.blackice.bc1.part2", selected_package
+assert selected_package == "com.blackice.bc1.candidate", selected_package
 contains(gradle, "versionCode 61", "versionName '1.6.0'", "bc1Part2",
          "applicationIdSuffix '.part2'", "'BLACK ICE Part 2'",
+         "if (project.hasProperty('bc1Candidate')) launcher = 'BLACK ICE Candidate'",
+         "project.hasProperty('bc1Part2') || project.hasProperty('bc1Candidate')",
          "hasProperty('bc1Parallel60')) throw new GradleException")
 
 notes = read("BC-1/app/src/main/java/com/blackice/bc1/ReleaseNotes.java")
 contains(notes, 'return "1.6.0"', '"1.6.0 · Editor controls"', '"Part 2 · Effects and motion"')
 
 notes_test = read("BC-1/app/src/androidTest/java/com/blackice/bc1/ReleaseNotesTest.java")
-contains(notes_test, '"com.blackice.bc1.part2"', '"BLACK ICE Part 2"')
+contains(notes_test, '"com.blackice.bc1.part2"', '"BLACK ICE Part 2"',
+         '"com.blackice.bc1.candidate"', '"BLACK ICE Candidate"')
 
-contains(workflow, "-Pbc1Part2", "com.blackice.bc1.part2",
+contains(workflow, "-Pbc1Candidate", "com.blackice.bc1.candidate",
          "bc1-v1516-apk-provenance.py", "bc1-v1516-verify-candidate.py",
-         "BLACK-ICE-Part2-v1.6.0-61.apk",
-         "BLACK-ICE-v1.6.0-part2-qualified", "BLACK-ICE-v1.6.0-test-bundle",
+         "BLACK-ICE-Candidate-v1.6.0-61.apk",
+         "BLACK-ICE-v1.6.0-candidate-qualified", "BLACK-ICE-v1.6.0-test-bundle",
          "docs/CHANGELOG-v1.6.0-PART2.md",
          "cancel-in-progress: ${{ github.ref_name != 'black-ice-v1.5.16-part2' && github.ref_name != 'black-ice-v1.6.0-editor-update' }}")
 # Legacy signing credentials stay restricted to the original branch. Only the
@@ -75,7 +78,7 @@ contains(compile_job, 'test "$GITHUB_EVENT_NAME" = workflow_dispatch',
          'test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"',
          'test "$REQUESTED_SHA" = "$GITHUB_SHA"', "BC1_EDITOR_DISTRIBUTION: 'true'")
 contains(gradle, "System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true'", "debuggable false", "jniDebuggable false")
-contains(package_job, "needs: compile", "runs-on: ubuntu-latest",
+contains(package_job, "/tools/candidate-cert.sha256", "needs: compile", "runs-on: ubuntu-latest",
          "name: ${{ inputs.release_sha != '' && 'black-ice-v160-signing' || 'black-ice-ci' }}",
          "if: inputs.release_sha == ''", "if: inputs.release_sha != ''",
          "BC1_EDITOR_DISTRIBUTION: 'true'")
@@ -87,25 +90,30 @@ assert "gradle --" not in package_job
 assert device_jobs.count("needs: build") == 3
 
 for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1",
+                  "-Pbc1Part2", "com.blackice.bc1.part2", "BLACK-ICE-Part2-v1.6.0-61.apk",
+                  "BLACK-ICE-v1.6.0-part2-qualified",
                   "-Pbc1Parallel60", "com.blackice.bc1.preview60", "evaluation-qualified",
                   "BLACK-ICE-v1.5.16-", "BLACK-ICE-Part2-v1.5.16-", "docs/CHANGELOG-v1.5.16-"):
-    assert forbidden not in workflow, f"Part 1 identity leaked into Part 2 workflow: {forbidden}"
+    assert forbidden not in workflow, f"Obsolete identity leaked into Candidate workflow: {forbidden}"
 
 for path in ("bc1-media-device.sh", "bc1-v1516-regressions.sh", "bc1-v1516-checks.py",
              "bc1-v1516-verify-candidate.py", "bc1-device-checks.sh"):
     runner = read(".github/scripts/" + path)
     contains(runner, selected_package)
+    if path in ("bc1-media-device.sh", "bc1-v1516-regressions.sh"):
+        contains(runner, "export BC1_TEST_PACKAGE=" + selected_package)
     assert "com.blackice.bc1.preview60" not in runner, f"Part 1 package in {path}"
 
 provenance = read(".github/scripts/bc1-v1516-apk-provenance.py")
 contains(provenance, '"version": "1.6.0"', '"version_code": 61',
-         '"package": "com.blackice.bc1.part2"',
+         '"package": "com.blackice.bc1.candidate"',
          "versionName\\s+'1\\.6\\.0'")
 assert "versionName\\s+'1\\.5\\.15'" not in provenance, \
        "Part 1 source assertion leaked into Part 2 provenance"
 
-contains(read(".github/scripts/bc1-v1516-verify-candidate.py"), "('com.blackice.bc1.part2', '1.6.0', 61)")
-contains(read(".github/scripts/bc1-v1516-checks.py"), '"1.6.0", 61, "com.blackice.bc1.part2"')
+contains(read(".github/scripts/bc1-v1516-verify-candidate.py"),
+         "('com.blackice.bc1.candidate', '1.6.0', 61)", "'BLACK ICE Candidate'")
+contains(read(".github/scripts/bc1-v1516-checks.py"), '"1.6.0", 61, "com.blackice.bc1.candidate"')
 
 manifest = json.loads(read(".github/scripts/bc1-v1516-visual-manifest.json"))
 assert manifest["version"] == "1.6.0" and manifest["version_code"] == 61, manifest
@@ -113,4 +121,4 @@ assert manifest["version"] == "1.6.0" and manifest["version_code"] == 61, manife
 changelog = read("docs/CHANGELOG-v1.6.0-PART2.md")
 contains(changelog, "# BLACK ICE v1.6.0 — Part 2 (build 61)", selected_package)
 
-print("Part 2 release identity is internally consistent: 1.6.0 (61), part2")
+print("Part 2 release identity is internally consistent: 1.6.0 (61), candidate")

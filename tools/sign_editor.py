@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import secrets
+import re
 import subprocess
 
 OWNER = "uran39281-bit"
@@ -71,28 +71,35 @@ def protected_secrets(uid):
     return set(gh(PROTECTED + "/secrets", select=".secrets[].name"))
 
 
+def candidate_pin():
+    digest = Path(__file__).with_name("candidate-cert.sha256").read_text(encoding="ascii").strip()
+    require(re.fullmatch("[0-9a-f]{64}", digest), "Invalid Candidate certificate fingerprint.")
+    return digest
+
+
+def repository_pin():
+    pins = gh(API + "/actions/variables", select=f'.variables[] | select(.name=="{PIN}") | .value')
+    expected = candidate_pin()
+    require(not pins or (len(pins) == 1 and pins[0].lower() == expected),
+            "The repository pin differs from the approved Candidate certificate. No rotation allowed.")
+    return expected if pins else ""
+
+
 def credentials(home, pin):
     require(not home.is_symlink(), "Refusing a linked signing directory.")
-    home.mkdir(mode=0o700, parents=True, exist_ok=True)
-    key, password = home / "part2.p12", home / "password"
+    key, password = home / "black-ice-candidate.p12", home / "password"
     require(not key.is_symlink() and not password.is_symlink(), "Refusing linked key files.")
+    require(key.is_file() and password.is_file(),
+            "Restore the original black-ice-candidate.p12 and password in " + str(home))
     home.chmod(0o700)
-    options = ["-alias", "black-ice-part2", "-storetype", "PKCS12",
+    options = ["-alias", "black-ice-candidate", "-storetype", "PKCS12",
                "-keystore", str(key), "-storepass:file", str(password)]
-    if not key.exists() and not password.exists():
-        require(not pin, "Restore the original signing backup. A certificate is already pinned.")
-        require(input("Only for a first release with no previous signing key. Type CREATE to generate one: ") == "CREATE",
-                "Stopped before key generation.")
-        with password.open("x") as stream:
-            stream.write(secrets.token_hex(32) + "\n")
-        call("keytool", "-genkeypair", *options, "-keyalg", "RSA", "-keysize", "3072",
-             "-sigalg", "SHA256withRSA", "-validity", "10000", "-dname", "CN=BLACK ICE Part 2,O=BLACK ICE")
-    require(key.is_file() and password.is_file(), "Incomplete backup. Restore both original files.")
     key.chmod(0o600)
     password.chmod(0o600)
     der = call("keytool", "-exportcert", *options)
     digest = hashlib.sha256(der).hexdigest()
-    require(der and (not pin or digest == pin), "Certificate mismatch. Existing pin preserved.")
+    require(der and digest == candidate_pin() and (not pin or digest == pin),
+            "Certificate mismatch. Existing pin preserved.")
     pwd = password.read_bytes().rstrip(b"\r\n")
     require(pwd and b"\n" not in pwd and b"\r" not in pwd, "Expected a single password line.")
     print("Public certificate SHA-256", digest)
@@ -117,20 +124,18 @@ def main():
     require(input("Type SIGN to prepare protected signing for this commit: ") == "SIGN", "Cancelled.")
     names = set(gh(API + "/actions/secrets", select=".secrets[].name"))
     require(not names.intersection({KEY, PASSWORD}), "Editor secrets must be environment-only.")
-    pins = gh(API + "/actions/variables", select=f'.variables[] | select(.name=="{PIN}") | .value')
-    require(not pins or (len(pins) == 1 and len(pins[0]) == 64
-                         and all(c in "0123456789abcdef" for c in pins[0].lower())), "Invalid repository pin.")
-    pin = pins[0].strip().lower() if pins else ""
+    pin = repository_pin()
     existing = protected_secrets(user["id"]).intersection({KEY, PASSWORD})
     require(pin or not (names.intersection(LEGACY) or existing),
             "Credentials exist without a pin. Confirm the original certificate before continuing.")
     if existing != {KEY, PASSWORD}:
-        home = Path.home() / ".config/black-ice/part2-signing"
+        home = Path.home() / ".config/black-ice/candidate-signing"
         require(root not in (home.resolve(), *home.resolve().parents), "Keep the key outside the repository.")
         digest, values = credentials(home, pin)
         check_head(sha)
         if not pin:
             gh(API + "/actions/variables", "POST", {"name": PIN, "value": digest})
+        require(repository_pin() == digest, "Confirm the Candidate repository pin before uploading credentials.")
         for name in (KEY, PASSWORD):
             if name not in existing:
                 call("gh", "secret", "set", name, "-R", "github.com/" + REPO, "--env", ENV, data=values[name])

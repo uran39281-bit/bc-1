@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location("sign", Path(__file__).with_name("
 signing = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(signing)
 
-EXPECTED = "a" * 64
+EXPECTED = "2f1357fb26bdef181174b77ecd094384a27f46a084138f908e450c20e01aa7cc"
 COMMIT = "b" * 40
 CONFIG = {
     "BC1_PART2_KEYSTORE_B64": base64.b64encode(b"mock key").decode(),
@@ -44,8 +44,9 @@ class SigningTests(unittest.TestCase):
 
     def signed_records(self):
         report = json.loads(self.record.read_text())
-        signatures = {"source_commit": COMMIT, "files": {
-            kind: {"certificate": "CN=BLACK ICE Part 2", "signer_sha256": EXPECTED, "sha256": signing.digest(self.root / name)}
+        signatures = {"source_commit": COMMIT, "package": "com.blackice.bc1.candidate",
+                      "version": "1.6.0", "version_code": 61, "files": {
+            kind: {"certificate": "CN=BLACK ICE Candidate", "signer_sha256": EXPECTED, "sha256": signing.digest(self.root / name)}
             for kind, name in signing.APKS.items()}}
         return report, signatures
 
@@ -78,11 +79,72 @@ class SigningTests(unittest.TestCase):
                 sign.assert_not_called()
                 self.assertFalse(self.record.exists())
 
+    def test_editor_refuses_a_different_repository_pin_before_signing(self):
+        env = self.editor_env()
+        env["EDITOR_PIN"] = "a" * 64
+        with patch.object(signing, "sign") as sign:
+            with self.assertRaisesRegex(ValueError, "Candidate certificate"):
+                signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, env)
+            sign.assert_not_called()
+
+    APP_BADGE = "package: name='com.blackice.bc1.candidate' versionCode='61' versionName='1.6.0'"
+    TEST_BADGE = "package: name='com.blackice.bc1.candidate.test'"
+    TARGET = 'A: http://schemas.android.com/apk/res/android:targetPackage(0x01010021)="com.blackice.bc1.candidate"'
+
+    def test_refuse_companion_with_wrong_or_missing_instrumentation_target(self):
+        for xml in ("", self.TARGET.replace(".candidate", ".part2"), self.TARGET + "\n" + self.TARGET):
+            with self.subTest(xml=xml), patch.object(signing, "sign") as sign, \
+                    patch.object(signing.subprocess, "check_output",
+                                 side_effect=[self.APP_BADGE, self.TEST_BADGE, xml]):
+                with self.assertRaisesRegex(ValueError, "instrumentation target"):
+                    signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, self.editor_env())
+                sign.assert_not_called()
+
+    def test_owner_signing_refuses_other_apps_and_debug_builds_before_key_use(self):
+        for app, test in [
+                (self.APP_BADGE.replace(".candidate", ".part2"), self.TEST_BADGE),
+                (self.APP_BADGE, self.TEST_BADGE.replace(".candidate", ".part2")),
+                (self.APP_BADGE.replace("61", "51"), self.TEST_BADGE),
+                (self.APP_BADGE + "\napplication-debuggable\n", self.TEST_BADGE)]:
+            with self.subTest(app=app, test=test), patch.object(signing, "sign") as sign, \
+                    patch.object(signing.subprocess, "check_output", side_effect=[app, test]):
+                with self.assertRaisesRegex(ValueError, "Unexpected Candidate"):
+                    signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, self.editor_env())
+                sign.assert_not_called()
+                self.assertFalse(self.record.exists())
+
+    def test_release_refuses_even_consistent_records_for_another_key(self):
+        with patch.object(signing.subprocess, "run", side_effect=self.mock_command), \
+                patch.object(signing, "inspect_signer", return_value=EXPECTED):
+            self.run_sign(CONFIG)
+        report, signatures = self.signed_records()
+        other = "a" * 64
+        report["signer_sha256"] = other
+        for info in signatures["files"].values():
+            info["signer_sha256"] = other
+        with self.assertRaisesRegex(ValueError, "Candidate certificate"):
+            signing.release(report, signatures, COMMIT, self.root, other)
+
+    def test_release_refuses_other_package_or_build_even_with_correct_certificate(self):
+        with patch.object(signing.subprocess, "run", side_effect=self.mock_command), \
+                patch.object(signing, "inspect_signer", return_value=EXPECTED):
+            self.run_sign(CONFIG)
+        report, signatures = self.signed_records()
+        for field, wrong in [("package", "com.blackice.bc1.part2"), ("version_code", 51),
+                             ("version", "1.5.16")]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Candidate identity"):
+                signing.release(report, {**signatures, field: wrong}, COMMIT, self.root, EXPECTED)
+
     def test_editor_requires_both_verified_apks_and_rejects_debug_identity(self):
         with patch.object(signing.subprocess, "run", side_effect=self.mock_command) as cmd, \
+                patch.object(signing.subprocess, "check_output",
+                             side_effect=[self.APP_BADGE, self.TEST_BADGE, self.TARGET]), \
                 patch.object(signing, "inspect_signer", return_value=EXPECTED) as check:
             signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, self.editor_env())
             self.assertEqual(check.call_count, 2)
+            aliases = [args[args.index("--ks-key-alias") + 1] for call in cmd.call_args_list
+                       for args in [call.args[0]] if "sign" in args]
+            self.assertEqual(aliases, ["black-ice-candidate"] * 2)
             for call in cmd.call_args_list:
                 env = call.kwargs.get("env", {})
                 self.assertNotIn("EDITOR_KEY_B64", env)

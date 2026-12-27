@@ -731,7 +731,7 @@ class InstalledApkTests(unittest.TestCase):
         self.output = root / 'reports/androidTests/installed-apk-check.json'
         self.output.parent.mkdir(parents=True)
         self.output.write_text('stale report')
-        self.package = 'com.blackice.bc1.part2'
+        self.package = 'com.blackice.bc1.candidate'
         self.paths = 0
         self.transfers = []
         for change in (patch.dict(self.check.__globals__, ROOT=root, APKS={'application': source}),
@@ -800,6 +800,15 @@ class InstalledApkTests(unittest.TestCase):
                 self.check()
         self.assertEqual(self.paths, 0)
         self.assertEqual(self.transfers, [])
+        self.assertFalse(self.output.exists())
+
+    def test_rejects_previous_ci_package_before_touching_adb(self):
+        verified = self.output.with_name('installed-apk-provenance.json')
+        verified.write_text(json.dumps({'package': self.package}))
+        with patch.dict(os.environ, BC1_TEST_PACKAGE='com.blackice.bc1.part2'):
+            with self.assertRaisesRegex(AssertionError, 'Device package differs'):
+                self.check()
+        self.assertEqual(self.paths, 0)
         self.assertFalse(self.output.exists())
 
     def test_completed_mismatch_never_retried(self):

@@ -1,27 +1,29 @@
-# Permanent BLACK ICE Part 2 signing
+# BLACK ICE Candidate signing
 
-GitHub-hosted runners previously used Gradle's generated Android debug key. A different runner could generate a different certificate for the same package, which Android rejects as an update. The private key cannot be obtained from an APK, signature receipt, or public certificate.
+The v1.6.0 editor and future updates use the existing Candidate identity.
 
-## v1.6.0 editor release
+| Field | Required value |
+| --- | --- |
+| Android package | `com.blackice.bc1.candidate` |
+| Launcher | BLACK ICE Candidate |
+| PKCS#12 alias | `black-ice-candidate` |
+| Certificate SHA-256 | [Public fingerprint](../tools/candidate-cert.sha256) |
+| Current version | 1.6.0, build 61 |
 
-Use your own trusted computer. You need Git, Python 3, JDK 17+ (keytool) and the GitHub CLI authenticated as the repository owner. Windows users can use WSL. Never send a keystore, password or token in chat. Do not use the older branch's repository signing script for the editor.
+The public fingerprint identifies the certificate. Signing requires the matching private key. The owner helper refuses to generate a replacement or rotate the pin. Keep the original encrypted backup and password outside the repository, build logs and artifacts.
 
-1. After ordinary CI finishes, review the exact editor commit, especially the workflow, signing code and setup helper. From a clean checkout of that commit, run the commands below. Use a fresh directory if you already have a checkout with changes.
+## Installing updates
 
-   ```bash
-   gh auth login --hostname github.com
-   gh repo clone uran39281-bit/bc-1 black-ice-sign -- --single-branch --branch black-ice-v1.6.0-editor-update
-   cd black-ice-sign
-   git log -1
-   python3 tools/sign_editor.py
-   ```
+Candidate builds 51 and 61 use the same package and certificate. Verify an in-place upgrade on a device with a backed-up test project before distributing. Increase the version code for every subsequent update. Build 60, Preview and the earlier Part 2 package are separate installations. Keep them and the original media. To transfer edits, use **Private export** in the old app, choose the destination and import the encrypted .ice project into Candidate. Verify the contents and playback before removing any originals.
 
-2. Confirm the commit before typing `SIGN`. The helper configures a new GitHub environment named `black-ice-v160-signing` with owner review and a branch restriction. It stops if existing rules are incompatible. If setup stopped midway, check Settings → Environments. Require `uran39281-bit` as the only reviewer, allow self-review and select only branch `black-ice-v1.6.0-editor-update` (no tags). Rerun the helper.
-3. Reuse your original `~/.config/black-ice/part2-signing/part2.p12` (PKCS#12 alias `black-ice-part2`) and `password`. Restore them there first if you stored them elsewhere. Type `CREATE` only for the first signing identity for this package. Secure an encrypted offline backup of both files, then type `BACKED UP`. The helper compares the public fingerprint to `BC1_PART2_SIGNER_SHA256`, creates this repository variable only if missing, and sends missing `BLACK_ICE_V160_P12` and `BLACK_ICE_V160_PASSWORD` secrets to the protected environment through GitHub CLI. It never replaces an existing pin or uploads a new key over existing secrets.
-4. Open [Actions](https://github.com/uran39281-bit/bc-1/actions) and approve only the owner-requested run for the exact reviewed commit. The script dispatches this run once. Ordinary pushes use a temporary signer for QC and cannot qualify for delivery. For subsequent releases rerun the helper from the newly reviewed checkout. With both environment secrets and the pin set it needs no local private key.
+## Owner signing
 
-The signing job runs on a separate runner after Gradle. The job verifies both the app and instrumentation APK against the pinned certificate before recording hashes for Android QC. Only the application is distributable. The job rejects a debuggable editor, wrong package/version, mismatched signer, or changed bytes. Complete all QC including physical touchscreen and DeX checks before distribution.
+Ordinary pushes use a temporary certificate for automated checks. Do not install these artifacts over a signed Candidate. The final gate blocks their distribution even when the device tests pass.
 
-## Existing installations
+1. Wait for active runs to finish. Review the exact editor branch head, the Android workflow, signing scripts and the public certificate fingerprint. Use a clean checkout on a trusted owner computer with Git, Python 3, JDK 17+ and GitHub CLI authenticated as the repository owner.
+2. For first setup, restore the original `black-ice-candidate.p12` and the single-line file `password` under `~/.config/black-ice/candidate-signing/`. Do not use a Preview or Part 2 key. If both protected credentials and the matching pin already exist, the helper can request the run without local key files.
+3. From the reviewed checkout, run `python3 tools/sign_editor.py` only when authorized to configure protected signing and request a run. Confirm the SHA before typing `SIGN`. The helper checks or creates the `black-ice-v160-signing` environment with owner review and deployment limited to branch `black-ice-v1.6.0-editor-update`. It refuses conflicting restrictions, repository-level editor secrets and mismatched pins.
+4. On initial setup, confirm a safe offline backup before typing `BACKED UP`. The helper checks the certificate against the committed fingerprint and the public repository variable `BC1_PART2_SIGNER_SHA256`. It can set a missing pin and send missing `BLACK_ICE_V160_P12` and `BLACK_ICE_V160_PASSWORD` secrets to the protected environment. It never replaces a configured key or pin.
+5. Approve only the matching owner-requested SHA in [Actions](https://github.com/uran39281-bit/bc-1/actions/workflows/bc-1-android.yml?query=branch%3Ablack-ice-v1.6.0-editor-update). A fresh runner signs the non-debuggable app and its instrumentation companion before Android checks. Both must use the pinned certificate.
 
-The first APK signed with the permanent key cannot replace an installed APK signed by another key, unless the original private key is available and a compatible migration is explicitly implemented. Before removing a previous Part 2 installation, use the encrypted .ice project export workflow and verify backup contents, including all project media. Retain the previous Part 1 app and originals. Import the projects into the permanently signed Part 2 installation and verify them. Subsequent APK updates with the same package and certificate can install over this build without deleting app data.
+Qualification checks hashes, source, package, version, ABIs, alignment, installed bytes and the complete regression evidence. Repackaging or signing again invalidates that evidence. Complete physical phone and DeX checks on the same app before distribution. Only the application APK is for users.
