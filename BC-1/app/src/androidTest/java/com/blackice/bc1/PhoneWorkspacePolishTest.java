@@ -10,6 +10,7 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
@@ -28,7 +29,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
@@ -97,6 +103,7 @@ public final class PhoneWorkspacePolishTest {
             outsideDismissal(scene,InputDevice.SOURCE_MOUSE);
             interruptedDismissal(scene,InputDevice.SOURCE_MOUSE,true);
             waitForContent(scene);captureAndAudit(scene,"landscape-add-dismissed",true);
+            assertPendingClockLayout(scene);
         }
         // The single-row header leaves a 112dp monitor in the 412dp-high case above.
         // Use a second, genuinely compact window to exercise the same badge moving twice.
@@ -394,10 +401,60 @@ public final class PhoneWorkspacePolishTest {
         }
     }
 
+    // A clock tick can invalidate a wrap-content TextView between an idle notification and
+    // the next traversal. Inspect all controls together, once, after measure and layout.
+    private void auditAtPreDraw(ActivityScenario<EditorActivity> scene,String name,
+                                Consumer<EditorActivity> prepare,Consumer<EditorActivity> audit)throws Exception{
+        AtomicReference<EditorActivity> owner=new AtomicReference<>();
+        AtomicReference<ViewTreeObserver> observer=new AtomicReference<>();
+        FutureTask<Void> result=new FutureTask<>(()->audit.accept(owner.get()),null);
+        ViewTreeObserver.OnPreDrawListener listener=()->{result.run();return true;};
+        try{
+            scene.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                assertTrue(name+" needs an attached editor window",root.isAttachedToWindow());
+                owner.set(a);
+                prepare.accept(a);
+                observer.set(root.getViewTreeObserver());
+                observer.get().addOnPreDrawListener(listener);
+                root.postInvalidateOnAnimation();
+            });
+            result.get(5,TimeUnit.SECONDS);
+        }catch(TimeoutException timeout){
+            throw new AssertionError(name+" did not reach pre-draw within five seconds",timeout);
+        }catch(ExecutionException failure){
+            throw new AssertionError(name+" failed on its first pre-draw",failure.getCause());
+        }finally{
+            result.cancel(false);
+            h.inst.runOnMainSync(()->{
+                ViewTreeObserver tree=observer.get();
+                if(tree!=null&&tree.isAlive())tree.removeOnPreDrawListener(listener);
+            });
+        }
+    }
+
+    private void assertPendingClockLayout(ActivityScenario<EditorActivity> scene)throws Exception{
+        AtomicReference<TextView> target=new AtomicReference<>();
+        auditAtPreDraw(scene,"landscape clock relayout",a->{
+            TextView clock=a.workClock.label;
+            target.set(clock);
+            // Exercise the same setter as a work-clock tick without changing the displayed time.
+            clock.setText(clock.getText().toString());
+            clock.requestLayout();
+            assertTrue("Regression begins with a pending layout",clock.isLayoutRequested());
+        },a->{
+            TextView clock=a.workClock.label;
+            assertSame("A replacement clock cannot satisfy the audit",target.get(),clock);
+            assertFalse("The clock must have completed layout",clock.isLayoutRequested());
+            fullyVisible(clock,rect(a.header));
+            completeText(clock);
+        });
+    }
+
     private void captureAndAudit(ActivityScenario<EditorActivity> scene,String name,boolean filled)throws Exception{
         settled();AtomicReference<JSONObject> record=new AtomicReference<>();AtomicReference<Rect> monitor=new AtomicReference<>(),frame=new AtomicReference<>(),emptyTrack=new AtomicReference<>();int[] density={0};
         AtomicReference<List<Rect>> chromeBounds=new AtomicReference<>();
-        try{scene.onActivity(a->{try{
+        try{auditAtPreDraw(scene,name,a->{},a->{try{
             assertFalse(a.wideLayout);assertNotNull(a.mobile);assertFalse(a.effectCatalog.showing);
             Rect outer=rect(a.monitor),content=rect(shownSurface(a));monitor.set(outer);frame.set(content);density[0]=a.dp(1);
             assertTrue("The aspect-correct content remains inside the complete preview frame",outer.contains(content));
@@ -420,7 +477,9 @@ public final class PhoneWorkspacePolishTest {
                 assertTrue("Project title is separated from Back",rect(a.projectLabel).left-rect(back).right>=a.dp(8));
             }
             for(View control:new View[]{save,a.projectLabel,a.workClock.label,a.exportButton})fullyVisible(control,rect(a.header));
-            completeText((TextView)saveArt);completeText(a.workClock.label);completeText(a.exportButton);
+            completeText((TextView)saveArt);
+            completeText(a.workClock.label);
+            completeText(a.exportButton);
             assertEquals("Save remains identifiable",a.projectSession.saveFailure==null?"Save":"Retry",((TextView)saveArt).getText().toString());
             ViewGroup row=(ViewGroup)a.phoneTransport;assertEquals(6,row.getChildCount());
             String[] expected={"phone-transport-undo","phone-transport-redo","phone-transport-backward","phone-transport-play","phone-transport-forward","phone-transport-marker"};
@@ -565,7 +624,10 @@ public final class PhoneWorkspacePolishTest {
     private static View tag(View root,String name){View found=root.findViewWithTag(name);assertNotNull(name,found);return found;}
     private static void fullyVisible(View view,Rect parent){Rect visible=new Rect();assertTrue("Control is visible",view.getGlobalVisibleRect(visible));assertEquals(rect(view),visible);assertTrue("Control stays inside its parent",parent.contains(visible));}
     private static void completeText(TextView view){
-        android.text.Layout layout=view.getLayout();assertNotNull(layout);assertTrue(layout.getLineCount()>0);int last=layout.getLineCount()-1;
+        android.text.Layout layout=view.getLayout();
+        assertNotNull("Missing text layout for "+view.getText()+" at "+rect(view)
+                +", requested="+view.isLayoutRequested(),layout);
+        assertTrue(layout.getLineCount()>0);int last=layout.getLineCount()-1;
         assertEquals(view.length(),layout.getLineEnd(last));assertTrue(layout.getLineBottom(last)<=view.getHeight()-view.getCompoundPaddingTop()-view.getCompoundPaddingBottom()+1);
         for(int i=0;i<layout.getLineCount();i++){assertEquals(0,layout.getEllipsisCount(i));assertTrue(layout.getLineMax(i)<=view.getWidth()-view.getCompoundPaddingLeft()-view.getCompoundPaddingRight()+1);}
     }
