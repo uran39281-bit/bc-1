@@ -16,8 +16,8 @@
   "posterFormat": "WebP",
   "sourceHashes": {
     "app/src/main/assets/shaders/video.vert": "de6917f4339a51af51e2a0645afcffad65989f938b44e73e96a73b34ccac13fd",
-    "app/src/main/assets/shaders/video.frag": "34738baa2bdd6d45e631e99eedeff1526a83e0881c647548e2f8234b79b433f0",
-    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "69b4981fea39d6d2f35d17bc0f8661384c491be9febcce512eb1989998f25b87",
+    "app/src/main/assets/shaders/video.frag": "eff6cb5fd185407529991080e9924a62acf61f612e7ac4349c336285f427358f",
+    "app/src/main/java/com/blackice/bc1/core/EffectCatalog.java": "d7474e92b76f6d414a6d2251935c2a3d58b5359516a0fa8947a8439636ba1a8b",
     "app/src/main/java/com/blackice/bc1/core/LayerShader.java": "14618fc0b2a9ed9fd0a83d998b1f529e24dbe0f38e6d3af234e7e069d7962a4c"
   },
   "renderer": {
@@ -7773,6 +7773,386 @@
       "encodedComparison": {
         "meanAbsoluteDifferenceRgb255": 66.014694,
         "fractionPixelsChangedAtLeast2": 0.998816
+      }
+    },
+    {
+      "id": 88,
+      "name": "Cinematic Grade",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.58,
+        0.62,
+        0.55,
+        0.43
+      ],
+      "controls": [
+        {
+          "name": "Contrast",
+          "default": 0.58,
+          "angle": false
+        },
+        {
+          "name": "Shadow teal",
+          "default": 0.62,
+          "angle": false
+        },
+        {
+          "name": "Highlight amber",
+          "default": 0.55,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.43,
+          "angle": false
+        }
+      ],
+      "gif": "effect-088.gif",
+      "poster": "effect-088.webp",
+      "source": {
+        "file": "36_neon_alley.jpg",
+        "sha256": "5e47efce3eeb6edbd940901f16bd2e33166187d116b2765543fbb535845bf13f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 14.834073,
+        "maxDifferenceRgb255": 48,
+        "fractionPixelsChangedAtLeast2": 0.996528,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 7032,
+      "posterSha256": "d32e8b983fe3198ccb9b59cd1296025175ab19ead575110a98d58a9f995a0475",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 50494,
+      "sha256": "bd067692a4fc19a550cadbeecd3580514ccaa1c60c225cf276954b3de984f495",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 14.59373,
+        "fractionPixelsChangedAtLeast2": 0.785926
+      }
+    },
+    {
+      "id": 89,
+      "name": "Bleach Bypass",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.72,
+        0.6,
+        0.7,
+        0.55
+      ],
+      "controls": [
+        {
+          "name": "Silver density",
+          "default": 0.72,
+          "angle": false
+        },
+        {
+          "name": "Contrast",
+          "default": 0.6,
+          "angle": false
+        },
+        {
+          "name": "Desaturation",
+          "default": 0.7,
+          "angle": false
+        },
+        {
+          "name": "Highlight rolloff",
+          "default": 0.55,
+          "angle": false
+        }
+      ],
+      "gif": "effect-089.gif",
+      "poster": "effect-089.webp",
+      "source": {
+        "file": "38_skateboard_action.jpg",
+        "sha256": "24636a170ebbeb73908361a1b4120f73e975ffcd95e886c43c77934f5c5c174f",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 24.18615,
+        "maxDifferenceRgb255": 138,
+        "fractionPixelsChangedAtLeast2": 0.97936,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 8582,
+      "posterSha256": "1670c3afb6aa58e39a9459f1e05af16fb336e3d87e0c4e48158b4fea8bdd7bbf",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 56163,
+      "sha256": "72cf0a94e4dd05728d0c516cc0c822781f75de922acc50290be66253d5a4114b",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 23.950027,
+        "fractionPixelsChangedAtLeast2": 0.963246
+      }
+    },
+    {
+      "id": 90,
+      "name": "Golden Hour",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.7,
+        0.5,
+        0.32,
+        0.56
+      ],
+      "controls": [
+        {
+          "name": "Warmth",
+          "default": 0.7,
+          "angle": false
+        },
+        {
+          "name": "Glow",
+          "default": 0.5,
+          "angle": false
+        },
+        {
+          "name": "Shadow lift",
+          "default": 0.32,
+          "angle": false
+        },
+        {
+          "name": "Saturation",
+          "default": 0.56,
+          "angle": false
+        }
+      ],
+      "gif": "effect-090.gif",
+      "poster": "effect-090.webp",
+      "source": {
+        "file": "34_snowy_peaks.jpg",
+        "sha256": "e28e5216760988721657efffa1b7496e386ca2f827c7ffbf2814e6a698fc63a4",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 18.81975,
+        "maxDifferenceRgb255": 60,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 5854,
+      "posterSha256": "c7c83749efdd3cbddce12cf51764aaa68ac91210a87b9a3f5bf272f23e1b9a76",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 46884,
+      "sha256": "a0b070089e60110a91d8a3d3809f802e92a342037dc9362ff9ff9cc3564c1099",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 21.627821,
+        "fractionPixelsChangedAtLeast2": 0.914358
+      }
+    },
+    {
+      "id": 91,
+      "name": "Silver Noir",
+      "category": "Grade & Detail",
+      "centered": false,
+      "strength": 1.0,
+      "params": [
+        0.72,
+        0.4,
+        0.44,
+        0.5
+      ],
+      "controls": [
+        {
+          "name": "Contrast",
+          "default": 0.72,
+          "angle": false
+        },
+        {
+          "name": "Black crush",
+          "default": 0.4,
+          "angle": false
+        },
+        {
+          "name": "Blue response",
+          "default": 0.44,
+          "angle": false
+        },
+        {
+          "name": "Highlight rolloff",
+          "default": 0.5,
+          "angle": false
+        }
+      ],
+      "gif": "effect-091.gif",
+      "poster": "effect-091.webp",
+      "source": {
+        "file": "42_outdoor_portrait.jpg",
+        "sha256": "e74d8a0a90619a368d51b85f9e7d4c4b008d5b3a5108e0e3cdb8ed021ef2c332",
+        "originalWidth": 1920,
+        "originalHeight": 1080,
+        "fit": "cover",
+        "cropCenter": [
+          0.5,
+          0.5
+        ],
+        "preprocessing": "Lanczos resize only"
+      },
+      "settings": "Default settings",
+      "animatedShader": false,
+      "timeStartSeconds": 0,
+      "timeStepSeconds": 0.08333333333333333,
+      "posterTimeSeconds": 1.5,
+      "comparison": {
+        "meanAbsoluteDifferenceRgb255": 28.055653,
+        "maxDifferenceRgb255": 184,
+        "fractionPixelsChangedAtLeast2": 1.0,
+        "alphaMin": 255,
+        "alphaMax": 255,
+        "transparentPixelFraction": 0.0,
+        "identityMaxErrorRgb255": 0
+      },
+      "posterSizeBytes": 1922,
+      "posterSha256": "c4910aeda9feeb554cf5989f6e38e21fc3aef94fb6de5776f442437359162ed3",
+      "alphaDemo": false,
+      "frameCount": 17,
+      "durationMs": 3000,
+      "frameDurationsMs": [
+        410,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        1160,
+        90,
+        80,
+        80,
+        90,
+        80,
+        80,
+        90,
+        250
+      ],
+      "loop": 0,
+      "firstLastFramesIdentical": true,
+      "sizeBytes": 36780,
+      "sha256": "2f582eb05677616e9c7d9e04dc208af1d0a0f07f92ee9225a4dc68ec90ace5e7",
+      "encodedComparison": {
+        "meanAbsoluteDifferenceRgb255": 28.419212,
+        "fractionPixelsChangedAtLeast2": 0.997692
       }
     }
   ]

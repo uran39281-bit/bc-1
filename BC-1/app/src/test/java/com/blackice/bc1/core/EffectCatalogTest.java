@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class EffectCatalogTest {
     @Test public void idsAreStableAndEveryEffectHasACategory() {
-        assertEquals(88, EffectCatalog.count());
+        assertEquals(92, EffectCatalog.count());
         assertEquals("Light", EffectCatalog.name(66)); assertEquals("Chroma Key", EffectCatalog.name(69));
         assertEquals("None", EffectCatalog.name(0)); assertEquals("Ice Grade", EffectCatalog.name(11));
         assertEquals("Box Blur", EffectCatalog.name(12)); assertEquals("Halftone", EffectCatalog.name(47));
@@ -16,6 +16,10 @@ public class EffectCatalogTest {
         assertEquals("Echo", EffectCatalog.name(84)); assertEquals("Trails", EffectCatalog.name(85));
         assertEquals("B&W Levels", EffectCatalog.name(86));
         assertEquals("Dark Mask", EffectCatalog.name(87));
+        assertEquals("Cinematic Grade", EffectCatalog.name(88));
+        assertEquals("Bleach Bypass", EffectCatalog.name(89));
+        assertEquals("Golden Hour", EffectCatalog.name(90));
+        assertEquals("Silver Noir", EffectCatalog.name(91));
         Set<Integer> seen = new HashSet<>();
         for (int cat = 0; cat < EffectCatalog.CATEGORIES.length; cat++) {
             assertFalse(EffectCatalog.CATEGORIES[cat] + " is empty", EffectCatalog.inCategory(cat).isEmpty());

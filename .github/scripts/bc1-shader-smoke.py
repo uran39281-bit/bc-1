@@ -243,9 +243,10 @@ def run(root):
         83: [(color, 0, 1), (color, 1, gradient_center)],
         84: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
         85: [(color, 0, 1), ((200, 120, 60, 128), 1, 1)],
+        **{effect: [(color, 0, 1), ((200,120,60,128), 0, 1)] for effect in range(88,92)},
     }
     linked = measured = 0
-    for effect in range(88):
+    for effect in range(92):
         for single in (False, True):
             defines = f"#define BC_EFFECT {effect}\n"
             fragment = body

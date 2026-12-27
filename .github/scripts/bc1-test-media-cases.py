@@ -46,9 +46,17 @@ ROLL_MOTION_CASES = {f'motion-lab/{preset}/{layer}'
 
 DOLLY_CASES = {f'motion-lab/dolly-zoom/{layer}' for layer in ('image','video')}
 
+COLOR_LOOK_CASES = {f'effect/{effect}/{layer}/{scenario}'
+                    for effect in range(88,92) for layer in ('image','video')
+                    for scenario in ('static','intensity-keys')}
+
+def before_color_looks_plan():
+    return [[batch for batch in shard if not (len(batch)==1 and batch[0] in COLOR_LOOK_CASES)]
+            for shard in media['plan']()]
+
 def before_dolly_plan():
     return [[batch for batch in shard if not (len(batch)==1 and batch[0] in DOLLY_CASES)]
-            for shard in media['plan']()]
+            for shard in before_color_looks_plan()]
 
 def before_roll_plan():
     return [[batch for batch in shard if not (len(batch)==1 and batch[0] in ROLL_MOTION_CASES)]
@@ -88,8 +96,19 @@ class CoverageTests(unittest.TestCase):
         for n,case in zip((6,7,4,5,2,3),sorted(DIRECTIONAL_MOTION_CASES)):
             self.assertEqual(plan[n][-1],[case])
 
-    def test_dolly_adds_two_routes_without_moving_453_cases(self):
+    def test_color_looks_add_sixteen_routes_without_moving_455_cases(self):
         plan=media['plan']()
+        old=before_color_looks_plan()
+        rows=[case for shard in plan for batch in shard for case in batch]
+        self.assertEqual(len(rows)+1,471)
+        self.assertEqual(len(set(rows)),len(rows))
+        self.assertTrue(COLOR_LOOK_CASES <= media['GATE']['inventory']()[0])
+        for n in range(len(plan)):
+            tail=[[case] for i,case in enumerate(sorted(COLOR_LOOK_CASES)) if i % len(plan)==n]
+            self.assertEqual(plan[n],old[n]+tail)
+
+    def test_dolly_adds_two_routes_without_moving_453_cases(self):
+        plan=before_color_looks_plan()
         old=before_dolly_plan()
         rows=[case for shard in plan for batch in shard for case in batch]
         self.assertEqual(len(rows)+1,455)

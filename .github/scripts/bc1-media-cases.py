@@ -24,6 +24,7 @@ def check(ok, error):
 def plan():
     required = GATE['inventory']()[0]
     check(OPACITY in required, 'Missing dedicated opacity regression')
+    color_looks = {case for case in required if case.startswith('effect/') and 88 <= int(case.split('/')[1]) <= 91}
     # Balance still, live-video and proxy cases across workers.
     # Append catalog growth after the qualified 1-80 inventory so adding an
     # effect cannot rotate the named parameter/preset cases into other device
@@ -32,8 +33,8 @@ def plan():
     growth = {case for case in required
               if case.startswith('effect/') and int(case.split('/')[1]) > STABLE_EFFECT_MAX
               and case not in GATE['BW_LEVELS_CASES'] and case not in GATE['DARK_MASK_CASES']
-              and case not in GATE['PART2_PARAMETER_CASES']}
-    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"] - GATE["VISUALIZER_CASES"] - GATE["SPLIT_SCREEN_CASES"],
+              and case not in GATE['PART2_PARAMETER_CASES'] and case not in color_looks}
+    ids = sorted(required - {OPACITY} - growth - GATE["MOTION_LAB_CASES"] - GATE["GRAIN_CASES"] - GATE["BW_LEVELS_CASES"] - GATE["DARK_MASK_CASES"] - GATE["PART2_PARAMETER_CASES"] - GATE["TEXT_PATH_CASES"] - GATE["VISUALIZER_CASES"] - GATE["SPLIT_SCREEN_CASES"] - color_looks,
                  key=lambda x: (x in GATE['RGB_SPLIT_CASES'], x in GATE['EXPOSURE_CASES'],
                                 x.startswith('effect/'), x.split('/')[-1], x))
     shards = [[] for _ in range(SHARDS)]
@@ -75,6 +76,9 @@ def plan():
         batches[n].append([case])
     for n, case in zip((4,5), sorted(GATE["DOLLY_CASES"])):
         batches[n].append([case])
+    # Preserve all prior evidence slots; append the sixteen new real media cases.
+    for n, case in enumerate(sorted(color_looks)):
+        batches[n % SHARDS].append([case])
     return batches
 
 
