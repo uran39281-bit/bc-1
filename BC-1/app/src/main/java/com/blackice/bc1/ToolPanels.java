@@ -619,6 +619,28 @@ final class ToolPanels {
     void bindTextDraft(EditText text,EditProject.Overlay o){
         text.setText(draftMatches(o)?draftValue:o==null?"":o.text);
         text.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        // A hardware TAB can make the IME request show again just after Back hid it.
+        // When keyboard focus leaves a draft for an action, dismiss that pending IME
+        // request too; waiting for keyboardVisible() misses the in-flight show.
+        text.setOnFocusChangeListener((view,focused)->{
+            if(focused)return;
+            a.main.post(()->{
+                if(a.isDestroyed()||!a.hasWindowFocus())return;
+                View next=a.getCurrentFocus();
+                // Preserve typing when focus moves to another editor or returns to this draft.
+                if(next==null||next==text||next.onCheckIsTextEditor())return;
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    android.view.WindowInsetsController controller=a.getWindow().getInsetsController();
+                    if(controller!=null){
+                        controller.hide(android.view.WindowInsets.Type.ime());
+                        return;
+                    }
+                }
+                android.view.inputmethod.InputMethodManager ime=
+                        a.getSystemService(android.view.inputmethod.InputMethodManager.class);
+                if(ime!=null)ime.hideSoftInputFromWindow(next.getWindowToken(),0);
+            });
+        });
         text.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
