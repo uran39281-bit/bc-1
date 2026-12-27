@@ -89,6 +89,26 @@ public final class EditorActivity extends Activity {
         if(player.getPlaybackState()==Player.STATE_READY)seekSettled();
         else recoverPreview(player,"seek watchdog",false);
     }};
+    private final LivePlaybackWatchdog liveBuffering = new LivePlaybackWatchdog(SEEK_STALL_MS);
+
+    // A CompositionPlayer can stop advancing without a seek or onPlayerError.
+    // Sample on the existing editor pulse. Never restart paused or suppressed playback.
+    private void checkLiveBuffering() {
+        Player current = player;
+        if (!(current instanceof CompositionPlayer)) return;
+        boolean eligible = current.getPlaybackState() == Player.STATE_BUFFERING
+                && current.getPlayWhenReady() && current.getPlayerError() == null
+                && current.getPlaybackSuppressionReason() == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                && active && !loading && !importing && !previewPending && !seekQueued && !seekInFlight
+                && hasWindowFocus() && surface != null && surface.isShown()
+                && surface.getHolder().getSurface().isValid() && !exporting();
+        long position = eligible ? current.getCurrentPosition() : -1;
+        if (liveBuffering.stalled(current, eligible, position, SystemClock.uptimeMillis())) {
+            project.playheadMs = Math.min(position, project.durationMs());
+            recoverPreview(current, "live playback stopped advancing", true);
+        }
+    }
+
     void recoverPreview(Player failed,String reason,boolean autoplay){
         if(player!=failed||!active)return;
         main.removeCallbacks(flushSeek);main.removeCallbacks(checkSeek);seekQueued=false;seekInFlight=false;
@@ -165,6 +185,7 @@ public final class EditorActivity extends Activity {
             // Preview-only loop range.
             if(project.loopInMs>=0&&project.playheadMs>=project.loopOutMs){player.seekTo(project.loopInMs);project.playheadMs=project.loopInMs;}
             syncPosition();}
+        else checkLiveBuffering();
         syncPlayButton();
         if(mediaImportWindow!=null)mediaImportWindow.updateStatus();
         android.content.SharedPreferences export=getSharedPreferences(ExportService.PREFS,MODE_PRIVATE);
@@ -254,7 +275,7 @@ public final class EditorActivity extends Activity {
 
     @Override protected void onResume(){super.onResume();workClock.resume();mediaImportWindow.resume();effectCatalog.setForeground(true);}
     @Override protected void onPause(){voiceOver.discard();mappedInput.reset();phoneDrawerDismiss.reset();effectCatalog.setForeground(false);workClock.pause();super.onPause();}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused){phoneDrawerDismiss.reset();edgeBack.cancel();}else if(active)effectCatalog.refreshPreviews();}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(!focused){liveBuffering.interrupt();phoneDrawerDismiss.reset();edgeBack.cancel();}else if(active)effectCatalog.refreshPreviews();}
     @Override protected void onStart(){super.onStart();active=true;schedulePulseStart();if(!loading)showLive();}
     @Override protected void onStop(){if(audioAnalysis!=null)audioAnalysis.dismiss();cancelLiveAdjust();active=false;main.removeCallbacks(pulse);main.removeCallbacks(warmPreview);if(projectSession!=null)projectSession.checkpoint();releasePreview();if(previewProxy!=null)previewProxy.cancel();if(live!=null)live.releaseDecoders();super.onStop();}
     @Override protected void onDestroy(){IceExchange.clear(this);ReleaseNotes.dismiss(this);effectCatalog.destroy();NewProjectDialog.dismiss(this);if(exportFormDialog!=null)exportFormDialog.dismiss();if(settingsDialog!=null)settingsDialog.dismiss();MediaPoolImport.detach(this,isChangingConfigurations());if(mediaImportWindow!=null)mediaImportWindow.destroy(isChangingConfigurations());main.removeCallbacks(autosave);if(projectSession!=null){projectSession.model=project;projectSession.listener=null;}if(live!=null)live.release();io.shutdown();if(thumbnails!=null)thumbnails.close();super.onDestroy();}
@@ -271,6 +292,7 @@ public final class EditorActivity extends Activity {
     boolean exporting(){return getSharedPreferences(ExportService.PREFS,MODE_PRIVATE).getBoolean("running",false)||exportLaunching;}
     boolean editable(){if(captionApplying){tell("Saving captions…");return false;}if(uiLocked){tell("UI locked • unlock editing in Settings");return false;}if(loading||importing){tell("Wait for the current import to finish.");return false;}if(exporting()){tell("Wait for export to finish, or cancel it to continue editing.");return false;}return true;}
     void releasePreview(){
+        liveBuffering.reset();
         main.removeCallbacks(flushSeek);main.removeCallbacks(checkSeek);seekQueued=false;seekInFlight=false;
         // Only a render the user is waiting for is cancelled; a background one (warmPreview) keeps going.
         boolean waiting=previewPending;previewPending=false;previewAutoplay=false;if(previewProxy!=null&&waiting)previewProxy.cancel();
@@ -280,6 +302,13 @@ public final class EditorActivity extends Activity {
     void attachPreview(Player prepared){
         player=prepared;surface.setVisibility(View.VISIBLE);prepared.setVolume(monitorVolume);prepared.setVideoSurfaceView(surface);
         prepared.addListener(new Player.Listener(){
+            @Override public void onIsPlayingChanged(boolean running){
+                if (player == prepared && prepared instanceof CompositionPlayer && running)
+                    liveBuffering.running(prepared);
+            }
+            @Override public void onPlayWhenReadyChanged(boolean play, int reason){
+                if (player == prepared && !play) liveBuffering.interrupt();
+            }
             // The player's first frame replaces the live frame; the live decoders are closed to free the hardware.
             @Override public void onRenderedFirstFrame(){if(player!=prepared)return;if(emptyPreview!=null){emptyPreview.setVisibility(View.GONE);emptyPreview.setBackgroundColor(Color.BLACK);}if(liveView!=null)liveView.setVisibility(View.GONE);if(live!=null)live.releaseDecoders();}
             @Override public void onPlayerError(PlaybackException error){android.util.Log.w(PREVIEW_LOG,"player error ("+(player==prepared?"current":"stale")+" player, recoveries="+previewRecoveries+")",error);if(player!=prepared)return;prepared.pause();main.removeCallbacks(flushSeek);seekInFlight=false;
