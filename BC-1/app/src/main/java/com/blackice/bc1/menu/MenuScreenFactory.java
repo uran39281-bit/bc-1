@@ -449,7 +449,11 @@ public final class MenuScreenFactory {
   if(host.hasSelectedEffect())stack();
   LinearLayout footer=row();footer.setGravity(Gravity.END);
   Button addEffect=button(host.gestureBack()?"":"Add Effects",false,()->commandSafe(host::addEffects));
-  addEffect.setContentDescription("Add Effects");addEffect.setTooltipText("Add Effects");leftIcon(addEffect,MenuIconDrawable.Kind.ADD,MenuPalette.CYAN);
+  addEffect.setContentDescription("Add Effects");
+  // A delayed UP in the phone drawer can become a native tooltip long press.
+  // Preserve the accessibility name and the one release action on the whole target.
+  if(!host.gestureBack())addEffect.setTooltipText("Add Effects");
+  leftIcon(addEffect,MenuIconDrawable.Kind.ADD,MenuPalette.CYAN);
   if(host.gestureBack()){
    int pad=(dp(56)-addEffect.getCompoundDrawablesRelative()[0].getBounds().width())/2;
    addEffect.setCompoundDrawablePadding(0);addEffect.setPadding(pad,0,pad,0);

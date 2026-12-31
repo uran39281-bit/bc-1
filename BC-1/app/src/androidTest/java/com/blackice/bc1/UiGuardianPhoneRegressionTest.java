@@ -89,6 +89,8 @@ public final class UiGuardianPhoneRegressionTest {
                     View add=addEffects.apply(a);
                     assertTrue("Add Effects keeps a 48dp native target",add.getWidth()>=a.dp(48)&&add.getHeight()>=a.dp(48));
                     assertTrue("Add Effects retains keyboard focus",add.isEnabled()&&add.isClickable()&&add.isFocusable());
+                    assertEquals("Add Effects",add.getContentDescription().toString());
+                    assertNull("A slow release must not be consumed by a portrait tooltip",add.getTooltipText());
                     fullyVisible(add,"Add Effects");
                     UiGuardian.Report report=UiGuardian.scan(add);
                     assertEquals("The real control clears the generic scan: "+report.summary(),0,report.issues);
