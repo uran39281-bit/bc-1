@@ -441,6 +441,19 @@ public final class UiGuardianPhoneRegressionTest {
                 presentation.matches(target,628,1528,740,1640,0,24,768,1640));
         assertFalse("Late system insets invalidate the original bottom-edge point",
                 presentation.matches(target,628,1528,740,1640,0,48,768,1616));
+
+        // Run 639: a late inset clipped five pixels without a touchable taskbar.
+        int[][] statusBar={{0,0,768,48}};
+        int covered=NativeHitStability.obscuredBottom(628,1525,740,1621,statusBar);
+        assertEquals(0,covered);
+        assertEquals(5,NativeHitStability.bottomReveal(1621,1616,covered));
+        assertEquals("Do not add overlapping occlusions",12,NativeHitStability.bottomReveal(1621,1616,12));
+        assertFalse("An unsafe target cannot arm the tap",
+                presentation.observe(target,true,628,1525,740,1621,0,48,768,1616,statusBar));
+        assertEquals(0,NativeHitStability.bottomReveal(1616,1616,0));
+        assertFalse("The revealed target must settle again",
+                presentation.observe(target,true,628,1520,740,1616,0,48,768,1616,statusBar));
+        assertTrue(presentation.observe(target,true,628,1520,740,1616,0,48,768,1616,statusBar));
     }
 
     private void tap(float x,float y){

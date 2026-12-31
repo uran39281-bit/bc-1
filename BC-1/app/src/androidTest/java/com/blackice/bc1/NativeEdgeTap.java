@@ -169,17 +169,18 @@ final class NativeEdgeTap {
                         &&!target.getRootView().isLayoutRequested()&&prior[0].equals(current)&&priorSafe[0].equals(safe)&&target.isEnabled()
                         &&dispatch.containsTarget(current.left,current.top,current.right,current.bottom);
                 int obscured=NativeHitStability.obscuredBottom(current.left,current.top,current.right,current.bottom,blockers);
-                lastHitState[0]="target="+current+" safe="+safe+" ready="+ready+" covered="+obscured
+                int reveal=safe.isEmpty()?obscured:NativeHitStability.bottomReveal(current.bottom,safe.bottom,obscured);
+                lastHitState[0]="target="+current+" safe="+safe+" ready="+ready+" covered="+obscured+" reveal="+reveal
                         +" nativeApp="+java.util.Arrays.deepToString(dispatch.appRegion)
                         +" nativeBlockers="+java.util.Arrays.deepToString(dispatch.blockers)
                         +" accessibilityBlockers="+java.util.Arrays.deepToString(accessibility);
-                if(obscured>0){
+                if(reveal>0){
                     stability.reset();
                     // Reveal the *same whole target*, including the original
                     // one-dp bottom-edge hit point. Never retry a delivered tap.
                     target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),
-                            target.getHeight()+obscured+a.dp(2)),true);
-                    android.util.Log.i("BC1DeviceTest","Waiting for unobscured native hit: "+current+" covered="+obscured);
+                            target.getHeight()+reveal+a.dp(2)),true);
+                    android.util.Log.i("BC1DeviceTest","Waiting for unobscured native hit: "+lastHitState[0]);
                     return;
                 }
                 if(!stability.observe(target,ready,current.left,current.top,current.right,current.bottom,

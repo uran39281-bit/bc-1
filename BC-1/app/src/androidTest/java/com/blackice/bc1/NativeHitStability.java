@@ -39,6 +39,12 @@ final class NativeHitStability {
         return covered;
     }
 
+    // The bottom system inset can grow after a drawer scroll even when
+    // InputDispatcher has no touchable taskbar. The two regions can overlap.
+    static int bottomReveal(int bottom,int safeBottom,int covered){
+        return Math.max(covered,Math.max(0,bottom-safeBottom));
+    }
+
     boolean observe(Object target,boolean ready,int left,int top,int right,int bottom,
             int safeLeft,int safeTop,int safeRight,int safeBottom,int[][] higherWindows){
         return observeAt(target,ready,left,top,right,bottom,safeLeft,safeTop,safeRight,safeBottom,
