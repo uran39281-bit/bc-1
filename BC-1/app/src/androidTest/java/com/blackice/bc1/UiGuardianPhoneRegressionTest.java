@@ -244,9 +244,16 @@ public final class UiGuardianPhoneRegressionTest {
     private void tapDialogItem(String label)throws Exception{
         long deadline=SystemClock.elapsedRealtime()+10000;
         Rect previous=null;int previousWindow=-1,stable=0;
+        int polls=0,roots=0,visibleRows=0;
+        boolean editorPackage=false;
         do{
             h.inst.waitForIdleSync();
             AccessibilityNodeInfo root=h.inst.getUiAutomation().getRootInActiveWindow();
+            polls++;
+            if(root!=null){
+                roots++;
+                editorPackage=context.getPackageName().equals(String.valueOf(root.getPackageName()));
+            }
             Rect found=null;int window=-1;
             if(root!=null){
                 for(AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){
@@ -257,13 +264,16 @@ public final class UiGuardianPhoneRegressionTest {
             }
             // TraceDialogBuilder restyles native rows during pre-draw. Require
             // a stable active window and row bounds before injecting touch.
+            if(found!=null)visibleRows++;
             if(found!=null&&found.equals(previous)&&window==previousWindow){
                 if(++stable>=2){tap(found.exactCenterX(),found.exactCenterY());return;}
             }else stable=0;
             previous=found;previousWindow=window;
             Thread.sleep(100);
         }while(SystemClock.elapsedRealtime()<deadline);
-        fail("Native dialog did not present "+label);
+        fail("Native dialog did not present "+label+" polls="+polls+" activeRoots="+roots
+                +" lastRootInApp="+(roots==0?"unknown":Boolean.toString(editorPackage))
+                +" visibleEnabledRows="+visibleRows+" consecutiveMatches="+stable);
     }
 
     @Test public void markerSwipeRejectedByLockDoesNotBecomeNativeClick()throws Exception{
@@ -454,6 +464,18 @@ public final class UiGuardianPhoneRegressionTest {
         assertFalse("The revealed target must settle again",
                 presentation.observe(target,true,628,1520,740,1616,0,48,768,1616,statusBar));
         assertTrue(presentation.observe(target,true,628,1520,740,1616,0,48,768,1616,statusBar));
+
+        // Run 640 had two pre-tap layout timeouts in a single instrumentation
+        // process. A partial screenshot or a JSON-only failure must also be kept.
+        java.util.Set<String> artifacts=new java.util.HashSet<>();
+        String first=layoutEvidenceStem(artifacts::contains);
+        assertEquals("v1513-guardian-layout-timeout",first);
+        artifacts.add(first+".png");
+        String second=layoutEvidenceStem(artifacts::contains);
+        assertFalse("Preserve the first screenshot",first.equals(second));
+        artifacts.add(second+".json");
+        String third=layoutEvidenceStem(artifacts::contains);
+        assertFalse("Keep both failures",third.equals(first)||third.equals(second));
     }
 
     private void tap(float x,float y){
@@ -463,6 +485,13 @@ public final class UiGuardianPhoneRegressionTest {
         down.setSource(InputDevice.SOURCE_TOUCHSCREEN);up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         try{h.inst.sendPointerSync(down);h.inst.sendPointerSync(up);}finally{down.recycle();up.recycle();}
         h.inst.waitForIdleSync();
+    }
+
+    private static String layoutEvidenceStem(java.util.function.Predicate<String> exists){
+        String base="v1513-guardian-layout-timeout";
+        String stem=base;
+        for(int n=2;exists.test(stem+".png")||exists.test(stem+".json");n++)stem=base+"-"+n;
+        return stem;
     }
 
     private void awaitLayout(ActivityScenario<EditorActivity> scene,Function<EditorActivity,View> find)throws Exception{
@@ -507,11 +536,12 @@ public final class UiGuardianPhoneRegressionTest {
             .put("version_code",ReleaseNotes.versionCode(context));
         android.util.Log.e("BC1Guardian","Phone layout timeout: "+diagnostic);
         File directory=new File(context.getFilesDir(),"qa");Bitmap screenshot=null;
+        String stem=layoutEvidenceStem(name->new File(directory,name).exists());
         try{
             if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException("Cannot create native timeout evidence directory");
             screenshot=h.inst.getUiAutomation().takeScreenshot();
             if(screenshot==null)throw new java.io.IOException("Android did not provide a native timeout screenshot");
-            File image=new File(directory,"v1513-guardian-layout-timeout.png");
+            File image=new File(directory,stem+".png");
             try(FileOutputStream output=new FileOutputStream(image)){
                 if(!screenshot.compress(Bitmap.CompressFormat.PNG,100,output))throw new java.io.IOException("Native timeout PNG could not be written");
             }
@@ -522,10 +552,18 @@ public final class UiGuardianPhoneRegressionTest {
                 .put("width_px",screenshot.getWidth()).put("height_px",screenshot.getHeight()));
         }catch(Exception error){diagnostic.put("capture_error",error.toString());android.util.Log.e("BC1Guardian","Native timeout capture unavailable",error);}
         finally{if(screenshot!=null)screenshot.recycle();}
-        try(FileOutputStream output=new FileOutputStream(new File(directory,"v1513-guardian-layout-timeout.json"))){
+        try(FileOutputStream output=new FileOutputStream(new File(directory,stem+".json"))){
             output.write(diagnostic.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }catch(Exception error){android.util.Log.e("BC1Guardian","Native timeout state could not be saved",error);}
-        fail("The reported phone control did not complete its native layout");
+        // Surface non-content fields in the test transcript as well as logcat.
+        // Exclude view tags, panel titles and screenshots from the job log.
+        StringBuilder message=new StringBuilder("The reported phone control did not complete its native layout");
+        message.append(" evidence=").append(stem);
+        for(String field:new String[]{"polls","elapsed_ms","target_present","target_shown","target_attached",
+                "window_focused","target_width_px","target_height_px","target_layout_requested",
+                "root_layout_requested","focus_promotions","inspector_shown","catalog_showing","font_scale"})
+            message.append(' ').append(field).append('=').append(diagnostic.opt(field));
+        fail(message.toString());
     }
 
     private void configurePhone(float font)throws Exception{
