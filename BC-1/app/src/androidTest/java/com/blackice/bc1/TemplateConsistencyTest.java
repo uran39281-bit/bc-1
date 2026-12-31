@@ -115,6 +115,10 @@ public final class TemplateConsistencyTest {
                 clickDescription(a.inspector,"Collapse effect 1");
                 assertNotNull(WorkspaceV2Test.described(a.inspector,"Expand effect 1"));
             });
+            // This is the first seek to the fixture's effected clip. On a cold
+            // GPU the new shader can still be compiling after the UI goes idle.
+            // Require its actual buffer before starting the independent window fence.
+            awaitEffectPreview(scene);
             capture(scene,"phone-effects",a->a.inspector);
             scene.onActivity(a->{a.selectOverlay(0);a.panels.reset();a.panels.category("Shape & Style");});capture(scene,"phone-shape-style",a->a.inspector);
             open(scene,"Color & Fill");capture(scene,"phone-color-fill",a->a.inspector);
@@ -587,6 +591,34 @@ public final class TemplateConsistencyTest {
             assertTrue(label+": no horizontal text clipping",layout.getLineWidth(i)<=text.getWidth()-text.getCompoundPaddingLeft()-text.getCompoundPaddingRight()+1);
         }
         assertEquals(label+": all characters are laid out",text.getText().length(),layout.getLineEnd(last));
+    }
+
+    private void awaitEffectPreview(ActivityScenario<EditorActivity> scene) throws Exception {
+        AtomicReference<com.blackice.bc1.engine.bc.LivePreview> preview=new AtomicReference<>();
+        long[] target=new long[1];
+        scene.onActivity(a->{
+            target[0]=a.project.placements().get(1).startMs;
+            assertEquals("Effects clip selected at its start",target[0],a.project.playheadMs);
+            assertNotNull("A paused effects preview must be active",a.live);
+            preview.set(a.live);
+        });
+        // LivePreview publishes lastFrameMs only after submitting its buffer.
+        // Poll the volatile result off the UI thread, just as in the scrub tests.
+        com.blackice.bc1.engine.bc.LivePreview live=preview.get();
+        long deadline=SystemClock.elapsedRealtime()+15_000;
+        while(live.lastFrameMs()!=target[0]&&live.lastError()==null&&SystemClock.elapsedRealtime()<deadline){
+            Thread.sleep(16);
+        }
+        assertNull("Effects preview failed before capture",live.lastError());
+        assertEquals("The effected clip must render before the native window is measured",
+                target[0],live.lastFrameMs());
+        scene.onActivity(a->{
+            assertSame("Preview changed owners during the seek",live,a.live);
+            assertEquals("The seek target changed before capture",target[0],a.project.playheadMs);
+            assertEquals(View.VISIBLE,a.liveView.getVisibility());
+            assertFalse("Effects catalog reopened during the seek",a.effectCatalog.showing);
+            assertNotNull(WorkspaceV2Test.described(a.inspector,"Expand effect 1"));
+        });
     }
 
     private <A extends Activity> void awaitPresentedFrame(ActivityScenario<A> scene,Function<A,View> scope)throws Exception{
