@@ -247,8 +247,8 @@ jobs:
           arch: x86_64
           target: google_apis
           # A 320x640 base screen clamps the required 2340px portrait override.
-          # Both Part 2 workers run the same strict PhoneMediaSpaceTest fixture.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ (github.ref_name == 'black-ice-v1.5.16-part2' || github.ref_name == 'black-ice-v1.6.0-editor-update') && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
+          # Every branch running these two workers needs the same strict PhoneMediaSpaceTest fixture.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
           disable-animations: true
           script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.candidate BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
