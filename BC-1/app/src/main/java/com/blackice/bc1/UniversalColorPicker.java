@@ -343,13 +343,25 @@ final class UniversalColorPicker {
 
         void ruler(String name,JSONObject selected,String field,float initial){
             double[] current={100*PickerShader.unit(selected,field,initial)};
-            TextView label=a.button(display(name,current[0]),v->a.numberDialog(name+" (%)",
+            LinearLayout card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(a.dp(8),a.dp(8),a.dp(8),a.dp(8));
+            card.setBackground(com.blackice.bc1.menu.MenuPalette.surface(a,false));
+            card.setTag("picker-parameter-card-"+field);
+            TextView label=a.label(name,14,EditorActivity.TEXT,true);
+            TextView value=a.button(display(current[0]),v->a.numberDialog(name+" (%)",
                     String.format(Locale.ROOT,"%.1f",current[0]),text->{
                         double percent=Double.parseDouble(text);
                         if(!Double.isFinite(percent)||percent<0||percent>100)throw new IllegalArgumentException("Use 0 to 100.");
                         apply(name+" updated",s->s.getJSONArray("samples").getJSONObject(index).put(field,percent/100));
                     }));
-            into.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            value.setContentDescription("Enter exact "+name+" percentage");
+            value.setTooltipText(value.getContentDescription());
+            TextView unit=a.label("%",12,EditorActivity.MUTED,false);unit.setPadding(a.dp(3),0,a.dp(3),0);
+            TextView reset=a.button("Reset",v->apply(name+" reset",s->s.getJSONArray("samples").getJSONObject(index).put(field,initial)));
+            reset.setContentDescription(name+" reset");reset.setTooltipText(reset.getContentDescription());
+            // Sample thresholds are JSON settings, not animated parameters. Do not attach a fake diamond.
+            card.addView(new com.blackice.bc1.menu.AdaptiveValueRow(a,null,label,value,unit,reset,
+                    com.blackice.bc1.menu.InspectorStyle.controlDp(a,a.wideLayout)),new LinearLayout.LayoutParams(-1,-2));
             com.blackice.bc1.menu.RulerView.Binding binding=new com.blackice.bc1.menu.RulerView.Binding(){
                 boolean active;
                 @Override public double value(){return current[0];}
@@ -359,7 +371,7 @@ final class UniversalColorPicker {
                 }
                 @Override public void preview(double n){
                     if(!active||layer()==null)return;
-                    current[0]=n;label.setText(display(name,n));
+                    current[0]=n;value.setText(display(n));
                     a.liveAdjust(()->update(s->s.getJSONArray("samples").getJSONObject(index).put(field,n/100)));
                 }
                 @Override public void commit(){
@@ -369,9 +381,13 @@ final class UniversalColorPicker {
                 }
                 @Override public void cancel(){if(active){active=false;a.cancelLiveAdjust();}}
             };
-            into.addView(new com.blackice.bc1.menu.RulerView(a,name+" percent",0,100,1,binding),
-                    new LinearLayout.LayoutParams(-1,a.dp(64)));
+            View ruler=new com.blackice.bc1.menu.RulerView(a,name+" percent",0,100,1,binding);
+            LinearLayout.LayoutParams rulerLp=new LinearLayout.LayoutParams(-1,a.dp(64));rulerLp.topMargin=a.dp(6);
+            card.addView(ruler,rulerLp);
+            boolean enabled=!a.uiLocked&&!a.selectionLocked();
+            value.setEnabled(enabled);reset.setEnabled(enabled);ruler.setEnabled(enabled);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=a.dp(12);into.addView(card,lp);
         }
-        String display(String name,double value) {return String.format(Locale.ROOT,"%s  ·  %.1f%%",name,value);}
+        String display(double value) {return String.format(Locale.ROOT,"%.1f",value);}
     }
 }

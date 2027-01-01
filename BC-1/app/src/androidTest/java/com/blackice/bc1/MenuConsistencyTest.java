@@ -84,6 +84,10 @@ public class MenuConsistencyTest {
                 assertNotNull(WorkspaceV2Test.text(a.inspector,"Preview mask"));
                 assertNotNull(WorkspaceV2Test.text(a.inspector,"+ Add sample"));
                 assertNotNull(WorkspaceV2Test.described(a.inspector,"Tolerance percent"));
+                ViewGroup tolerance=a.inspector.findViewWithTag("picker-parameter-card-range");assertNotNull(tolerance);
+                assertNotNull(tolerance.getBackground());assertNotNull(find(tolerance,AdaptiveValueRow.class));
+                assertNull("Sample thresholds are not keyframe tracks",find(tolerance,KeyframeButton.class));
+                assertNotNull(WorkspaceV2Test.described(tolerance,"Tolerance reset"));
                 assertNotNull(WorkspaceV2Test.described(a.inspector,"Spill removal percent"));
                 WorkspaceV2Test.text(a.inspector,"Switch to hue presets").performClick();
                 assertFalse(PickerShader.active(a.clip().effectType(69)));
@@ -130,6 +134,71 @@ public class MenuConsistencyTest {
                 }
             }
         }}finally{h.shell("wm size "+size);h.shell("wm density "+density);}
+    }
+    @Test public void effectParametersUseIndependentTransformStyleCardsAndExactEntry()throws Exception {
+        new Workspace144Test().fixture();
+        try(ActivityScenario<EditorActivity> scene=ActivityScenario.launch(EditorActivity.class)){
+            h.waitLoaded(scene);
+            scene.onActivity(a->{
+                a.selectClip(0,false);a.seek(0);a.panels.reset();
+                a.edit("Light fixture",()->a.clip().addEffect(66));
+                a.transformPanel.menus.selectedEffectId=a.clip().effectType(66).id;
+                a.panels.category("Effects");
+                String[] names={"Exposure","Brightness","Highlights","Shadows"};
+                int undo=a.undo.size();
+                EditText exposure=WorkspaceV2Test.field(a.inspector,"Exposure exact value in percent");
+                assertNotNull(exposure);exposure.setText("70.5");exposure.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                assertEquals(.705f,a.clip().effectType(66).resolvedAt(0)[0],1e-6);
+                assertEquals(.5f,a.clip().effectType(66).resolvedAt(0)[1],1e-6);
+                assertEquals(undo+1,a.undo.size());
+                assertFalse(a.clip().effectType(66).parameterMotion().animated(0));
+                View reset=WorkspaceV2Test.described(a.inspector,"Exposure reset");assertNotNull(reset);reset.performClick();
+                assertEquals(.5f,a.clip().effectType(66).resolvedAt(0)[0],1e-6);
+                a.undo(false);assertEquals(.705f,a.clip().effectType(66).resolvedAt(0)[0],1e-6);
+                View key=WorkspaceV2Test.described(a.inspector,"Exposure keyframe: not animated • tap to animate");assertNotNull(key);key.performClick();
+                assertEquals(1,a.clip().effectType(66).parameterMotion().keys(0).size());
+                assertFalse(a.clip().effectType(66).parameterMotion().animated(1));
+                assertTrue(a.clip().effectType(66).motion.curves.get(Motion.INTENSITY).isEmpty());
+                for(int width:new int[]{300,360,450}){
+                    LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+                    a.transformPanel.menus.mountAt(box,MenuScreenFactory.Menu.EFFECTS,width);
+                    int px=a.dp(width);
+                    box.measure(View.MeasureSpec.makeMeasureSpec(px,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    box.layout(0,0,px,box.getMeasuredHeight());
+                    ViewGroup strength=box.findViewWithTag("effect-strength-card");assertNotNull(strength);assertNotNull(strength.getBackground());
+                    ViewGroup mix=box.findViewWithTag("effect-parameter-card--1");assertNotNull(mix);assertNotNull(mix.getBackground());
+                    assertNull("Mix cannot be animated",find(mix,KeyframeButton.class));
+                    assertNotNull(WorkspaceV2Test.described(mix,"Enter exact Mix percentage"));
+                    for(int i=0;i<names.length;i++){
+                        ViewGroup card=box.findViewWithTag("effect-parameter-card-"+i);assertNotNull(names[i],card);assertNotNull(card.getBackground());
+                        AdaptiveValueRow row=find(card,AdaptiveValueRow.class);assertNotNull(row);
+                        KeyframeButton diamond=find(row,KeyframeButton.class);assertNotNull(diamond);
+                        assertSame("Diamond is the leftmost control",diamond,((ViewGroup)row.getChildAt(0)).getChildAt(0));
+                        assertEquals(diamond.getWidth(),diamond.getHeight());assertTrue(diamond.getWidth()>0);
+                        assertNotNull(WorkspaceV2Test.field(card,names[i]+" exact value in percent"));
+                        assertNotNull(WorkspaceV2Test.described(card,names[i]+" reset"));
+                        RulerView ruler=find(card,RulerView.class);assertNotNull(ruler);assertSame(card,ruler.getParent());
+                        assertTrue("Ruler is below the value row",ruler.getTop()>=row.getBottom());
+                        assertEquals("Ruler spans the card",card.getWidth()-card.getPaddingLeft()-card.getPaddingRight(),ruler.getWidth());
+                    }
+                    Bitmap bitmap=Bitmap.createBitmap(px,box.getMeasuredHeight(),Bitmap.Config.ARGB_8888);
+                    try{Canvas canvas=new Canvas(bitmap);canvas.drawColor(MenuPalette.BACKGROUND);box.draw(canvas);
+                        java.io.File qa=new java.io.File(h.inst.getTargetContext().getFilesDir(),"qa");qa.mkdirs();
+                        try(java.io.OutputStream out=new java.io.FileOutputStream(new java.io.File(qa,"v160-effect-parameter-cards-"+width+".png"))){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}
+                    }catch(java.io.IOException ex){throw new AssertionError(ex);}finally{bitmap.recycle();}
+                }
+                a.renderInspector();
+                // An angle retains its degree range and normalized engine storage.
+                a.edit("Hue fixture",()->a.clip().addEffect(58));
+                a.transformPanel.menus.selectedEffectId=a.clip().effectType(58).id;a.renderInspector();
+                EditText hue=WorkspaceV2Test.field(a.inspector,"Target hue exact value in degrees");assertNotNull(hue);
+                hue.setText("180");hue.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                assertEquals(.5f,a.clip().effectType(58).resolvedAt(0)[0],1e-6);
+                hue=WorkspaceV2Test.field(a.inspector,"Target hue exact value in degrees");assertNotNull(hue);
+                hue.setText("361");hue.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                assertEquals("Out of range entry leaves the effect intact",.5f,a.clip().effectType(58).resolvedAt(0)[0],1e-6);
+            });
+        }
     }
     @Test public void dialogsUseRealDataAndPortraitCreationDoesNotSwitchWorkspace()throws Exception{
         String size=h.override(h.shell("wm size")),density=h.override(h.shell("wm density"));
