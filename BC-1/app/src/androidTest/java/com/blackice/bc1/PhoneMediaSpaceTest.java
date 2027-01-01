@@ -16,10 +16,40 @@ public class PhoneMediaSpaceTest {
     static void chooseSpace(EditorActivity a,int choice){android.app.AlertDialog dialog=a.chooseSpace();android.widget.ListView options=dialog.getListView();assertTrue("Native layout option is actionable",options.performItemClick(options.getChildAt(choice),choice,options.getAdapter().getItemId(choice)));}
     private static void configureDisplay(WorkspaceV2Test h, int height, int density) throws Exception {
         String size = "1080x" + height;
-        h.shell("wm size " + size);
-        h.shell("wm density " + density);
-        assertEquals("WindowManager must apply the requested portrait display", size, h.override(h.shell("wm size")));
-        assertEquals("WindowManager must apply portrait density", Integer.toString(density), h.override(h.shell("wm density")));
+        String dpi = Integer.toString(density);
+        String actualSize="", actualDensity="", sizeReport="", densityReport="";
+        String lastSizeCommand="", lastDensityCommand="";
+        // Shell commands can finish before WindowManager applies the new override.
+        // A preceding workspace test may also have a display reconfiguration in flight.
+        // Establish the exact requested fixture before launching the Activity; never
+        // substitute the observed size or relax the later native geometry assertions.
+        long deadline=android.os.SystemClock.elapsedRealtime()+10000;
+        long retryAt=0;
+        int stable=0, requests=0;
+        do {
+            long now=android.os.SystemClock.elapsedRealtime();
+            if(now>=retryAt&&(requests==0||!size.equals(actualSize)||!dpi.equals(actualDensity))){
+                // Apply the density first so the final size is evaluated in the intended configuration.
+                if(requests==0||!dpi.equals(actualDensity))lastDensityCommand=h.shell("wm density "+dpi).trim();
+                if(requests==0||!size.equals(actualSize))lastSizeCommand=h.shell("wm size "+size).trim();
+                requests++;
+                retryAt=android.os.SystemClock.elapsedRealtime()+1000;
+                stable=0;
+            }
+            sizeReport=h.shell("wm size");densityReport=h.shell("wm density");
+            actualSize=h.override(sizeReport);actualDensity=h.override(densityReport);
+            stable=size.equals(actualSize)&&dpi.equals(actualDensity)?stable+1:0;
+            if(stable>=3){
+                android.util.Log.i("PhoneMediaSpace","Verified fixture "+size+" @ "+dpi+" after "+requests+" request(s)");
+                return;
+            }
+            Thread.sleep(200);
+        }while(android.os.SystemClock.elapsedRealtime()<deadline);
+        String evidence="; requests="+requests+"; size="+sizeReport.trim()+"; density="+densityReport.trim()
+                +"; size command="+lastSizeCommand+"; density command="+lastDensityCommand;
+        assertEquals("WindowManager must apply the requested portrait display"+evidence,size,actualSize);
+        assertEquals("WindowManager must apply portrait density"+evidence,dpi,actualDensity);
+        fail("WindowManager did not retain the exact requested portrait fixture across consecutive reads"+evidence);
     }
 
     @SuppressWarnings("deprecation")
