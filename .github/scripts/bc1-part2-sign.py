@@ -86,7 +86,7 @@ def sign(tools, root, output, commit, env, *, alias=ALIAS):
         # Keep native QC runnable before the owner configures signing. This
         # APK is CI-only and the final delivery gate will reject it.
         write_record(output, {"source_commit": commit, "mode": "ephemeral-test-only"})
-        print("CI-only APKs. Permanent signing requires an approved owner run.")
+        print("CI-only APKs. Permanent signing requires the protected automatic QC gate.")
         return
     require(all((key_b64, password, expected)), "Incomplete Part 2 signing configuration")
     expected = fingerprint(expected)
@@ -134,15 +134,18 @@ def sign(tools, root, output, commit, env, *, alias=ALIAS):
 
 
 def sign_editor(tools, root, output, commit, env):
-    """Manual release builds must never fall back to a runner debug key."""
+    """A QC-qualified release must never fall back to a runner debug key."""
     owner = "uran39281-bit"
     require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
             and env.get("GITHUB_REPOSITORY") == owner + "/bc-1"
             and env.get("GITHUB_REF") == "refs/heads/black-ice-v1.6.0-editor-update"
-            and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR") == owner
+            and env.get("GITHUB_REF_PROTECTED") == "true"
+            and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR")
+            and env.get("GITHUB_ACTOR") in (owner, "github-actions[bot]")
             and re.fullmatch("[0-9a-f]{40}", commit)
-            and env.get("GITHUB_SHA") == env.get("REQUESTED_SHA") == commit,
-            "Signing requires an owner dispatch for the exact reviewed v1.6.0 commit")
+            and env.get("GITHUB_SHA") == env.get("REQUESTED_SHA") == env.get("QC_VERIFIED_SHA") == commit
+            and re.fullmatch(r"[1-9][0-9]*", env.get("QC_RUN_ID", "")),
+            "Signing requires verified prior QC for the exact protected v1.6.0 commit")
     require(all(env.get(k) for k in ("EDITOR_KEY_B64", "EDITOR_PASSWORD", "EDITOR_PIN")),
             "Missing protected signing environment credentials or repository certificate pin")
     check_editor_pin(env["EDITOR_PIN"])
@@ -157,7 +160,7 @@ def sign_editor(tools, root, output, commit, env):
 
 def release(record, signatures, expected_commit, apk_root, configured_pin):
     require(record.get("mode") == "stable",
-            "Part 2 delivery blocked: use the owner-approved signing workflow in docs/PART2-SIGNING.md. CI-only debug APKs cannot be delivered.")
+            "Part 2 delivery blocked: use the QC-qualified signing workflow in docs/PART2-SIGNING.md. CI-only debug APKs cannot be delivered.")
     expected = fingerprint(record.get("signer_sha256", ""))
     require(expected == fingerprint(configured_pin), "Repository signing pin changed during qualification")
     check_editor_pin(expected)
