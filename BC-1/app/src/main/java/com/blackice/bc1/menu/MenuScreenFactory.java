@@ -203,11 +203,14 @@ public final class MenuScreenFactory {
   }
   if(resetPosition)add(parent,button("Reset all",false,()->{body.clearFocus();commandSafe(host::resetPosition);}),12);
  }
+ private EditText exactValueInput(String label,String unit){
+  EditText input=new EditText(context);input.setSingleLine(true);input.setTextSize(compact?15:18);input.setPadding(dp(4),0,dp(4),0);input.setTypeface(Typeface.DEFAULT_BOLD);input.setTextColor(MenuPalette.TEXT);input.setSelectAllOnFocus(true);input.setGravity(Gravity.CENTER);input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_SIGNED|InputType.TYPE_NUMBER_FLAG_DECIMAL);input.setImeOptions(EditorInfo.IME_ACTION_DONE);input.setBackgroundTintList(null);input.setBackground(MenuPalette.surface(context,false));input.setContentDescription(label+" exact value in "+unitWord(unit));return input;
+ }
  private LinearLayout numericCard(Property property,String label,String unit,boolean ruler,boolean selectable){return numericCard(property,label,unit,ruler,selectable,false);}
  private LinearLayout numericCard(Property property,String label,String unit,boolean ruler,boolean selectable,boolean applyRow){
   LinearLayout c=card(),line=row();KeyframeButton diamond=new KeyframeButton(context,label+" keyframe",()->commandSafe(()->host.toggleKey(property)));line.addView(diamond,new LinearLayout.LayoutParams(controlHeight(),controlHeight()));
   TextView name=text(label,compact?14:16,MenuPalette.TEXT,true);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-2,1);np.leftMargin=dp(8);line.addView(name,np);if(selectable && host.keyVisual(property)!=KeyVisual.STATIC){name.setMinHeight(controlHeight());name.setGravity(Gravity.CENTER_VERTICAL);name.setFocusable(true);name.setContentDescription("Select "+label+" easing interval");name.setOnClickListener(v->{curveProperty=property;show(current);});}
-  EditText input=new EditText(context);input.setSingleLine(true);input.setTextSize(compact?15:18);input.setPadding(dp(4),0,dp(4),0);input.setTypeface(Typeface.DEFAULT_BOLD);input.setTextColor(MenuPalette.TEXT);input.setSelectAllOnFocus(true);input.setGravity(Gravity.CENTER);input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_SIGNED|InputType.TYPE_NUMBER_FLAG_DECIMAL);input.setImeOptions(EditorInfo.IME_ACTION_DONE);input.setBackgroundTintList(null);input.setBackground(MenuPalette.surface(context,false));input.setContentDescription(label+" exact value in "+unitWord(unit));line.addView(input,new LinearLayout.LayoutParams(dp(90),controlHeight()));
+  EditText input=exactValueInput(label,unit);line.addView(input,new LinearLayout.LayoutParams(dp(90),controlHeight()));
   TextView units=text(unit,12,MenuPalette.MUTED,false);units.setPadding(dp(3),0,dp(3),0);line.addView(units);
   Runnable submit=()->{try{double n=Double.parseDouble(input.getText().toString().trim());if(!Double.isFinite(n)||n<host.minimum(property)||n>host.maximum(property))throw new NumberFormatException();if(n!=host.value(property)){beginEditSafe(label+" updated");previewValueSafe(property,n);finishEditSafe(true);}input.clearFocus();refresh();}catch(NumberFormatException ex){input.setError("Enter "+host.minimum(property)+" to "+host.maximum(property));host.reportInputError("Invalid "+label+" value");}};
   input.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_DONE||(event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER&&event.getAction()==KeyEvent.ACTION_DOWN)){submit.run();return true;}return false;});
@@ -218,7 +221,6 @@ public final class MenuScreenFactory {
   readers.add(()->{boolean enabled=host.editable(property);input.setEnabled(enabled);diamond.setEnabled(enabled);KeyVisual k=host.keyVisual(property);diamond.state(k!=KeyVisual.STATIC,k==KeyVisual.CURRENT_KEY);diamond.setContentDescription(label+" keyframe: "+(k==KeyVisual.CURRENT_KEY?"keyframe at playhead • tap to remove":k==KeyVisual.ANIMATED?"animated • tap to add a keyframe here":"not animated • tap to animate"));if(!input.hasFocus())input.setText(String.format(Locale.US,"%.2f",host.value(property)));});add(body,c,12);return c;
  }
 
- /** One named effect control: label, value, 0..1 slider and a reset to the effect's default. */
  /** A labelled, horizontally scrolling row of mode or preset buttons; nothing when there are none. */
  private void effectChoiceRow(LinearLayout parent,String title,int count,java.util.function.IntFunction<String> label,java.util.function.IntPredicate selected,java.util.function.IntConsumer choose){
   if(count<=0)return;TextView heading=text(title,14,MenuPalette.TEXT,true);add(parent,heading,10);
@@ -232,66 +234,62 @@ public final class MenuScreenFactory {
    break;
   }
  }
+ /** Every effect parameter uses the same framed value row and ruler as Move & Transform. */
  private void effectParamRow(LinearLayout parent,int index){
   String name=host.effectParamName(index);boolean angle=host.effectParamIsAngle(index);
-  TextView label=text(name,14,MenuPalette.TEXT,true);
-  TextView value=text("",13,MenuPalette.MUTED,false);value.setGravity(Gravity.END);
-  if(index==-1){
-   value.setContentDescription("Enter exact Mix percentage");
-   value.setTooltipText("Enter exact Mix percentage");
-   value.setTextColor(MenuPalette.ACCENT);
-   value.setMinHeight(controlHeight());value.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+  String unit=angle?"°":"%";double maximum=angle?360:100;
+  LinearLayout c=card();c.setTag("effect-parameter-card-"+index);
+  TextView label=text(name,compact?14:16,MenuPalette.TEXT,true);
+  TextView units=text(unit,12,MenuPalette.MUTED,false);units.setPadding(dp(3),0,dp(3),0);
+  // Mix has exact entry but no animated parameter track. Never show an inert diamond.
+  EditText input=index<0?null:exactValueInput(name,unit);
+  TextView value=input==null?text("",compact?15:18,MenuPalette.ACCENT,true):input;
+  if(input==null){
+   value.setContentDescription("Enter exact Mix percentage");value.setTooltipText("Enter exact Mix percentage");
+   value.setGravity(Gravity.CENTER);value.setSingleLine(true);value.setPadding(dp(4),0,dp(4),0);
+   value.setBackground(MenuPalette.surface(context,false));value.setMinHeight(controlHeight());
    value.setFocusable(true);value.setOnClickListener(v->commandSafe(host::enterMix));
-   readers.add(()->value.setEnabled(host.effectParamEditable()));
+  }else{
+   Runnable submit=()->{
+    if(!host.effectParamEditable())return;
+    try{
+     double n=Double.parseDouble(input.getText().toString().trim());
+     if(!Double.isFinite(n)||n<0||n>maximum)throw new NumberFormatException();
+     if((float)(n/maximum)!=(float)host.effectParam(index)){
+      beginEditSafe(name+" updated");previewEffectParamSafe(index,n/maximum);finishEditSafe(true);
+     }
+     input.clearFocus();refresh();
+    }catch(NumberFormatException ex){input.setError("Enter 0 to "+(int)maximum);host.reportInputError("Invalid "+name+" value");}
+   };
+   input.setOnEditorActionListener((v,action,event)->{if(action==EditorInfo.IME_ACTION_DONE||(event!=null&&event.getKeyCode()==KeyEvent.KEYCODE_ENTER&&event.getAction()==KeyEvent.ACTION_DOWN)){submit.run();return true;}return false;});
   }
-  Button reset=button("Reset",false,()->{if(!host.effectParamEditable())return;beginEditSafe(name+" reset");previewEffectParamSafe(index,host.effectParamDefault(index));finishEditSafe(true);refresh();});
-  reset.setTextSize(12);reset.setMinHeight(dp(36));reset.setMinimumHeight(dp(36));reset.setContentDescription(name+" reset");
-  add(parent,new EffectParameterRow(label,value,reset),8);
-  RulerView ruler=new RulerView(context,name+(angle?" degrees":" percent"),0,angle?360:100,index==-1?2:angle?1:.5,new RulerView.Binding(){
-   public double value(){return host.effectParam(index)*(angle?360:100);}
-   public void begin(){beginEditSafe(name+" updated");}
-   public void preview(double n){previewEffectParamSafe(index,n/(angle?360:100));refresh();}
+  KeyframeButton diamond=index<0?null:new KeyframeButton(context,name+" keyframe",()->{
+   if(input!=null)input.clearFocus();commandSafe(()->host.toggleParameterKey(index));
+  });
+  Button reset=button("Reset",false,()->{
+   if(!host.effectParamEditable())return;
+   if(input!=null)input.clearFocus();
+   beginEditSafe(name+" reset");previewEffectParamSafe(index,host.effectParamDefault(index));finishEditSafe(true);refresh();
+  });
+  reset.setContentDescription(name+" reset");
+  add(c,new AdaptiveValueRow(context,diamond,label,value,units,reset,controlDp()),0);
+  RulerView ruler=new RulerView(context,name,0,maximum,index==-1?2:angle?1:.5,new RulerView.Binding(){
+   public double value(){return host.effectParam(index)*maximum;}
+   public void begin(){if(input!=null)input.clearFocus();beginEditSafe(name+" updated");}
+   public void preview(double n){previewEffectParamSafe(index,n/maximum);refresh();}
    public void commit(){finishEditSafe(true);refresh();}public void cancel(){finishEditSafe(false);refresh();}
-  });ruler.setContentDescription(name);
-  if(index<0)add(parent,ruler,8);
-  else{
-   LinearLayout line=row();
-   KeyframeButton diamond=new KeyframeButton(context,name+" keyframe",()->commandSafe(()->host.toggleParameterKey(index)));
-   line.addView(diamond,new LinearLayout.LayoutParams(controlHeight(),controlHeight()));
-   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);
-   rp.leftMargin=dp(8);line.addView(ruler,rp);add(parent,line,8);
-   readers.add(()->{
+  });
+  add(c,ruler,6);add(parent,c,12);
+  readers.add(()->{
+   boolean enabled=host.effectParamEditable();
+   value.setEnabled(enabled);ruler.setEnabled(enabled);reset.setEnabled(enabled);ruler.invalidate();
+   if(diamond!=null){
     KeyVisual k=host.parameterKeyVisual(index);
-    diamond.setEnabled(host.effectParamEditable());
-    diamond.state(k!=KeyVisual.STATIC,k==KeyVisual.CURRENT_KEY);
+    diamond.setEnabled(enabled);diamond.state(k!=KeyVisual.STATIC,k==KeyVisual.CURRENT_KEY);
     diamond.setContentDescription(name+" keyframe: "+(k==KeyVisual.CURRENT_KEY?"keyframe at playhead • tap to remove":k==KeyVisual.ANIMATED?"animated • tap to add a keyframe here":"not animated • tap to animate"));
-   });
-  }
-  readers.add(()->{boolean enabled=host.effectParamEditable();ruler.setEnabled(enabled);reset.setEnabled(enabled);ruler.invalidate();double v=host.effectParam(index);value.setText(angle?String.format(Locale.US,"%.0f°",v*360):String.format(Locale.US,"%.1f%%",v*100));});
- }
- /** Keep the original row when it fits, then wrap the same controls as the inspector narrows. */
- private final class EffectParameterRow extends LinearLayout {
-  private final TextView label,value;private final Button reset;private int arrangement=-1;
-  EffectParameterRow(TextView label,TextView value,Button reset){super(context);this.label=label;this.value=value;this.reset=reset;setOrientation(VERTICAL);}
-  private void detach(View child){if(child.getParent() instanceof ViewGroup)((ViewGroup)child.getParent()).removeView(child);}
-  @Override protected void onMeasure(int widthSpec,int heightSpec){
-   int available=Math.max(1,MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight());
-   int resetWidth=Math.max(dp(compact?64:72),(int)Math.ceil(reset.getPaint().measureText("Reset"))+dp(12));
-   int valueWidth=Math.max(dp(58),(int)Math.ceil(value.getPaint().measureText("100.0%"))+dp(4));
-   int labelWidth=(int)Math.ceil(label.getPaint().measureText(label.getText().toString()));
-   int next=available>=labelWidth+valueWidth+resetWidth?0:available>=valueWidth+resetWidth?1:2;
-   if(arrangement!=next){
-    arrangement=next;detach(label);detach(value);detach(reset);removeAllViews();
-    if(next==0){
-     LinearLayout line=row();line.addView(label,new LinearLayout.LayoutParams(0,-2,1));line.addView(value,new LinearLayout.LayoutParams(valueWidth,-2));line.addView(reset,new LinearLayout.LayoutParams(resetWidth,-2));addView(line,new LinearLayout.LayoutParams(-1,-2));
-    }else{
-     addView(label,new LinearLayout.LayoutParams(-1,-2));
-     if(next==1){LinearLayout line=row();line.addView(value,new LinearLayout.LayoutParams(0,-2,1));line.addView(reset,new LinearLayout.LayoutParams(resetWidth,-2));add(this,line,4);}
-     else{add(this,value,4);add(this,reset,4);}
-    }
    }
-   super.onMeasure(widthSpec,heightSpec);
-  }
+   if(input==null||!input.hasFocus())value.setText(String.format(Locale.US,angle?"%.0f":"%.1f",host.effectParam(index)*maximum));
+  });
  }
  private void previewEffectParamSafe(int index,double value){if(!editActive)return;try{host.previewEffectParam(index,value);}catch(RuntimeException ex){abortEdit("Effect control could not be applied.");}}
  private void dial(){RotationDialView v=new RotationDialView(context,new RotationDialView.Binding(){public double value(){return host.value(Property.ROTATION);}public void begin(){body.clearFocus();beginEditSafe("Rotation updated");}public void preview(double n){previewValueSafe(Property.ROTATION,n);refresh();}public void commit(){finishEditSafe(true);refresh();}public void cancel(){finishEditSafe(false);refresh();}});add(body,v,4);readers.add(()->{v.setEnabled(host.editable(Property.ROTATION));v.invalidate();});}
@@ -472,7 +470,7 @@ public final class MenuScreenFactory {
   if(wheel!=null)readers.add(wheel::invalidate);
   if(!ownControls)effectChoiceRow(heading,"Presets",host.effectPresetCount(),host::effectPresetLabel,x->false,host::applyEffectPreset);
   LinearLayout controls=numericCard(Property.EFFECT_STRENGTH,"Effect strength","%",true,false,true);
-  body.removeView(controls);controls.setBackground(null);controls.setPadding(0,dp(10),0,0);
+  body.removeView(controls);controls.setTag("effect-strength-card");
   add(heading,controls,8);
   keyNav(heading,Property.EFFECT_STRENGTH,false,true);
   effectParamRow(heading,-1);

@@ -16,7 +16,8 @@ def skin_phases(workflow=WORKFLOW):
     assert len(options) == 1, options
     match = re.fullmatch(
         r"\s*\(github\.ref_name == 'black-ice-v1\.5\.16-part2' \|\| "
-        r"github\.ref_name == 'black-ice-v1\.6\.0-editor-update'\) && "
+        r"github\.ref_name == 'black-ice-v1\.6\.0-editor-update' \|\| "
+        r"github\.ref_name == 'black-ice-mobile-effect-ruler-cards'\) && "
         r"(?:\(([^()]+)\)|([^()]+)) && '-skin 480x800' \|\| ''\s*",
         options[0])
     assert match, options
@@ -46,13 +47,18 @@ class NativeGeometryTest(unittest.TestCase):
     def test_skin_rejects_unapproved_or_incomplete_branch_guards(self):
         first = "github.ref_name == 'black-ice-v1.5.16-part2'"
         second = "github.ref_name == 'black-ice-v1.6.0-editor-update'"
-        pair = f"({first} || {second})"
-        self.assertIn(pair, WORKFLOW)
-        for replacement in (first, second, "true", f"{first} || {second}",
-                            f"({first} || github.ref_name == 'main')",
-                            f"({first} || {second} || true)"):
+        third = "github.ref_name == 'black-ice-mobile-effect-ruler-cards'"
+        allowed = f"({first} || {second} || {third})"
+        self.assertIn(allowed, WORKFLOW)
+        for replacement in (first, second, third, "true",
+                            f"({first} || {second})",
+                            f"({first} || {third})",
+                            f"({second} || {third})",
+                            f"{first} || {second} || {third}",
+                            f"({first} || {second} || {third} || github.ref_name == 'main')",
+                            f"({first} || {second} || {third} || true)"):
             with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
-                skin_phases(WORKFLOW.replace(pair, replacement))
+                skin_phases(WORKFLOW.replace(allowed, replacement))
 
     def test_skin_rejects_other_resolutions_and_duplicate_phases(self):
         for old, new in (("-skin 480x800", "-skin 720x1280"),
