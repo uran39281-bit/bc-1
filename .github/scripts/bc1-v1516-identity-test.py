@@ -97,6 +97,14 @@ dispatch, release = dispatch_release.split("\n  release-qualification:\n")
 contains(quality, "quality-qualification:", "Verify APK and full playback/export coverage",
          "name: BC-1-qualified-qc-evidence",
          "needs: [build, verify-device-results, editor-regressions, media-playback-export]")
+quality_job = quality.split("\n  quality-qualification:\n")[1]
+contains(quality_job, "if: ${{ always() }}", "Require every prerequisite QC job to succeed")
+contains(quality_job, "BUILD_RESULT: ${{ needs.build.result }}", "test \"$BUILD_RESULT\" = success")
+contains(quality_job, "DEVICE_RESULT: ${{ needs.verify-device-results.result }}", "test \"$DEVICE_RESULT\" = success")
+contains(quality_job, "EDITOR_RESULT: ${{ needs.editor-regressions.result }}", "test \"$EDITOR_RESULT\" = success")
+contains(quality_job, "MEDIA_RESULT: ${{ needs.media-playback-export.result }}", "test \"$MEDIA_RESULT\" = success")
+assert quality_job.index("Require every prerequisite QC job to succeed") < quality_job.index("actions/checkout@v4")
+contains(dispatch, "jq -r --argjson current \"$GITHUB_RUN_ID\"", "select(.id != $current and")
 contains(dispatch, "needs: quality-qualification", "github.ref_protected",
          "inputs.release_sha == ''", "github.ref == 'refs/heads/black-ice-v1.6.0-editor-update'",
          "actions: write", "qc_run_id:$run")

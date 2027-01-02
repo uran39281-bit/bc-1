@@ -459,8 +459,22 @@ jobs:
   quality-qualification:
     # Complete QC on the exact installed bytes, whether CI-only or permanently signed.
     needs: [build, verify-device-results, editor-regressions, media-playback-export]
+    # GitHub treats skipped required checks as passing; explicitly fail closed.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require every prerequisite QC job to succeed
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEVICE_RESULT: ${{ needs.verify-device-results.result }}
+          EDITOR_RESULT: ${{ needs.editor-regressions.result }}
+          MEDIA_RESULT: ${{ needs.media-playback-export.result }}
+        run: |
+          set -eu
+          test "$BUILD_RESULT" = success
+          test "$DEVICE_RESULT" = success
+          test "$EDITOR_RESULT" = success
+          test "$MEDIA_RESULT" = success
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
@@ -517,7 +531,7 @@ jobs:
             exit 0
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.protected')" = true
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/bc-1-android.yml/runs?branch=$branch&event=workflow_dispatch&head_sha=$GITHUB_SHA&per_page=100" --jq '.workflow_runs[] | select(.id != '\"$GITHUB_RUN_ID\"' and (.status != "completed" or .conclusion == "success")) | .id')
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/bc-1-android.yml/runs?branch=$branch&event=workflow_dispatch&head_sha=$GITHUB_SHA&per_page=100" | jq -r --argjson current "$GITHUB_RUN_ID" '.workflow_runs[] | select(.id != $current and (.status != "completed" or .conclusion == "success")) | .id')
           for candidate in $existing; do
             state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate" --jq '.status')
             if [ "$state" != completed ]; then

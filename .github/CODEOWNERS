@@ -4,3 +4,10 @@
 /tools/test_sign_editor.py @uran39281-bit
 /tools/candidate-cert.sha256 @uran39281-bit
 /docs/PART2-SIGNING.md @uran39281-bit
+/BC-1/app/src/androidTest/ @uran39281-bit
+/BC-1/app/src/mediaQc/ @uran39281-bit
+/BC-1/app/src/test/ @uran39281-bit
+/BC-1/**/build.gradle* @uran39281-bit
+/BC-1/settings.gradle* @uran39281-bit
+/BC-1/gradle.properties @uran39281-bit
+/BC-1/gradle/ @uran39281-bit
