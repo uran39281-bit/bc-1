@@ -39,7 +39,7 @@ public class GrainPresetTest {
 
     @Test public void oldGrainAndCardIdentityAreUnchanged() {
         EffectGroups.Entry grain = EffectGroups.entry(42);
-        assertEquals(28, EffectGroups.all().size());
+        assertEquals(32, EffectGroups.all().size());
         assertEquals(42, grain.defaultId());
         assertEquals("Film Grain", EffectCatalog.name(42));
         assertEquals(1, grain.choices(42).size());

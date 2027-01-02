@@ -338,6 +338,66 @@ vec4 bcEffect(int e,vec2 uv,vec4 a,float k){
 #if !defined(BC_EFFECT) || BC_EFFECT == 87
     if(e==87){a.rgb*=1.0-k*uParams.x*a.a;return a;} // Dark Mask: retain source alpha
 #endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 88
+    if(e==88){
+        // Film-style split tone: cool low tones, amber high tones, neutral midtones.
+        vec3 c=clamp(a.rgb,0.0,1.0);
+        float l=bcLuma(c);
+        c=mix(vec3(l),c,mix(.45,1.35,uParams.w));
+        c=(c-.5)*mix(.85,1.65,uParams.x)+.5;
+        float shadows=1.0-smoothstep(.12,.62,l);
+        float highlights=smoothstep(.42,.94,l);
+        c+=vec3(-.095,.045,.085)*shadows*uParams.y;
+        c+=vec3(.115,.036,-.085)*highlights*uParams.z;
+        a.rgb=mix(a.rgb,clamp(c,0.0,1.0),k);
+        return a;
+    } // Cinematic Grade
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 89
+    if(e==89){
+        // Retained silver emulsion approximation: luminosity overlay plus muted dye.
+        vec3 c=clamp(a.rgb,0.0,1.0);
+        float l=bcLuma(c);
+        vec3 dye=mix(c,vec3(l),uParams.z);
+        vec3 silver=mix(2.0*dye*l,1.0-2.0*(1.0-dye)*(1.0-l),step(.5,l));
+        c=mix(dye,silver,uParams.x);
+        c=(c-.5)*mix(.9,1.55,uParams.y)+.5;
+        c=mix(c,1.0-(1.0-c)*(1.0-c),smoothstep(.6,1.0,l)*uParams.w*.2);
+        a.rgb=mix(a.rgb,clamp(c,0.0,1.0),k);
+        return a;
+    } // Bleach Bypass
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 90
+    if(e==90){
+        // Highlight-weighted amber light and a soft localized halation, not a flat tint.
+        vec3 c=clamp(a.rgb,0.0,1.0);
+        float l=bcLuma(c),light=smoothstep(.15,.85,l);
+        c*=vec3(1.0+.28*uParams.x*light,1.0+.10*uParams.x*light,1.0-.30*uParams.x*light);
+        c+=vec3(.12,.064,.014)*uParams.z*(1.0-smoothstep(0.0,.56,l));
+        vec2 d=uTexel*7.0;
+        vec3 halo=(texture(uInput,uv+vec2(d.x,0.0)).rgb+texture(uInput,uv-vec2(d.x,0.0)).rgb+
+                   texture(uInput,uv+vec2(0.0,d.y)).rgb+texture(uInput,uv-vec2(0.0,d.y)).rgb)*.25;
+        float bright=smoothstep(.55,.95,bcLuma(halo));
+        c+=vec3(.14,.095,.035)*bright*uParams.y*a.a;
+        c=mix(vec3(bcLuma(c)),c,mix(.65,1.35,uParams.w));
+        a.rgb=mix(a.rgb,clamp(c,0.0,1.0),k);
+        return a;
+    } // Golden Hour
+#endif
+#if !defined(BC_EFFECT) || BC_EFFECT == 91
+    if(e==91){
+        // Panchromatic monochrome with adjustable blue response and dense blacks.
+        float blue=mix(.03,.30,uParams.z);
+        float l=dot(clamp(a.rgb,0.0,1.0),vec3((1.0-blue)*.31,(1.0-blue)*.69,blue));
+        float black=uParams.y*.18;
+        float x=clamp((l-black)/(1.0-black),0.0,1.0);
+        x=clamp((x-.5)*mix(1.0,2.1,uParams.x)+.5,0.0,1.0);
+        float shoulder=x/(1.0+uParams.w*.45*x);
+        x=mix(x,shoulder,smoothstep(.5,1.0,x));
+        a.rgb=mix(a.rgb,vec3(x),k);
+        return a;
+    } // Silver Noir
+#endif
     return a;
 }
 void main() {

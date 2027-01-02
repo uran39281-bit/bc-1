@@ -33,6 +33,8 @@ public final class EffectCatalog {
             "Shadows Wheel", "Midtones Wheel", "Highlights Wheel",
             // 81+: Part 2 effects. Append only: these ids are persisted in projects.
             "Motion Tile", "Shape Mask", "Gradient Mask", "Echo", "Trails", "B&W Levels", "Dark Mask",
+            // 88+: new color looks. Leave every existing ID intact.
+            "Cinematic Grade", "Bleach Bypass", "Golden Hour", "Silver Noir",
     };
 
     public static final String[] CATEGORIES = {"Basics", "Blur & Sharpen", "Color & Light", "Distortion", "Edges & Keying", "Stylize", "Grade & Detail"};
@@ -54,6 +56,7 @@ public final class EffectCatalog {
         CATEGORY[81] = 3;
         CATEGORY[82] = 4; CATEGORY[83] = 4;
         CATEGORY[84] = 3; CATEGORY[85] = 3; CATEGORY[86] = 2; CATEGORY[87] = 4;
+        for (int id = 88; id <= 91; id++) CATEGORY[id] = 6;
     }
 
     /** Effects whose intensity is neutral at 50% (lower reduces, higher increases). */
@@ -138,6 +141,10 @@ public final class EffectCatalog {
         PARAMS[85] = new Param[]{p("Length", .65f), angle("Angle", 0f), p("Curve", .5f), p("Fade", .7f)};
         PARAMS[86] = new Param[]{p("Black point", 0f), p("White point", 1f), p("Midtones", .5f)};
         PARAMS[87] = new Param[]{p("Dim", .5f)};
+        PARAMS[88] = new Param[]{p("Contrast", .58f), p("Shadow teal", .62f), p("Highlight amber", .55f), p("Saturation", .43f)};
+        PARAMS[89] = new Param[]{p("Silver density", .72f), p("Contrast", .6f), p("Desaturation", .7f), p("Highlight rolloff", .55f)};
+        PARAMS[90] = new Param[]{p("Warmth", .7f), p("Glow", .5f), p("Shadow lift", .32f), p("Saturation", .56f)};
+        PARAMS[91] = new Param[]{p("Contrast", .72f), p("Black crush", .4f), p("Blue response", .44f), p("Highlight rolloff", .5f)};
     }
 
     /** Strength a newly added effect starts at. Effects 66+ (combined, HSL, wheels) start at full so their controls read as set. */
