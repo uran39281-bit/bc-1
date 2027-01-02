@@ -30,6 +30,37 @@ class SetupTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     setup.protected_secrets(123)
 
+    def test_automatic_environment_refuses_unprotected_release_settings(self):
+        protection = {"required_pull_request_reviews": {"require_code_owner_reviews": True},
+                      "required_status_checks": {"strict": True, "contexts": ["quality-qualification"]},
+                      "enforce_admins": {"enabled": True},
+                      "allow_force_pushes": {"enabled": False},
+                      "allow_deletions": {"enabled": False}}
+        def query(path, *args, **kwargs):
+            if path == setup.PROTECTED:
+                return {"protection_rules": [], "deployment_branch_policy": {"custom_branch_policies": True}}
+            if path.endswith("/protection"):
+                return protection
+            if path.endswith("/deployment-branch-policies"):
+                return {"total_count": 1, "branch_policies": [{"type": "branch", "name": setup.BRANCH}]}
+            if path.endswith("/environments"):
+                return [setup.ENV]
+            return []
+        with patch.object(setup, "gh", side_effect=query):
+            self.assertEqual(setup.protected_secrets(123), set())
+            for k, wrong in (
+                ("required_pull_request_reviews", {}),
+                ("required_status_checks", {"strict": True, "contexts": ["other"]}),
+                ("enforce_admins", {"enabled": False}),
+                ("allow_force_pushes", {"enabled": True}),
+                ("allow_deletions", {"enabled": True}),
+            ):
+                old = protection[k]
+                protection[k] = wrong
+                with self.subTest(k=k), self.assertRaises(SystemExit):
+                    setup.protected_secrets(123)
+                protection[k] = old
+
     def test_never_rotate_a_pin_or_replace_a_partial_backup(self):
         with tempfile.TemporaryDirectory() as d, patch("builtins.input") as prompt, \
                 patch.object(setup, "call", return_value=b"other certificate"):
@@ -112,7 +143,7 @@ class SetupTests(unittest.TestCase):
                 if confirmed:
                     setup.main()
                     query.assert_called_with(setup.API + "/actions/workflows/bc-1-android.yml/dispatches",
-                                             "POST", {"ref": setup.BRANCH, "inputs": {"release_sha": sha}})
+                                             "POST", {"ref": setup.BRANCH, "inputs": {"release_sha": "", "qc_run_id": ""}})
                 else:
                     with self.assertRaisesRegex(SystemExit, "repository pin"):
                         setup.main()
@@ -135,7 +166,7 @@ class SetupTests(unittest.TestCase):
         for head, runs in [("old", []), ("abc", [{"status": "in_progress"}]),
                            ("abc", [{"status": "completed", "event": "workflow_dispatch",
                                      "head_sha": "abc", "conclusion": "success"}])]:
-            with patch.object(setup, "gh", side_effect=[{"commit": {"sha": head}}, {"workflow_runs": runs}]):
+            with patch.object(setup, "gh", side_effect=[{"commit": {"sha": head}, "protected": True}, {"workflow_runs": runs}]):
                 with self.assertRaises(SystemExit):
                     setup.check_head("abc")
 

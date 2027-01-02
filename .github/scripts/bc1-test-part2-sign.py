@@ -57,6 +57,7 @@ class SigningTests(unittest.TestCase):
             "GITHUB_REF": "refs/heads/black-ice-v1.6.0-editor-update",
             "GITHUB_ACTOR": "uran39281-bit", "GITHUB_TRIGGERING_ACTOR": "uran39281-bit",
             "GITHUB_SHA": COMMIT, "REQUESTED_SHA": COMMIT,
+            "GITHUB_REF_PROTECTED": "true", "QC_VERIFIED_SHA": COMMIT, "QC_RUN_ID": "12",
             "EDITOR_KEY_B64": CONFIG["BC1_PART2_KEYSTORE_B64"],
             "EDITOR_PASSWORD": CONFIG["BC1_PART2_KEYSTORE_PASSWORD"],
             "EDITOR_PIN": EXPECTED,
@@ -69,6 +70,8 @@ class SigningTests(unittest.TestCase):
             ("GITHUB_REF", "refs/heads/main"),
             ("GITHUB_REF", "refs/tags/black-ice-v1.6.0-editor-update"),
             ("GITHUB_SHA", "c"*40), ("REQUESTED_SHA", ""), ("REQUESTED_SHA", COMMIT[:7]),
+            ("GITHUB_REF_PROTECTED", "false"), ("QC_VERIFIED_SHA", ""), ("QC_VERIFIED_SHA", "c"*40),
+            ("QC_RUN_ID", ""), ("QC_RUN_ID", "../1"),
             ("EDITOR_KEY_B64", ""), ("EDITOR_PASSWORD", ""), ("EDITOR_PIN", ""),
         ]:
             with self.subTest(key=key, bad=bad), patch.object(signing, "sign") as sign:
@@ -78,6 +81,13 @@ class SigningTests(unittest.TestCase):
                     signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, env)
                 sign.assert_not_called()
                 self.assertFalse(self.record.exists())
+
+    def test_qualified_actions_bot_can_use_existing_key(self):
+        env = self.editor_env()
+        env.update(GITHUB_ACTOR="github-actions[bot]", GITHUB_TRIGGERING_ACTOR="github-actions[bot]")
+        with patch.object(signing, "sign") as sign, patch.object(signing, "check_editor_inputs"):
+            signing.sign_editor(Path("tools"), self.root, self.record, COMMIT, env)
+            sign.assert_called_once()
 
     def test_editor_refuses_a_different_repository_pin_before_signing(self):
         env = self.editor_env()

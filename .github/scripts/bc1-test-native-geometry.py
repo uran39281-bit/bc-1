@@ -17,7 +17,9 @@ def skin_phases(workflow=WORKFLOW):
     match = re.fullmatch(
         r"\s*\(github\.ref_name == 'black-ice-v1\.5\.16-part2' \|\| "
         r"github\.ref_name == 'black-ice-v1\.6\.0-editor-update' \|\| "
-        r"github\.ref_name == 'black-ice-mobile-effect-ruler-cards'\) && "
+        r"github\.ref_name == 'black-ice-mobile-effect-ruler-cards' \|\| "
+        r"\(github\.event_name == 'pull_request' && github\.base_ref == 'black-ice-v1\.6\.0-editor-update'\) \|\| "
+        r"github\.ref_name == 'black-ice-automatic-signing'\) && "
         r"(?:\(([^()]+)\)|([^()]+)) && '-skin 480x800' \|\| ''\s*",
         options[0])
     assert match, options
@@ -48,15 +50,18 @@ class NativeGeometryTest(unittest.TestCase):
         first = "github.ref_name == 'black-ice-v1.5.16-part2'"
         second = "github.ref_name == 'black-ice-v1.6.0-editor-update'"
         third = "github.ref_name == 'black-ice-mobile-effect-ruler-cards'"
-        allowed = f"({first} || {second} || {third})"
+        pr = "(github.event_name == 'pull_request' && github.base_ref == 'black-ice-v1.6.0-editor-update')"
+        rollout = "github.ref_name == 'black-ice-automatic-signing'"
+        clauses = [first, second, third, pr, rollout]
+        allowed = "(" + " || ".join(clauses) + ")"
         self.assertIn(allowed, WORKFLOW)
-        for replacement in (first, second, third, "true",
-                            f"({first} || {second})",
-                            f"({first} || {third})",
-                            f"({second} || {third})",
-                            f"{first} || {second} || {third}",
-                            f"({first} || {second} || {third} || github.ref_name == 'main')",
-                            f"({first} || {second} || {third} || true)"):
+        incomplete = ["(" + " || ".join(c for c in clauses if c != missing) + ")"
+                      for missing in clauses]
+        for replacement in (*clauses, *incomplete, "true", " || ".join(clauses),
+                            allowed.replace(pr, "github.event_name == 'pull_request'"),
+                            allowed.replace(pr, pr.replace("black-ice-v1.6.0-editor-update", "main")),
+                            allowed[:-1] + " || github.ref_name == 'main')",
+                            allowed[:-1] + " || true)"):
             with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
                 skin_phases(WORKFLOW.replace(allowed, replacement))
 

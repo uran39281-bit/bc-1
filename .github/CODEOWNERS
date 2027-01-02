@@ -1,0 +1,6 @@
+# Owner approval is required for changes that control signing or its QC attestation.
+/.github/ @uran39281-bit
+/tools/sign_editor.py @uran39281-bit
+/tools/test_sign_editor.py @uran39281-bit
+/tools/candidate-cert.sha256 @uran39281-bit
+/docs/PART2-SIGNING.md @uran39281-bit

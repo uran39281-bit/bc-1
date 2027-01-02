@@ -67,20 +67,24 @@ for key, source in [("KEYSTORE_B64", "secrets"), ("KEYSTORE_PASSWORD", "secrets"
         allowed.append("BC1_PART2_SIGNER_SHA256: ${{ vars.BC1_PART2_SIGNER_SHA256 }}")
     assert [line.strip() for line in workflow.splitlines() if name in line] == allowed, name
 
-# Normal editor pushes never request protected signing. Manual releases must
-# identify a single reviewed commit, run on a fresh runner, and sign before QC.
+# Ordinary QC never signs permanently; a subsequent protected dispatch must
+# identify a single QC-qualified commit, run on a fresh runner, and re-test signed bytes.
 compile_job, package_job = workflow.split("\n  build:\n")
 package_job, device_jobs = package_job.split("\n  gpu-tests:\n")
 contains(compile_job, 'test "$GITHUB_EVENT_NAME" = workflow_dispatch',
          'test "$GITHUB_REPOSITORY" = uran39281-bit/bc-1',
          'test "$GITHUB_REF" = refs/heads/black-ice-v1.6.0-editor-update',
-         'test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"',
-         'test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"',
+         'test "$GITHUB_REF_PROTECTED" = true',
+         'test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"',
+         'test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER" || test "$GITHUB_ACTOR" = \'github-actions[bot]\'',
+         "qc_verified_sha: ${{ steps.prior-qc.outputs.verified_sha }}",
+         "bc1-verify-prior-qc.py",
          'test "$REQUESTED_SHA" = "$GITHUB_SHA"', "BC1_EDITOR_DISTRIBUTION: 'true'")
 contains(gradle, "System.getenv('BC1_EDITOR_DISTRIBUTION') == 'true'", "debuggable false", "jniDebuggable false")
 contains(package_job, "/tools/candidate-cert.sha256", "needs: compile", "runs-on: ubuntu-latest",
          "name: ${{ inputs.release_sha != '' && 'black-ice-v160-signing' || 'black-ice-ci' }}",
          "if: inputs.release_sha == ''", "if: inputs.release_sha != ''",
+         "QC_VERIFIED_SHA: ${{ needs.compile.outputs.qc_verified_sha }}",
          "BC1_EDITOR_DISTRIBUTION: 'true'")
 assert package_job.index("bc1-part2-sign.py sign-editor") < package_job.index("bc1-v1516-apk-provenance.py record") < package_job.index("bc1-v1516-verify-candidate.py")
 for name in ("BLACK_ICE_V160_P12", "BLACK_ICE_V160_PASSWORD"):
@@ -88,6 +92,21 @@ for name in ("BLACK_ICE_V160_P12", "BLACK_ICE_V160_PASSWORD"):
     assert name not in compile_job and name not in device_jobs
 assert "gradle --" not in package_job
 assert device_jobs.count("needs: build") == 3
+quality, dispatch_release = device_jobs.split("\n  request-permanent-signing:\n")
+dispatch, release = dispatch_release.split("\n  release-qualification:\n")
+contains(quality, "quality-qualification:", "Verify APK and full playback/export coverage",
+         "name: BC-1-qualified-qc-evidence",
+         "needs: [build, verify-device-results, editor-regressions, media-playback-export]")
+contains(dispatch, "needs: quality-qualification", "github.ref_protected",
+         "inputs.release_sha == ''", "github.ref == 'refs/heads/black-ice-v1.6.0-editor-update'",
+         "actions: write", "qc_run_id:$run")
+assert workflow.count("actions: write") == 1
+contains(release, "needs: [build, quality-qualification]",
+         "if: inputs.release_sha != '' || github.ref_name == 'black-ice-v1.5.16-part2'",
+         "Require permanent signing before delivery", "BC-1-qualified-qc-evidence")
+assert release.index("Require permanent signing before delivery") < release.index("Stage qualified APK")
+assert "BLACK-ICE-v1.6.0-candidate-qualified" not in quality + dispatch
+assert "secrets." not in dispatch + release
 
 for forbidden in ("-Pbc1Parallel59", "com.blackice.bc1.preview59", "v1.5.15", "build59", "PART1",
                   "-Pbc1Part2", "com.blackice.bc1.part2", "BLACK-ICE-Part2-v1.6.0-61.apk",

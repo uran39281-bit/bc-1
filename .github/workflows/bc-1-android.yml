@@ -4,10 +4,17 @@ on:
   push:
     branches-ignore: ['qa-screenshots/**', 'test-apk/**']
     paths: ['BC-1/**', 'tools/candidate-cert.sha256', 'tools/sign_editor.py', 'tools/test_sign_editor.py', '.github/workflows/bc-1-android.yml', '.github/scripts/bc1-*.sh', '.github/scripts/bc1-*.py', '.github/scripts/bc1-*.json', '.github/scripts/*_evidence.py']
+  pull_request:
+    branches: ['black-ice-v1.6.0-editor-update']
   workflow_dispatch:
     inputs:
       release_sha:
-        description: 'Owner signing only. Full reviewed editor commit SHA. Leave empty for ordinary QC.'
+        description: 'Exact QC-qualified editor commit SHA. Leave empty for ordinary QC.'
+        required: false
+        type: string
+        default: ''
+      qc_run_id:
+        description: 'Completed ordinary QC workflow run ID for release_sha; required for signing.'
         required: false
         type: string
         default: ''
@@ -20,23 +27,40 @@ concurrency:
 jobs:
   compile:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      qc_verified_sha: ${{ steps.prior-qc.outputs.verified_sha }}
     steps:
-      - name: Reject unapproved signing requests before building
-        if: inputs.release_sha != ''
+      - name: Reject malformed signing requests before building
+        if: inputs.release_sha != '' || inputs.qc_run_id != ''
         env:
           REQUESTED_SHA: ${{ inputs.release_sha }}
+          QC_RUN_ID: ${{ inputs.qc_run_id }}
         run: |
           set -eu
           test "$GITHUB_EVENT_NAME" = workflow_dispatch
           test "$GITHUB_REPOSITORY" = uran39281-bit/bc-1
           test "$GITHUB_REF" = refs/heads/black-ice-v1.6.0-editor-update
-          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
-          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER" || test "$GITHUB_ACTOR" = 'github-actions[bot]'
           test "$REQUESTED_SHA" = "$GITHUB_SHA"
+          test -n "$QC_RUN_ID"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           filter: blob:none
+          persist-credentials: false
+      - name: Verify completed prior QC for the exact protected release commit
+        id: prior-qc
+        if: inputs.release_sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SHA: ${{ inputs.release_sha }}
+          QC_RUN_ID: ${{ inputs.qc_run_id }}
+        run: python3 .github/scripts/bc1-verify-prior-qc.py
       - name: Verify published v1.5.12 Guardian foundation
         run: git merge-base --is-ancestor f455c66f374001e07c39206fd7c4ea305e636af8 HEAD
       - uses: actions/setup-java@v4
@@ -105,6 +129,7 @@ jobs:
         run: |
           python3 .github/scripts/bc1-v1516-identity-test.py
           python3 .github/scripts/bc1-test-part2-sign.py
+          python3 .github/scripts/bc1-test-prior-qc.py
           python3 tools/test_sign_editor.py
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-test-media-cases.py
@@ -144,7 +169,7 @@ jobs:
           retention-days: 1
   build:
     # Isolate signing from Gradle, test processes, and their caches. Only a
-    # manual, owner-requested run can reach the protected editor environment.
+    # checked dispatch with exact successful prior QC can reach the signing environment.
     needs: compile
     runs-on: ubuntu-latest
     environment:
@@ -180,10 +205,12 @@ jobs:
           BC1_PART2_KEYSTORE_PASSWORD: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && secrets.BC1_PART2_KEYSTORE_PASSWORD || '' }}
           BC1_PART2_SIGNER_SHA256: ${{ github.ref_name == 'black-ice-v1.5.16-part2' && vars.BC1_PART2_SIGNER_SHA256 || '' }}
         run: python3 .github/scripts/bc1-part2-sign.py sign "$ANDROID_HOME/build-tools/35.0.0" BC-1/app/build/outputs/apk BC-1/app/build/reports/part2-signing-policy.json "$GITHUB_SHA"
-      - name: Sign the owner-approved v1.6.0 pair before QC
+      - name: Sign the QC-qualified v1.6.0 pair before signed-byte QC
         if: inputs.release_sha != ''
         env:
           REQUESTED_SHA: ${{ inputs.release_sha }}
+          QC_RUN_ID: ${{ inputs.qc_run_id }}
+          QC_VERIFIED_SHA: ${{ needs.compile.outputs.qc_verified_sha }}
           EDITOR_KEY_B64: ${{ secrets.BLACK_ICE_V160_P12 }}
           EDITOR_PASSWORD: ${{ secrets.BLACK_ICE_V160_PASSWORD }}
           EDITOR_PIN: ${{ vars.BC1_PART2_SIGNER_SHA256 }}
@@ -248,7 +275,7 @@ jobs:
           target: google_apis
           # A 320x640 base screen clamps the required 2340px portrait override.
           # Every branch running these two workers needs the same strict PhoneMediaSpaceTest fixture.
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ (github.ref_name == 'black-ice-v1.5.16-part2' || github.ref_name == 'black-ice-v1.6.0-editor-update' || github.ref_name == 'black-ice-mobile-effect-ruler-cards') && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ (github.ref_name == 'black-ice-v1.5.16-part2' || github.ref_name == 'black-ice-v1.6.0-editor-update' || github.ref_name == 'black-ice-mobile-effect-ruler-cards' || (github.event_name == 'pull_request' && github.base_ref == 'black-ice-v1.6.0-editor-update') || github.ref_name == 'black-ice-automatic-signing') && (matrix.phase == 'preflight' || matrix.phase == 'workspace') && '-skin 480x800' || '' }}
           disable-animations: true
           script: bash -c 'set -o pipefail; export BC1_TEST_PACKAGE=com.blackice.bc1.candidate BC1_USE_PREBUILT=1; mkdir -p BC-1/app/build/reports/androidTests; bash .github/scripts/bc1-device-checks.sh 2>&1 | tee BC-1/app/build/reports/androidTests/device-checks.log'
       - uses: actions/upload-artifact@v4
@@ -314,7 +341,7 @@ jobs:
             done
           fi
           ls /tmp/shots/* >/dev/null 2>&1 || exit 0
-          if [ "$GITHUB_REF_NAME" = black-ice-v1.6.0-editor-update ]; then
+          if [ "$GITHUB_REF_NAME" = black-ice-v1.6.0-editor-update ] || [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             exit 0
           fi
           cd /tmp/shots
@@ -334,7 +361,7 @@ jobs:
           git -c user.name=bc1-ci -c user.email=bc1-ci@users.noreply.github.com commit --allow-empty -qm "QA screenshots for $GITHUB_SHA (run $GITHUB_RUN_ID)"
           git push -q "$remote" "HEAD:$target"
       - name: Upload the editor update's QA screenshots
-        if: always() && github.ref_name == 'black-ice-v1.6.0-editor-update'
+        if: always() && (github.ref_name == 'black-ice-v1.6.0-editor-update' || github.event_name == 'pull_request')
         uses: actions/upload-artifact@v4
         with:
           name: BC-1-v160-qa-screenshots
@@ -429,8 +456,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           path: BC-1/app/build/reports/androidTests/
-  release-qualification:
-    # The test bundle is for CI only. The delivery artifact must never precede device QC.
+  quality-qualification:
+    # Complete QC on the exact installed bytes, whether CI-only or permanently signed.
     needs: [build, verify-device-results, editor-regressions, media-playback-export]
     runs-on: ubuntu-latest
     steps:
@@ -461,6 +488,70 @@ jobs:
           bash .github/scripts/bc1-install-media-tools.sh
           python3 .github/scripts/test_opacity_evidence.py
           python3 .github/scripts/bc1-full-media-gate.py qualification
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BC-1-qualified-qc-evidence
+          path: |
+            qualification/full-media-qc-summary.json
+            qualification/full-media-qc-cases.json
+          if-no-files-found: error
+          retention-days: 30
+  request-permanent-signing:
+    # Ordinary QC must pass before requesting a fresh signed-byte qualification.
+    needs: quality-qualification
+    if: github.repository == 'uran39281-bit/bc-1' && github.ref == 'refs/heads/black-ice-v1.6.0-editor-update' && github.ref_protected && inputs.release_sha == '' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner))
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request signing for this exact QC-qualified protected head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch=black-ice-v1.6.0-editor-update
+          head=$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.commit.sha')
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "Superseded QC commit; no signing request."
+            exit 0
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.protected')" = true
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/bc-1-android.yml/runs?branch=$branch&event=workflow_dispatch&head_sha=$GITHUB_SHA&per_page=100" --jq '.workflow_runs[] | select(.id != '\"$GITHUB_RUN_ID\"' and (.status != "completed" or .conclusion == "success")) | .id')
+          for candidate in $existing; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate" --jq '.status')
+            if [ "$state" != completed ]; then
+              echo "Matching dispatch run already active; no duplicate request."
+              exit 0
+            fi
+            delivered=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate/jobs?filter=latest&per_page=100" --jq '.jobs[] | select(.name == "release-qualification" and .conclusion == "success") | .name')
+            if [ "$delivered" = release-qualification ]; then
+              echo "Matching signed release already qualified; no duplicate request."
+              exit 0
+            fi
+          done
+          jq -n --arg ref "$branch" --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            '{ref:$ref,inputs:{release_sha:$sha,qc_run_id:$run}}' | \
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/bc-1-android.yml/dispatches" --method POST --input -
+  release-qualification:
+    # A successful ordinary QC run never delivers an APK. Only signed-byte QC can.
+    needs: [build, quality-qualification]
+    if: inputs.release_sha != '' || github.ref_name == 'black-ice-v1.5.16-part2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BLACK-ICE-v1.6.0-test-bundle
+          path: BC-1/app/build/outputs/apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-build-reports
+          path: qualification/build
+      - uses: actions/download-artifact@v4
+        with:
+          name: BC-1-qualified-qc-evidence
+          path: qualification
       - name: Require permanent signing before delivery
         env:
           BC1_PART2_SIGNER_SHA256: ${{ vars.BC1_PART2_SIGNER_SHA256 }}

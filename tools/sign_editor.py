@@ -1,4 +1,4 @@
-"""Owner workstation only. Prepare protected signing and request one exact editor build."""
+"""Owner workstation only. Restore existing keys if needed and request QC, not direct signing."""
 import base64
 import hashlib
 import json
@@ -38,8 +38,9 @@ def gh(path, method="GET", body=None, select=None):
 
 
 def check_head(sha):
-    require(gh(API + "/branches/" + BRANCH)["commit"]["sha"] == sha,
-            "The editor branch moved. Fetch, review and retry.")
+    head = gh(API + "/branches/" + BRANCH)
+    require(head["commit"]["sha"] == sha and head.get("protected") is True,
+            "The editor branch moved or is not protected. Fetch, review and retry.")
     runs = gh(API + "/actions/workflows/bc-1-android.yml/runs?branch=" + BRANCH + "&per_page=100")
     require(not any(run["status"] != "completed" for run in runs["workflow_runs"]),
             "An editor workflow is already active. Wait for it to finish.")
@@ -57,10 +58,23 @@ def protected_secrets(uid):
         gh(PROTECTED + "/deployment-branch-policies", "POST", {"name": BRANCH, "type": "branch"})
     config = gh(PROTECTED)
     rules = [r for r in config["protection_rules"] if r["type"] == "required_reviewers"]
-    require(len(rules) == 1 and not rules[0].get("prevent_self_review")
-            and [(r["type"], r["reviewer"]["id"]) for r in rules[0]["reviewers"]] == [("User", uid)]
-            and (config.get("deployment_branch_policy") or {}).get("custom_branch_policies"),
-            "Check the environment's owner review and branch restrictions before proceeding.")
+    require((config.get("deployment_branch_policy") or {}).get("custom_branch_policies"),
+            "Check the environment's branch restrictions before proceeding.")
+    if rules:
+        require(len(rules) == 1 and not rules[0].get("prevent_self_review")
+                and [(r["type"], r["reviewer"]["id"]) for r in rules[0]["reviewers"]] == [("User", uid)],
+                "Check the environment's owner review before proceeding.")
+    else:
+        protection = gh(API + "/branches/" + BRANCH + "/protection")
+        review = protection.get("required_pull_request_reviews") or {}
+        checks = protection.get("required_status_checks") or {}
+        contexts = set(checks.get("contexts") or []) | {c["context"] for c in checks.get("checks", [])}
+        require(review.get("require_code_owner_reviews") is True
+                and checks.get("strict") is True and "quality-qualification" in contexts
+                and (protection.get("enforce_admins") or {}).get("enabled") is True
+                and not (protection.get("allow_force_pushes") or {}).get("enabled")
+                and not (protection.get("allow_deletions") or {}).get("enabled"),
+                "Automatic signing requires protected PR-only release updates, QC and code-owner reviews.")
     policies = gh(PROTECTED + "/deployment-branch-policies")
     # Older list responses omit type. The workflow independently requires refs/heads/.
     require(policies["total_count"] == 1 and policies["branch_policies"][0]["name"] == BRANCH
@@ -121,7 +135,7 @@ def main():
     require(user["login"] == OWNER, "Authenticate GitHub CLI as the repository owner.")
     check_head(sha)
     print("Editor commit to review", sha)
-    require(input("Type SIGN to prepare protected signing for this commit: ") == "SIGN", "Cancelled.")
+    require(input("Type SIGN to request QC and automatic signing for this commit: ") == "SIGN", "Cancelled.")
     names = set(gh(API + "/actions/secrets", select=".secrets[].name"))
     require(not names.intersection({KEY, PASSWORD}), "Editor secrets must be environment-only.")
     pin = repository_pin()
@@ -141,8 +155,9 @@ def main():
                 call("gh", "secret", "set", name, "-R", "github.com/" + REPO, "--env", ENV, data=values[name])
     check_head(sha)
     gh(API + "/actions/workflows/bc-1-android.yml/dispatches", "POST",
-       {"ref": BRANCH, "inputs": {"release_sha": sha}})
-    print("Requested. Approve only the matching SHA in https://github.com/" + REPO + "/actions")
+       {"ref": BRANCH, "inputs": {"release_sha": "", "qc_run_id": ""}})
+    print("Requested ordinary QC. The protected workflow must qualify this commit before signing.")
+    print("Check https://github.com/" + REPO + "/actions for delivery evidence.")
 
 
 if __name__ == "__main__":
